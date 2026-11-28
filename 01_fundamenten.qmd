@@ -1,0 +1,172 @@
+---
+title: "Inleiding tot Deel I - Fundamenten"
+---
+
+## Inleiding
+
+Voordat je Pandas, Polars of DuckDB effectief kunt gebruiken, is het belangrijk om een aantal fundamentele concepten te begrijpen.
+
+Veel ontwikkelaars leren direct de API van een library uit hun hoofd zonder te begrijpen waarom bepaalde operaties snel zijn, waarom andere traag zijn en waarom moderne tools zoals Polars en DuckDB de afgelopen jaren zo populair zijn geworden.
+
+Wanneer je begrijpt hoe data intern wordt opgeslagen en verwerkt, wordt het veel eenvoudiger om:
+
+- efficiëntere code te schrijven;
+- betere technologiekeuzes te maken;
+- performanceproblemen te herkennen;
+- moderne data-architecturen te begrijpen.
+
+Daarom beginnen we niet met code.
+
+We beginnen met de onderliggende principes waarop vrijwel alle moderne data-platformen zijn gebouwd.
+
+---
+
+## Waarom Dit Deel?
+
+De concepten uit dit deel vormen het fundament onder vrijwel alle technologieën die later in dit boek aan bod komen.
+
+Of je nu werkt met:
+
+- Pandas;
+- Polars;
+- DuckDB;
+- Apache Spark;
+- Databricks;
+- Microsoft Fabric;
+- Snowflake;
+
+uiteindelijk komen steeds dezelfde principes terug.
+
+Concepten zoals:
+
+```text
+DataFrames
+
+Columnar Storage
+
+Apache Arrow
+
+Vectorisatie
+
+Lazy Execution
+
+Query Optimization
+```
+
+vormen de bouwstenen van moderne analytics-platformen.
+
+---
+
+## Van Tabellen Naar Data Platforms
+
+Op het eerste gezicht lijkt data vaak niet meer dan een tabel met rijen en kolommen.
+
+Maar onder de motorkap gebeurt veel meer.
+
+Een eenvoudige bewerking zoals:
+
+```text
+Een kolom optellen
+```
+
+kan op verschillende manieren worden uitgevoerd.
+
+Sommige benaderingen verwerken records één voor één.
+
+Andere verwerken duizenden waarden tegelijk.
+
+Sommige systemen laden alle data direct in geheugen.
+
+Andere stellen de uitvoering uit totdat deze werkelijk nodig is.
+
+Deze ontwerpkeuzes bepalen uiteindelijk:
+
+- prestaties;
+- schaalbaarheid;
+- geheugengebruik;
+- ontwikkelervaring.
+
+---
+
+## Wat Behandelen We?
+
+In dit deel bouwen we stap voor stap begrip op van moderne data-verwerking.
+
+We beginnen met:
+
+- DataFrames;
+- Series;
+- rijen versus kolommen.
+
+Vervolgens onderzoeken we:
+
+- columnar storage;
+- Apache Arrow;
+- vectorisatie;
+- eager execution;
+- lazy execution;
+- query optimizers.
+
+Daarna plaatsen we deze concepten in een bredere context en kijken we naar:
+
+- ETL-processen;
+- Data Warehouses;
+- Data Lakes;
+- Lakehouse-architecturen.
+
+---
+
+## Wat Kun Je Na Dit Deel?
+
+Na het bestuderen van dit deel begrijp je:
+
+- wat een DataFrame is;
+- waarom tabulaire data zo belangrijk is;
+- wat Apache Arrow doet;
+- waarom vectorisatie sneller is;
+- wat lazy execution betekent;
+- hoe query-optimizers werken;
+- hoe moderne data pipelines zijn opgebouwd;
+- waarom tools zoals Polars, DuckDB en Spark zijn ontstaan.
+
+Belangrijker nog:
+
+Je begrijpt de fundamentele ideeën achter moderne datasystemen. Daardoor leer je niet alleen hoe een tool werkt, maar ook waarom die tool werkt.
+
+---
+
+## De Basis Voor De Rest Van Het Boek
+
+De concepten uit dit deel komen in vrijwel ieder volgend hoofdstuk terug.
+
+Wanneer we later werken met:
+
+```text
+Pandas
+
+Polars
+
+DuckDB
+
+Parquet
+
+Data Lakes
+
+Machine Learning
+```
+
+zullen begrippen zoals:
+
+```text
+Columnar Storage
+
+Apache Arrow
+
+Vectorisatie
+
+Lazy Execution
+```
+
+steeds opnieuw een belangrijke rol spelen.
+
+Dit deel vormt daarom het fundament waarop de rest van het boek wordt gebouwd.

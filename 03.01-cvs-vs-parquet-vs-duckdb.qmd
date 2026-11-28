@@ -1,0 +1,678 @@
+---
+title: "Storage Formats & Query Engines"
+subtitle: "CSV, Parquet, DuckDB, Pandas & Polars"
+---
+
+## Inleiding
+
+Moderne data-platformen bestaan uit meerdere lagen.
+
+| Laag             | Technologie              |
+|------------------|--------------------------|
+| Storage          | CSV, Parquet             |
+| Query Engine     | DuckDB                   |
+| DataFrame Engine | Pandas, Polars           |
+| Orchestration    | Airflow, Prefect, Fabric |
+| Visualisatie     | Power BI, Tableau        |
+
+Vroeger zag een typische workflow er zo uit:
+
+``` text
+CSV
+ ↓
+Pandas
+ ↓
+Excel
+```
+
+Tegenwoordig zien we steeds vaker:
+
+``` text
+Parquet
+ ↓
+DuckDB
+ ↓
+Polars
+ ↓
+Power BI / Machine Learning
+```
+
+In dit hoofdstuk onderzoeken we waarom deze verschuiving plaatsvindt.
+
+## Wat Doet Elke Technologie?
+
+### Rollen In Een Moderne Data Stack
+
+| Technologie | Categorie         | Primaire Rol      |
+|-------------|-------------------|-------------------|
+| CSV         | Bestandsformaat   | Data-uitwisseling |
+| Parquet     | Bestandsformaat   | Opslag            |
+| Pandas      | DataFrame Library | Analyse           |
+| Polars      | DataFrame Library | Analyse + ETL     |
+| DuckDB      | SQL Engine        | Queries           |
+| Power BI    | BI Tool           | Rapportage        |
+
+------------------------------------------------------------------------
+
+## CSV
+
+### Eigenschappen
+
+| Eigenschap                | CSV |
+|---------------------------|-----|
+| Menselijk leesbaar        | ✅  |
+| Universele ondersteuning  | ✅  |
+| Compact                   | ❌  |
+| Compressie                | ❌  |
+| Schema                    | ❌  |
+| Analytics-geoptimaliseerd | ❌  |
+
+------------------------------------------------------------------------
+
+### CSV Lezen
+
+| Tool   | Code              |
+|--------|-------------------|
+| Pandas | `pd.read_csv()`   |
+| Polars | `pl.read_csv()`   |
+| DuckDB | `read_csv_auto()` |
+
+#### Pandas
+
+``` python
+pd.read_csv(
+    "sales.csv"
+)
+```
+
+#### Polars
+
+``` python
+pl.read_csv(
+    "sales.csv"
+)
+```
+
+#### DuckDB
+
+``` sql
+SELECT *
+FROM read_csv_auto(
+    'sales.csv'
+);
+```
+
+------------------------------------------------------------------------
+
+## Parquet
+
+### Eigenschappen
+
+| Eigenschap            | Parquet |
+|-----------------------|---------|
+| Columnar Storage      | ✅      |
+| Compressie            | ✅      |
+| Schema                | ✅      |
+| Pushdown              | ✅      |
+| Cloud-geoptimaliseerd | ✅      |
+| Lakehouse-ready       | ✅      |
+
+------------------------------------------------------------------------
+
+### Parquet Lezen
+
+| Tool   | Code                |
+|--------|---------------------|
+| Pandas | `pd.read_parquet()` |
+| Polars | `pl.read_parquet()` |
+| DuckDB | `read_parquet()`    |
+
+#### Pandas
+
+``` python
+pd.read_parquet(
+    "sales.parquet"
+)
+```
+
+#### Polars
+
+``` python
+pl.read_parquet(
+    "sales.parquet"
+)
+```
+
+#### DuckDB
+
+``` sql
+SELECT *
+FROM read_parquet(
+    'sales.parquet'
+);
+```
+
+------------------------------------------------------------------------
+
+## CSV versus Parquet
+
+### Kernvergelijking
+
+| Eigenschap           | CSV     | Parquet    |
+|----------------------|---------|------------|
+| Menselijk leesbaar   | ✅      | ❌         |
+| Compressie           | ❌      | ✅         |
+| Datatypes opgeslagen | ❌      | ✅         |
+| Metadata             | ❌      | ✅         |
+| Predicate Pushdown   | ❌      | ✅         |
+| Projection Pushdown  | ❌      | ✅         |
+| Data Lakes           | beperkt | uitstekend |
+| Lakehouses           | ❌      | ✅         |
+
+------------------------------------------------------------------------
+
+### Bestandsgrootte
+
+| Dataset | CSV    | Parquet    |
+|---------|--------|------------|
+| 1 GB    | 1 GB   | 200-500 MB |
+| 10 GB   | 10 GB  | 1-3 GB     |
+| 100 GB  | 100 GB | 10-30 GB   |
+
+------------------------------------------------------------------------
+
+## Columnar Storage
+
+### CSV
+
+CSV slaat data rij voor rij op.
+
+``` text
+1,NL,100
+2,BE,250
+3,DE,400
+```
+
+------------------------------------------------------------------------
+
+### Parquet
+
+Parquet slaat data kolomsgewijs op.
+
+``` text
+country
+NL
+BE
+DE
+
+sales
+100
+250
+400
+```
+
+------------------------------------------------------------------------
+
+### Waarom Is Dat Belangrijk?
+
+Stel:
+
+``` text
+100 kolommen
+```
+
+Benodigd:
+
+``` text
+sales
+```
+
+------------------------------------------------------------------------
+
+#### CSV
+
+Leest:
+
+``` text
+alle 100 kolommen
+```
+
+------------------------------------------------------------------------
+
+#### Parquet
+
+Leest:
+
+``` text
+alleen sales
+```
+
+------------------------------------------------------------------------
+
+## DuckDB
+
+### Wat Is DuckDB?
+
+DuckDB is een embedded analytische database.
+
+Je kunt SQL-query's uitvoeren op bestanden zonder data eerst te importeren.
+
+------------------------------------------------------------------------
+
+### Eigenschappen
+
+| Eigenschap     | DuckDB |
+|----------------|--------|
+| SQL Engine     | ✅     |
+| Embedded       | ✅     |
+| Server Vereist | ❌     |
+| Multi-threaded | ✅     |
+| Parquet Native | ✅     |
+| Data Lakes     | ✅     |
+
+------------------------------------------------------------------------
+
+## DuckDB Op CSV
+
+### Groepering
+
+``` sql
+SELECT
+    country,
+    SUM(sales)
+FROM read_csv_auto(
+    'sales.csv'
+)
+GROUP BY country;
+```
+
+------------------------------------------------------------------------
+
+### Opmerking
+
+DuckDB moet nog steeds het gehele CSV-bestand lezen.
+
+------------------------------------------------------------------------
+
+## DuckDB Op Parquet
+
+### Zelfde Query
+
+``` sql
+SELECT
+    country,
+    SUM(sales)
+FROM read_parquet(
+    'sales.parquet'
+)
+GROUP BY country;
+```
+
+------------------------------------------------------------------------
+
+### Voordeel
+
+DuckDB kan:
+
+-   kolommen overslaan;
+-   partitions overslaan;
+-   metadata gebruiken.
+
+------------------------------------------------------------------------
+
+## Projection Pushdown
+
+### Alleen Nodige Kolommen
+
+#### Query
+
+``` sql
+SELECT sales
+FROM read_parquet(
+    'sales.parquet'
+);
+```
+
+------------------------------------------------------------------------
+
+### Vergelijking
+
+| Formaat | Wat Wordt Gelezen? |
+|---------|--------------------|
+| CSV     | Alle kolommen      |
+| Parquet | Alleen sales       |
+
+------------------------------------------------------------------------
+
+## Predicate Pushdown
+
+### Alleen Nederlandse Klanten
+
+#### Query
+
+``` sql
+SELECT *
+FROM read_parquet(
+    'sales.parquet'
+)
+WHERE country = 'NL';
+```
+
+------------------------------------------------------------------------
+
+### Vergelijking
+
+| Formaat | Gedrag                   |
+|---------|--------------------------|
+| CSV     | Volledige scan           |
+| Parquet | Alleen relevante blokken |
+
+------------------------------------------------------------------------
+
+## Partitionering
+
+### Hive-Style Partitioning
+
+``` text
+sales/
+
+year=2025/
+month=01/
+
+year=2025/
+month=02/
+```
+
+------------------------------------------------------------------------
+
+### Query
+
+``` sql
+SELECT *
+FROM read_parquet(
+    'sales/**/*.parquet'
+)
+WHERE year = 2025;
+```
+
+------------------------------------------------------------------------
+
+### Resultaat
+
+DuckDB leest alleen relevante partities.
+
+Dit heet:
+
+Partition Pruning
+
+## Data Lakes
+
+### CSV-gebaseerd
+
+| Eigenschap   | CSV |
+|--------------|-----|
+| Opslag       | ✅  |
+| Grote schaal | ❌  |
+| Analytics    | ❌  |
+
+------------------------------------------------------------------------
+
+### Parquet-gebaseerd
+
+| Eigenschap   | Parquet |
+|--------------|---------|
+| Opslag       | ✅      |
+| Analytics    | ✅      |
+| Schaalbaar   | ✅      |
+| Cloud-native | ✅      |
+
+------------------------------------------------------------------------
+
+## Lakehouses
+
+### Fundament
+
+Vrijwel alle moderne Lakehouses bouwen voort op:
+
+``` text
+Parquet
+```
+
+------------------------------------------------------------------------
+
+### Technologieën
+
+| Platform         | Gebruikt Parquet? |
+|------------------|-------------------|
+| Delta Lake       | ✅                |
+| Apache Iceberg   | ✅                |
+| Apache Hudi      | ✅                |
+| Microsoft Fabric | ✅                |
+| Databricks       | ✅                |
+
+------------------------------------------------------------------------
+
+## Pandas versus Polars versus DuckDB
+
+### Data Laden
+
+| Functionaliteit | Pandas  | Polars  | DuckDB |
+|-----------------|---------|---------|--------|
+| CSV             | ✅      | ✅      | ✅     |
+| Parquet         | ✅      | ✅      | ✅     |
+| Excel           | ✅      | ✅      | ❌     |
+| SQL Queries     | beperkt | beperkt | ✅     |
+
+------------------------------------------------------------------------
+
+### Analytics
+
+| Functionaliteit  | Pandas  | Polars | DuckDB |
+|------------------|---------|--------|--------|
+| SQL              | ❌      | ❌     | ✅     |
+| Group By         | ✅      | ✅     | ✅     |
+| Window Functions | ✅      | ✅     | ✅     |
+| Lazy Execution   | ❌      | ✅     | ✅     |
+| Multi-threading  | beperkt | ✅     | ✅     |
+
+------------------------------------------------------------------------
+
+## DuckDB + Polars
+
+### Moderne Workflow
+
+``` text
+Parquet
+     ↓
+DuckDB
+     ↓
+Polars
+```
+
+------------------------------------------------------------------------
+
+### SQL Query
+
+``` python
+import duckdb
+
+df = duckdb.sql("""
+SELECT
+    country,
+    SUM(sales) AS total_sales
+FROM read_parquet('sales.parquet')
+GROUP BY country
+""").pl()
+```
+
+------------------------------------------------------------------------
+
+### Waarom Werkt Dit Goed?
+
+| Component | Taak                |
+|-----------|---------------------|
+| DuckDB    | SQL                 |
+| DuckDB    | Aggregaties         |
+| DuckDB    | Joins               |
+| Polars    | ETL                 |
+| Polars    | Feature Engineering |
+| Polars    | Data Science        |
+
+------------------------------------------------------------------------
+
+## Moderne Analytics Stack
+
+### Traditioneel
+
+``` text
+CSV
+ ↓
+Pandas
+ ↓
+Excel
+```
+
+------------------------------------------------------------------------
+
+### Modern
+
+``` text
+Parquet
+ ↓
+DuckDB
+ ↓
+Polars
+ ↓
+Power BI
+```
+
+------------------------------------------------------------------------
+
+### Lakehouse
+
+``` text
+Parquet
+     ↓
+DuckDB
+     ↓
+Polars
+     ↓
+Machine Learning
+```
+
+------------------------------------------------------------------------
+
+## Typische Workloads
+
+### Wanneer gebruik je wat?
+
+| Situatie          | CSV | Parquet | DuckDB |
+|-------------------|-----|---------|--------|
+| Bestand delen     | ✅  | ❌      | ❌     |
+| Opslag            | ❌  | ✅      | ❌     |
+| SQL Analytics     | ❌  | ✅      | ✅     |
+| ETL               | ❌  | ✅      | ❌     |
+| Data Lake         | ❌  | ✅      | ✅     |
+| Dashboard Queries | ❌  | ✅      | ✅     |
+| Machine Learning  | ❌  | ✅      | ❌     |
+
+------------------------------------------------------------------------
+
+## Prestatievergelijking
+
+### Typische Analytics
+
+| Workload         | CSV + Pandas | Parquet + Polars | Parquet + DuckDB |
+|------------------|--------------|------------------|------------------|
+| Count(\*)        | goed         | uitstekend       | uitstekend       |
+| Aggregaties      | goed         | uitstekend       | uitstekend       |
+| Filters          | goed         | uitstekend       | uitstekend       |
+| Group By         | goed         | uitstekend       | uitstekend       |
+| Window Functions | goed         | uitstekend       | uitstekend       |
+| SQL Workloads    | beperkt      | beperkt          | uitstekend       |
+| Data Lakes       | beperkt      | uitstekend       | uitstekend       |
+
+------------------------------------------------------------------------
+
+## Veelgemaakte Fouten
+
+### CSV Als Productieformaat Gebruiken
+
+Niet ideaal voor:
+
+-   Analytics
+-   ETL
+-   Data Lakes
+-   Machine Learning
+
+------------------------------------------------------------------------
+
+### Alles In Pandas Laden
+
+Bij datasets van tientallen GB's ontstaan snel:
+
+-   geheugenproblemen
+-   lange verwerkingstijden
+
+### SQL In Python Nabouwen
+
+Veel complexe Pandas-code is eenvoudiger als je het als volgt in DuckDB schrijft:
+
+``` sql
+SELECT
+...
+GROUP BY
+...
+```
+
+------------------------------------------------------------------------
+
+## Best practices
+
+::: callout-tip
+Gebruik CSV uitsluitend als uitwisselingsformaat.
+:::
+
+::: callout-tip
+Gebruik Parquet als standaardopslagformaat.
+:::
+
+::: callout-tip
+Gebruik DuckDB voor analytische SQL-query's.
+:::
+
+::: callout-tip
+Gebruik Polars voor ETL en feature engineering.
+:::
+
+::: callout-tip
+Gebruik Parquet + DuckDB + Polars als standaardarchitectuur voor nieuwe analytics-projecten.
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+-   hoe CSV werkt;
+-   hoe Parquet werkt;
+-   waarom columnar storage belangrijk is;
+-   wat DuckDB toevoegt;
+-   hoe projection pushdown werkt;
+-   hoe predicate pushdown werkt;
+-   waarom Lakehouses op Parquet bouwen;
+-   hoe DuckDB direct op Parquet query's uitvoert;
+-   waarom DuckDB en Polars elkaar uitstekend aanvullen.
+
+Voor moderne analytics geldt steeds vaker:
+
+``` text
+CSV voor uitwisseling
+
+Parquet voor opslag
+
+DuckDB voor SQL
+
+Polars voor transformaties
+```
+
+Dit vormt de basis van vrijwel iedere moderne data-engineeringarchitectuur.

@@ -1,0 +1,28 @@
+---
+title: "Lakehouse Architectuur"
+---
+
+## Lakehouse Architectuur
+
+### Waarom ontstond het Lakehouse?
+
+Organisaties wilden:
+
+- flexibiliteit van een Data Lake;
+- betrouwbaarheid van een Warehouse.
+
+Daarom ontstond het Lakehouse.
+
+### Bekende technologieën
+
+- Databricks Delta Lake
+- Apache Iceberg
+- Apache Hudi
+- Microsoft Fabric OneLake
+
+### Voordelen
+
+- schaalbaarheid;
+- governance;
+- batch én realtime;
+- ondersteuning voor AI en analytics.

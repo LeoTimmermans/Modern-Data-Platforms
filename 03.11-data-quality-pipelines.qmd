@@ -1,0 +1,954 @@
+---
+title: "Data Quality Pipelines"
+subtitle: "Betrouwbare data als fundament van analytics, BI en AI"
+---
+
+## Inleiding
+
+De meeste problemen in analytics-projecten worden niet veroorzaakt door:
+
+- verkeerde dashboards;
+- verkeerde SQL-query's;
+- verkeerde machine-learningmodellen.
+
+Maar door:
+
+```text
+slechte data
+```
+
+Bekende voorbeelden:
+
+- negatieve omzet;
+- dubbele klanten;
+- ontbrekende datums;
+- foutieve landcodes;
+- ongeldige referenties;
+- inconsistente definities.
+
+Daarom bouwen moderne data-platformen steeds vaker expliciete:
+
+```text
+Data Quality Pipelines
+```
+
+Deze pipelines controleren continu of data voldoet aan vooraf vastgestelde kwaliteitseisen.
+
+---
+
+## Wat Is Data Quality?
+
+### Definitie
+
+Data Quality beschrijft de betrouwbaarheid van data.
+
+---
+
+### Belangrijkste Dimensies
+
+| Dimensie | Betekenis |
+|-----------|-----------|
+| Completeness | Is data volledig? |
+| Accuracy | Is data correct? |
+| Consistency | Is data consistent? |
+| Validity | Volgt data de regels? |
+| Uniqueness | Zijn records uniek? |
+| Timeliness | Is data actueel? |
+
+---
+
+### Waarom Belangrijk?
+
+Zelfs perfecte dashboards zijn waardeloos wanneer de brondata onjuist is.
+
+---
+
+## Data Quality Pipeline
+
+### Overzicht
+
+```text
+Bron
+
+ ↓
+
+Inname
+
+ ↓
+
+Validaties
+
+ ↓
+
+Kwaliteitscontroles
+
+ ↓
+
+Opslag
+
+ ↓
+
+Analytics
+```
+
+---
+
+## Kwaliteitslagen In Een Lakehouse
+
+### Medallion Architectuur
+
+```text
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+```
+
+---
+
+### Bronze
+
+Ruwe data.
+
+Nog weinig controles.
+
+---
+
+### Silver
+
+Kwaliteitscontroles.
+
+Validaties.
+
+Opschoning.
+
+---
+
+### Gold
+
+Volledig vertrouwde datasets.
+
+---
+
+## Completeness Checks
+
+### Volledigheid
+
+Controleer of verplichte velden aanwezig zijn.
+
+---
+
+### Voorbeeld
+
+| Kolom | Verplicht |
+|----------|----------|
+| customer_id | ✅ |
+| country | ✅ |
+| sales | ✅ |
+| notes | ❌ |
+
+---
+
+### Pandas
+
+```python
+df["customer_id"]
+  .isna()
+  .sum()
+```
+
+---
+
+### Polars
+
+```python
+df.select(
+    pl.col("customer_id")
+      .null_count()
+)
+```
+
+---
+
+## Null Controles
+
+### Waarom?
+
+Ontbrekende waarden veroorzaken vaak:
+
+- foutieve KPI's;
+- foutieve joins;
+- foutieve aggregaties.
+
+---
+
+### Pandas
+
+```python
+df.isnull().sum()
+```
+
+---
+
+### Polars
+
+```python
+df.null_count()
+```
+
+---
+
+### Regel
+
+Voorbeeld:
+
+```text
+sales mag niet null zijn
+```
+
+---
+
+## Validity Checks
+
+### Is Data Toegestaan?
+
+Controleer of waarden voldoen aan regels.
+
+---
+
+### Voorbeeld
+
+Toegestane landen:
+
+```text
+NL
+BE
+DE
+FR
+```
+
+---
+
+### SQL
+
+```sql
+SELECT *
+FROM customers
+WHERE country NOT IN (
+    'NL',
+    'BE',
+    'DE',
+    'FR'
+);
+```
+
+---
+
+### Polars
+
+```python
+df.filter(
+    ~pl.col("country")
+      .is_in(
+          ["NL","BE","DE","FR"]
+      )
+)
+```
+
+---
+
+## Range Checks
+
+### Numerieke Waarden
+
+Controleer:
+
+```text
+sales >= 0
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT *
+FROM sales
+WHERE sales < 0;
+```
+
+---
+
+### Polars
+
+```python
+df.filter(
+    pl.col("sales") < 0
+)
+```
+
+---
+
+## Datum Validatie
+
+### Voorbeelden
+
+Controleer:
+
+```text
+order_date <= today
+
+birth_date <= today
+
+delivery_date >= order_date
+```
+
+---
+
+### SQL
+
+```sql
+SELECT *
+FROM orders
+WHERE delivery_date
+      < order_date;
+```
+
+---
+
+## Uniqueness Checks
+
+### Duplicaten Detecteren
+
+Iedere klant zou uniek moeten zijn.
+
+---
+
+### Pandas
+
+```python
+df.duplicated(
+    subset=["customer_id"]
+)
+```
+
+---
+
+### Polars
+
+```python
+df.filter(
+    pl.col("customer_id")
+      .is_duplicated()
+)
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT
+    customer_id,
+    COUNT(*)
+FROM customers
+GROUP BY customer_id
+HAVING COUNT(*) > 1;
+```
+
+---
+
+## Referential Integrity
+
+### Bestaan Relaties?
+
+Controleer bijvoorbeeld:
+
+```text
+order.customer_id
+```
+
+bestaat in:
+
+```text
+customers.customer_id
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT *
+FROM orders o
+LEFT JOIN customers c
+ON o.customer_id =
+   c.customer_id
+WHERE c.customer_id
+      IS NULL;
+```
+
+---
+
+### Gebruik
+
+Belangrijk voor:
+
+- star schemas;
+- data warehouses;
+- lakehouses.
+
+---
+
+## Consistency Checks
+
+### Zelfde Waarde Overal?
+
+---
+
+#### Probleem
+
+```text
+Nederland
+NL
+NLD
+```
+
+---
+
+#### Oplossing
+
+Standaardiseren.
+
+---
+
+### Polars
+
+```python
+df.with_columns(
+    pl.col("country")
+      .replace({
+          "Nederland":"NL"
+      })
+)
+```
+
+---
+
+## Business Rules
+
+### Domeinspecifieke Regels
+
+Technisch correcte data is niet altijd logisch correcte data.
+
+---
+
+### Voorbeeld
+
+```text
+sales >= cost
+```
+
+---
+
+### SQL
+
+```sql
+SELECT *
+FROM products
+WHERE sales < cost;
+```
+
+---
+
+### Voorbeeld
+
+```text
+age >= 18
+```
+
+---
+
+## Freshness Checks
+
+### Hoe Actueel Is De Data?
+
+Veel dashboards vereisen recente data.
+
+---
+
+### Controle
+
+```sql
+SELECT
+    MAX(load_timestamp)
+FROM sales;
+```
+
+---
+
+### Voorbeelden
+
+| Dataset | Verwachting |
+|-----------|-----------|
+| Dagelijks | < 24 uur |
+| Uurlijks | < 1 uur |
+| Realtime | enkele minuten |
+
+---
+
+## Volume Checks
+
+### Detecteer Afwijkingen
+
+Vandaag:
+
+```text
+2.000.000 records
+```
+
+---
+
+Gisteren:
+
+```text
+50 records
+```
+
+---
+
+### Mogelijk Probleem
+
+Pipelinefout.
+
+---
+
+### SQL
+
+```sql
+SELECT COUNT(*)
+FROM sales;
+```
+
+---
+
+## Schema Validation
+
+### Verwachte Kolommen
+
+Bijvoorbeeld:
+
+```text
+customer_id
+
+country
+
+sales
+```
+
+---
+
+### Controle
+
+Bestaat iedere kolom?
+
+---
+
+### Waarom?
+
+Bronsystemen veranderen regelmatig.
+
+---
+
+## Data Contracts
+
+### Moderne Benadering
+
+Een Data Contract beschrijft:
+
+- schema;
+- eigenaarschap;
+- kwaliteitsregels;
+- SLA's.
+
+---
+
+### Voorbeeld
+
+```text
+sales:
+  NOT NULL
+
+customer_id:
+  UNIQUE
+```
+
+---
+
+## Expectations Frameworks
+
+### Bekende Tools
+
+| Tool | Gebruik |
+|------------|------------|
+| Great Expectations | Validaties |
+| Soda | Monitoring |
+| Deequ | AWS |
+| dbt Tests | SQL Testing |
+
+---
+
+## Great Expectations
+
+### Voorbeeld
+
+```python
+expect_column_values_to_not_be_null
+```
+
+---
+
+### Controle
+
+```text
+sales mag nooit null zijn
+```
+
+---
+
+## Data Observability
+
+### Volgende Evolutie
+
+Niet alleen controleren.
+
+Ook monitoren.
+
+---
+
+### Vragen
+
+- Is data veranderd?
+- Is kwaliteit gedaald?
+- Zijn volumes afwijkend?
+- Is een pipeline mislukt?
+
+---
+
+## Observability Pijplijn
+
+```text
+Bron
+
+ ↓
+
+ETL
+
+ ↓
+
+Monitoring
+
+ ↓
+
+Alerts
+
+ ↓
+
+Engineer
+```
+
+---
+
+## Alerts
+
+### Automatische Meldingen
+
+Voorbeelden:
+
+```text
+Null percentage > 10%
+```
+
+---
+
+```text
+Aantal records -50%
+```
+
+---
+
+```text
+Data ouder dan 24 uur
+```
+
+---
+
+## Data Quality Dashboard
+
+### Veelgebruikte KPI's
+
+| KPI | Voorbeeld |
+|---------|---------|
+| Null Percentage | 0.2% |
+| Duplicate Rate | 0.01% |
+| Freshness | 30 minuten |
+| Failed Rules | 2 |
+
+---
+
+## DuckDB Voor Kwaliteitscontroles
+
+### Duplicaten
+
+```sql
+SELECT
+    COUNT(*)
+FROM customers;
+```
+
+---
+
+### Ongeldige Records
+
+```sql
+SELECT *
+FROM sales
+WHERE sales < 0;
+```
+
+---
+
+### Groot Voordeel
+
+DuckDB kan rechtstreeks op Parquet-bestanden controleren.
+
+---
+
+## Polars Voor Kwaliteitscontroles
+
+### Null Monitoring
+
+```python
+df.null_count()
+```
+
+---
+
+### Datavalidatie
+
+```python
+df.filter(
+    pl.col("sales") < 0
+)
+```
+
+---
+
+### Waarom Polars?
+
+Geschikt voor:
+
+- grote datasets;
+- lazy execution;
+- ETL-validaties.
+
+---
+
+## Data Quality In Bronze
+
+### Doel
+
+Detecteren.
+
+---
+
+Niet corrigeren.
+
+---
+
+## Data Quality In Silver
+
+### Doel
+
+Corrigeren.
+
+Valideren.
+
+Opschonen.
+
+---
+
+## Data Quality In Gold
+
+### Doel
+
+Vertrouwde datasets publiceren.
+
+---
+
+## Moderne Architectuur
+
+### Overzicht
+
+```text
+Bron
+
+ ↓
+
+Bronze
+
+ ↓
+
+Quality Checks
+
+ ↓
+
+Silver
+
+ ↓
+
+Business Rules
+
+ ↓
+
+Gold
+
+ ↓
+
+Power BI
+```
+
+---
+
+## Prestatieoverwegingen
+
+### Wanneer Valideren?
+
+| Controle | Frequentie |
+|------------|------------|
+| Nulls | iedere run |
+| Duplicaten | iedere run |
+| Referenties | iedere run |
+| Business Rules | iedere run |
+| Trendanalyses | dagelijks |
+
+---
+
+## Veelgemaakte Fouten
+
+### Alleen Op Technische Fouten Testen
+
+Businessregels ontbreken vaak.
+
+---
+
+### Kwaliteitscontroles Achteraf
+
+Problemen worden dan te laat ontdekt.
+
+---
+
+### Geen Monitoring
+
+Datakwaliteit verslechtert ongemerkt.
+
+---
+
+### Geen Eigenaarschap
+
+Onduidelijk wie verantwoordelijk is voor fouten.
+
+---
+
+## Moderne Data Quality Stack
+
+### Componenten
+
+| Component | Technologie |
+|------------|------------|
+| Storage | Parquet |
+| Query Engine | DuckDB |
+| ETL | Polars |
+| Testing | Great Expectations |
+| Monitoring | Soda |
+| Dashboarding | Power BI |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Voer kwaliteitscontroles uit in de Silver Layer.
+
+:::
+
+::: {.callout-tip}
+
+Maak kwaliteitsregels expliciet.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Data Contracts voor kritieke datasets.
+
+:::
+
+::: {.callout-tip}
+
+Controleer zowel technische als zakelijke regels.
+
+:::
+
+::: {.callout-tip}
+
+Monitor kwaliteit continu via dashboards en alerts.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor SQL-validaties.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor schaalbare ETL-validaties.
+
+:::
+
+## Wanneer Zijn Data Quality Pipelines Essentieel?
+
+| Situatie | Data Quality |
+|------------|------------|
+| Persoonlijke analyse | beperkt |
+| Team Analytics | aanbevolen |
+| Lakehouse | essentieel |
+| BI Platform | essentieel |
+| Machine Learning | essentieel |
+| Enterprise Data Platform | cruciaal |
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat Data Quality betekent;
+- welke kwaliteitsdimensies bestaan;
+- hoe null-, validiteits- en range checks werken;
+- hoe referentiële integriteit wordt gecontroleerd;
+- wat Data Contracts zijn;
+- hoe observability werkt;
+- hoe kwaliteitscontroles in Medallion Architecturen worden toegepast;
+- hoe DuckDB en Polars worden ingezet voor validatie;
+- waarom monitoring en alerts essentieel zijn.
+
+Data Quality Pipelines vormen een cruciale laag bovenop iedere moderne Data Lake- en Lakehouse-architectuur. Zonder kwaliteitscontroles ontstaat uiteindelijk een Data Swamp, terwijl kwalitatieve data leidt tot betrouwbare dashboards, analytics en AI-oplossingen.
+
+In het volgende hoofdstuk behandelen we **Orchestration Patterns**, waarin we ETL-workflows automatiseren en beheren met tools zoals Airflow, Prefect, Dagster en Microsoft Fabric Data Factory.

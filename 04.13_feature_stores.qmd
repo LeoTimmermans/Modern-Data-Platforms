@@ -1,0 +1,901 @@
+---
+title: "Feature Stores"
+subtitle: "Features centraal beheren voor analytics en machine learning"
+---
+
+## Inleiding
+
+In de voorgaande hoofdstukken hebben we geleerd hoe features worden ontwikkeld met:
+
+- aggregaties;
+- ratios;
+- lag-features;
+- rolling windows;
+- tijdsafhankelijke kenmerken.
+
+In kleine projecten worden deze features vaak direct in notebooks gebouwd.
+
+Bij grotere organisaties ontstaat echter al snel een probleem:
+
+```text
+Dezelfde feature
+wordt meerdere keren gebouwd.
+```
+
+Voorbeelden:
+
+```text
+Customer Lifetime Value
+```
+
+wordt berekend in:
+
+- een dashboard;
+- een churn-model;
+- een recommendation systeem.
+
+Na verloop van tijd ontstaan verschillende definities:
+
+```text
+CLV versie A
+
+CLV versie B
+
+CLV versie C
+```
+
+Met als gevolg:
+
+- inconsistente resultaten;
+- hogere onderhoudskosten;
+- moeilijk reproduceerbare modellen.
+
+Feature Stores zijn ontwikkeld om dit probleem op te lossen.
+
+---
+
+## Wat Is Een Feature Store?
+
+### Definitie
+
+Een Feature Store is een centrale opslagplaats voor machine-learningfeatures.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+Data opslaan
+```
+
+---
+
+Maar:
+
+```text
+Features beheren
+```
+
+---
+
+### Vergelijking
+
+#### Data Lake
+
+Bevat:
+
+```text
+Ruwe data
+```
+
+---
+
+#### Gold Layer
+
+Bevat:
+
+```text
+Business datasets
+```
+
+---
+
+#### Feature Store
+
+Bevat:
+
+```text
+Machine-learningfeatures
+```
+
+---
+
+## Waarom Feature Stores?
+
+### Zonder Feature Store
+
+```text
+Team A
+
+ ↓
+
+Berekening CLV
+```
+
+---
+
+```text
+Team B
+
+ ↓
+
+Berekening CLV
+```
+
+---
+
+```text
+Team C
+
+ ↓
+
+Berekening CLV
+```
+
+---
+
+### Resultaat
+
+Drie verschillende implementaties.
+
+---
+
+## Met Feature Store
+
+```text
+Feature Store
+
+ ↓
+
+CLV
+```
+
+---
+
+Alle teams gebruiken dezelfde feature.
+
+---
+
+### Voordelen
+
+| Voordeel | Beschrijving |
+|------------|------------|
+| Consistentie | één definitie |
+| Hergebruik | minder werk |
+| Governance | betere controle |
+| Reproduceerbaarheid | modellen herhaalbaar |
+| Schaalbaarheid | centraal beheer |
+
+---
+
+## Wat Is Een Feature?
+
+### Voorbeelden
+
+#### Eenvoudig
+
+```text
+Age
+```
+
+---
+
+#### Afgeleid
+
+```text
+Customer Lifetime Value
+```
+
+---
+
+#### Tijdsgebonden
+
+```text
+Sales Last 30 Days
+```
+
+---
+
+#### Geaggregeerd
+
+```text
+Average Order Value
+```
+
+---
+
+## Feature Lifecycle
+
+### Overzicht
+
+```text
+Data
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Feature Store
+
+ ↓
+
+Training
+
+ ↓
+
+Predictions
+```
+
+---
+
+## Offline Features
+
+### Definitie
+
+Features gebruikt tijdens training.
+
+---
+
+### Kenmerken
+
+| Eigenschap | Offline |
+|------------|------------|
+| Historisch | ✅ |
+| Groot volume | ✅ |
+| Batchverwerking | ✅ |
+
+---
+
+### Voorbeeld
+
+```text
+Omzet laatste 3 jaar
+```
+
+---
+
+## Online Features
+
+### Definitie
+
+Features gebruikt tijdens realtime voorspellingen.
+
+---
+
+### Kenmerken
+
+| Eigenschap | Online |
+|------------|------------|
+| Lage latency | ✅ |
+| Actueel | ✅ |
+| Realtime | ✅ |
+
+---
+
+### Voorbeeld
+
+```text
+Huidige sessieactiviteit
+```
+
+---
+
+## Offline versus Online
+
+### Vergelijking
+
+| Eigenschap | Offline | Online |
+|------------|------------|------------|
+| Training | ✅ | ❌ |
+| Realtime voorspellen | ❌ | ✅ |
+| Historie | ✅ | beperkt |
+| Latency | minder belangrijk | zeer belangrijk |
+
+---
+
+## Training-Serving Skew
+
+### Groot Probleem
+
+Features tijdens training verschillen van productie.
+
+---
+
+### Voorbeeld
+
+Training:
+
+```text
+Gemiddelde omzet
+laatste 12 maanden
+```
+
+---
+
+Productie:
+
+```text
+Gemiddelde omzet
+laatste 6 maanden
+```
+
+---
+
+### Resultaat
+
+Slechtere voorspellingen.
+
+---
+
+## Feature Store Oplossing
+
+### Eén Definitie
+
+Feature wordt één keer gedefinieerd.
+
+---
+
+Wordt vervolgens gebruikt voor:
+
+```text
+Training
+
+ én
+
+ Productie
+```
+
+---
+
+## Feature Registry
+
+### Metadata
+
+Feature Stores bewaren niet alleen data.
+
+---
+
+Ook:
+
+- eigenaren;
+- definities;
+- versies;
+- beschrijvingen;
+- kwaliteitseisen.
+
+---
+
+## Voorbeeld
+
+### Feature
+
+```text
+customer_lifetime_value
+```
+
+---
+
+Metadata:
+
+```text
+Owner
+
+Version
+
+Description
+```
+
+---
+
+## Feature Versioning
+
+### Waarom?
+
+Features evolueren.
+
+---
+
+#### Versie 1
+
+```text
+Totale omzet
+```
+
+---
+
+#### Versie 2
+
+```text
+Totale omzet
+minus retouren
+```
+
+---
+
+### Gevolg
+
+Versiebeheer nodig.
+
+---
+
+## Veelgebruikte Features
+
+### Klanten
+
+```text
+Recency
+
+Frequency
+
+Monetary
+```
+
+---
+
+### Producten
+
+```text
+Sales
+
+Margin
+
+Growth Rate
+```
+
+---
+
+### Tijdreeksen
+
+```text
+Lag 7
+
+Lag 30
+
+Rolling Mean
+```
+
+---
+
+### Applicaties
+
+```text
+Session Length
+
+Clicks
+
+Error Rate
+```
+
+---
+
+## Feature Engineering Pipeline
+
+### Workflow
+
+```text
+Gold Data
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Aggregaties
+
+ ↓
+
+Polars
+
+ ↓
+
+Features
+
+ ↓
+
+Feature Store
+```
+
+---
+
+## DuckDB In Feature Stores
+
+### Waarom?
+
+Veel features zijn aggregaties.
+
+---
+
+#### Voorbeeld
+
+```sql
+SELECT
+    customer_id,
+    SUM(sales) AS revenue,
+    COUNT(*) AS orders
+FROM orders
+GROUP BY customer_id;
+```
+
+---
+
+### Resultaat
+
+Trainingsfeatures.
+
+---
+
+## Polars In Feature Stores
+
+### Waarom?
+
+Feature engineering vereist vaak:
+
+- rolling windows;
+- tijdsanalyse;
+- transformaties;
+- joins.
+
+---
+
+#### Voorbeeld
+
+```python
+(
+    pl.col("sales")
+      .rolling_mean(30)
+)
+```
+
+---
+
+### Resultaat
+
+Nieuwe feature.
+
+---
+
+## Batch Feature Pipelines
+
+### Meest Gebruikt
+
+Workflow:
+
+```text
+Data Refresh
+
+ ↓
+
+Features Berekenen
+
+ ↓
+
+Feature Store Updaten
+```
+
+---
+
+### Frequentie
+
+- per uur;
+- dagelijks;
+- wekelijks.
+
+---
+
+## Realtime Feature Pipelines
+
+### Moderne Omgevingen
+
+Gebruik:
+
+```text
+Events
+
+ ↓
+
+Feature Updates
+
+ ↓
+
+Realtime Predictions
+```
+
+---
+
+### Voorbeelden
+
+- fraude;
+- aanbevelingen;
+- monitoring.
+
+---
+
+## Feature Store Architectuur
+
+### Overzicht
+
+```text
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Feature Store
+
+ ↓
+
+Machine Learning
+```
+
+---
+
+## Data Quality Voor Features
+
+### Belangrijk
+
+Features zijn slechts zo goed als de onderliggende data.
+
+---
+
+### Controlepunten
+
+| Controle | Voorbeeld |
+|------------|------------|
+| Nulls | leeftijd |
+| Duplicaten | customer_id |
+| Outliers | omzet |
+| Tijdigheid | update frequentie |
+
+---
+
+## Feature Monitoring
+
+### Vragen
+
+- Veranderen distributies?
+- Ontstaan missing values?
+- Wijzigt het gemiddelde?
+- Ontstaan nieuwe categorieën?
+
+---
+
+### Waarom?
+
+Feature drift kan modelkwaliteit verminderen.
+
+---
+
+## Feature Drift
+
+### Definitie
+
+Kenmerken veranderen in de tijd.
+
+---
+
+#### Training
+
+```text
+Gemiddelde omzet = 100
+```
+
+---
+
+#### Productie
+
+```text
+Gemiddelde omzet = 500
+```
+
+---
+
+### Gevolg
+
+Modellen verouderen.
+
+---
+
+## Populaire Feature Store Platforms
+
+### Voorbeelden
+
+| Platform | Gebruik |
+|------------|------------|
+| Feast | Open Source |
+| Databricks Feature Store | Lakehouse |
+| Vertex AI Feature Store | Google |
+| SageMaker Feature Store | AWS |
+| Fabric ML | Microsoft ecosysteem |
+
+---
+
+## Feature Stores In Een Lakehouse
+
+### Moderne Architectuur
+
+```text
+OneLake / ADLS / S3
+
+ ↓
+
+Parquet
+
+ ↓
+
+Gold
+
+ ↓
+
+Feature Store
+
+ ↓
+
+Training
+
+ ↓
+
+Predictions
+```
+
+---
+
+## Governance
+
+### Waarom Belangrijk?
+
+Feature Stores worden vaak gedeeld door:
+
+- data scientists;
+- ML engineers;
+- analytics teams.
+
+---
+
+### Behoeften
+
+- eigenaarschap;
+- documentatie;
+- kwaliteitscontrole;
+- versiebeheer.
+
+---
+
+## Veelgemaakte Fouten
+
+### Features Alleen In Notebooks Bouwen
+
+Moeilijk herhaalbaar.
+
+---
+
+### Geen Centrale Definities
+
+Leidt tot inconsistente modellen.
+
+---
+
+### Geen Monitoring
+
+Feature drift blijft onopgemerkt.
+
+---
+
+### Geen Versiebeheer
+
+Resultaten kunnen niet worden gereproduceerd.
+
+---
+
+### Geen Datakwaliteitscontroles
+
+Slechte features veroorzaken slechte modellen.
+
+---
+
+## Prestatieoverwegingen
+
+### Grote Omgevingen
+
+| Onderdeel | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Aggregaties | ✅ | ✅✅ | ✅ |
+| Feature Engineering | ✅ | ✅✅ | ✅ |
+| Grote datasets | beperkt | ✅ | ✅ |
+| SQL Workloads | ❌ | ❌ | ✅ |
+| Lazy Execution | ❌ | ✅ | ✅ |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Definieer features centraal.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik dezelfde featuredefinities voor training en productie.
+
+:::
+
+::: {.callout-tip}
+
+Documenteer eigenaarschap van iedere feature.
+
+:::
+
+::: {.callout-tip}
+
+Monitor feature drift continu.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor aggregatie-features.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor grootschalige feature engineering.
+
+:::
+
+::: {.callout-tip}
+
+Integreer Feature Stores in de bestaande Lakehouse-architectuur.
+
+:::
+
+::: {.callout-tip}
+
+Zie features als producten die onderhouden moeten worden.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat een Feature Store is;
+- waarom Feature Stores bestaan;
+- wat het verschil is tussen offline en online features;
+- hoe feature versioning werkt;
+- wat training-serving skew is;
+- hoe feature pipelines worden opgebouwd;
+- wat feature drift is;
+- hoe DuckDB en Polars worden ingezet voor feature management;
+- hoe Feature Stores passen binnen moderne Lakehouse-architecturen.
+
+Feature Stores vormen een belangrijke stap in de volwassenwording van Machine Learning binnen organisaties. Ze zorgen voor consistente, herbruikbare en reproduceerbare features en vormen daarmee de brug tussen Data Engineering, Analytics en MLOps.
+
+In het volgende hoofdstuk sluiten we Deel IV af met een volledig **End-to-End Data Science Project**, waarin Exploratory Data Analysis, Feature Engineering, Predictive Analytics, Machine Learning Pipelines, Model Evaluation en Feature Stores samenkomen in één complete workflow.

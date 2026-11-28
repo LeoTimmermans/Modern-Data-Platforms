@@ -1,0 +1,61 @@
+---
+title: "DataFrame"
+---
+
+## Wat is een DataFrame?
+
+### Definitie
+
+Een DataFrame is een tabel met gegevens die bestaat uit rijen en kolommen.
+
+De meeste mensen hebben al met DataFrames gewerkt zonder dat ze die naam kennen. Een Excel-sheet is namelijk conceptueel vrijwel hetzelfde.
+
+Voorbeeld:
+
+| klant_id | naam | omzet |
+|-----------|--------|--------|
+| 1 | Jan | 100 |
+| 2 | Marie | 250 |
+| 3 | Ahmed | 175 |
+
+Deze tabel kan worden opgeslagen als een DataFrame.
+
+### Waarom DataFrames?
+
+DataFrames maken het eenvoudig om:
+
+- gegevens te filteren;
+- gegevens te sorteren;
+- berekeningen uit te voeren;
+- datasets samen te voegen;
+- analyses te automatiseren.
+
+Zonder DataFrames zou je gegevens moeten verwerken met pure Python-lijsten, wat veel ingewikkelder wordt.
+
+### DataFrame in Pandas
+
+```python
+import pandas as pd
+
+df = pd.DataFrame({
+    "naam": ["Jan", "Marie", "Ahmed"],
+    "omzet": [100, 250, 175]
+})
+
+print(df)
+```
+
+### DataFrame in Polars
+
+```python
+import polars as pl
+
+df = pl.DataFrame({
+    "naam": ["Jan", "Marie", "Ahmed"],
+    "omzet": [100, 250, 175]
+})
+
+print(df)
+```
+
+Hoewel de syntax vergelijkbaar lijkt, verschillen de interne implementaties aanzienlijk.

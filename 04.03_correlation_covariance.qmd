@@ -1,0 +1,796 @@
+---
+title: "Correlation & Covariance"
+subtitle: "Relaties ontdekken tussen variabelen"
+---
+
+## Inleiding
+
+In het vorige hoofdstuk hebben we statistische fundamenten behandeld:
+
+- gemiddelde;
+- mediaan;
+- variantie;
+- standaarddeviatie;
+- percentielen;
+- distributies.
+
+De volgende logische vraag is:
+
+```text
+Hoe gedragen variabelen zich ten opzichte van elkaar?
+```
+
+Voorbeelden:
+
+- Stijgt omzet wanneer marketinguitgaven stijgen?
+- Hebben oudere klanten hogere bestedingen?
+- Bestaat er een relatie tussen prijs en verkoopvolume?
+- Beïnvloedt temperatuur de energievraag?
+
+Om deze vragen te beantwoorden gebruiken we:
+
+```text
+Covariance
+```
+
+en
+
+```text
+Correlation
+```
+
+Deze technieken vormen de basis van:
+
+- Analytics;
+- Feature Engineering;
+- Machine Learning;
+- Forecasting;
+- Experimenten.
+
+---
+
+## Wat Is Covariance?
+
+### Definitie
+
+Covariance meet of twee variabelen samen bewegen.
+
+---
+
+### Positieve Covariance
+
+Wanneer:
+
+```text
+X stijgt
+
+Y stijgt
+```
+
+---
+
+#### Voorbeeld
+
+```text
+Marketing ↑
+
+Sales ↑
+```
+
+---
+
+### Negatieve Covariance
+
+Wanneer:
+
+```text
+X stijgt
+
+Y daalt
+```
+
+---
+
+#### Voorbeeld
+
+```text
+Prijs ↑
+
+Verkoopvolume ↓
+```
+
+---
+
+### Geen Relatie
+
+Wanneer:
+
+```text
+X verandert
+
+Y verandert willekeurig
+```
+
+---
+
+## Interpretatie Van Covariance
+
+### Waarde
+
+| Covariance | Interpretatie |
+|------------|------------|
+| Positief | bewegen samen |
+| Negatief | bewegen tegengesteld |
+| Rond 0 | geen duidelijke relatie |
+
+---
+
+### Probleem
+
+Covariance heeft geen vaste schaal.
+
+Daardoor is vergelijken lastig.
+
+---
+
+## Wat Is Correlatie?
+
+### Definitie
+
+Correlatie is een genormaliseerde vorm van covariance.
+
+---
+
+### Belangrijk Voordeel
+
+Correlatie ligt altijd tussen:
+
+```text
+-1 en +1
+```
+
+---
+
+## Correlatie Schaal
+
+| Correlatie | Betekenis |
+|------------|------------|
+| +1.0 | perfecte positieve relatie |
+| +0.8 | sterke positieve relatie |
+| +0.5 | matige positieve relatie |
+| 0 | geen lineaire relatie |
+| -0.5 | matige negatieve relatie |
+| -0.8 | sterke negatieve relatie |
+| -1.0 | perfecte negatieve relatie |
+
+---
+
+## Voorbeeld
+
+### Marketing En Omzet
+
+| Marketing | Sales |
+|-----------|-----------|
+| 1000 | 10000 |
+| 2000 | 18000 |
+| 3000 | 27000 |
+| 4000 | 35000 |
+
+---
+
+### Verwachting
+
+```text
+Sterke positieve correlatie
+```
+
+---
+
+#### Interpretatie
+
+Meer marketing:
+
+```text
+Meer omzet
+```
+
+---
+
+## Covariance Berekenen
+
+### Pandas
+
+```python
+df["marketing"].cov(
+    df["sales"]
+)
+```
+
+---
+
+### Polars
+
+```python
+df.select(
+    pl.cov(
+        "marketing",
+        "sales"
+    )
+)
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT
+    COVAR_POP(
+        marketing,
+        sales
+    )
+FROM campaigns;
+```
+
+---
+
+## Correlatie Berekenen
+
+### Pandas
+
+```python
+df["marketing"].corr(
+    df["sales"]
+)
+```
+
+---
+
+### Polars
+
+```python
+df.select(
+    pl.corr(
+        "marketing",
+        "sales"
+    )
+)
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT
+    corr(
+        marketing,
+        sales
+    )
+FROM campaigns;
+```
+
+---
+
+## Correlatiematrix
+
+### Waarom Handig?
+
+Bij meerdere numerieke variabelen.
+
+---
+
+#### Voorbeeld
+
+| Variabele |
+|------------|
+| sales |
+| marketing |
+| profit |
+| customers |
+| orders |
+
+---
+
+### Pandas
+
+```python
+df.corr()
+```
+
+---
+
+### Polars
+
+```python
+df.corr()
+```
+
+---
+
+## Voorbeeld Correlatiematrix
+
+| Variabele | Sales | Marketing | Profit |
+|------------|------------|------------|------------|
+| Sales | 1.00 | 0.82 | 0.93 |
+| Marketing | 0.82 | 1.00 | 0.71 |
+| Profit | 0.93 | 0.71 | 1.00 |
+
+---
+
+### Interpretatie
+
+Sales en Profit:
+
+```text
+0.93
+```
+
+---
+
+Sterke positieve relatie.
+
+---
+
+## Pearson Correlation
+
+### Meest Gebruikt
+
+Wanneer de relatie lineair is.
+
+---
+
+### Voorbeeld
+
+```text
+Meer marketing
+
+Meer sales
+```
+
+---
+
+### Eigenschappen
+
+| Eigenschap | Pearson |
+|------------|------------|
+| Lineair | ✅ |
+| Populair | ✅ |
+| Snel | ✅ |
+
+---
+
+## Spearman Correlation
+
+### Rangcorrelatie
+
+Gebruikt rangen in plaats van waarden.
+
+---
+
+### Wanneer Nuttig?
+
+Wanneer relaties niet lineair zijn.
+
+---
+
+#### Voorbeeld
+
+```text
+Klanttevredenheid
+```
+
+versus
+
+```text
+Herhaalaankopen
+```
+
+---
+
+### Pandas
+
+```python
+df.corr(
+    method="spearman"
+)
+```
+
+---
+
+## Pearson versus Spearman
+
+### Vergelijking
+
+| Eigenschap | Pearson | Spearman |
+|------------|------------|------------|
+| Lineaire relatie | ✅ | ⚠️ |
+| Niet-lineaire relatie | ❌ | ✅ |
+| Rangdata | ❌ | ✅ |
+| Meest gebruikt | ✅ | ✅ |
+
+---
+
+## Correlatie En Outliers
+
+### Gevaar
+
+Outliers kunnen correlaties sterk beïnvloeden.
+
+---
+
+#### Dataset
+
+```text
+100
+
+110
+
+120
+
+15000
+```
+
+---
+
+#### Gevolg
+
+Correlatie kan kunstmatig hoog of laag worden.
+
+---
+
+## Correlatie En Causaliteit
+
+### Belangrijk Principe
+
+```text
+Correlation ≠ Causation
+```
+
+---
+
+### Voorbeeld
+
+Sterke correlatie tussen:
+
+```text
+IJsverkoop
+
+Verdrinkingen
+```
+
+---
+
+### Betekent Niet
+
+```text
+IJs veroorzaakt verdrinkingen
+```
+
+---
+
+### Werkelijke Oorzaak
+
+```text
+Warm weer
+```
+
+---
+
+## Sterke Correlaties
+
+### Wat Is Sterk?
+
+| Waarde | Interpretatie |
+|------------|------------|
+| 0.0 - 0.2 | zeer zwak |
+| 0.2 - 0.4 | zwak |
+| 0.4 - 0.6 | gemiddeld |
+| 0.6 - 0.8 | sterk |
+| 0.8 - 1.0 | zeer sterk |
+
+---
+
+## Negatieve Correlaties
+
+### Voorbeeld
+
+| Price | Orders |
+|---------|---------|
+| 10 | 1000 |
+| 20 | 800 |
+| 30 | 600 |
+| 40 | 400 |
+
+---
+
+### Interpretatie
+
+```text
+Prijs ↑
+
+Orders ↓
+```
+
+---
+
+#### Correlatie
+
+Negatief.
+
+---
+
+## Correlatie Voor Feature Engineering
+
+### Waarom Belangrijk?
+
+Sterk gecorreleerde variabelen bevatten vaak vergelijkbare informatie.
+
+---
+
+#### Voorbeeld
+
+```text
+Revenue
+
+Sales
+
+Turnover
+```
+
+---
+
+### Gevolg
+
+Mogelijk overbodige features.
+
+---
+
+## Multicollinearity
+
+### Wat Is Het?
+
+Features die sterk met elkaar correleren.
+
+---
+
+#### Voorbeeld
+
+```text
+House Size
+
+Square Meters
+```
+
+---
+
+#### Gevaar
+
+Modellen kunnen instabiel worden.
+
+---
+
+## Detecteren Van Multicollinearity
+
+### Correlatiematrix
+
+Controleer:
+
+```text
+>|0.9|
+```
+
+---
+
+### Mogelijk Signaal
+
+Te veel overlap tussen features.
+
+---
+
+## DuckDB Voor Correlaties
+
+### Analyse
+
+```sql
+SELECT
+    corr(
+        sales,
+        profit
+    )
+FROM sales;
+```
+
+---
+
+### Groepsniveau
+
+```sql
+SELECT
+    country,
+    AVG(sales)
+FROM sales
+GROUP BY country;
+```
+
+---
+
+Gebruik vervolgens correlaties op geaggregeerde datasets.
+
+---
+
+## Polars Voor Correlaties
+
+### Feature Analyse
+
+```python
+df.select(
+    pl.corr(
+        "sales",
+        "profit"
+    )
+)
+```
+
+---
+
+### Grote Datasets
+
+Polars is bijzonder geschikt voor:
+
+- honderden miljoenen records;
+- feature engineering;
+- modelvoorbereiding.
+
+---
+
+## Correlaties In EDA
+
+### Workflow
+
+```text
+EDA
+
+ ↓
+
+Correlaties
+
+ ↓
+
+Hypotheses
+
+ ↓
+
+Machine Learning
+```
+
+---
+
+### Waarom?
+
+Veel interessante patronen worden hier ontdekt.
+
+---
+
+## Correlaties In Een Lakehouse
+
+### Moderne Workflow
+
+```text
+Gold Dataset
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Correlaties
+
+ ↓
+
+Feature Engineering
+```
+
+---
+
+## Veelgemaakte Fouten
+
+### Correlatie Verwarren Met Oorzaak
+
+Meest voorkomende fout.
+
+---
+
+### Alleen Pearson Gebruiken
+
+Spearman kan beter werken voor niet-lineaire relaties.
+
+---
+
+### Outliers Negeren
+
+Correlaties kunnen hierdoor misleidend worden.
+
+---
+
+### Kleine Steekproeven
+
+Kunnen toevallige correlaties produceren.
+
+---
+
+## Prestatieoverwegingen
+
+### Grote Datasets
+
+| Analyse | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Correlatie | ✅ | ✅ | ✅ |
+| Correlatiematrix | ✅ | ✅ | beperkt |
+| Grote datasets | beperkt | ✅ | ✅ |
+| Feature Analyse | goed | uitstekend | goed |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik correlaties als exploratietool, niet als bewijs van causaliteit.
+
+:::
+
+::: {.callout-tip}
+
+Controleer altijd op outliers voordat correlaties worden geïnterpreteerd.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Pearson voor lineaire relaties.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Spearman voor rangdata en niet-lineaire relaties.
+
+:::
+
+::: {.callout-tip}
+
+Onderzoek multicollinearity vóór modeltraining.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor snelle analyse van grote datasets.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor grootschalige feature engineering workflows.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat covariance is;
+- wat correlatie is;
+- hoe Pearson correlatie werkt;
+- hoe Spearman correlatie werkt;
+- hoe correlatiematrices worden gebruikt;
+- waarom correlatie geen causaliteit betekent;
+- hoe multicollinearity ontstaat;
+- hoe correlaties worden toegepast in EDA en machine learning;
+- hoe DuckDB en Polars correlatieanalyses ondersteunen.
+
+Correlatieanalyse vormt een essentiële brug tussen beschrijvende statistiek en voorspellende modellen. Het helpt relaties tussen variabelen te ontdekken en vormt vaak de eerste stap richting feature engineering en machine learning.
+
+In het volgende hoofdstuk behandelen we **Hypothesis Testing**, waarin we leren hoe statistische aannames kunnen worden gevalideerd en hoe we bepalen of waargenomen verschillen werkelijk betekenisvol zijn.

@@ -1,0 +1,922 @@
+---
+title: "Statistical Foundations"
+subtitle: "De statistische basis van analytics en data science"
+---
+
+## Inleiding
+
+In het vorige hoofdstuk hebben we geleerd hoe datasets kunnen worden verkend met:
+
+```text
+Exploratory Data Analysis (EDA)
+```
+
+Tijdens EDA komen vragen naar voren zoals:
+
+- Wat is een normaal resultaat?
+- Hoe sterk varieert de data?
+- Is een verschil belangrijk?
+- Wat is een uitschieter?
+- Hoe betrouwbaar is een gemiddelde?
+
+Om deze vragen te beantwoorden hebben we statistiek nodig.
+
+Statistiek vormt de theoretische fundering onder:
+
+- Business Intelligence;
+- Analytics;
+- Machine Learning;
+- AI;
+- Forecasting;
+- Experimenten.
+
+Vrijwel iedere analytische techniek bouwt uiteindelijk voort op statistische principes.
+
+---
+
+## Waarom Statistiek?
+
+### Voorbeeld
+
+Stel:
+
+| Klant | Omzet |
+|---------|---------|
+| A | 100 |
+| B | 120 |
+| C | 130 |
+| D | 150 |
+| E | 10.000 |
+
+---
+
+### Vraag
+
+Wat is een typische omzet?
+
+---
+
+#### Gemiddelde
+
+```text
+2.100
+```
+
+---
+
+#### Mediaan
+
+```text
+130
+```
+
+---
+
+### Conclusie
+
+Zonder statistische kennis kunnen dezelfde data tot verkeerde conclusies leiden.
+
+---
+
+## Populatie En Steekproef
+
+### Populatie
+
+De volledige groep.
+
+---
+
+#### Voorbeelden
+
+```text
+Alle klanten
+
+Alle transacties
+
+Alle inwoners
+```
+
+---
+
+### Steekproef
+
+Een subset van de populatie.
+
+---
+
+#### Voorbeeld
+
+```text
+1.000 klanten
+```
+
+uit:
+
+```text
+10 miljoen klanten
+```
+
+---
+
+### Waarom Belangrijk?
+
+Vaak beschikken we niet over de volledige populatie.
+
+---
+
+## Beschrijvende Statistiek
+
+### Definitie
+
+Beschrijvende statistiek vat data samen.
+
+---
+
+### Veelgebruikte Maten
+
+| Maat | Doel |
+|---------|---------|
+| Mean | gemiddelde |
+| Median | midden |
+| Mode | meest voorkomende waarde |
+| Min | minimum |
+| Max | maximum |
+| Variance | spreiding |
+| Std Dev | standaardafwijking |
+
+---
+
+## Mean (Gemiddelde)
+
+### Definitie
+
+```text
+Som van alle waarden
+
+gedeeld door
+
+aantal waarden
+```
+
+---
+
+### Pandas
+
+```python
+df["sales"].mean()
+```
+
+---
+
+### Polars
+
+```python
+pl.col("sales")
+  .mean()
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT AVG(sales)
+FROM sales;
+```
+
+---
+
+## Mediaan
+
+### Definitie
+
+De middelste waarde van een gesorteerde reeks.
+
+---
+
+### Waarom Belangrijk?
+
+Robuuster tegen uitschieters.
+
+---
+
+#### Pandas
+
+```python
+df["sales"].median()
+```
+
+---
+
+#### Polars
+
+```python
+pl.col("sales")
+  .median()
+```
+
+---
+
+#### DuckDB
+
+```sql
+SELECT MEDIAN(sales)
+FROM sales;
+```
+
+---
+
+## Modus
+
+### Definitie
+
+De meest voorkomende waarde.
+
+---
+
+#### Voorbeeld
+
+```text
+NL
+NL
+NL
+BE
+DE
+```
+
+---
+
+#### Modus
+
+```text
+NL
+```
+
+---
+
+### Pandas
+
+```python
+df["country"].mode()
+```
+
+---
+
+## Variantie
+
+### Wat Meet Variantie?
+
+Variantie meet:
+
+```text
+hoe verspreid data is
+```
+
+rond het gemiddelde.
+
+---
+
+### Lage Variantie
+
+```text
+100
+101
+102
+103
+```
+
+---
+
+### Hoge Variantie
+
+```text
+10
+100
+1000
+10000
+```
+
+---
+
+## Variantie Berekenen
+
+### Pandas
+
+```python
+df["sales"].var()
+```
+
+---
+
+### Polars
+
+```python
+pl.col("sales")
+  .var()
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT VARIANCE(sales)
+FROM sales;
+```
+
+---
+
+## Standaarddeviatie
+
+### Wat Is Het?
+
+De wortel van de variantie.
+
+---
+
+### Waarom Belangrijk?
+
+Standaarddeviatie gebruikt dezelfde schaal als de originele data.
+
+---
+
+#### Pandas
+
+```python
+df["sales"].std()
+```
+
+---
+
+#### Polars
+
+```python
+pl.col("sales")
+  .std()
+```
+
+---
+
+#### DuckDB
+
+```sql
+SELECT STDDEV(sales)
+FROM sales;
+```
+
+---
+
+## Interpretatie
+
+### Kleine Standaarddeviatie
+
+```text
+Waarden liggen dicht bij elkaar
+```
+
+---
+
+### Grote Standaarddeviatie
+
+```text
+Waarden verschillen sterk
+```
+
+---
+
+## Minimum En Maximum
+
+### Pandas
+
+```python
+df["sales"].min()
+
+df["sales"].max()
+```
+
+---
+
+### Polars
+
+```python
+pl.col("sales").min()
+
+pl.col("sales").max()
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT
+    MIN(sales),
+    MAX(sales)
+FROM sales;
+```
+
+---
+
+## Range
+
+### Definitie
+
+```text
+Maximum - Minimum
+```
+
+---
+
+### Voorbeeld
+
+```text
+1000 - 100
+=
+900
+```
+
+---
+
+### Gebruik
+
+Eenvoudige maat voor spreiding.
+
+---
+
+## Percentielen
+
+### Definitie
+
+Percentielen verdelen een dataset in delen.
+
+---
+
+### Veelgebruikte Percentielen
+
+| Percentiel | Betekenis |
+|------------|------------|
+| P25 | eerste kwartiel |
+| P50 | mediaan |
+| P75 | derde kwartiel |
+| P95 | hoge waarden |
+| P99 | extreme waarden |
+
+---
+
+## Percentielen Berekenen
+
+### Pandas
+
+```python
+df["sales"]
+  .quantile(0.95)
+```
+
+---
+
+### Polars
+
+```python
+pl.col("sales")
+  .quantile(0.95)
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT
+quantile_cont(
+    sales,
+    0.95
+)
+FROM sales;
+```
+
+---
+
+## Kwartielen
+
+### Definitie
+
+De dataset wordt verdeeld in vier gelijke delen.
+
+---
+
+#### Overzicht
+
+```text
+Q1 25%
+
+Q2 50%
+
+Q3 75%
+```
+
+---
+
+### Gebruik
+
+Belangrijk voor:
+
+- outlier detectie;
+- boxplots;
+- distributieanalyse.
+
+---
+
+## Interquartile Range (IQR)
+
+### Formule
+
+```text
+IQR = Q3 - Q1
+```
+
+---
+
+### Waarom Belangrijk?
+
+Outliers opsporen.
+
+---
+
+#### Regel
+
+```text
+Q3 + 1.5 × IQR
+```
+
+---
+
+en
+
+```text
+Q1 - 1.5 × IQR
+```
+
+---
+
+## Distributies
+
+### Wat Is Een Distributie?
+
+De manier waarop waarden verdeeld zijn.
+
+---
+
+### Voorbeelden
+
+```text
+Normaal verdeeld
+```
+
+```text
+Scheef verdeeld
+```
+
+```text
+Bimodaal
+```
+
+---
+
+## Normale Verdeling
+
+### Belangrijkste Verdeling
+
+Ook wel:
+
+```text
+Gaussian Distribution
+```
+
+---
+
+### Kenmerken
+
+| Eigenschap | Waarde |
+|------------|------------|
+| Symmetrisch | ✅ |
+| Mean = Median | ✅ |
+| Klokvormig | ✅ |
+
+---
+
+## De 68-95-99 Regel
+
+### Normale Verdeling
+
+| Bereik | Percentage |
+|------------|------------|
+| ±1 std | 68% |
+| ±2 std | 95% |
+| ±3 std | 99.7% |
+
+---
+
+### Gebruik
+
+Detectie van afwijkingen.
+
+---
+
+## Z-Scores
+
+### Wat Is Een Z-Score?
+
+Aantal standaarddeviaties van het gemiddelde.
+
+---
+
+### Formule
+
+```text
+(value - mean)
+/
+std
+```
+
+---
+
+### Interpretatie
+
+| Z-score | Betekenis |
+|------------|------------|
+| 0 | gemiddeld |
+| 1 | boven gemiddeld |
+| 2 | sterk boven gemiddeld |
+| 3+ | mogelijke outlier |
+
+---
+
+## Scheefheid (Skewness)
+
+### Definitie
+
+Meet asymmetrie.
+
+---
+
+### Rechtsscheef
+
+```text
+Veel kleine waarden
+
+Weinig grote waarden
+```
+
+---
+
+#### Voorbeeld
+
+```text
+inkomen
+```
+
+---
+
+### Linksscheef
+
+```text
+Veel hoge waarden
+
+Weinig lage waarden
+```
+
+---
+
+## Skewness Berekenen
+
+### Pandas
+
+```python
+df["sales"].skew()
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT SKEWNESS(sales)
+FROM sales;
+```
+
+---
+
+## Kurtosis
+
+### Wat Meet Kurtosis?
+
+Hoeveel extreme waarden voorkomen.
+
+---
+
+### Hoge Kurtosis
+
+Meer:
+
+```text
+uitschieters
+```
+
+---
+
+### Lage Kurtosis
+
+Minder uitschieters.
+
+---
+
+## Centrale Limietstelling
+
+### Eén Van De Belangrijkste Concepten
+
+Wanneer steekproeven groot genoeg zijn:
+
+```text
+gemiddelden worden
+normaal verdeeld
+```
+
+---
+
+### Waarom Belangrijk?
+
+Fundament van:
+
+- hypothesis testing;
+- confidence intervals;
+- machine learning.
+
+---
+
+## Statistiek In DuckDB
+
+### Beschrijvende Statistieken
+
+```sql
+SELECT
+    AVG(sales),
+    MEDIAN(sales),
+    STDDEV(sales),
+    MIN(sales),
+    MAX(sales)
+FROM sales;
+```
+
+---
+
+## Statistiek In Polars
+
+### Samenvatting
+
+```python
+df.describe()
+```
+
+---
+
+### Specifieke Statistieken
+
+```python
+df.select(
+    [
+        pl.col("sales").mean(),
+        pl.col("sales").median(),
+        pl.col("sales").std()
+    ]
+)
+```
+
+---
+
+## Statistiek In Een Lakehouse
+
+### Workflow
+
+```text
+Gold Dataset
+
+ ↓
+
+EDA
+
+ ↓
+
+Statistiek
+
+ ↓
+
+Modellering
+```
+
+---
+
+## Veelgemaakte Fouten
+
+### Alleen Naar Gemiddelden Kijken
+
+Controleer ook:
+
+- mediaan;
+- percentielen;
+- distributies.
+
+---
+
+### Outliers Negeren
+
+Kunnen analyses volledig vertekenen.
+
+---
+
+### Kleine Steekproeven Vertrouwen
+
+Meer data leidt vaak tot betrouwbaardere conclusies.
+
+---
+
+### Correlatie Verwarren Met Causaliteit
+
+Wordt later nog uitgebreid behandeld.
+
+---
+
+## Prestatieoverwegingen
+
+### Grote Datasets
+
+| Taak | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Mean | ✅ | ✅ | ✅ |
+| Std Dev | ✅ | ✅ | ✅ |
+| Percentiles | ✅ | ✅ | ✅ |
+| Grote datasets | beperkt | ✅ | ✅ |
+| SQL statistiek | ❌ | ❌ | ✅ |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Controleer altijd zowel gemiddelde als mediaan.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik percentielen om distributies te begrijpen.
+
+:::
+
+::: {.callout-tip}
+
+Bekijk standaarddeviatie naast gemiddelden.
+
+:::
+
+::: {.callout-tip}
+
+Controleer altijd op outliers.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor snelle statistische analyses op grote datasets.
+
+:::
+
+::: {.callout-tip}
+
+Documenteer belangrijke statistische aannames.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik statistiek als basis voor verdere analyses en machine learning.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat beschrijvende statistiek is;
+- wat populaties en steekproeven zijn;
+- hoe gemiddelde, mediaan en modus werken;
+- wat variantie en standaarddeviatie meten;
+- hoe percentielen en kwartielen werken;
+- hoe Z-scores worden gebruikt;
+- wat skewness en kurtosis betekenen;
+- waarom de normale verdeling belangrijk is;
+- hoe statistiek wordt toegepast in DuckDB en Polars.
+
+Statistische fundamenten vormen de basis van vrijwel alle analytische technieken. Zonder begrip van spreiding, distributies en onzekerheid worden dashboards, analyses en machine-learningmodellen snel misleidend.
+
+In het volgende hoofdstuk behandelen we **Correlation & Covariance**, waarin we onderzoeken hoe variabelen zich ten opzichte van elkaar gedragen.

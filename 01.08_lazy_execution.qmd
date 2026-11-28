@@ -1,0 +1,63 @@
+---
+title: "Lazy Execution"
+---
+
+## Lazy Execution
+
+### Wat is lazy execution?
+
+Bij lazy execution wordt eerst een werkplan opgebouwd.
+
+Pas later wordt het uitgevoerd.
+
+### Voorbeeld
+
+```python
+query = (
+    pl.scan_parquet("sales.parquet")
+      .filter(pl.col("sales") > 100)
+      .group_by("country")
+      .agg(pl.col("sales").sum())
+)
+```
+
+Nog niets uitgevoerd.
+
+Pas hier:
+
+```python
+query.collect()
+```
+
+start de verwerking.
+
+### Waarom?
+
+Het systeem krijgt tijd om:
+
+- operaties samen te voegen;
+- onnodige stappen te verwijderen;
+- efficiëntere uitvoeringsplannen te maken.
+
+### Analogie
+
+Stel dat je boodschappen moet doen.
+
+Eager:
+
+```text
+naar supermarkt
+terug naar huis
+
+naar bakker
+terug naar huis
+```
+
+Lazy:
+
+```text
+eerst plannen
+dan alles in één route uitvoeren
+```
+
+De tweede aanpak is efficiënter.

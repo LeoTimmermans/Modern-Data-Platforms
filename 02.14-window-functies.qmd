@@ -1,0 +1,890 @@
+---
+title: "Window Functies"
+---
+
+## Inleiding
+
+Window Functions behoren tot de krachtigste technieken binnen data-analyse.
+
+In tegenstelling tot een traditionele aggregatie blijft bij een window function iedere rij behouden.
+
+Daardoor kun je vragen beantwoorden zoals:
+
+- Wat is de omzetrang van deze klant?
+- Wat is het voortschrijdend gemiddelde?
+- Wat is de cumulatieve omzet?
+- Wat is de hoogste omzet binnen dezelfde regio?
+- Hoeveel procent draagt deze verkoop bij aan het totaal?
+
+Window functions zijn afkomstig uit SQL analytics en worden intensief gebruikt binnen:
+
+- data engineering;
+- business intelligence;
+- financiële analyse;
+- forecasting;
+- machine learning feature engineering.
+
+Polars heeft hiervoor een zeer krachtige expression-engine via:
+
+```python
+.over(...)
+```
+
+## Wat Is Een Window Function?
+
+### Aggregatie
+
+#### Input
+
+| customer | sales |
+|----------|----------|
+| Jan | 100 |
+| Marie | 200 |
+| Tom | 300 |
+
+#### Aggregatie
+
+```python
+sum()
+```
+
+Resultaat:
+
+```text
+600
+```
+
+Alle rijen verdwijnen.
+
+---
+
+### Window Function
+
+#### Input
+
+| customer | sales |
+|----------|----------|
+| Jan | 100 |
+| Marie | 200 |
+| Tom | 300 |
+
+#### Window
+
+```python
+sales / total_sales
+```
+
+Resultaat:
+
+| customer | sales | pct |
+|----------|----------|----------|
+| Jan | 100 | 16.7% |
+| Marie | 200 | 33.3% |
+| Tom | 300 | 50.0% |
+
+Alle rijen blijven bestaan.
+
+---
+
+## Overzicht Window Functions
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Rank | `rank()` | `rank()` |
+| Dense Rank | `rank(method="dense")` | `rank("dense")` |
+| Row Number | `cumcount()` | `rank("ordinal")` |
+| Running Total | `cumsum()` | `cum_sum()` |
+| Running Mean | `expanding().mean()` | `cum_sum()/row_nr` |
+| Lag | `shift()` | `shift()` |
+| Lead | `shift(-1)` | `shift(-1)` |
+| Rolling Mean | `rolling().mean()` | `rolling_mean()` |
+| Rolling Sum | `rolling().sum()` | `rolling_sum()` |
+| Percent Of Total | custom | expression |
+| Group Window | `groupby().transform()` | `over()` |
+
+---
+
+## Ranking
+
+### Basis Ranking
+
+#### Pandas
+
+```python
+df["rank"] = (
+    df["sales"]
+      .rank()
+)
+```
+
+#### Polars
+
+```python
+df.with_columns(
+    pl.col("sales")
+      .rank()
+      .alias("rank")
+)
+```
+
+---
+
+### Dense Rank
+
+#### Input
+
+| sales |
+|--------|
+| 300 |
+| 200 |
+| 200 |
+| 100 |
+
+---
+
+#### Resultaat
+
+| sales | dense_rank |
+|--------|--------|
+| 300 | 1 |
+| 200 | 2 |
+| 200 | 2 |
+| 100 | 3 |
+
+---
+
+#### Pandas
+
+```python
+df["sales"].rank(
+    method="dense"
+)
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .rank("dense")
+```
+
+---
+
+### Rang Binnen Groep
+
+#### Pandas
+
+```python
+df.groupby(
+    "country"
+)["sales"]
+.rank()
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .rank()
+  .over("country")
+```
+
+---
+
+## Running Totals
+
+### Cumulatieve Som
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Running Total | `cumsum()` | `cum_sum()` |
+
+#### Pandas
+
+```python
+df["sales"]
+  .cumsum()
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .cum_sum()
+```
+
+---
+
+### Voorbeeld
+
+#### Input
+
+| month | sales |
+|---------|---------|
+| Jan | 100 |
+| Feb | 150 |
+| Mar | 200 |
+
+---
+
+#### Output
+
+| month | sales | running_total |
+|---------|---------|---------|
+| Jan | 100 | 100 |
+| Feb | 150 | 250 |
+| Mar | 200 | 450 |
+
+::: {.callout-warning}
+
+Een cumulatieve som volgt blind de rijvolgorde van de DataFrame.
+
+In het voorbeeld klopt dit omdat de data al op maand is gesorteerd. Zonder sortering telt `cumsum()` de waarden in de volgorde waarin ze toevallig staan.
+
+Twee regels:
+
+- **Sorteer eerst** op de tijdkolom, bijvoorbeeld met `sort_values("date")` in pandas of `df.sort("date")` in polars.
+- **Groepeer per groep** als de totalen per klant, regio of product moeten tellen:
+
+#### Pandas
+
+```python
+df.groupby("country")["sales"].cumsum()
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .cum_sum()
+  .over("country")
+```
+
+Zonder deze twee stappen krijg je getallen die ogenschijnlijk kloppen, maar inhoudelijk niets betekenen.
+
+:::
+
+---
+
+## Running Averages
+
+### Cumulatief Gemiddelde
+
+#### Pandas
+
+```python
+df["sales"]
+  .expanding()
+  .mean()
+```
+
+#### Polars
+
+```python
+(
+    pl.col("sales")
+      .cum_sum()
+    /
+    pl.int_range(
+        1,
+        pl.len() + 1
+    )
+)
+```
+
+---
+
+## Lag Functions
+
+### Vorige Rij
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Lag 1 | `shift(1)` | `shift(1)` |
+| Lag 2 | `shift(2)` | `shift(2)` |
+| Lag N | `shift(n)` | `shift(n)` |
+
+#### Pandas
+
+```python
+df["sales"].shift(1)
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .shift(1)
+```
+
+---
+
+### Gebruik
+
+Veel gebruikt voor:
+
+- groei berekenen;
+- verschillen bepalen;
+- trendanalyse.
+
+---
+
+## Lead Functions
+
+### Volgende Rij
+
+#### Pandas
+
+```python
+df["sales"].shift(-1)
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .shift(-1)
+```
+
+---
+
+## Verschillen Tussen Rijen
+
+### Delta
+
+#### Pandas
+
+```python
+df["sales"].diff()
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .diff()
+```
+
+---
+
+### Groei Percentage
+
+#### Pandas
+
+```python
+df["sales"]
+  .pct_change()
+```
+
+#### Polars
+
+```python
+(
+    pl.col("sales")
+    /
+    pl.col("sales")
+      .shift(1)
+)
+- 1
+```
+
+---
+
+## Rolling Windows
+
+### Moving Average
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| 7 dagen | `rolling(7)` | `rolling_mean(7)` |
+| 30 dagen | `rolling(30)` | `rolling_mean(30)` |
+
+#### Pandas
+
+```python
+df["sales"]
+  .rolling(7)
+  .mean()
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .rolling_mean(
+      window_size=7
+  )
+```
+
+---
+
+### Rolling Sum
+
+#### Pandas
+
+```python
+df["sales"]
+  .rolling(7)
+  .sum()
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .rolling_sum(
+      window_size=7
+  )
+```
+
+---
+
+### Rolling Maximum
+
+#### Pandas
+
+```python
+df["sales"]
+  .rolling(30)
+  .max()
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .rolling_max(
+      window_size=30
+  )
+```
+
+---
+
+## Percent Of Total
+
+### Bijdrage Aan Totaal
+
+#### Pandas
+
+```python
+df["sales"] / (
+    df["sales"].sum()
+)
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+/
+pl.col("sales")
+  .sum()
+```
+
+---
+
+### Per Groep
+
+#### Pandas
+
+```python
+df["pct"] = (
+    df["sales"]
+    /
+    df.groupby(
+        "country"
+    )["sales"]
+     .transform(
+         "sum"
+     )
+)
+```
+
+#### Polars
+
+```python
+(
+    pl.col("sales")
+    /
+    pl.col("sales")
+      .sum()
+      .over(
+          "country"
+      )
+)
+```
+
+---
+
+## Window Aggregaties
+
+### Gemiddelde Binnen Groep
+
+#### Pandas
+
+```python
+df.groupby(
+    "country"
+)["sales"]
+.transform(
+    "mean"
+)
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .mean()
+  .over(
+      "country"
+  )
+```
+
+---
+
+### Maximum Binnen Groep
+
+#### Pandas
+
+```python
+df.groupby(
+    "country"
+)["sales"]
+.transform(
+    "max"
+)
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .max()
+  .over(
+      "country"
+  )
+```
+
+---
+
+## Afwijking Van Groepsgemiddelde
+
+### Delta Ten Opzichte Van Gemiddelde
+
+#### Pandas
+
+```python
+df["sales"]
+-
+df.groupby(
+    "country"
+)["sales"]
+.transform(
+    "mean"
+)
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+-
+pl.col("sales")
+  .mean()
+  .over(
+      "country"
+  )
+```
+
+---
+
+## Top-N Binnen Groep
+
+### Hoogste Verkoper Per Land
+
+#### Pandas
+
+```python
+df.groupby(
+    "country"
+)["sales"]
+.rank(
+    ascending=False
+)
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .rank(
+      descending=True
+  )
+  .over(
+      "country"
+  )
+```
+
+---
+
+## Cumulatieve Functies
+
+### Overzicht
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Cumulatieve som | `cumsum()` | `cum_sum()` |
+| Cumulatief product | `cumprod()` | `cum_prod()` |
+| Cumulatief max | `cummax()` | `cum_max()` |
+| Cumulatief min | `cummin()` | `cum_min()` |
+
+---
+
+## Window Functions Op Tijdreeksen
+
+### Rolling 30-Dagen Gemiddelde
+
+#### Pandas
+
+```python
+df["sales"]
+  .rolling(
+      "30D"
+  )
+  .mean()
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .rolling_mean(
+      window_size=30
+  )
+```
+
+---
+
+## Window Functions Met Meerdere Groepen
+
+### Land + Jaar
+
+#### Pandas
+
+```python
+df.groupby(
+    [
+        "country",
+        "year"
+    ]
+)
+["sales"]
+.transform(
+    "mean"
+)
+```
+
+#### Polars
+
+```python
+pl.col("sales")
+  .mean()
+  .over(
+      [
+          "country",
+          "year"
+      ]
+  )
+```
+
+---
+
+## Polars Over()
+
+### Belangrijkste Concept
+
+#### Pandas
+
+```python
+groupby()
+.transform()
+```
+
+#### Polars
+
+```python
+.over()
+```
+
+#### Voorbeeld
+
+```python
+pl.col("sales")
+  .sum()
+  .over("country")
+```
+
+Dit behoort tot de krachtigste onderdelen van Polars.
+
+---
+
+## Lazy Window Calculations
+
+### Grote Datasets
+
+#### Polars
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .with_columns(
+        pl.col("sales")
+          .rank()
+          .over(
+              "country"
+          )
+    )
+)
+```
+
+#### Voordelen
+
+- query optimalisatie;
+- minder geheugen;
+- parallelisatie;
+- schaalbaarheid.
+
+---
+
+## Prestatieoverwegingen
+
+### Analytische Workloads
+
+| Eigenschap | Pandas | Polars |
+|------------|---------|---------|
+| Ranking | ✅ | ✅ |
+| Running Totals | ✅ | ✅ |
+| Rolling Windows | ✅ | ✅ |
+| Multi-Core | beperkt | ✅ |
+| Lazy Window Functions | ❌ | ✅ |
+| Expression Optimizer | ❌ | ✅ |
+
+---
+
+## Veelgemaakte Fouten
+
+### GroupBy Gebruiken Waar Window Nodig Is
+
+#### Aggregatie
+
+```python
+groupby().sum()
+```
+
+verwijdert rijen.
+
+#### Window
+
+```python
+over(...)
+```
+
+behoudt rijen.
+
+---
+
+### Rolling En Sortering
+
+Voer rolling windows alleen uit op chronologisch gesorteerde data.
+
+---
+
+### Verkeerde Window Grootte
+
+Controleer altijd:
+
+```text
+dagen
+weken
+maanden
+rijen
+```
+
+om interpretatiefouten te voorkomen.
+
+---
+
+## Wanneer Gebruik Je Window Functions?
+
+| Vraag | Window Function |
+|---------|---------|
+| Rang bepalen | Rank |
+| Running total | Cum Sum |
+| Vorige waarde | Lag |
+| Volgende waarde | Lead |
+| Voortschrijdend gemiddelde | Rolling Mean |
+| Percentage van totaal | Over |
+| Afwijking van groep | Over + Mean |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik window functions wanneer individuele rijen behouden moeten blijven.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik `over()` als standaardpatroon in Polars.
+
+:::
+
+::: {.callout-tip}
+
+Sorteer tijdreeksen voordat rolling windows worden toegepast.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik lag- en lead-functies voor trendanalyses.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik window functies voor dashboards en KPI-berekeningen.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd hoe je:
+
+- rankings berekent;
+- dense rankings gebruikt;
+- running totals maakt;
+- moving averages berekent;
+- lag- en lead-functies toepast;
+- rolling windows gebruikt;
+- percentages van totalen berekent;
+- groepsvergelijkingen uitvoert;
+- analytische berekeningen uitvoert met `over()`.
+
+Window functions behoren tot de krachtigste analytische technieken binnen moderne data-platformen. Vooral het Polars-patroon:
+
+```python
+pl.col(...)
+  .functie(...)
+  .over(...)
+```
+
+vormt een essentieel bouwblok voor schaalbare analyses.
+
+In het volgende hoofdstuk behandelen we **Lazy API & Performance Engineering**, waarin we de grootste architecturale verschillen tussen Pandas en Polars onderzoeken: Apache Arrow, query planning, predicate pushdown, multithreading, streaming execution en lazy optimization.

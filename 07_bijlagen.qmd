@@ -1,0 +1,362 @@
+---
+title: "Inleiding tot Deel VII – Bijlagen & Referenties"
+subtitle: "Praktische naslagwerken, beslismodellen en architectuuroverzichten"
+---
+
+## Inleiding
+
+Gefeliciteerd.
+
+Wanneer je dit deel bereikt hebt, heb je de volledige reis door het boek doorlopen.
+
+We zijn begonnen bij de fundamenten van moderne data-verwerking en hebben vervolgens gewerkt met:
+
+- Pandas;
+- Polars;
+- DuckDB;
+- Parquet;
+- Data Lakes;
+- Lakehouses;
+- Analytics;
+- Machine Learning;
+- Performance Engineering;
+- Migratiestrategieën.
+
+Samen vormen deze onderwerpen een moderne data-stack waarmee organisaties data kunnen verwerken, analyseren en benutten op schaal.
+
+---
+
+## Van Leerboek Naar Naslagwerk
+
+De voorgaande delen waren bedoeld om kennis op te bouwen.
+
+Dit deel heeft een ander doel.
+
+De bijlagen zijn bedoeld als:
+
+```text
+Praktisch naslagwerk
+```
+
+voor situaties waarin je snel een antwoord nodig hebt op vragen zoals:
+
+```text
+Hoe werkte die Polars-syntax ook alweer?
+```
+
+---
+
+```text
+Wanneer kies ik DuckDB?
+```
+
+---
+
+```text
+Wanneer gebruik ik Pandas?
+```
+
+---
+
+```text
+Heb ik een Data Lake nodig
+of een Lakehouse?
+```
+
+---
+
+```text
+Wat is de aanbevolen
+migratievolgorde?
+```
+
+---
+
+## Praktische Besluitvorming
+
+In de praktijk zijn technische keuzes zelden zwart-wit.
+
+Veel professionals twijfelen regelmatig tussen:
+
+```text
+Pandas of Polars?
+```
+
+---
+
+```text
+Polars of DuckDB?
+```
+
+---
+
+```text
+CSV of Parquet?
+```
+
+---
+
+```text
+Database of Lakehouse?
+```
+
+---
+
+In dit deel verzamelen we de belangrijkste beslismodellen die helpen om dergelijke keuzes op een gestructureerde manier te maken.
+
+---
+
+## Technologie Verandert, Principes Blijven
+
+Een belangrijk uitgangspunt van dit boek is steeds geweest:
+
+```text
+Tools veranderen.
+
+Principes blijven.
+```
+
+Nieuwe frameworks zullen blijven verschijnen.
+
+Nieuwe cloudplatformen zullen ontstaan.
+
+Nieuwe leveranciers zullen de markt betreden.
+
+Toch blijven concepten zoals:
+
+- columnar storage;
+- Apache Arrow;
+- lazy execution;
+- query-optimalisatie;
+- open standaarden;
+- schaalbaarheid;
+
+de basis vormen van moderne data-platformen.
+
+Daarom richten deze bijlagen zich niet alleen op tools, maar ook op de onderliggende ontwerpprincipes.
+
+---
+
+## Open Standaarden Als Rode Draad
+
+Doorheen dit boek zijn we steeds teruggekomen op technologieën zoals:
+
+- Parquet;
+- Apache Arrow;
+- SQL;
+- DuckDB;
+- Polars.
+
+Een belangrijke reden hiervoor is dat zij grotendeels gebaseerd zijn op:
+
+```text
+Open standaarden
+```
+
+en:
+
+```text
+Open ecosystemen
+```
+
+Daardoor blijven data, kennis en workloads eenvoudiger verplaatsbaar.
+
+---
+
+## Europese Digitale Soevereiniteit
+
+Een onderwerp dat steeds belangrijker wordt binnen moderne data-architecturen is:
+
+```text
+Digitale Soevereiniteit
+```
+
+Steeds meer organisaties stellen vragen als:
+
+```text
+Hoe afhankelijk zijn wij
+van één leverancier?
+```
+
+---
+
+```text
+Kunnen wij later migreren?
+```
+
+---
+
+```text
+Blijft onze data bruikbaar
+op andere platformen?
+```
+
+---
+
+```text
+Hebben wij daadwerkelijk controle
+over onze eigen data?
+```
+
+---
+
+Deze vragen hebben niet alleen betrekking op technologie.
+
+Ze raken ook:
+
+- governance;
+- risicobeheersing;
+- lange termijn strategie;
+- architectuurkeuzes.
+
+Daarom besteden verschillende bijlagen aandacht aan architecturen die gebaseerd zijn op:
+
+- open standaarden;
+- open bestandsformaten;
+- interoperabiliteit;
+- vendor-neutrale ontwerpprincipes.
+
+---
+
+## Wat Behandelen We In Deel VII?
+
+In dit deel behandelen we onder andere:
+
+### Bijlage A
+
+```text
+Pandas Cheatsheet
+```
+
+Een praktisch overzicht van de meest gebruikte Pandas-operaties en referenties naar officiële documentatie.
+
+---
+
+### Bijlage B
+
+```text
+Polars Cheatsheet
+```
+
+Veelgebruikte Polars-patronen en een vertaalslag van Pandas naar Polars.
+
+---
+
+### Bijlage C
+
+```text
+DuckDB Cheatsheet
+```
+
+Een overzicht van de belangrijkste SQL-patronen, Parquet-workflows en analytics-functies.
+
+---
+
+### Bijlage D
+
+```text
+Pandas vs Polars vs DuckDB
+```
+
+Een systematische vergelijking van mogelijkheden, prestaties en gebruiksscenario's.
+
+---
+
+### Bijlage E
+
+```text
+Tool Selection Guide
+```
+
+Beslisbomen en flowcharts voor het kiezen van de juiste tool.
+
+---
+
+### Bijlage F
+
+```text
+Architecture Selection Guide
+```
+
+Wanneer gebruik je een database, Data Lake, Lakehouse, DuckDB of een combinatie daarvan?
+
+---
+
+### Bijlage G
+
+```text
+Migration Decision Trees
+```
+
+Praktische beslisbomen voor moderniseringstrajecten.
+
+---
+
+### Bijlage H
+
+```text
+Modern Data Stack Reference
+```
+
+Een compleet overzicht van de moderne data-stack zoals die in dit boek is opgebouwd.  
+
+---
+
+---
+
+### Bijlage I
+
+```text
+R en de Moderne Data Stack
+```
+
+Hoe de concepten uit dit boek werken in R met dplyr, dbplyr, arrow en DuckDB.
+
+---
+
+### Bijlage J
+
+```text
+Modern Data Platform Canvas
+```
+
+Een praktisch ontwerpkader voor moderne data-platformen.  
+
+---
+
+## Het Doel Van Dit Deel
+
+Het doel van deze bijlagen is eenvoudig:
+
+```text
+Minder zoeken.
+
+Sneller beslissen.
+
+Beter ontwerpen.
+```
+
+Hiermee vormt Deel VII de praktische aanvulling op alles wat in de voorgaande delen is behandeld.
+
+Geen nieuwe theorie.
+
+Geen nieuwe technologie.
+
+Maar een verzameling referenties, beslismodellen en overzichten die kunnen dienen als dagelijkse ondersteuning bij het ontwerpen, bouwen en moderniseren van moderne data-platformen.
+
+## Samenvatting
+
+Deel VII sluit het boek af met een reeks praktische bijlagen.
+
+Deze bijlagen helpen je bij:
+
+- het opzoeken van syntax;
+- het vergelijken van technologieën;
+- het maken van architectuurkeuzes;
+- het plannen van migraties;
+- het toepassen van open standaarden;
+- het ontwerpen van toekomstbestendige data-platformen.
+
+Waar de eerdere delen gericht waren op leren, is dit deel vooral gericht op toepassen.
+
+Het vormt daarmee de brug tussen kennis en praktijk.

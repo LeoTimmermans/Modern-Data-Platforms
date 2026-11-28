@@ -1,0 +1,790 @@
+---
+title: "ETL Pipelines"
+subtitle: "Van ruwe data naar betrouwbare datasets"
+---
+
+## Inleiding
+
+Vrijwel iedere data-engineeringworkflow bestaat uit een vorm van ETL.
+
+ETL staat voor:
+
+```text
+Extract
+Transform
+Load
+```
+
+Het doel van een ETL-pipeline is om data uit één of meerdere bronnen te verzamelen, op te schonen, te transformeren en beschikbaar te maken voor analyse.
+
+Voorbeelden:
+
+- CSV → Parquet
+- API → Data Lake
+- ERP → Data Warehouse
+- CRM → Lakehouse
+- IoT → Dashboard
+
+In moderne architecturen zien we steeds vaker:
+
+```text
+Bronnen
+   ↓
+Parquet
+   ↓
+DuckDB
+   ↓
+Polars
+   ↓
+Power BI
+```
+
+## Wat Is Een ETL Pipeline?
+
+### Definitie
+
+Een ETL-pipeline bestaat uit drie fasen:
+
+| Fase | Beschrijving |
+|--------|--------|
+| Extract | Data ophalen |
+| Transform | Data bewerken |
+| Load | Data wegschrijven |
+
+---
+
+### Overzicht
+
+```text
+Bron
+  ↓
+
+Extract
+
+  ↓
+
+Transform
+
+  ↓
+
+Load
+
+  ↓
+
+Analytics
+```
+
+---
+
+## Extract
+
+### Wat Is Extract?
+
+Extract betekent:
+
+```text
+Data ophalen uit een bron
+```
+
+---
+
+### Veelvoorkomende Bronnen
+
+| Bron | Voorbeelden |
+|--------|--------|
+| Bestanden | CSV, Excel, JSON |
+| Databases | PostgreSQL, SQL Server |
+| APIs | REST, GraphQL |
+| Cloud Storage | S3, ADLS, OneLake |
+| Streaming | Kafka, EventHub |
+
+---
+
+## Extract Met Pandas
+
+### CSV
+
+```python
+import pandas as pd
+
+df = pd.read_csv(
+    "sales.csv"
+)
+```
+
+---
+
+### SQL
+
+```python
+df = pd.read_sql(
+    query,
+    connection
+)
+```
+
+---
+
+## Extract Met Polars
+
+### CSV
+
+```python
+import polars as pl
+
+df = pl.read_csv(
+    "sales.csv"
+)
+```
+
+---
+
+### Parquet
+
+```python
+df = pl.read_parquet(
+    "sales.parquet"
+)
+```
+
+---
+
+### Lazy Extract
+
+```python
+lazy_df = (
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+)
+```
+
+---
+
+## Extract Met DuckDB
+
+### CSV Query
+
+```sql
+SELECT *
+FROM read_csv_auto(
+    'sales.csv'
+);
+```
+
+---
+
+### Parquet Query
+
+```sql
+SELECT *
+FROM read_parquet(
+    'sales.parquet'
+);
+```
+
+---
+
+### Waarom DuckDB Interessant Is
+
+DuckDB kan direct query's uitvoeren op bestanden.
+
+Geen import nodig.
+
+---
+
+## Transform
+
+### Wat Is Transform?
+
+Transformatie betekent:
+
+```text
+Data verbeteren
+```
+
+---
+
+### Typische Transformaties
+
+| Taak | Voorbeeld |
+|--------|--------|
+| Filtering | Alleen actieve klanten |
+| Mapping | Landcodes standaardiseren |
+| Datatypes | String → Datum |
+| Verrijking | Winst berekenen |
+| Joins | Klantinformatie toevoegen |
+| Aggregatie | Omzet per land |
+
+---
+
+## Filtering
+
+### Pandas
+
+```python
+df = df[
+    df["sales"] > 0
+]
+```
+
+---
+
+### Polars
+
+```python
+df = df.filter(
+    pl.col("sales") > 0
+)
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT *
+FROM sales
+WHERE sales > 0;
+```
+
+---
+
+## Datatypes Corrigeren
+
+### Pandas
+
+```python
+df["sales"] = (
+    df["sales"]
+      .astype(float)
+)
+```
+
+---
+
+### Polars
+
+```python
+df = df.with_columns(
+    pl.col("sales")
+      .cast(pl.Float64)
+)
+```
+
+---
+
+## Nieuwe Kolommen
+
+### Pandas
+
+```python
+df["tax"] = (
+    df["sales"] * 0.21
+)
+```
+
+---
+
+### Polars
+
+```python
+df = df.with_columns(
+    (
+        pl.col("sales")
+        * 0.21
+    ).alias("tax")
+)
+```
+
+---
+
+## Joins
+
+### Klantinformatie Toevoegen
+
+#### Pandas
+
+```python
+df = pd.merge(
+    orders,
+    customers,
+    on="customer_id"
+)
+```
+
+---
+
+#### Polars
+
+```python
+df = orders.join(
+    customers,
+    on="customer_id"
+)
+```
+
+---
+
+#### DuckDB
+
+```sql
+SELECT *
+FROM orders
+JOIN customers
+ON orders.customer_id =
+   customers.customer_id;
+```
+
+---
+
+## Data Quality
+
+### Verplichte Stap
+
+Iedere ETL-pipeline zou validaties moeten bevatten.
+
+---
+
+### Controles
+
+| Controle | Waarom |
+|-----------|-----------|
+| Nullwaarden | ontbrekende data |
+| Duplicaten | dubbele records |
+| Datatypes | schemafouten |
+| Business Rules | domeinvalidatie |
+
+---
+
+### Nullwaarden
+
+#### Polars
+
+```python
+df.null_count()
+```
+
+---
+
+#### Pandas
+
+```python
+df.isnull().sum()
+```
+
+---
+
+## Load
+
+### Wat Is Load?
+
+De laatste stap van ETL.
+
+Data wordt opgeslagen in:
+
+- Data Lake
+- Data Warehouse
+- Lakehouse
+- Analytics Layer
+
+---
+
+## Load Naar CSV
+
+### Pandas
+
+```python
+df.to_csv(
+    "sales.csv",
+    index=False
+)
+```
+
+---
+
+### Polars
+
+```python
+df.write_csv(
+    "sales.csv"
+)
+```
+
+---
+
+## Load Naar Parquet
+
+### Pandas
+
+```python
+df.to_parquet(
+    "sales.parquet"
+)
+```
+
+---
+
+### Polars
+
+```python
+df.write_parquet(
+    "sales.parquet"
+)
+```
+
+---
+
+### Aanbeveling
+
+Voor productieomgevingen:
+
+```text
+Parquet
+```
+
+vrijwel altijd boven:
+
+```text
+CSV
+```
+
+---
+
+## ETL Architecturen
+
+### Traditioneel
+
+```text
+CSV
+ ↓
+Pandas
+ ↓
+CSV
+```
+
+---
+
+### Modern
+
+```text
+Parquet
+ ↓
+DuckDB
+ ↓
+Polars
+ ↓
+Parquet
+```
+
+---
+
+## Batch ETL
+
+### Nachtelijke Verwerking
+
+```text
+Dagelijks
+02:00
+```
+
+---
+
+#### Workflow
+
+```text
+ERP
+ ↓
+Extract
+
+ ↓
+Transform
+
+ ↓
+Parquet
+
+ ↓
+Dashboard
+```
+
+---
+
+### Gebruik
+
+Geschikt voor:
+
+- dagelijkse rapportages
+- managementinformatie
+- financiële processen
+
+---
+
+## Streaming ETL
+
+### Continue Verwerking
+
+```text
+Kafka
+
+ ↓
+
+Transform
+
+ ↓
+
+Analytics
+```
+
+---
+
+### Gebruik
+
+Geschikt voor:
+
+- IoT
+- monitoring
+- fraudedetectie
+- realtime dashboards
+
+---
+
+## Moderne ETL Stack
+
+### Rollen
+
+| Component | Verantwoordelijkheid |
+|------------|------------|
+| Parquet | opslag |
+| DuckDB | SQL |
+| Polars | ETL |
+| Airflow | orchestratie |
+| Power BI | visualisatie |
+
+---
+
+## End-to-End Voorbeeld
+
+### Stap 1: Extract
+
+```python
+sales = (
+    pl.scan_parquet(
+        "raw_sales.parquet"
+    )
+)
+```
+
+---
+
+### Stap 2: Transform
+
+```python
+sales = (
+    sales
+    .filter(
+        pl.col("sales") > 0
+    )
+    .with_columns(
+        (
+            pl.col("sales")
+            * 0.21
+        ).alias("tax")
+    )
+)
+```
+
+---
+
+### Stap 3: Load
+
+```python
+(
+    sales.collect()
+         .write_parquet(
+             "gold_sales.parquet"
+         )
+)
+```
+
+---
+
+## Bronze-Silver-Gold
+
+### Moderne Medallion Pipeline
+
+```text
+Bronze
+ ↓
+Silver
+ ↓
+Gold
+```
+
+---
+
+### Bronze
+
+Ruwe data.
+
+Voorbeelden:
+
+- CSV
+- JSON
+- API dumps
+
+---
+
+### Silver
+
+Opgeschoonde data.
+
+Voorbeelden:
+
+- correcte datatypes
+- valide records
+- business rules
+
+---
+
+### Gold
+
+Business-ready datasets.
+
+Voorbeelden:
+
+- KPI's
+- dashboards
+- forecasting
+
+---
+
+## Prestatievergelijking
+
+### ETL Workloads
+
+| Eigenschap | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Kleine datasets | ✅ | ✅ | ✅ |
+| Grote datasets | beperkt | ✅ | ✅ |
+| Lazy Execution | ❌ | ✅ | ✅ |
+| Multi-threading | beperkt | ✅ | ✅ |
+| SQL | ❌ | ❌ | ✅ |
+| ETL | ✅ | ✅✅ | ✅ |
+
+---
+
+## Veelgemaakte Fouten
+
+### CSV Als Productieformaat
+
+Problemen:
+
+- groot
+- traag
+- geen schema
+
+---
+
+### Geen Validaties
+
+Veel fouten ontstaan door:
+
+```text
+ontbrekende controles
+```
+
+niet door verkeerde code.
+
+---
+
+### Alles In Eén Stap
+
+Moeilijk te onderhouden:
+
+```text
+1000 regels ETL
+```
+
+in één script.
+
+---
+
+### Geen Medallion Model
+
+Ruwe en opgeschoonde data door elkaar opslaan maakt debugging lastig.
+
+---
+
+## ETL Best Practices
+
+::: {.callout-tip}
+
+Gebruik Parquet als standaard opslagformaat.
+
+:::
+
+::: {.callout-tip}
+
+Bouw pipelines volgens Bronze → Silver → Gold.
+
+:::
+
+::: {.callout-tip}
+
+Valideer data vóór iedere load-stap.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor zware SQL-transformaties.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor complexe transformaties en feature engineering.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik lazy execution wanneer datasets groter worden dan het beschikbare geheugen.
+
+:::
+
+## Wanneer Gebruik Je Wat?
+
+| Situatie | Aanbevolen |
+|------------|------------|
+| Kleine analyse | Pandas |
+| Productie ETL | Polars |
+| SQL-heavy workloads | DuckDB |
+| Data Lake | Parquet |
+| Lakehouse | Parquet + DuckDB + Polars |
+| Dashboarding | Gold Layer |
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat ETL betekent;
+- hoe Extract werkt;
+- hoe Transforms worden uitgevoerd;
+- hoe data wordt geladen;
+- hoe DuckDB, Polars en Parquet samenwerken;
+- hoe Bronze-Silver-Gold pipelines zijn opgebouwd;
+- hoe moderne ETL-architecturen eruitzien;
+- welke best practices worden gebruikt in productieomgevingen.
+
+Een goed ontworpen ETL-pipeline vormt de basis van ieder betrouwbaar analytics-, BI- of machine-learningplatform. Moderne pipelines draaien steeds vaker op de combinatie:
+
+```text
+Parquet
++
+DuckDB
++
+Polars
+```
+
+om schaalbare, onderhoudbare en snelle dataverwerking mogelijk te maken.

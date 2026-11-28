@@ -1,0 +1,780 @@
+---
+title: "Apache Arrow Fundamentals"
+subtitle: "De fundamenten van moderne analytics engines"
+---
+
+## Inleiding
+
+Wanneer mensen voor het eerst kennismaken met Polars, DuckDB of moderne Lakehouse-platformen, ontstaat vaak dezelfde vraag:
+
+> Waarom zijn deze systemen zoveel sneller dan traditionele oplossingen?
+
+Het antwoord begint vrijwel altijd bij:
+
+```text
+Apache Arrow
+```
+
+Apache Arrow vormt tegenwoordig de fundering van veel moderne data-platformen:
+
+- Polars
+- DuckDB
+- DataFusion
+- Apache Spark (gedeeltelijk)
+- Snowflake
+- Databricks
+- Microsoft Fabric ecosystemen
+
+Om de prestaties van Polars en DuckDB echt te begrijpen, moet je begrijpen hoe Arrow werkt.
+
+## Wat Is Apache Arrow?
+
+### Definitie
+
+Apache Arrow is een open standaard voor het opslaan van data in geheugen.
+
+Het definieert:
+
+- datatypes;
+- geheugenstructuren;
+- kolomopslag;
+- data-uitwisseling tussen systemen.
+
+---
+
+### Doel
+
+Arrow wil één universeel geheugenformaat bieden.
+
+Daardoor kunnen verschillende tools dezelfde data gebruiken zonder voortdurende conversies.
+
+---
+
+### Zonder Arrow
+
+```text
+Database
+    ↓
+Pandas
+    ↓
+NumPy
+    ↓
+Machine Learning
+
+Iedere stap:
+copy
+copy
+copy
+```
+
+---
+
+### Met Arrow
+
+```text
+Database
+      ↓
+
+Apache Arrow
+
+      ↓
+
+DuckDB
+Polars
+Spark
+```
+
+Data kan veel efficiënter worden gedeeld.
+
+---
+
+## Waarom Bestaat Arrow?
+
+### Traditionele Problemen
+
+Vroeger werd data vaak omgezet tussen:
+
+- Python objects
+- NumPy arrays
+- Pandas DataFrames
+- databases
+- analytics engines
+
+Iedere omzetting kost:
+
+- CPU
+- geheugen
+- tijd
+
+---
+
+### Arrow Oplossing
+
+Arrow maakt één gedeeld geheugenmodel mogelijk.
+
+Voordelen:
+
+| Eigenschap | Voordeel |
+|------------|------------|
+| Minder kopieën | hogere snelheid |
+| Minder geheugen | lagere kosten |
+| Standaardisatie | interoperabiliteit |
+| Cache-efficiëntie | betere prestaties |
+
+---
+
+## Row-Based Versus Columnar
+
+### Traditionele Rijopslag
+
+Veel databases slaan data rij voor rij op.
+
+#### Voorbeeld
+
+| id | country | sales |
+|----|----|----|
+| 1 | NL | 100 |
+| 2 | BE | 200 |
+| 3 | DE | 300 |
+
+---
+
+Intern:
+
+```text
+1 NL 100
+2 BE 200
+3 DE 300
+```
+
+---
+
+### Columnar Storage
+
+Arrow gebruikt kolomopslag.
+
+```text
+id
+
+1
+2
+3
+
+country
+
+NL
+BE
+DE
+
+sales
+
+100
+200
+300
+```
+
+---
+
+## Waarom Is Columnar Sneller?
+
+### Scenario
+
+Dataset:
+
+```text
+100 kolommen
+```
+
+Je wilt:
+
+```text
+SUM(sales)
+```
+
+---
+
+### Row-Based
+
+Leest:
+
+```text
+100 kolommen
+```
+
+---
+
+### Column-Based
+
+Leest:
+
+```text
+1 kolom
+```
+
+---
+
+### Resultaat
+
+Minder:
+
+- disk I/O
+- memory reads
+- CPU gebruik
+
+---
+
+## Arrow Data Types
+
+### Veelgebruikte Types
+
+| Type | Arrow |
+|---------|---------|
+| Integer | Int32 / Int64 |
+| Float | Float32 / Float64 |
+| Boolean | Boolean |
+| Tekst | Utf8 |
+| Datum | Date |
+| Tijd | Timestamp |
+| Lijst | List |
+| Struct | Struct |
+
+---
+
+### Waarom Belangrijk?
+
+Datatypes worden expliciet opgeslagen.
+
+CSV doet dit niet.
+
+---
+
+## CSV versus Arrow
+
+### Datatypes
+
+#### CSV
+
+```csv
+100
+```
+
+Kan betekenen:
+
+- string
+- integer
+- float
+
+---
+
+#### Arrow
+
+```text
+Int64
+```
+
+Type is bekend.
+
+---
+
+### Voordeel
+
+Minder parsing.
+
+Minder fouten.
+
+Snellere verwerking.
+
+---
+
+## Memory Layout
+
+### Waarom Memory Layout Belangrijk Is
+
+CPU's werken niet direct met tabellen.
+
+Ze werken met geheugen.
+
+De structuur van dat geheugen bepaalt vaak de prestaties.
+
+---
+
+### Pandas Traditioneel
+
+Veel objecttypes bestaan uit:
+
+- pointers
+- verwijzingen
+- Python objecten
+
+---
+
+### Arrow
+
+Data wordt compact opgeslagen.
+
+```text
+100
+200
+300
+400
+500
+```
+
+opeenvolgend in geheugen.
+
+---
+
+## CPU Cache
+
+### Moderne CPU's
+
+CPU's werken het snelst wanneer data dicht bij elkaar staat.
+
+Arrow is ontworpen om hier optimaal gebruik van te maken.
+
+---
+
+### Gevolg
+
+Aggregaties zoals:
+
+```python
+sum()
+mean()
+max()
+```
+
+kunnen aanzienlijk sneller worden uitgevoerd.
+
+---
+
+## SIMD
+
+### Wat Is SIMD?
+
+SIMD betekent:
+
+```text
+Single Instruction
+Multiple Data
+```
+
+---
+
+### Traditioneel
+
+```text
+100 × 2
+
+200 × 2
+
+300 × 2
+```
+
+wordt één voor één uitgevoerd.
+
+---
+
+### SIMD
+
+```text
+100 200 300 400
+      ×2
+```
+
+wordt gelijktijdig uitgevoerd.
+
+---
+
+### Waarom Relevante Voor Arrow?
+
+Arrow is ontworpen voor SIMD-verwerking.
+
+Hierdoor profiteren onder andere:
+
+- DuckDB
+- Polars
+- DataFusion
+
+automatisch.
+
+---
+
+## Zero-Copy Data Sharing
+
+### Traditionele Wereld
+
+```text
+Database
+   ↓ copy
+
+Pandas
+   ↓ copy
+
+NumPy
+   ↓ copy
+
+ML Framework
+```
+
+---
+
+### Arrow Wereld
+
+```text
+Database
+      ↓
+
+ Apache Arrow
+
+      ↓
+
+Polars
+DuckDB
+PyArrow
+```
+
+---
+
+### Voordeel
+
+Minder:
+
+- geheugenverbruik
+- CPU
+- latency
+
+---
+
+## Arrow In Polars
+
+### Fundament
+
+Polars bouwt direct op Arrow.
+
+#### Gevolg
+
+Polars krijgt automatisch:
+
+| Functionaliteit | Beschikbaar |
+|---------|---------|
+| Columnar Storage | ✅ |
+| SIMD | ✅ |
+| Efficient Memory | ✅ |
+| Zero Copy | ✅ |
+
+---
+
+## Arrow In DuckDB
+
+### Waarom DuckDB Zo Snel Is
+
+DuckDB gebruikt eveneens een kolomgeoriënteerde engine.
+
+Daardoor sluit het uitstekend aan op:
+
+```text
+Parquet
+Arrow
+Polars
+```
+
+---
+
+## Arrow En Parquet
+
+### Relatie
+
+Parquet en Arrow worden vaak samen gebruikt.
+
+#### Parquet
+
+Opslag op schijf.
+
+---
+
+#### Arrow
+
+Opslag in geheugen.
+
+---
+
+### Workflow
+
+```text
+Parquet
+
+      ↓
+
+Arrow
+
+      ↓
+
+DuckDB
+Polars
+```
+
+---
+
+## Arrow En Polars
+
+### Data Inlezen
+
+#### Polars
+
+```python
+pl.read_parquet(
+    "sales.parquet"
+)
+```
+
+---
+
+### Intern
+
+```text
+Parquet
+ ↓
+Arrow
+ ↓
+Polars
+```
+
+---
+
+## Arrow En DuckDB
+
+### Query Uitvoeren
+
+#### DuckDB
+
+```sql
+SELECT
+    country,
+    SUM(sales)
+FROM read_parquet(
+    'sales.parquet'
+)
+GROUP BY country;
+```
+
+---
+
+### Intern
+
+```text
+Parquet
+ ↓
+Arrow
+ ↓
+DuckDB
+```
+
+---
+
+## Arrow En Pandas
+
+### Situatie
+
+Pandas gebruikt historisch NumPy.
+
+Nieuwere versies integreren steeds meer Arrow-functionaliteit.
+
+---
+
+### Vergelijking
+
+| Eigenschap | Pandas | Polars |
+|------------|---------|---------|
+| NumPy-gebaseerd | ✅ | ❌ |
+| Arrow-native | gedeeltelijk | ✅ |
+| Lazy Engine | ❌ | ✅ |
+| Query Optimizer | ❌ | ✅ |
+
+---
+
+## Nested Data
+
+### Complexe Structuren
+
+Arrow ondersteunt:
+
+- Lists
+- Structs
+- Nested Types
+
+---
+
+### Voorbeeld
+
+```json
+{
+  "customer": {
+      "id": 1,
+      "country": "NL"
+  }
+}
+```
+
+---
+
+### Relevantie
+
+Essentieel voor:
+
+- JSON
+- API responses
+- Event Streaming
+- Data Lakes
+
+---
+
+## Moderne Analytics Architectuur
+
+### Traditioneel
+
+```text
+CSV
+ ↓
+Pandas
+ ↓
+Excel
+```
+
+---
+
+### Modern
+
+```text
+Parquet
+ ↓
+Arrow
+ ↓
+DuckDB
+ ↓
+Polars
+ ↓
+Power BI
+```
+
+---
+
+## Prestatievergelijking
+
+### Architectuur
+
+| Eigenschap | CSV | Arrow |
+|------------|------------|------------|
+| Typen bekend | ❌ | ✅ |
+| Columnar | ❌ | ✅ |
+| SIMD | ❌ | ✅ |
+| Zero-Copy | ❌ | ✅ |
+| Analytics | beperkt | uitstekend |
+
+---
+
+## Waarom Moet Een Data Engineer Dit Begrijpen?
+
+### Veel Moderne Technologieën Gebruiken Arrow
+
+| Technologie | Arrow |
+|-------------|-------------|
+| Polars | ✅ |
+| DuckDB | ✅ |
+| Spark | gedeeltelijk |
+| DataFusion | ✅ |
+| Snowflake ecosystemen | ✅ |
+| Microsoft Fabric | indirect |
+
+---
+
+## Veelgemaakte Fouten
+
+### Denken Dat Arrow Een Database Is
+
+Arrow is:
+
+```text
+geen database
+```
+
+Arrow is:
+
+```text
+een geheugenformaat
+```
+
+---
+
+### Arrow En Parquet Verwarren
+
+#### Arrow
+
+```text
+In geheugen
+```
+
+#### Parquet
+
+```text
+Op schijf
+```
+
+---
+
+### Alleen Naar API Syntax Kijken
+
+Veel ontwikkelaars vergelijken:
+
+```python
+Pandas API
+Polars API
+```
+
+maar de grootste verschillen zitten juist in de onderliggende architectuur.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik Parquet voor opslag en Arrow-gebaseerde tools voor verwerking.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars en DuckDB wanneer datasets te groot worden voor traditionele Pandas-workflows.
+
+:::
+
+::: {.callout-tip}
+
+Denk bij performance eerst aan architectuur, pas daarna aan code-optimalisaties.
+
+:::
+
+::: {.callout-tip}
+
+Begrijp het verschil tussen opslagformaten (Parquet) en geheugenformaten (Arrow).
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat Apache Arrow is;
+- waarom Arrow bestaat;
+- hoe columnar storage werkt;
+- waarom Arrow sneller is;
+- wat SIMD betekent;
+- hoe CPU-caches worden benut;
+- wat zero-copy data sharing is;
+- hoe Arrow samenwerkt met Parquet;
+- waarom Polars en DuckDB op Arrow zijn gebaseerd.
+
+Arrow vormt het technologische fundament onder vrijwel alle moderne analytics engines. Het begrijpen van Arrow helpt je direct te begrijpen waarom systemen zoals Polars en DuckDB zo goed presteren op grote datasets.
+
+In het volgende hoofdstuk bouwen we hierop voort met **ETL Pipelines**, waarin we complete data-engineeringworkflows ontwerpen met Pandas, Polars, DuckDB en Parquet.

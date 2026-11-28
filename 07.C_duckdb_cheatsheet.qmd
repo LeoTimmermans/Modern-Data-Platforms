@@ -1,0 +1,874 @@
+---
+title: "Bijlage C – DuckDB Cheatsheet"
+subtitle: "De belangrijkste DuckDB-query's, Parquet-workflows en analytics-patronen"
+---
+
+## Inleiding
+
+DuckDB is een moderne analytische SQL-engine die speciaal is ontworpen voor:
+
+- analytics;
+- Data Lakes;
+- Lakehouses;
+- Parquet-bestanden;
+- lokale data-analyse;
+- machine learning workflows.
+
+DuckDB combineert de eenvoud van SQL met de prestaties van moderne analytische databases.
+
+Deze cheatsheet bevat de meest gebruikte query's, functies en patronen voor dagelijks gebruik.
+
+Gebruik deze bijlage als:
+
+```text
+Snelle referentie
+```
+
+voor analytische workloads.
+
+---
+
+## Installatie
+
+### Python
+
+```python
+pip install duckdb
+```
+
+---
+
+## Importeren
+
+```python
+import duckdb
+```
+
+---
+
+## Verbinding Maken
+
+### Tijdelijke Database
+
+```python
+import duckdb
+
+con = duckdb.connect()
+```
+
+---
+
+### Databasebestand
+
+```python
+con = duckdb.connect(
+    "analytics.duckdb"
+)
+```
+
+---
+
+## SQL Uitvoeren
+
+```python
+con.execute(
+    "SELECT 1"
+).fetchall()
+```
+
+---
+
+## Resultaat Naar DataFrame
+
+```python
+con.execute(
+    "SELECT * FROM sales"
+).df()
+```
+
+---
+
+## Tabellen Bekijken
+
+### Alle Tabellen
+
+```sql
+SHOW TABLES;
+```
+
+---
+
+### Schema Bekijken
+
+```sql
+DESCRIBE sales;
+```
+
+---
+
+## CSV Lezen
+
+### Direct Queryen
+
+```sql
+SELECT *
+FROM read_csv_auto(
+    'sales.csv'
+);
+```
+
+---
+
+### Eerste 10 Rijen
+
+```sql
+SELECT *
+FROM read_csv_auto(
+    'sales.csv'
+)
+LIMIT 10;
+```
+
+---
+
+## Parquet Lezen
+
+### Direct Queryen
+
+```sql
+SELECT *
+FROM read_parquet(
+    'sales.parquet'
+);
+```
+
+---
+
+### Meerdere Bestanden
+
+```sql
+SELECT *
+FROM read_parquet(
+    'sales/*.parquet'
+);
+```
+
+---
+
+## Basis Select
+
+```sql
+SELECT
+    country,
+    sales
+FROM sales;
+```
+
+---
+
+## Filteren
+
+### Eén Voorwaarde
+
+```sql
+SELECT *
+FROM sales
+WHERE sales > 1000;
+```
+
+---
+
+### Meerdere Voorwaarden
+
+```sql
+SELECT *
+FROM sales
+WHERE sales > 1000
+AND country = 'NL';
+```
+
+---
+
+## Sorteren
+
+### Oplopend
+
+```sql
+SELECT *
+FROM sales
+ORDER BY sales;
+```
+
+---
+
+### Aflopend
+```sql
+SELECT *
+FROM sales
+ORDER BY sales DESC;
+```
+
+---
+
+## Top-N Resultaten
+
+```sql
+SELECT *
+FROM sales
+ORDER BY sales DESC
+LIMIT 10;
+```
+
+---
+
+## Aggregaties
+
+### Som
+
+```sql
+SELECT
+    SUM(sales)
+FROM sales;
+```
+
+---
+
+### Gemiddelde
+
+```sql
+SELECT
+    AVG(sales)
+FROM sales;
+```
+
+---
+
+### Minimum
+
+```sql
+SELECT
+    MIN(sales)
+FROM sales;
+```
+
+---
+
+### Maximum
+
+```sql
+SELECT
+    MAX(sales)
+FROM sales;
+```
+
+---
+
+### Count
+
+```sql
+SELECT
+    COUNT(*)
+FROM sales;
+```
+
+---
+
+## GROUP BY
+
+### Omzet Per Land
+
+```sql
+SELECT
+    country,
+    SUM(sales)
+FROM sales
+GROUP BY country;
+```
+
+---
+
+### Meerdere Aggregaties
+
+```sql
+SELECT
+    country,
+    SUM(sales),
+    AVG(sales),
+    COUNT(*)
+FROM sales
+GROUP BY country;
+```
+
+---
+
+## HAVING
+
+```sql
+SELECT
+    country,
+    SUM(sales) AS revenue
+FROM sales
+GROUP BY country
+HAVING revenue > 100000;
+```
+
+---
+
+## JOINS
+### Inner Join
+
+```sql
+SELECT *
+FROM sales s
+JOIN customers c
+ON s.customer_id = c.customer_id;
+```
+
+---
+
+### Left Join
+
+```sql
+SELECT *
+FROM sales s
+LEFT JOIN customers c
+ON s.customer_id = c.customer_id;
+```
+
+---
+
+### Full Outer Join
+
+```sql
+SELECT *
+FROM sales s
+FULL OUTER JOIN customers c
+ON s.customer_id = c.customer_id;
+```
+
+---
+
+## Datums
+
+### Jaar
+
+```sql
+SELECT
+    YEAR(order_date)
+FROM sales;
+```
+
+---
+
+### Maand
+
+```sql
+SELECT
+    MONTH(order_date)
+FROM sales;
+```
+
+---
+
+### Dag
+
+```sql
+SELECT
+    DAY(order_date)
+FROM sales;
+```
+
+---
+
+## Datumfilter
+
+```sql
+SELECT *
+FROM sales
+WHERE YEAR(order_date) = 2026;
+```
+
+---
+
+## CASE Statements
+
+```sql
+SELECT
+    sales,
+    CASE
+        WHEN sales > 1000
+        THEN 'High'
+        ELSE 'Low'
+    END AS category
+FROM sales;
+```
+
+---
+
+## Common Table Expressions (CTE)
+
+```sql
+WITH revenue AS (
+    SELECT
+        country,
+        SUM(sales) AS revenue
+    FROM sales
+    GROUP BY country
+)
+
+SELECT *
+FROM revenue;
+```
+
+---
+
+## Window Functions
+
+### Row Number
+
+```sql
+SELECT
+    *,
+    ROW_NUMBER()
+    OVER(
+        ORDER BY sales DESC
+    )
+FROM sales;
+```
+
+---
+
+### Rank
+
+```sql
+SELECT
+    *,
+    RANK()
+    OVER(
+        ORDER BY sales DESC
+    )
+FROM sales;
+```
+
+---
+
+### Running Total
+
+```sql
+SELECT
+    order_date,
+    sales,
+    SUM(sales)
+    OVER(
+        ORDER BY order_date
+    ) AS running_total
+FROM sales;
+```
+
+---
+
+## Rolling Average
+
+```sql
+SELECT
+    order_date,
+    sales,
+    AVG(sales)
+    OVER(
+        ORDER BY order_date
+        ROWS BETWEEN 6 PRECEDING
+        AND CURRENT ROW
+    )
+FROM sales;
+```
+
+---
+
+## Waarden Tellen
+
+```sql
+SELECT
+    country,
+    COUNT(*)
+FROM sales
+GROUP BY country;
+```
+
+---
+
+## Unique Waarden
+
+```sql
+SELECT DISTINCT
+    country
+FROM sales;
+```
+
+---
+
+## Tabel Maken
+
+```sql
+CREATE TABLE sales (
+    id INTEGER,
+    country VARCHAR,
+    sales DOUBLE
+);
+```
+
+---
+
+## Data Invoegen
+
+```sql
+INSERT INTO sales
+VALUES (
+    1,
+    'NL',
+    200
+);
+```
+
+---
+
+## Tabel Verwijderen
+
+```sql
+DROP TABLE sales;
+```
+
+---
+
+## CSV Naar Parquet
+
+```sql
+COPY (
+    SELECT *
+    FROM read_csv_auto(
+        'sales.csv'
+    )
+)
+TO 'sales.parquet'
+(FORMAT PARQUET);
+```
+
+---
+
+## Query Resultaat Naar Parquet
+
+```sql
+COPY (
+    SELECT *
+    FROM sales
+)
+TO 'output.parquet'
+(FORMAT PARQUET);
+```
+
+---
+
+## Partitioned Parquet
+
+```sql
+COPY (
+    SELECT *
+    FROM sales
+)
+TO 'sales_partitioned'
+(
+    FORMAT PARQUET,
+    PARTITION_BY (year)
+);
+```
+
+---
+
+## DuckDB + Parquet
+
+Een typische moderne workflow:
+
+```sql
+SELECT
+    country,
+    SUM(sales)
+FROM read_parquet(
+    'sales.parquet'
+)
+GROUP BY country;
+```
+
+---
+
+Geen database-server nodig.
+
+---
+
+Geen ETL nodig.
+
+---
+
+Direct analytics.
+
+---
+
+## DuckDB + Python
+
+### Query Vanuit Python
+
+```python
+con.sql("""
+SELECT
+    country,
+    SUM(sales)
+FROM sales
+GROUP BY country
+""")
+```
+
+---
+
+## DuckDB + Pandas
+
+### Pandas Naar DuckDB
+
+```python
+con.register(
+    "sales",
+    dataframe
+)
+```
+
+---
+
+Daarna:
+
+```sql
+SELECT *
+FROM sales;
+```
+
+---
+
+## DuckDB + Polars
+
+### Polars Naar DuckDB
+
+```python
+con.register(
+    "sales",
+    polars_df
+)
+```
+
+---
+
+SQL direct op Polars-data.
+
+---
+
+## EXPLAIN
+
+### Queryplan
+
+```sql
+EXPLAIN
+SELECT *
+FROM sales;
+```
+
+---
+
+## EXPLAIN ANALYZE
+
+### Inclusief Runtime
+
+```sql
+EXPLAIN ANALYZE
+SELECT *
+FROM sales;
+```
+
+---
+
+Zeer belangrijk voor performance-analyse.
+
+---
+
+## Veelgebruikte Analytics Query
+
+```sql
+SELECT
+    country,
+    YEAR(order_date) AS year,
+    SUM(sales) AS revenue
+FROM sales
+GROUP BY
+    country,
+    year
+ORDER BY revenue DESC;
+```
+
+---
+
+## Performance Best Practices
+
+### Gebruik Parquet
+
+#### Minder Goed
+
+```sql
+read_csv_auto()
+```
+
+---
+
+#### Beter
+
+```sql
+read_parquet()
+```
+
+---
+
+### Gebruik Partitionering
+
+#### Structuur
+
+```text
+sales/
+
+year=2025/
+
+year=2026/
+```
+
+---
+
+#### Voordeel
+
+Minder data lezen.
+
+---
+
+### Gebruik EXPLAIN ANALYZE
+
+Begrijp altijd:
+
+- scans;
+- joins;
+- aggregaties;
+- runtime.
+
+---
+
+### Combineer Met Polars
+
+Typische architectuur:
+
+```text
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Machine Learning
+```
+
+---
+
+DuckDB:
+
+- SQL;
+- aggregaties;
+- joins.
+
+---
+
+Polars:
+
+- feature engineering;
+- data pipelines.
+
+---
+
+## Wanneer Gebruik Je DuckDB?
+
+DuckDB is een uitstekende keuze voor:
+
+- SQL analytics;
+- dashboards;
+- Parquet analyse;
+- ETL;
+- ad-hoc analyses;
+- Data Lakes;
+- machine learning voorbereiding.
+
+---
+
+DuckDB is meestal niet bedoeld als vervanging voor:
+
+```text
+OLTP databases
+```
+
+zoals:
+
+- PostgreSQL;
+- SQL Server;
+- MySQL.
+
+---
+
+## Officiële Referenties
+
+Voor de meest actuele documentatie:
+
+- DuckDB Documentation
+- DuckDB SQL Reference
+- DuckDB Function Reference
+- DuckDB Release Notes
+
+Controleer altijd de officiële documentatie voor nieuwe functies en wijzigingen tussen versies.
+
+## Samenvatting
+
+Deze cheatsheet bevat de belangrijkste DuckDB-patronen voor:
+
+- SQL analytics;
+- Parquet-bestanden;
+- aggregaties;
+- joins;
+- window functions;
+- performance-analyse;
+- Python-integratie.
+
+Als algemene richtlijn geldt:
+
+```text
+Python DataFrames
+
+↓
+
+Pandas of Polars
+
+SQL Analytics
+
+↓
+
+DuckDB
+
+Open Data Architecturen
+
+↓
+
+Parquet + DuckDB + Polars
+```
+
+Samen vormen DuckDB en Polars momenteel een van de krachtigste combinaties voor moderne analytics, Data Engineering en machine learning workloads.

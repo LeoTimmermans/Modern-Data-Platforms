@@ -1,0 +1,433 @@
+---
+title: "Data Inspecteren"
+---
+
+## Inleiding
+
+Voordat je data gaat transformeren of analyseren is het belangrijk om inzicht te krijgen in de inhoud van een dataset.
+
+Typische vragen zijn:
+
+- Hoe groot is de dataset?
+- Welke kolommen zijn aanwezig?
+- Welke datatypes worden gebruikt?
+- Zijn er missende waarden?
+- Zijn er duplicaten?
+- Hoe ziet de verdeling van de data eruit?
+
+Dit hoofdstuk bevat de meest gebruikte inspectie-operaties in Pandas en Polars.
+
+## Eerste Verkenning
+
+### Dataset bekijken
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Eerste 5 rijen | `df.head()` | `df.head()` |
+| Eerste 10 rijen | `df.head(10)` | `df.head(10)` |
+| Laatste 5 rijen | `df.tail()` | `df.tail()` |
+| Laatste 10 rijen | `df.tail(10)` | `df.tail(10)` |
+| Willekeurige steekproef | `df.sample(10)` | `df.sample(10)` |
+| 1% sample | `df.sample(frac=0.01)` | `df.sample(fraction=0.01)` |
+
+#### Aanbevolen werkwijze
+
+Begin vrijwel altijd met:
+
+```python
+df.head()
+```
+
+om direct te controleren:
+
+- zijn de kolommen correct geladen?
+- zijn de datatypes plausibel?
+- ziet de data eruit zoals verwacht?
+
+---
+
+## Dataset Grootte
+
+### Omvang van de dataset
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Dimensies | `df.shape` | `df.shape` |
+| Aantal rijen | `len(df)` | `df.height` |
+| Aantal kolommen | `len(df.columns)` | `df.width` |
+
+#### Voorbeeld
+
+```python
+df.shape
+```
+
+Resultaat:
+
+```text
+(1000000, 25)
+```
+
+Betekenis:
+
+- 1.000.000 rijen
+- 25 kolommen
+
+#### Verschil
+
+Polars bewaart het aantal rijen expliciet:
+
+```python
+df.height
+```
+
+wat vaak iets duidelijker leesbaar is.
+
+---
+
+## Kolommen Inspecteren
+
+### Werken met kolomnamen
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Alle kolommen | `df.columns` | `df.columns` |
+| Als lijst | `list(df.columns)` | `df.columns` |
+| Kolom aanwezig? | `"sales" in df.columns` | `"sales" in df.columns` |
+| Kolommen sorteren | `sorted(df.columns)` | `sorted(df.columns)` |
+
+#### Praktijkvoorbeeld
+
+Controleer altijd of verwachte kolommen aanwezig zijn:
+
+```python
+required_columns = [
+    "customer",
+    "sales",
+    "country"
+]
+```
+
+---
+
+## Datatypes
+
+### Datatypes inspecteren
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Datatypes tonen | `df.dtypes` | `df.dtypes` |
+| Schema tonen | `df.dtypes` | `df.schema` |
+| Datatype kolom | `df["sales"].dtype` | `df.schema["sales"]` |
+
+#### Waarom belangrijk?
+
+Datatypes bepalen:
+
+- prestaties;
+- geheugengebruik;
+- beschikbare functies;
+- correcte berekeningen.
+
+#### Veelvoorkomende fout
+
+Een numerieke kolom wordt ingelezen als string:
+
+```text
+"100"
+"250"
+"300"
+```
+
+in plaats van:
+
+```text
+100
+250
+300
+```
+
+Daardoor werken aggregaties niet goed.
+
+---
+
+## Dataset Samenvatting
+
+### Algemene datasetinformatie
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Dataset-overzicht | `df.info()` | `df.glimpse()` |
+| Beschrijvende statistiek | `df.describe()` | `df.describe()` |
+
+#### Pandas
+
+```python
+df.info()
+```
+
+Geeft inzicht in:
+
+- aantal rijen
+- datatypes
+- nullwaarden
+- geheugengebruik
+
+#### Polars
+
+```python
+df.glimpse()
+```
+
+Geeft daarnaast vaak direct voorbeeldwaarden weer.
+
+#### Waarom handig?
+
+Voor snelle exploratie is `glimpse()` bijzonder nuttig.
+
+---
+
+## Beschrijvende Statistieken
+
+### Numerieke Analyse
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Gemiddelde | `mean()` | `mean()` |
+| Som | `sum()` | `sum()` |
+| Minimum | `min()` | `min()` |
+| Maximum | `max()` | `max()` |
+| Mediaan | `median()` | `median()` |
+| Standaarddeviatie | `std()` | `std()` |
+| Variantie | `var()` | `var()` |
+| Quantiel | `quantile()` | `quantile()` |
+
+#### Voorbeeld
+
+```python
+df["sales"].mean()
+```
+
+Of:
+
+```python
+df["sales"].median()
+```
+
+#### Wanneer median gebruiken?
+
+Bij uitschieters is de mediaan vaak betrouwbaarder dan het gemiddelde.
+
+---
+
+## Unieke Waarden
+
+### Categorische Analyse
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Unieke waarden | `unique()` | `unique()` |
+| Aantal unieke waarden | `nunique()` | `n_unique()` |
+| Frequentietelling | `value_counts()` | `value_counts()` |
+
+#### Voorbeeld
+
+```python
+df["country"].value_counts()
+```
+
+Resultaat:
+
+```text
+NL    50000
+BE    20000
+DE    15000
+```
+
+#### Gebruik
+
+Zeer nuttig voor:
+
+- categorische data
+- kwaliteitscontrole
+- segmentatie
+
+---
+
+## Missing Values
+
+### Null-analyse
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Null count per kolom | `df.isnull().sum()` | `df.null_count()` |
+| Heeft nulls? | `df.isnull().any()` | `df.null_count()` |
+| Totaal nulls | `df.isnull().sum().sum()` | `df.null_count().sum_horizontal()` |
+
+#### Belang
+
+Nullwaarden zijn één van de belangrijkste oorzaken van fouten in analyses.
+
+Controleer altijd:
+
+```python
+df.null_count()
+```
+
+of:
+
+```python
+df.isnull().sum()
+```
+
+direct na het laden.
+
+---
+
+## Duplicaten
+
+### Controleren op dubbele records
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Duplicaten tellen | `df.duplicated().sum()` | `df.is_duplicated().sum()` |
+| Duplicaten tonen | `df[df.duplicated()]` | `df.filter(df.is_duplicated())` |
+| Duplicaten verwijderen | `drop_duplicates()` | `unique()` |
+
+#### Waarom belangrijk?
+
+Duplicaten kunnen:
+
+- aggregaties verstoren;
+- omzet verdubbelen;
+- statistieken vertekenen.
+
+---
+
+## Geheugengebruik
+
+### Memory Profiling
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Geheugen analyse | `memory_usage()` | `estimated_size()` |
+| Totale grootte | `memory_usage().sum()` | `estimated_size()` |
+
+#### Pandas
+
+```python
+df.memory_usage(
+    deep=True
+)
+```
+
+#### Polars
+
+```python
+df.estimated_size()
+```
+
+#### Gebruik
+
+Handig voor:
+
+- grote datasets;
+- performance tuning;
+- capaciteitsschattingen.
+
+---
+
+## Datakwaliteit
+
+### Snelle kwaliteitscontroles
+
+| Controle | Pandas | Polars |
+|-----------|-----------|-----------|
+| Negatieve waarden | `(df["sales"] < 0).sum()` | `(pl.col("sales") < 0).sum()` |
+| Lege strings | `(df["name"] == "").sum()` | `(pl.col("name") == "").sum()` |
+| Aantal nulls | `isnull().sum()` | `null_count()` |
+| Duplicaten | `duplicated().sum()` | `is_duplicated().sum()` |
+
+#### Best Practice
+
+Voer altijd een snelle validatie uit voordat je gaat transformeren.
+
+---
+
+## Inspection Workflow
+
+Een typische workflow ziet er als volgt uit:
+
+```python
+df.head()
+
+df.shape
+
+df.dtypes
+
+df.describe()
+
+df.null_count()
+
+df.estimated_size()
+```
+
+Bij Pandas:
+
+```python
+df.head()
+
+df.shape
+
+df.dtypes
+
+df.describe()
+
+df.isnull().sum()
+
+df.memory_usage(
+    deep=True
+)
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Inspecteer een dataset altijd voordat je begint met transformeren.
+
+:::
+
+::: {.callout-tip}
+
+Controleer steeds:
+
+1. vorm (`shape`)
+2. schema (`dtypes`)
+3. nullwaarden
+4. duplicaten
+5. beschrijvende statistieken
+
+:::
+
+::: {.callout-warning}
+
+Veel productiefouten ontstaan niet tijdens analyse maar tijdens het inladen van data met verkeerde datatypes.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd hoe je:
+
+- datasets verkent;
+- kolommen inspecteert;
+- datatypes controleert;
+- statistieken berekent;
+- nullwaarden opspoort;
+- duplicaten detecteert;
+- geheugenverbruik analyseert.
+
+In het volgende hoofdstuk behandelen we **Selecting Columns**, waarin we kolomselectie, projectie, hernoemen en kolomtransformaties vergelijken tussen Pandas en Polars.

@@ -1,0 +1,977 @@
+---
+title: "End-to-End Migration Project"
+subtitle: "Een volledig traject van een traditioneel data-landschap naar een moderne, open data-architectuur"
+---
+
+## Inleiding
+
+In de voorgaande hoofdstukken hebben we afzonderlijke migratiestappen besproken:
+
+- Pandas naar Polars;
+- SQL-databases naar DuckDB-workloads;
+- CSV naar Parquet;
+- traditionele ETL naar moderne Lakehouse-pipelines.
+
+In de praktijk vinden deze migraties zelden afzonderlijk plaats.
+
+Meestal maken ze deel uit van een groter traject:
+
+```text
+Modernisering van een data-platform
+```
+
+In dit hoofdstuk brengen we alle concepten uit Deel VI samen in één volledig migratieproject.
+
+Het doel is niet alleen om nieuwe technologie te introduceren.
+
+Het doel is om een bestaande omgeving:
+
+```text
+Eenvoudiger
+
+Sneller
+
+Goedkoper
+
+Toekomstbestendiger
+```
+
+te maken.
+
+---
+
+## De Organisatie
+
+### Situatie
+
+Een middelgrote Europese retailorganisatie heeft de afgelopen tien jaar een omvangrijk analytics-landschap opgebouwd.
+
+---
+
+### Bronnen
+
+De organisatie gebruikt:
+
+- ERP-systeem;
+- CRM-systeem;
+- webshop;
+- marketingplatform;
+- Excel-bestanden.
+
+---
+
+### Jaarlijkse Groei
+
+```text
+Data groeit met 40%
+per jaar
+```
+
+---
+
+### Huidige Omvang
+
+```text
+25 TB historische data
+```
+
+---
+
+## De Bestaande Architectuur
+
+### Overzicht
+
+```text
+SQL Server
+
+↓
+
+CSV Exports
+
+↓
+
+SSIS
+
+↓
+
+Data Warehouse
+
+↓
+
+Excel
+
+↓
+
+Power BI
+```
+
+---
+
+## Problemen
+
+### Performance
+
+Dagelijkse ETL:
+
+```text
+6 uur runtime
+```
+
+---
+
+### Storage
+
+```text
+25 TB opslag
+```
+
+---
+
+### Onderhoud
+
+Meer dan:
+
+```text
+300 ETL Jobs
+```
+
+---
+
+### Governance
+
+Documentatie ontbreekt grotendeels.
+
+---
+
+### Afhankelijkheden
+
+Slechts enkele medewerkers begrijpen het volledige landschap.
+
+---
+
+## Stap 1 - Inventarisatie
+
+### Eerste Activiteit
+
+Niet migreren.
+
+---
+
+Wel:
+
+```text
+Inventariseren
+```
+
+---
+
+## Wat Inventariseren We?
+
+### Databronnen
+
+- ERP
+- CRM
+- Marketing
+- E-commerce
+
+---
+
+### Datasets
+
+```text
+650 datasets
+```
+
+---
+
+### Rapportages
+
+```text
+120 dashboards
+```
+
+---
+
+### ETL-processen
+
+```text
+300+
+```
+
+---
+
+## Belangrijke Ontdekking
+
+### Verrassing
+
+Ongeveer:
+
+```text
+35%
+```
+
+van de pipelines blijkt niet meer actief gebruikt te worden.
+
+---
+
+## Eerste Besparing
+
+Verwijderen van overbodige workloads.
+
+---
+
+Nog vóór de migratie begint.
+
+---
+
+## Stap 2 - Baseline Vastleggen
+
+### Metingen
+
+| Onderdeel | Huidige Situatie |
+|------------|------------|
+| ETL Runtime | 6 uur |
+| Dashboard Refresh | 55 minuten |
+| Storage | 25 TB |
+| Dagelijkse Kosten | Baseline |
+| Data Quality Issues | Regelmatig |
+
+---
+
+### Waarom?
+
+Later kunnen we objectief vergelijken.
+
+---
+
+## Stap 3 - Storage Modernisering
+
+### Oude Situatie
+
+```text
+CSV
+```
+
+---
+
+### Nieuwe Situatie
+
+```text
+Parquet
+```
+
+---
+
+## Pilot
+
+Eerste conversie:
+
+```text
+2 TB verkoopdata
+```
+
+---
+
+## Resultaat
+
+Storage:
+
+```text
+2 TB
+
+↓
+
+620 GB
+```
+
+---
+
+### Winst
+
+- minder opslag;
+- minder netwerkverkeer;
+- sneller lezen.
+
+---
+
+## Stap 4 - Data Lake Introductie
+
+### Oude Situatie
+
+Data verspreid over:
+
+- databases;
+- fileservers;
+- exports.
+
+---
+
+### Nieuwe Situatie
+
+```text
+Data Lake
+```
+
+---
+
+## Structuur
+
+```text
+Brondata
+
+↓
+
+Parquet
+
+↓
+
+Data Lake
+```
+
+---
+
+Alle data wordt centraal opgeslagen.
+
+---
+
+## Stap 5 - Medallion Architectuur
+
+### Nieuwe Structuur
+
+```text
+Bronze
+
+↓
+
+Silver
+
+↓
+
+Gold
+```
+
+---
+
+## Bronze
+
+Ongewijzigde brondata.
+
+---
+
+## Silver
+
+Gevalideerde en opgeschoonde data.
+
+---
+
+## Gold
+
+Business-klare datasets.
+
+---
+
+## Resultaat
+
+Duidelijke verantwoordelijkheden.
+
+---
+
+## Stap 6 - Parallele Uitvoering
+
+### Strangler Fig Pattern
+
+Nieuwe omgeving draait naast de oude.
+
+---
+
+#### Oude
+
+```text
+SQL + SSIS
+```
+
+---
+
+#### Nieuwe
+
+```text
+Parquet + DuckDB + Polars
+```
+
+---
+
+Beide leveren dezelfde rapportages.
+
+---
+
+## Waarom?
+
+Validatie.
+
+Risicobeperking.
+
+---
+
+## Stap 7 - DuckDB Introduceren
+
+### Analytics Workloads
+
+Worden losgekoppeld van SQL Server.
+
+---
+
+#### Oude Situatie
+
+```text
+Dashboard
+
+↓
+
+SQL Server
+```
+
+---
+
+#### Nieuwe Situatie
+
+```text
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Dashboard
+```
+
+---
+
+## Resultaat
+
+Minder belasting op operationele systemen.
+
+---
+
+## Stap 8 - Polars Introduceren
+
+### Doel
+
+Moderniseren van Python-pipelines.
+
+---
+
+#### Oude Situatie
+
+```python
+Pandas
+```
+
+---
+
+#### Nieuwe Situatie
+
+```python
+Polars
+```
+
+---
+
+## Startpunt
+
+Alleen nieuwe projecten.
+
+---
+
+Daarna:
+
+Gefaseerde migratie.
+
+---
+
+## Waarom Gefaseerd?
+
+Team kan ervaring opbouwen.
+
+---
+
+Risico blijft beperkt.
+
+---
+
+## Stap 9 - Data Quality Inbouwen
+
+### Oude Situatie
+
+Kwaliteitsproblemen worden ontdekt door gebruikers.
+
+---
+
+### Nieuwe Situatie
+
+Automatische controles.
+
+---
+
+#### Voorbeelden
+
+- nullwaarden;
+- duplicaten;
+- schema-validatie;
+- business rules.
+
+---
+
+## Resultaat
+
+Problemen worden eerder ontdekt.
+
+---
+
+## Stap 10 - Orchestration Moderniseren
+
+### Oude Situatie
+
+Losse scripts.
+
+---
+
+### Nieuwe Situatie
+
+Georkestreerde pipelines.
+
+---
+
+#### Workflow
+
+```text
+Bron
+
+↓
+
+Bronze
+
+↓
+
+Silver
+
+↓
+
+Gold
+
+↓
+
+Analytics
+```
+
+---
+
+## Voordeel
+
+Meer inzicht.
+
+Meer controle.
+
+---
+
+## Stap 11 - Dashboard Migratie
+
+### Oude Situatie
+
+Dashboards lezen rechtstreeks uit SQL Workloads.
+
+---
+
+### Nieuwe Situatie
+
+Dashboards gebruiken Gold-datasets.
+
+---
+
+## Resultaat
+
+Minder complexiteit.
+
+Snellere refreshes.
+
+---
+
+## Stap 12 - Machine Learning Integratie
+
+### Oude Situatie
+
+Data Scientists maken eigen kopieën.
+
+---
+
+### Nieuwe Situatie
+
+```text
+Gold Layer
+
+↓
+
+Feature Engineering
+
+↓
+
+Feature Store
+```
+
+---
+
+## Resultaat
+
+Meer consistentie.
+
+---
+
+## Resultaat Na 12 Maanden
+
+### Vergelijking
+
+| Onderdeel | Voor | Na |
+|------------|------------|------------|
+| Storage | 25 TB | 8 TB |
+| Dashboard Refresh | 55 min | 4 min |
+| ETL Runtime | 6 uur | 28 min |
+| Pipelines | 300 | 140 |
+| Data Quality Issues | hoog | laag |
+| Handmatige Processen | veel | beperkt |
+
+---
+
+## Belangrijkste Technische Wijzigingen
+
+### Opslag
+
+```text
+CSV
+
+↓
+
+Parquet
+```
+
+---
+
+### Architectuur
+
+```text
+Warehouse
+
+↓
+
+Lakehouse
+```
+
+---
+
+### Analytics
+
+```text
+SQL Server
+
+↓
+
+DuckDB
+```
+
+---
+
+### Python
+
+```text
+Pandas
+
+↓
+
+Polars
+```
+
+---
+
+## Financiële Impact
+
+### Opslag
+
+Sterke reductie door:
+
+- compressie;
+- consolidatie;
+- minder duplicatie.
+
+---
+
+### Compute
+
+Kortere runtimes.
+
+---
+
+### Onderhoud
+
+Minder pipelines.
+
+---
+
+## Open Architectuur
+
+### Nieuwe Filosofie
+
+Niet:
+
+```text
+Vendor First
+```
+
+---
+
+Maar:
+
+```text
+Data First
+```
+
+---
+
+## Open Standaarden
+
+Nieuwe architectuur gebruikt:
+
+- Parquet;
+- Arrow;
+- SQL;
+- Open APIs.
+
+---
+
+## Gevolg
+
+Workloads blijven verplaatsbaar.
+
+---
+
+## Europese Digitale Soevereiniteit
+
+### Nieuwe Eis
+
+De organisatie wil toekomstige afhankelijkheden beperken.
+
+---
+
+Daarom wordt gekozen voor:
+
+```text
+Open opslag
+```
+
+---
+
+Niet:
+
+```text
+Platform-specifieke opslag
+```
+
+---
+
+## Resultaat
+
+Data kan later worden gebruikt door:
+
+- DuckDB;
+- Polars;
+- Fabric;
+- Spark;
+- Databricks;
+- andere toekomstige oplossingen.
+
+---
+
+### Data Blijft Eigendom
+
+Van de organisatie.
+
+Niet van het platform.
+
+---
+
+## Eindarchitectuur
+
+### Nieuwe Situatie
+
+```text
+ERP
+
+CRM
+
+Webshop
+
+Marketing
+
+        ↓
+
+      Parquet
+
+        ↓
+
+     Data Lake
+
+        ↓
+
+ Bronze / Silver / Gold
+
+        ↓
+
+      DuckDB
+
+        ↓
+
+      Polars
+
+        ↓
+
+ Analytics
+
+ Machine Learning
+
+ Power BI
+```
+
+---
+
+## Waarom Deze Migratie Slaagde
+
+### Factor 1
+
+```text
+Inventarisatie
+```
+
+---
+
+### Factor 2
+
+```text
+Gefaseerde migratie
+```
+
+---
+
+### Factor 3
+
+```text
+Parallel draaien
+```
+
+---
+
+### Factor 4
+
+```text
+Open standaarden
+```
+
+---
+
+### Factor 5
+
+```text
+Meten en benchmarken
+```
+
+---
+
+## Veelgemaakte Fouten Die Werden Vermeden
+
+### Geen Big Bang
+
+---
+
+### Geen Onmiddellijke Vervanging
+
+---
+
+### Geen Vendor Lock-In
+
+---
+
+### Geen Ongedocumenteerde Migratie
+
+---
+
+### Geen Technologie-Hype Gedreven Besluiten
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Begin met inventariseren.
+
+:::
+
+::: {.callout-tip}
+
+Migreer stap voor stap.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Parquet als fundament.
+
+:::
+
+::: {.callout-tip}
+
+Introduceer Lakehouse-principes vroeg in het traject.
+
+:::
+
+::: {.callout-tip}
+
+Maak gebruik van DuckDB voor analytics.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor moderne data pipelines.
+
+:::
+
+::: {.callout-tip}
+
+Bouw op open standaarden.
+
+:::
+
+::: {.callout-tip}
+
+Bescherm keuzevrijheid en datasoevereiniteit.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je alle migratieconcepten uit Deel VI samengebracht in één volledig moderniseringstraject.
+
+Je hebt geleerd hoe:
+
+- inventarisatie wordt uitgevoerd;
+- CSV wordt vervangen door Parquet;
+- Data Lakes worden geïntroduceerd;
+- Lakehouses worden opgebouwd;
+- DuckDB analytische workloads moderniseert;
+- Polars pipelines versnelt;
+- governance wordt verbeterd;
+- open standaarden vendor lock-in verminderen;
+- datasoevereiniteit onderdeel wordt van architectuurkeuzes.
+
+Dit project laat zien dat succesvolle migraties zelden draaien om één tool of één platform. Ze draaien om het stapsgewijs moderniseren van architectuur, processen en technologie, met behoud van controle over data en toekomstige keuzes.
+
+In het volgende hoofdstuk sluiten we niet alleen Deel VI maar ook het volledige boek af met **The Future of Data Platforms**, waarin we kijken naar open standaarden, AI-native architecturen, digitale soevereiniteit en de toekomstige ontwikkeling van de data-industrie.

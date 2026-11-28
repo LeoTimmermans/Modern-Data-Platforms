@@ -1,0 +1,21 @@
+---
+title: "Data Warehouses"
+---
+
+## Data Warehouses
+
+### Definitie
+
+Een Data Warehouse bevat gestructureerde gegevens voor rapportages en analyses.
+
+Voorbeelden:
+
+- Snowflake
+- SQL Server
+- Azure Synapse
+
+### Kenmerken
+
+- sterk gestructureerd;
+- hoge datakwaliteit;
+- SQL-georiënteerd.

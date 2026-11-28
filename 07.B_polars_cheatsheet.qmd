@@ -1,0 +1,906 @@
+---
+title: "Bijlage B – Polars Cheatsheet"
+subtitle: "De belangrijkste Polars-operaties en de vertaalslag vanuit Pandas"
+---
+
+## Inleiding
+
+Polars is een moderne DataFrame-engine gebouwd op:
+
+- Apache Arrow;
+- multithreading;
+- lazy execution;
+- query-optimalisatie.
+
+Voor veel workloads biedt Polars aanzienlijke voordelen ten opzichte van traditionele DataFrame-oplossingen.
+
+Deze cheatsheet bevat de meest gebruikte Polars-operaties en laat zien hoe veelvoorkomende Pandas-patronen vertaald kunnen worden naar Polars.
+
+Gebruik deze bijlage als:
+
+```text
+Snelle referentie
+```
+
+voor dagelijkse werkzaamheden.
+
+---
+
+## Installeren
+
+```python
+pip install polars
+```
+
+---
+
+## Importeren
+
+```python
+import polars as pl
+```
+
+---
+
+## Data Inlezen
+
+### CSV
+
+#### Eager
+
+```python
+df = pl.read_csv(
+    "sales.csv"
+)
+```
+
+---
+
+#### Lazy
+
+```python
+df = pl.scan_csv(
+    "sales.csv"
+)
+```
+
+---
+
+### Parquet
+
+#### Eager
+
+```python
+df = pl.read_parquet(
+    "sales.parquet"
+)
+```
+
+---
+
+#### Lazy
+
+```python
+df = pl.scan_parquet(
+    "sales.parquet"
+)
+```
+
+---
+
+### JSON
+
+```python
+df = pl.read_json(
+    "sales.json"
+)
+```
+
+---
+
+## Eerste Verkenning
+
+### Eerste Rijen
+
+```python
+df.head()
+```
+
+---
+
+### Laatste Rijen
+
+```python
+df.tail()
+```
+
+---
+
+### Schema
+
+```python
+df.schema
+```
+
+---
+
+### Kolommen
+
+```python
+df.columns
+```
+
+---
+
+### Datatypes
+
+```python
+df.dtypes
+```
+
+---
+
+### Beschrijvende Statistiek
+
+```python
+df.describe()
+```
+
+---
+
+## Selecteren
+
+### Eén Kolom
+
+```python
+df.select("sales")
+```
+
+---
+
+### Meerdere Kolommen
+
+```python
+df.select(
+    [
+        "country",
+        "sales"
+    ]
+)
+```
+
+---
+
+### Alle Kolommen
+
+```python
+df.select(pl.all())
+```
+
+---
+
+## Filteren
+
+### Eenvoudige Filter
+
+```python
+df.filter(
+    pl.col("sales") > 1000
+)
+```
+
+---
+
+### Meerdere Voorwaarden
+
+```python
+df.filter(
+    (pl.col("sales") > 1000)
+    &
+    (pl.col("country") == "NL")
+)
+```
+
+---
+
+### OF Voorwaarde
+
+```python
+df.filter(
+    (pl.col("country") == "NL")
+    |
+    (pl.col("country") == "BE")
+)
+```
+
+---
+
+## Nieuwe Kolommen
+
+### with_columns()
+
+```python
+df.with_columns(
+    (
+        pl.col("revenue")
+        - pl.col("cost")
+    ).alias("profit")
+)
+```
+
+---
+
+### Meerdere Kolommen
+
+```python
+df.with_columns(
+    [
+        (
+            pl.col("revenue")
+            - pl.col("cost")
+        ).alias("profit"),
+
+        (
+            pl.col("sales")
+            * 1.21
+        ).alias("sales_vat")
+    ]
+)
+```
+
+---
+
+## Hernoemen
+
+```python
+df.rename(
+    {
+        "old_name": "new_name"
+    }
+)
+```
+
+---
+
+## Kolommen Verwijderen
+
+```python
+df.drop(
+    "column_a"
+)
+```
+
+---
+
+## Sorteren
+
+### Oplopend
+
+```python
+df.sort(
+    "sales"
+)
+```
+
+---
+
+### Aflopend
+
+```python
+df.sort(
+    "sales",
+    descending=True
+)
+```
+
+---
+
+## Omgaan Met Nullwaarden
+
+### Tellen
+
+```python
+df.null_count()
+```
+
+---
+
+### Verwijderen
+
+```python
+df.drop_nulls()
+```
+
+---
+
+### Vullen
+
+```python
+df.fill_null(0)
+```
+
+---
+
+## Duplicaten
+
+### Verwijderen
+
+```python
+df.unique()
+```
+
+---
+
+### Op Specifieke Kolommen
+
+```python
+df.unique(
+    subset=["customer_id"]
+)
+```
+
+---
+
+## Aggregaties
+
+### Som
+
+```python
+df.select(
+    pl.col("sales").sum()
+)
+```
+
+---
+
+### Gemiddelde
+
+```python
+df.select(
+    pl.col("sales").mean()
+)
+```
+
+---
+
+### Minimum
+
+```python
+df.select(
+    pl.col("sales").min()
+)
+```
+
+---
+
+### Maximum
+
+```python
+df.select(
+    pl.col("sales").max()
+)
+```
+
+---
+
+### Count
+
+```python
+df.select(
+    pl.count()
+)
+```
+
+---
+
+## Group By
+
+### Som Per Land
+
+```python
+(
+    df.group_by("country")
+      .agg(
+          pl.col("sales")
+            .sum()
+      )
+)
+```
+
+---
+
+### Meerdere Aggregaties
+
+```python
+(
+    df.group_by("country")
+      .agg(
+          [
+              pl.col("sales").sum(),
+              pl.col("sales").mean(),
+              pl.count()
+          ]
+      )
+)
+```
+
+---
+
+## Joins
+
+### Inner Join
+
+```python
+sales.join(
+    customers,
+    on="customer_id",
+    how="inner"
+)
+```
+
+---
+
+### Left Join
+
+```python
+sales.join(
+    customers,
+    on="customer_id",
+    how="left"
+)
+```
+
+---
+
+### Full Join
+
+```python
+sales.join(
+    customers,
+    on="customer_id",
+    how="full"
+)
+```
+
+---
+
+## Werken Met Datums
+
+### Naar Datum
+
+```python
+df.with_columns(
+    pl.col("date")
+      .str.to_date()
+)
+```
+
+---
+
+### Jaar
+
+```python
+pl.col("date").dt.year()
+```
+
+---
+
+### Maand
+
+```python
+pl.col("date").dt.month()
+```
+
+---
+
+### Dag
+
+```python
+pl.col("date").dt.day()
+```
+
+---
+
+### Weekdag
+
+```python
+pl.col("date").dt.weekday()
+```
+
+---
+
+## Stringbewerkingen
+
+### Lowercase
+
+```python
+pl.col("name")
+  .str.to_lowercase()
+```
+
+---
+
+### Uppercase
+
+```python
+pl.col("name")
+  .str.to_uppercase()
+```
+
+---
+
+### Contains
+
+```python
+pl.col("name")
+  .str.contains("john")
+```
+
+---
+
+## Unieke Waarden
+
+```python
+df.select(
+    pl.col("country")
+      .unique()
+)
+```
+
+---
+
+## Value Counts
+
+```python
+df.select(
+    pl.col("country")
+      .value_counts()
+)
+```
+
+---
+
+## Window Functions
+
+### Row Number
+
+```python
+pl.row_index()
+```
+
+---
+
+### Rolling Mean
+
+```python
+pl.col("sales")
+  .rolling_mean(7)
+```
+
+---
+
+### Rolling Sum
+
+```python
+pl.col("sales")
+  .rolling_sum(7)
+```
+
+---
+
+### Shift
+
+```python
+pl.col("sales")
+  .shift(1)
+```
+
+---
+
+## Lazy Execution
+
+### Basispatroon
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(
+        pl.col("sales") > 1000
+    )
+    .group_by("country")
+    .agg(
+        pl.col("sales").sum()
+    )
+)
+```
+
+---
+
+Nog geen uitvoering.
+
+---
+
+## Query Uitvoeren
+
+```python
+lazy_query.collect()
+```
+
+---
+
+## Streaming Execution
+
+Voor datasets groter dan RAM.
+
+```python
+lazy_query.collect(
+    streaming=True
+)
+```
+
+---
+
+## Queryplan Bekijken
+
+```python
+lazy_query.explain()
+```
+
+---
+
+### Zeer Belangrijk
+
+Controleer altijd:
+
+- pushdown;
+- optimalisaties;
+- scans.
+
+---
+
+## Exporteren
+
+### CSV
+
+```python
+df.write_csv(
+    "output.csv"
+)
+```
+
+---
+
+### Parquet
+
+```python
+df.write_parquet(
+    "output.parquet"
+)
+```
+
+---
+
+### JSON
+
+```python
+df.write_json(
+    "output.json"
+)
+```
+
+---
+
+## Pandas → Polars Vertaling
+
+| Pandas | Polars |
+|----------|----------|
+| read_csv | scan_csv / read_csv |
+| read_parquet | scan_parquet / read_parquet |
+| groupby | group_by |
+| merge | join |
+| query | filter |
+| assign | with_columns |
+| sort_values | sort |
+| dropna | drop_nulls |
+| fillna | fill_null |
+| drop_duplicates | unique |
+
+---
+
+## Aanbevolen Moderne Workflow
+
+### Kleine Dataset
+
+```python
+pl.read_parquet()
+```
+
+---
+
+### Grote Dataset
+
+```python
+pl.scan_parquet()
+```
+
+---
+
+### Daarna
+
+```python
+filter()
+
+group_by()
+
+agg()
+```
+
+---
+
+### Afsluiten Met
+
+```python
+collect()
+```
+
+---
+
+## Performance Best Practices
+
+### Gebruik LazyFrames
+
+#### Minder Goed
+
+```python
+pl.read_parquet()
+```
+
+---
+
+#### Beter
+
+```python
+pl.scan_parquet()
+```
+
+---
+
+## Gebruik Parquet
+
+#### Minder Goed
+
+```python
+read_csv()
+```
+
+---
+
+#### Beter
+
+```python
+scan_parquet()
+```
+
+---
+
+## Vermijd Te Vroege Materialisatie
+
+#### Minder Goed
+
+```python
+.collect()
+```
+
+na iedere stap.
+
+---
+
+#### Beter
+
+Één groot queryplan.
+
+---
+
+## Combineer Met DuckDB
+
+Een veelgebruikte architectuur:
+
+```text
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Machine Learning
+```
+
+---
+
+DuckDB verzorgt:
+
+- SQL;
+- aggregaties;
+- joins.
+
+---
+
+Polars verzorgt:
+
+- feature engineering;
+- transformaties;
+- pipelines.
+
+---
+
+## Wanneer Gebruik Je Polars?
+
+Polars is een uitstekende keuze voor:
+
+- grote datasets;
+- feature engineering;
+- ETL-pipelines;
+- analytics;
+- machine learning voorbereiding.
+
+---
+
+Voor kleine datasets kan Pandas nog steeds een uitstekende keuze zijn.
+
+---
+
+## Officiële Referenties
+
+Voor de meest actuele documentatie:
+
+- Polars Documentation
+- Polars API Reference
+- Polars User Guide
+- Polars Release Notes
+
+Controleer altijd de officiële documentatie voor nieuwe functies en wijzigingen tussen versies.
+
+## Samenvatting
+
+Deze cheatsheet bevat de belangrijkste Polars-operaties voor:
+
+- inlezen;
+- filteren;
+- transformeren;
+- aggregeren;
+- joinen;
+- lazy execution;
+- streaming execution;
+- exporteren.
+
+Als algemene richtlijn geldt:
+
+```text
+Kleine datasets
+
+↓
+
+Pandas
+
+Grotere datasets
+
+↓
+
+Polars
+
+SQL Analytics
+
+↓
+
+DuckDB
+```
+
+Hoewel er overlap bestaat, vormt Polars tegenwoordig voor veel organisaties de natuurlijke opvolger van Pandas voor moderne data processing.

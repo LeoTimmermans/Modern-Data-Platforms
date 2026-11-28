@@ -1,0 +1,760 @@
+---
+title: "Bijlage D – Pandas vs Polars vs DuckDB"
+subtitle: "Welke tool gebruik je wanneer?"
+---
+
+## Inleiding
+
+Een van de meest gestelde vragen binnen moderne data-projecten is:
+
+```text
+Moet ik Pandas gebruiken?
+
+Of Polars?
+
+Of DuckDB?
+```
+
+Het korte antwoord is:
+
+```text
+Dat hangt af van het probleem.
+```
+
+Er bestaat geen tool die in alle situaties de beste keuze is.
+
+Sterker nog:
+
+De kracht van moderne data-platformen zit vaak juist in het combineren van meerdere tools.
+
+Deze bijlage helpt bij het maken van de juiste keuze.
+
+---
+
+## De Korte Samenvatting
+
+### Pandas
+
+Gebruik Pandas wanneer:
+
+- datasets relatief klein zijn;
+- eenvoud belangrijker is dan prestaties;
+- integratie met Python centraal staat;
+- veel bestaande code al Pandas gebruikt.
+
+---
+
+### Polars
+
+Gebruik Polars wanneer:
+
+- datasets groter worden;
+- prestaties belangrijk zijn;
+- je veel transformaties uitvoert;
+- je moderne DataFrames wilt gebruiken.
+
+---
+
+### DuckDB
+
+Gebruik DuckDB wanneer:
+
+- SQL centraal staat;
+- grote analytische queries nodig zijn;
+- Parquet-bestanden worden gebruikt;
+- aggregaties en joins dominant zijn.
+
+---
+
+## De Filosofie Achter Elke Tool
+
+### Pandas
+
+Ontwerpdoel:
+
+```text
+Gebruiksgemak
+```
+
+---
+
+Ontstaan in een periode waarin:
+
+- datasets kleiner waren;
+- notebooks populair werden;
+- Data Science sterk groeide.
+
+---
+
+### Polars
+
+Ontwerpdoel:
+
+```text
+Performance
+```
+
+---
+
+Gebouwd rond:
+
+- Apache Arrow;
+- multithreading;
+- lazy execution.
+
+---
+
+### DuckDB
+
+Ontwerpdoel:
+
+```text
+Analytics
+```
+
+---
+
+Gebouwd rond:
+
+- SQL;
+- columnar execution;
+- Data Lakes;
+- Parquet.
+
+---
+
+## Vergelijking Op Hoofdlijnen
+
+| Eigenschap | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Primaire taal | Python | Python | SQL |
+| DataFrame API | ✅ | ✅ | ❌ |
+| SQL | ❌ | Beperkt | ✅ |
+| Lazy Execution | ❌ | ✅ | ✅ |
+| Multithreading | Beperkt | ✅ | ✅ |
+| Apache Arrow | Beperkt | ✅ | ✅ |
+| Analytics | Goed | Zeer goed | Uitstekend |
+| ETL | Goed | Uitstekend | Goed |
+| Machine Learning | Uitstekend | Uitstekend | Beperkt |
+| Dashboards | Goed | Goed | Uitstekend |
+| Grote datasets | Beperkt | Sterk | Sterk |
+
+---
+
+## Leercurve
+
+### Pandas
+
+Makkelijkste instap.
+
+---
+
+Veel voorbeelden online.
+
+---
+
+Groot ecosysteem.
+
+---
+
+### Polars
+
+Lichte leercurve.
+
+---
+
+Bekende DataFrame-concepten.
+
+---
+
+Nieuwe manier van denken door:
+
+```text
+Expressions
+
+Lazy Execution
+```
+
+---
+
+### DuckDB
+
+Gemakkelijk voor SQL-gebruikers.
+
+---
+
+Minder natuurlijk voor mensen die uitsluitend Python gebruiken.
+
+---
+
+## Dataset Grootte
+
+### Minder Dan 100 MB
+
+Vaak maakt het weinig verschil.
+
+---
+
+Mogelijke keuze:
+
+```text
+Pandas
+```
+
+---
+
+## 100 MB Tot 5 GB
+
+Mogelijke keuze:
+
+```text
+Polars
+```
+
+---
+
+of:
+
+```text
+DuckDB
+```
+
+---
+
+afhankelijk van de workload.
+
+---
+
+## Meer Dan 5 GB
+
+Meestal:
+
+```text
+Polars
+
+of
+
+DuckDB
+```
+
+---
+
+## Meer Dan 50 GB
+
+Vaak:
+
+```text
+DuckDB
+```
+
+en/of:
+
+```text
+Polars Lazy
+```
+
+---
+
+## Wanneer Kies Je Pandas?
+
+### Ideale Situaties
+
+- Jupyter notebooks;
+- onderwijs;
+- prototypes;
+- kleine datasets;
+- bestaande codebases.
+
+---
+
+## Voorbeeld
+
+```python
+df = pd.read_csv(
+    "sales.csv"
+)
+```
+
+---
+
+Snel.
+
+Eenvoudig.
+
+Leesbaar.
+
+---
+
+## Wanneer Kies Je Polars?
+
+### Ideale Situaties
+
+- feature engineering;
+- ETL;
+- data pipelines;
+- grote datasets;
+- performante Python-workloads.
+
+---
+
+## Voorbeeld
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(
+        pl.col("sales") > 1000
+    )
+)
+```
+
+---
+
+## Wanneer Kies Je DuckDB?
+
+### Ideale Situaties
+
+- SQL-gebruikers;
+- BI;
+- reporting;
+- aggregaties;
+- joins;
+- Parquet analytics.
+
+---
+
+## Voorbeeld
+
+```sql
+SELECT
+    country,
+    SUM(sales)
+FROM read_parquet(
+    'sales.parquet'
+)
+GROUP BY country;
+```
+
+---
+
+## SQL Of Python?
+
+Een van de belangrijkste beslisfactoren.
+
+---
+
+### Team Denkt In SQL
+
+Kies meestal:
+
+```text
+DuckDB
+```
+
+---
+
+### Team Denkt In Python
+
+Kies meestal:
+
+```text
+Polars
+
+of
+
+Pandas
+```
+
+---
+
+## Analytics Vs Machine Learning
+
+### Analytics
+
+Belangrijkste activiteiten:
+
+- aggregaties;
+- joins;
+- reporting;
+- dashboards.
+
+---
+
+Keuze:
+
+```text
+DuckDB
+```
+
+---
+
+### Machine Learning
+
+Belangrijkste activiteiten:
+
+- feature engineering;
+- preprocessing;
+- modelvoorbereiding.
+
+---
+
+Keuze:
+
+```text
+Polars
+```
+
+---
+
+## CSV Workflows
+
+### Traditioneel
+
+```text
+CSV
+
+↓
+
+Pandas
+```
+
+---
+
+### Modern
+
+```text
+Parquet
+
+↓
+
+Polars
+```
+
+---
+
+of:
+
+```text
+Parquet
+
+↓
+
+DuckDB
+```
+
+---
+
+## Parquet Workflows
+
+### Beste Combinaties
+
+```text
+Parquet
+
+↓
+
+DuckDB
+```
+
+---
+
+of:
+
+```text
+Parquet
+
+↓
+
+Polars
+```
+
+---
+
+## Architectuurvergelijking
+
+### Pandas
+
+```text
+CSV
+
+↓
+
+Pandas
+
+↓
+
+Analyse
+```
+
+---
+
+### Polars
+
+```text
+Parquet
+
+↓
+
+Polars
+
+↓
+
+Features
+```
+
+---
+
+### DuckDB
+
+```text
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Analytics
+```
+
+---
+
+## De Modernste Combinatie
+
+Steeds vaker zien we:
+
+```text
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Machine Learning
+```
+
+---
+
+## Waarom?
+
+DuckDB doet waar SQL sterk in is:
+
+- joins;
+- aggregaties;
+- analytics.
+
+---
+
+Polars doet waar DataFrames sterk in zijn:
+
+- feature engineering;
+- transformaties;
+- preprocessing.
+
+---
+
+## Wat Gebruiken Organisaties In De Praktijk?
+
+### Kleine Teams
+
+Vaak:
+
+```text
+Pandas
+```
+
+---
+
+### Groeiende Teams
+
+Vaak:
+
+```text
+Pandas
+
++
+
+DuckDB
+```
+
+---
+
+### Moderne Data Teams
+
+Vaak:
+
+```text
+DuckDB
+
++
+
+Polars
+
++
+
+Parquet
+```
+
+---
+
+## Veelgemaakte Fouten
+
+### Alles In Pandas Blijven Doen
+
+Ook wanneer datasets sterk groeien.
+
+---
+
+### DuckDB Gebruiken Als OLTP Database
+
+Niet het primaire doel.
+
+---
+
+### Polars Eager Gebruiken
+
+Daardoor gaat een belangrijk voordeel verloren.
+
+---
+
+### Technologie Kiezen Op Basis Van Hype
+
+In plaats van use cases.
+
+---
+
+## Beslisschema
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Start] --> B{Werk je vooral met SQL?}
+
+B -->|Ja| C[DuckDB]
+
+B -->|Nee| D{Werk je met Python DataFrames?}
+
+D -->|Nee| E[Heranalyseer de use case]
+
+D -->|Ja| F{Dataset groter dan enkele GB?}
+
+F -->|Nee| G[Pandas]
+
+F -->|Ja| H[Polars]
+
+C --> I{Veel feature engineering?}
+
+I -->|Ja| J[DuckDB + Polars]
+
+I -->|Nee| K[DuckDB]
+```
+
+---
+
+## Algemene Richtlijn
+
+Gebruik:
+
+```text
+Pandas
+```
+
+voor:
+
+- eenvoud;
+- kleine datasets;
+- prototypes.
+
+---
+
+Gebruik:
+
+```text
+Polars
+```
+
+voor:
+
+- moderne DataFrame-workloads;
+- ETL;
+- feature engineering.
+
+---
+
+Gebruik:
+
+```text
+DuckDB
+```
+
+voor:
+
+- SQL analytics;
+- aggregaties;
+- reporting;
+- Parquet-analyse.
+
+---
+
+Gebruik:
+
+```text
+DuckDB + Polars
+```
+
+voor de meeste moderne analytics-platformen.
+
+## Samenvatting
+
+Er bestaat geen universeel beste tool.
+
+De juiste keuze hangt af van:
+
+- datasetgrootte;
+- teamkennis;
+- architectuur;
+- workload;
+- prestaties;
+- toekomstplannen.
+
+Als vuistregel geldt:
+
+```text
+Klein + eenvoudig
+
+↓
+
+Pandas
+
+
+Groot + Python
+
+↓
+
+Polars
+
+
+SQL + Analytics
+
+↓
+
+DuckDB
+
+
+Modern Analytics Platform
+
+↓
+
+Parquet + DuckDB + Polars
+```
+
+Voor veel organisaties vormt deze laatste combinatie tegenwoordig de meest flexibele, schaalbare en toekomstbestendige keuze.

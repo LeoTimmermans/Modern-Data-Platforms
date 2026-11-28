@@ -1,0 +1,722 @@
+---
+title: "Bijlage A – Pandas Cheatsheet"
+subtitle: "De belangrijkste Pandas-operaties in één overzicht"
+---
+
+## Inleiding
+
+Deze cheatsheet bevat de meest gebruikte Pandas-operaties die dagelijks terugkomen in:
+
+- data-analyse;
+- data cleaning;
+- feature engineering;
+- reporting;
+- machine learning.
+
+Het doel van deze bijlage is niet om de volledige Pandas-documentatie te vervangen.
+
+Gebruik deze cheatsheet als:
+
+```text
+Snelle referentie
+```
+
+voor de meest voorkomende taken.
+
+---
+
+## Installeren
+
+```python
+pip install pandas
+```
+
+---
+
+## Importeren
+
+```python
+import pandas as pd
+```
+
+---
+
+## Data Inlezen
+
+### CSV
+
+```python
+df = pd.read_csv("sales.csv")
+```
+
+---
+
+### Excel
+
+```python
+df = pd.read_excel("sales.xlsx")
+```
+
+---
+
+### Parquet
+
+```python
+df = pd.read_parquet("sales.parquet")
+```
+
+---
+
+### JSON
+
+```python
+df = pd.read_json("sales.json")
+```
+
+---
+
+## Eerste Verkenning
+
+### Eerste Rijen
+
+```python
+df.head()
+```
+
+---
+
+### Laatste Rijen
+
+```python
+df.tail()
+```
+
+---
+
+### Aantal Rijen En Kolommen
+
+```python
+df.shape
+```
+
+---
+
+### Kolomnamen
+
+```python
+df.columns
+```
+
+---
+
+### Datatypes
+
+```python
+df.dtypes
+```
+
+---
+
+### Algemene Informatie
+
+```python
+df.info()
+```
+
+---
+
+### Statistische Samenvatting
+
+```python
+df.describe()
+```
+
+---
+
+## Kolommen Selecteren
+
+### Eén Kolom
+
+```python
+df["sales"]
+```
+
+---
+
+### Meerdere Kolommen
+
+```python
+df[["country", "sales"]]
+```
+
+---
+
+## Rijen Selecteren
+
+### Op Positie
+
+```python
+df.iloc[0]
+```
+
+---
+
+### Meerdere Rijen
+
+```python
+df.iloc[0:10]
+```
+
+---
+
+### Op Label
+
+```python
+df.loc[0]
+```
+
+---
+
+## Filteren
+
+### Eenvoudige Filter
+
+```python
+df[df["sales"] > 1000]
+```
+
+---
+
+### Meerdere Voorwaarden
+
+```python
+df[
+    (df["sales"] > 1000)
+    & (df["country"] == "NL")
+]
+```
+
+---
+
+### Met Of-Voorwaarde
+
+```python
+df[
+    (df["country"] == "NL")
+    | (df["country"] == "BE")
+]
+```
+
+---
+
+## Nieuwe Kolommen
+
+### Berekening
+
+```python
+df["profit"] = (
+    df["revenue"]
+    - df["cost"]
+)
+```
+
+---
+
+### Constante Waarde
+
+```python
+df["source"] = "ERP"
+```
+
+---
+
+## Hernoemen
+
+### Kolom Hernoemen
+
+```python
+df = df.rename(
+    columns={
+        "old_name": "new_name"
+    }
+)
+```
+
+---
+
+## Kolommen Verwijderen
+
+```python
+df = df.drop(
+    columns=["column_a"]
+)
+```
+
+---
+
+## Sorteren
+
+### Oplopend
+
+```python
+df.sort_values(
+    "sales"
+)
+```
+
+---
+
+### Aflopend
+
+```python
+df.sort_values(
+    "sales",
+    ascending=False
+)
+```
+
+---
+
+## Missende Waarden
+
+### Controleren
+
+```python
+df.isnull().sum()
+```
+
+---
+
+### Verwijderen
+
+```python
+df.dropna()
+```
+
+---
+
+### Vullen
+
+```python
+df.fillna(0)
+```
+
+---
+
+## Duplicaten
+
+### Detecteren
+
+```python
+df.duplicated()
+```
+
+---
+
+### Verwijderen
+
+```python
+df.drop_duplicates()
+```
+
+---
+
+## Aggregaties
+
+### Som
+
+```python
+df["sales"].sum()
+```
+
+---
+
+### Gemiddelde
+
+```python
+df["sales"].mean()
+```
+
+---
+
+### Minimum
+
+```python
+df["sales"].min()
+```
+
+---
+
+### Maximum
+
+```python
+df["sales"].max()
+```
+
+---
+
+### Aantal
+
+```python
+df["sales"].count()
+```
+
+---
+
+## GroupBy
+
+### Som Per Land
+
+```python
+(
+    df.groupby("country")
+      ["sales"]
+      .sum()
+)
+```
+
+---
+
+### Meerdere Aggregaties
+
+```python
+(
+    df.groupby("country")
+      .agg(
+          {
+              "sales": ["sum", "mean"],
+              "orders": "count"
+          }
+      )
+)
+```
+
+---
+
+## Joins
+
+### Inner Join
+
+```python
+df.merge(
+    customers,
+    on="customer_id",
+    how="inner"
+)
+```
+
+---
+
+### Left Join
+
+```python
+df.merge(
+    customers,
+    on="customer_id",
+    how="left"
+)
+```
+
+---
+
+### Right Join
+
+```python
+df.merge(
+    customers,
+    on="customer_id",
+    how="right"
+)
+```
+
+---
+
+### Full Outer Join
+
+```python
+df.merge(
+    customers,
+    on="customer_id",
+    how="outer"
+)
+```
+
+---
+
+## Werken Met Datums
+
+### Naar Datetime
+
+```python
+df["date"] = pd.to_datetime(
+    df["date"]
+)
+```
+
+---
+
+### Jaar
+
+```python
+df["date"].dt.year
+```
+
+---
+
+### Maand
+
+```python
+df["date"].dt.month
+```
+
+---
+
+### Dag
+
+```python
+df["date"].dt.day
+```
+
+---
+
+### Weekdag
+
+```python
+df["date"].dt.day_name()
+```
+
+---
+
+## Stringbewerkingen
+
+### Lowercase
+
+```python
+df["name"].str.lower()
+```
+
+---
+
+### Uppercase
+
+```python
+df["name"].str.upper()
+```
+
+---
+
+### Bevat Tekst
+
+```python
+df["name"].str.contains(
+    "john"
+)
+```
+
+---
+
+## Waarden Tellen
+
+```python
+df["country"].value_counts()
+```
+
+---
+
+## Unieke Waarden
+
+```python
+df["country"].unique()
+```
+
+---
+
+## Query Syntax
+
+### Alternatief Voor Filters
+
+```python
+df.query(
+    "sales > 1000"
+)
+```
+
+---
+
+### Complexer
+
+```python
+df.query(
+    "sales > 1000 and country == 'NL'"
+)
+```
+
+---
+
+## Exporteren
+
+### CSV
+
+```python
+df.to_csv(
+    "output.csv",
+    index=False
+)
+```
+
+---
+
+### Excel
+
+```python
+df.to_excel(
+    "output.xlsx",
+    index=False
+)
+```
+
+---
+
+### Parquet
+
+```python
+df.to_parquet(
+    "output.parquet"
+)
+```
+
+---
+
+## Performance Tips
+
+### Vermijd Loops
+
+#### Slecht
+
+```python
+for row in df:
+    ...
+```
+
+---
+
+### Gebruik Vectorisatie
+
+#### Beter
+
+```python
+df["profit"] = (
+    df["revenue"]
+    - df["cost"]
+)
+```
+
+---
+
+## Werk Waar Mogelijk Met Parquet
+
+#### Minder Goed
+
+```python
+pd.read_csv()
+```
+
+---
+
+#### Beter
+
+```python
+pd.read_parquet()
+```
+
+---
+
+## Grote Datasets?
+
+Wanneer datasets groeien naar:
+
+```text
+Miljoenen records
+```
+
+overweeg:
+
+```text
+Polars
+```
+
+of:
+
+```text
+DuckDB
+```
+
+voor betere prestaties.
+
+---
+
+## Pandas → Polars Vertaling
+
+| Pandas | Polars |
+|----------|----------|
+| read_csv | scan_csv |
+| read_parquet | scan_parquet |
+| groupby | group_by |
+| merge | join |
+| sort_values | sort |
+| query | filter |
+| assign | with_columns |
+
+---
+
+## Veelgebruikte Workflow
+
+```python
+import pandas as pd
+
+df = (
+    pd.read_parquet(
+        "sales.parquet"
+    )
+)
+
+result = (
+    df
+    .query(
+        "sales > 1000"
+    )
+    .groupby(
+        "country"
+    )
+    ["sales"]
+    .sum()
+    .reset_index()
+)
+```
+
+---
+
+## Officiële Referenties
+
+Voor de meest actuele documentatie:
+
+- Pandas Documentation
+- Pandas API Reference
+- Pandas User Guide
+- Pandas Release Notes
+
+Gebruik altijd de officiële documentatie als bron voor nieuwe functies en wijzigingen tussen versies.
+
+## Samenvatting
+
+Deze cheatsheet bevat de meest gebruikte Pandas-operaties voor:
+
+- inlezen;
+- selecteren;
+- filteren;
+- transformeren;
+- aggregeren;
+- joinen;
+- exporteren.
+
+Voor dagelijkse werkzaamheden vormt dit overzicht een snelle referentie, terwijl de officiële documentatie gebruikt kan worden voor meer geavanceerde functionaliteit.

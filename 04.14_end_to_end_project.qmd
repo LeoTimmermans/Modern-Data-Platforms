@@ -1,0 +1,942 @@
+---
+title: "End-to-End Data Science Project"
+subtitle: "Van Data Lake naar productieklare voorspellingen"
+---
+
+## Inleiding
+
+In Deel IV hebben we alle belangrijke bouwstenen van moderne Data Science behandeld:
+
+- Exploratory Data Analysis;
+- Statistics;
+- Correlation Analysis;
+- Hypothesis Testing;
+- Feature Engineering;
+- Time Series Analytics;
+- Anomaly Detection;
+- Segmentatie;
+- Recommendation Systems;
+- Predictive Analytics;
+- Machine Learning Pipelines;
+- Model Evaluation;
+- Feature Stores.
+
+In dit hoofdstuk brengen we alle onderdelen samen in één volledig project.
+
+Het doel is om te laten zien hoe een moderne data scientist werkt binnen een Lakehouse-architectuur.
+
+---
+
+## Business Case
+
+### Productiebedrijf
+
+Een internationaal productiebedrijf wil voorspellen:
+
+```text
+Welke machines hebben
+een verhoogde kans op storing?
+```
+
+---
+
+### Beschikbare Data
+
+| Dataset | Beschrijving |
+|----------|----------|
+| Machines | machinegegevens |
+| Sensoren | temperatuur, druk |
+| Onderhoud | onderhoudshistorie |
+| Storingen | historische failures |
+| Productie | gebruiksintensiteit |
+
+---
+
+### Business Doel
+
+Storingen voorspellen voordat ze optreden.
+
+---
+
+## Doelarchitectuur
+
+### Overzicht
+
+```text
+Machines
+
+Sensoren
+
+Onderhoud
+
+        ↓
+
+      Bronze
+
+        ↓
+
+      Silver
+
+        ↓
+
+       Gold
+
+        ↓
+
+ Feature Store
+
+        ↓
+
+ Machine Learning
+
+        ↓
+
+ Predictions
+
+        ↓
+
+ Dashboard
+```
+
+---
+
+## Technologie Stack
+
+### Componenten
+
+| Onderdeel | Technologie |
+|------------|------------|
+| Storage | OneLake / ADLS |
+| Data Format | Parquet |
+| SQL Engine | DuckDB |
+| Feature Engineering | Polars |
+| Orchestration | Airflow / Fabric |
+| Dashboarding | Power BI |
+
+---
+
+## Stap 1 - Data Inname
+
+### Bronnen
+
+```text
+machines.parquet
+
+sensor_data.parquet
+
+maintenance.parquet
+```
+
+---
+
+### Polars
+
+```python
+machines = (
+    pl.read_parquet(
+        "machines.parquet"
+    )
+)
+
+sensors = (
+    pl.read_parquet(
+        "sensor_data.parquet"
+    )
+)
+```
+
+---
+
+## Bronze Layer
+
+### Doel
+
+Originele data bewaren.
+
+---
+
+### Structuur
+
+```text
+bronze/
+
+machines/
+
+sensors/
+
+maintenance/
+```
+
+---
+
+### Eigenschappen
+
+| Kenmerk | Bronze |
+|------------|------------|
+| Ruwe data | ✅ |
+| Historie | ✅ |
+| Wijzigingen | ✅ |
+| Validaties | ❌ |
+
+---
+
+## Stap 2 - Data Quality
+
+### Controles
+
+Controleer:
+
+- nullwaarden;
+- duplicaten;
+- datatypes;
+- sensorbereiken.
+
+---
+
+### Polars
+
+```python
+sensors.null_count()
+```
+
+---
+
+### Controle
+
+```python
+sensors.filter(
+    pl.col("temperature") < 0
+)
+```
+
+---
+
+## Silver Layer
+
+### Doel
+
+Data opschonen en standaardiseren.
+
+---
+
+### Activiteiten
+
+```text
+Validaties
+
+Typeconversies
+
+Opschoning
+
+Deduplicatie
+```
+
+---
+
+## Stap 3 - Exploratory Data Analysis
+
+### Eerste Analyse
+
+Vraag:
+
+```text
+Hoe verschillen
+machines van elkaar?
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT
+    AVG(temperature),
+    AVG(pressure)
+FROM sensors;
+```
+
+---
+
+## Distributies
+
+### Onderzoeken
+
+Analyseer:
+
+- temperatuur;
+- druk;
+- energieverbruik;
+- runtime.
+
+---
+
+### Waarom?
+
+Feature Engineering voorbereiden.
+
+---
+
+## Stap 4 - Correlatieanalyse
+
+### Vraag
+
+```text
+Welke variabelen
+hangen samen met storingen?
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT
+    corr(
+        temperature,
+        failure
+    )
+FROM machines;
+```
+
+---
+
+### Resultaat
+
+Mogelijke voorspellende signalen.
+
+---
+
+## Stap 5 - Feature Engineering
+
+### Doel
+
+Ruwe data omzetten naar ML-features.
+
+---
+
+## Historische Gemiddelden
+
+### Polars
+
+```python
+(
+    pl.col("temperature")
+      .rolling_mean(30)
+)
+.alias("temp_avg_30")
+```
+
+---
+
+## Historische Variatie
+
+```python
+(
+    pl.col("temperature")
+      .rolling_std(30)
+)
+.alias("temp_std_30")
+```
+
+---
+
+## Laatste Onderhoud
+
+```text
+Days Since Maintenance
+```
+
+---
+
+## Gebruiksgraad
+
+```text
+Operating Hours
+```
+
+---
+
+## Aggregatie Features
+
+### DuckDB
+
+```sql
+SELECT
+    machine_id,
+    AVG(temperature),
+    MAX(temperature),
+    COUNT(*)
+FROM sensors
+GROUP BY machine_id;
+```
+
+---
+
+## Stap 6 - Segmentatie
+
+### Vraag
+
+```text
+Welke typen machines bestaan?
+```
+
+---
+
+### Features
+
+- temperatuur;
+- druk;
+- runtime;
+- energieverbruik.
+
+---
+
+### Resultaat
+
+```text
+Cluster A
+
+Cluster B
+
+Cluster C
+```
+
+---
+
+### Gebruik
+
+Extra modelinput.
+
+---
+
+## Stap 7 - Feature Store
+
+### Centrale Opslag
+
+Features worden opgeslagen.
+
+---
+
+#### Voorbeelden
+
+```text
+temp_avg_30
+
+temp_std_30
+
+days_since_maintenance
+
+runtime
+```
+
+---
+
+### Waarom?
+
+Hergebruik.
+
+Consistentie.
+
+---
+
+## Stap 8 - Train/Test Split
+
+### Doel
+
+Eerlijke evaluatie.
+
+---
+
+### Verdeling
+
+```text
+Train
+
+80%
+```
+
+---
+
+```text
+Test
+
+20%
+```
+
+---
+
+### Tijdreeksvariant
+
+```text
+Verleden
+
+↓
+
+Toekomst
+```
+
+---
+
+## Stap 9 - Model Training
+
+### Probleemtype
+
+Voorspellen:
+
+```text
+Failure
+
+Ja/Nee
+```
+
+---
+
+### Type
+
+```text
+Classificatie
+```
+
+---
+
+### Mogelijke Modellen
+
+- Logistic Regression
+- Random Forest
+- Gradient Boosting
+
+---
+
+## Baseline
+
+### Eerste Vergelijking
+
+Altijd voorspellen:
+
+```text
+Geen storing
+```
+
+---
+
+### Doel
+
+Nieuw model moet beter presteren.
+
+---
+
+## Stap 10 - Model Evaluation
+
+### Metrics
+
+| Metric | Gebruik |
+|------------|------------|
+| Accuracy | algemeen |
+| Precision | foutieve meldingen |
+| Recall | gemiste storingen |
+| F1 | balans |
+| ROC-AUC | modelkwaliteit |
+
+---
+
+## Confusion Matrix
+
+### Overzicht
+
+| | Failure | Geen Failure |
+|------------|------------|------------|
+| Failure voorspeld | TP | FP |
+| Geen Failure voorspeld | FN | TN |
+
+---
+
+### Kritisch
+
+Gemiste storingen:
+
+```text
+FN
+```
+
+---
+
+Moeten zo laag mogelijk zijn.
+
+---
+
+## Stap 11 - Model Selectie
+
+### Vergelijking
+
+| Model | F1 |
+|------------|------------|
+| Logistic Regression | 0.74 |
+| Random Forest | 0.85 |
+| Gradient Boost | 0.88 |
+
+---
+
+### Keuze
+
+```text
+Gradient Boost
+```
+
+---
+
+## Stap 12 - Deployment
+
+### Productieproces
+
+Nieuwe sensordata:
+
+```text
+Sensor Event
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Model
+
+ ↓
+ 
+Risicoscore
+```
+
+---
+
+## Output
+
+### Voorbeeld
+
+| Machine | Failure Probability |
+|------------|------------|
+| M100 | 0.82 |
+| M200 | 0.07 |
+| M300 | 0.64 |
+
+---
+
+## Stap 13 - Monitoring
+
+### Waarom?
+
+Productie verandert.
+
+---
+
+Controleer:
+
+- datadrift;
+- feature drift;
+- model drift.
+
+---
+
+## Data Drift
+
+### Voorbeeld
+
+Training:
+
+```text
+Gemiddelde temperatuur = 50
+```
+
+---
+
+Productie:
+
+```text
+Gemiddelde temperatuur = 70
+```
+
+---
+
+### Risico
+
+Minder betrouwbare voorspellingen.
+
+---
+
+## Anomaly Detection
+
+### Extra Controlelaag
+
+Monitoring controleert:
+
+```text
+Ongebruikelijke sensoren
+```
+
+---
+
+```text
+Extreme temperaturen
+```
+
+---
+
+```text
+Afwijkende patronen
+```
+
+---
+
+## Dashboarding
+
+### Power BI
+
+Management ziet:
+
+- storingrisico;
+- voorspelde failures;
+- risicogroepen;
+- onderhoudsprioriteiten.
+
+---
+
+### Datastroom
+
+```text
+Predictions
+
+ ↓
+
+Gold Tables
+
+ ↓
+
+Power BI
+```
+
+---
+
+## End*to-End Architectuur
+
+### Volledig Overzicht
+
+```text
+Machines
+
+Sensor Data
+
+Maintenance
+
+        ↓
+
+      Bronze
+
+        ↓
+
+      Silver
+
+        ↓
+
+       Gold
+
+        ↓
+
+Feature Engineering
+
+        ↓
+
+Feature Store
+
+        ↓
+
+Machine Learning
+
+        ↓
+
+Evaluation
+
+        ↓
+
+Predictions
+
+        ↓
+
+Power BI
+```
+
+---
+
+## Waarom Werkt Deze Architectuur?
+
+### Verantwoordelijkheden
+
+| Laag | Doel |
+|---------|---------|
+| Bronze | opslag |
+| Silver | kwaliteit |
+| Gold | businessdata |
+| Feature Store | ML-features |
+| Model | voorspelliggen |
+| Dashboard | consumptie |
+
+---
+
+## Moderne Data Science Stack
+
+### Overzicht
+
+```text
+OneLake / ADLS
+
+        ↓
+
+      Parquet
+
+        ↓
+        
+ Bronze / Silver / Gold
+
+        ↓
+
+      DuckDB
+
+        ↓
+
+      Polars
+
+        ↓
+
+ Feature Store
+
+        ↓
+
+ Machine Learning
+
+        ↓
+
+    Power BI
+```
+
+---
+
+## Veelgemaakte Fouten
+
+### Direct Op Bronze Werken
+
+Verhoogt risico op slechte modellen.
+
+---
+
+### Geen Feature Store
+
+Leidt tot meerdere feature definities.
+
+---
+
+### Geen Baseline Model
+
+Onbekend of complexere modellen beter zijn.
+
+---
+
+### Geen Monitoring
+
+Model waliteit verslechtert ongemerkt.
+
+---
+
+### Geen Drift Detectie
+
+Risico op verouderde modellen.
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik Gold-datasets als basis voor machine learning.
+
+:::
+
+::: {.callout-tip}
+
+Maak feature engineering reproduceerbaar.
+
+:::
+
+::: {.callout-tip}
+Gebruik Feature Stores voor hergebruik en consistentie.
+
+:::
+
+::: {.callout-tip}
+
+Vergelijk modellen altijd met een baselijn.
+
+:::
+
+::: {.callout-tip}
+
+Meet zowel technische als zakelijke resultaten.
+
+:::
+
+::: {.callout-tip}
+
+Monitor data drift, feature drift en model drift.
+
+:::
+
+::: {.callout-tip}
+
+Integreer Data Engineering, Analytics en Machine Learning in één Lakehouse-platform.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je alle onderdelen van Deel IV samengebracht in één complete Data Science-workflow.
+
+Je hebt geleerd hoe:
+
+- data uit een Lakehouse wordt gebruikt;
+- EDA wordt uitgevoerd;
+- correlaties worden onderzocht;
+- features worden ontwikkeld;
+- segmentatie wordt toegepast;
+- modellen worden getraind;
+- voorspellingen worden geëvalueerd;
+- Feature Stores worden gebruikt;
+- modellen worden gedeployed;
+- modelkwaliteit wordt bewaakt.
+
+Hiermee is **Deel IV – Analytics & Data Science** afgerond.
+
+Je beschikt nu over een volledige moderne workflow voor:
+
+```text
+Exploratory Data Analysis
+
++
+
+Feature Engineering
+
++
+
+Machine Learning
+
++
+
+Model Evaluation
+
++
+
+Feature Stores
+
++
+
+Predictive Analytics
+```
+
+gebouwd bovenop de Data Engineering-architectuur uit Deel III.
+
+Deze combinatie vormt de basis van moderne Data Science-, AI- en Machine Learning-platformen binnen organisaties die werken met DuckDB, Polars, Lakehouses, Microsoft Fabric, Databricks en cloud native analytics omgevingen.

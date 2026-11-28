@@ -1,0 +1,784 @@
+---
+title: "Lazy API & Performance Engineering"
+---
+
+## Inleiding
+
+Een van de belangrijkste redenen waarom Polars de afgelopen jaren zo populair is geworden, is de focus op prestaties.
+
+Bij kleine datasets merk je vaak weinig verschil tussen Pandas en Polars.
+
+Bij grotere datasets kunnen de verschillen echter aanzienlijk worden:
+
+| Datasetgrootte | Pandas | Polars |
+|------------|------------|------------|
+| 10 MB | vergelijkbaar | vergelijkbaar |
+| 100 MB | goed | vaak sneller |
+| 1 GB | merkbaar trager | vaak veel sneller |
+| 10+ GB | beperkt | ontworpen voor dit scenario |
+
+In dit hoofdstuk onderzoeken we:
+
+- eager versus lazy execution;
+- Apache Arrow;
+- query optimization;
+- predicate pushdown;
+- projection pushdown;
+- multithreading;
+- streaming execution;
+- geheugenbeheer;
+- performance best practices.
+
+## Architectuur Overzicht
+
+### Fundament
+
+| Eigenschap | Pandas | Polars |
+|------------|---------|---------|
+| Basisimplementatie | NumPy | Apache Arrow |
+| Execution Model | Eager | Eager + Lazy |
+| Multithreading | beperkt | ✅ |
+| Query Optimizer | ❌ | ✅ |
+| Streaming Execution | ❌ | ✅ |
+| Predicate Pushdown | ❌ | ✅ |
+| Projection Pushdown | ❌ | ✅ |
+
+---
+
+## Eager Execution
+
+### Wat Is Eager Execution?
+
+Bij eager execution wordt iedere opdracht onmiddellijk uitgevoerd.
+
+#### Pandas
+
+```python
+df = pd.read_csv(
+    "sales.csv"
+)
+
+df = df[
+    df["sales"] > 100
+]
+
+df = df.sort_values(
+    "sales"
+)
+```
+
+Elke stap wordt direct uitgevoerd.
+
+---
+
+### Polars Eager
+
+#### Polars
+
+```python
+df = pl.read_csv(
+    "sales.csv"
+)
+
+df = df.filter(
+    pl.col("sales") > 100
+)
+
+df = df.sort("sales")
+```
+
+Ook hier wordt iedere stap onmiddellijk uitgevoerd.
+
+---
+
+### Eigenschappen
+
+| Eigenschap | Eager |
+|------------|------------|
+| Direct resultaat | ✅ |
+| Eenvoudig te begrijpen | ✅ |
+| Debuggen | eenvoudig |
+| Query optimalisatie | ❌ |
+
+---
+
+## Lazy Execution
+
+### Wat Is Lazy Execution?
+
+Bij lazy execution wordt eerst een uitvoeringsplan opgebouwd.
+
+Pas later wordt het plan uitgevoerd.
+
+---
+
+### Voorbeeld
+
+#### Polars
+
+```python
+query = (
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(
+        pl.col("sales") > 100
+    )
+    .group_by(
+        "country"
+    )
+    .agg(
+        pl.col("sales")
+          .sum()
+    )
+)
+```
+
+Nog niets uitgevoerd.
+
+---
+
+### Uitvoering
+
+#### Polars
+
+```python
+query.collect()
+```
+
+Nu pas wordt het werk uitgevoerd.
+
+---
+
+### Waarom Belangrijk?
+
+De optimizer ziet de volledige query.
+
+Daardoor kunnen optimalisaties worden toegepast.
+
+---
+
+## Apache Arrow
+
+### Wat Is Arrow?
+
+Apache Arrow is een kolomgeoriënteerd geheugenformaat.
+
+Het vormt de basis van:
+
+- Polars
+- DuckDB
+- DataFusion
+- Spark (gedeeltelijk)
+- Snowflake ecosystemen
+
+---
+
+### Voordelen
+
+| Eigenschap | Voordeel |
+|------------|------------|
+| Kolomopslag | minder I/O |
+| SIMD | snellere berekeningen |
+| Compact geheugen | minder RAM |
+| Zero-copy | minder conversies |
+
+---
+
+### Arrow Versus Row-Based
+
+#### Traditioneel
+
+```text
+1 Jan 100
+2 Marie 250
+3 Tom 300
+```
+
+---
+
+#### Arrow
+
+```text
+id:
+1
+2
+3
+
+name:
+Jan
+Marie
+Tom
+
+sales:
+100
+250
+300
+```
+
+Aggregaties worden hierdoor efficiënter.
+
+---
+
+## Query Optimizer
+
+### Wat Doet Een Optimizer?
+
+De optimizer probeert exact hetzelfde resultaat te produceren met minder werk.
+
+#### Input
+
+```python
+scan_parquet()
+.filter(...)
+.select(...)
+```
+
+#### Output
+
+Een efficiënter uitvoeringsplan.
+
+---
+
+## Predicate Pushdown
+
+### Definitie
+
+Filters zo vroeg mogelijk toepassen.
+
+---
+
+#### Gebruiker
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(
+        pl.col("country")
+        == "NL"
+    )
+)
+```
+
+---
+
+#### Optimizer
+
+```text
+Lees alleen records
+waar country = NL
+```
+
+---
+
+### Voordeel
+
+Minder:
+
+- disk reads;
+- geheugenverbruik;
+- CPU.
+
+---
+
+## Projection Pushdown
+
+### Definitie
+
+Alleen benodigde kolommen lezen.
+
+---
+
+#### Gebruiker
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .select(
+        "sales"
+    )
+)
+```
+
+---
+
+#### Optimizer
+
+```text
+Laad alleen sales
+```
+
+in plaats van:
+
+```text
+Laad alle kolommen
+```
+
+---
+
+### Voordeel
+
+Sterke snelheidswinst bij brede datasets.
+
+---
+
+## Multithreading
+
+### CPU Cores
+
+Pandas gebruikt vaak één execution thread.
+
+Polars verdeelt werk automatisch over meerdere cores.
+
+---
+
+### Voorbeeld
+
+Stel:
+
+```text
+8 CPU cores
+```
+
+beschikbaar.
+
+---
+
+#### Pandas
+
+```text
+1 core
+```
+
+---
+
+#### Polars
+
+```text
+tot 8 cores
+```
+
+---
+
+### Wanneer Merkbaar?
+
+Voor:
+
+- aggregaties;
+- joins;
+- sorteringen;
+- scans;
+- group by-operaties.
+
+---
+
+## Streaming Execution
+
+### Wat Is Streaming?
+
+Bij streaming hoeft niet alle data tegelijk in geheugen aanwezig te zijn.
+
+---
+
+#### Traditioneel
+
+```text
+Lees volledige dataset
+↓
+Verwerk dataset
+```
+
+---
+
+#### Streaming
+
+```text
+Chunk 1
+↓
+Chunk 2
+↓
+Chunk 3
+```
+
+---
+
+### Polars
+
+```python
+.collect(
+    streaming=True
+)
+```
+
+---
+
+### Gebruik
+
+Interessant voor:
+
+- grote CSV-bestanden;
+- grote Parquet-lakes;
+- ETL-processen.
+
+---
+
+## Memory Usage
+
+### Geheugenverbruik
+
+| Taak | Pandas | Polars |
+|------------|------------|------------|
+| Geheugen schatten | `memory_usage()` | `estimated_size()` |
+
+#### Pandas
+
+```python
+df.memory_usage(
+    deep=True
+)
+```
+
+---
+
+#### Polars
+
+```python
+df.estimated_size()
+```
+
+---
+
+## Benchmarkpatronen
+
+### CSV Lezen
+
+| Operatie | Pandas | Polars |
+|------------|------------|------------|
+| CSV scan | goed | vaak sneller |
+| Parquet scan | goed | vaak sneller |
+| Lazy scan | ❌ | ✅ |
+| Projection pushdown | ❌ | ✅ |
+
+---
+
+## Optimaliseren Van ETL Pipelines
+
+### Minder Goed
+
+```python
+read file
+
+filter
+
+filter
+
+filter
+
+group
+```
+
+---
+
+### Beter
+
+```python
+scan file
+
+combine filters
+
+group
+
+collect
+```
+
+---
+
+#### Polars
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(
+        (
+            pl.col("country")
+            == "NL"
+        )
+        &
+        (
+            pl.col("sales")
+            > 100
+        )
+    )
+    .group_by(
+        "country"
+    )
+    .agg(
+        pl.col("sales")
+          .sum()
+    )
+)
+```
+
+---
+
+## Inspecteren Van Query Plannen
+
+### Explain
+
+#### Polars
+
+```python
+query.explain()
+```
+
+---
+
+### Waarom Nuttig?
+
+Geeft inzicht in:
+
+- pushdown optimalisaties;
+- joins;
+- scans;
+- aggregaties;
+- uitvoeringsvolgorde.
+
+---
+
+## Lazy Versus Eager
+
+### Vergelijking
+
+| Eigenschap | Eager | Lazy |
+|------------|------------|------------|
+| Direct resultaat | ✅ | ❌ |
+| Eenvoudig | ✅ | iets complexer |
+| Query optimalisatie | ❌ | ✅ |
+| Grote data | beperkt | uitstekend |
+| Productie ETL | minder geschikt | zeer geschikt |
+
+---
+
+## Wanneer Gebruik Je Lazy?
+
+### Aanbevolen
+
+| Situatie | Lazy |
+|-----------|-----------|
+| Parquet lake | ✅ |
+| ETL pipelines | ✅ |
+| Grote joins | ✅ |
+| Grote aggregaties | ✅ |
+| Experimenten | optioneel |
+| Notebook exploratie | optioneel |
+
+---
+
+## Wanneer Is Pandas Nog Steeds Een Goede Keuze?
+
+### Geschikte Scenario's
+
+| Situatie | Pandas |
+|-----------|-----------|
+| Kleine datasets | ✅ |
+| Bestaande codebases | ✅ |
+| Legacy systemen | ✅ |
+| Wetenschappelijk ecosysteem | ✅ |
+| Jupyter exploratie | ✅ |
+
+---
+
+## DuckDB + Polars
+
+### Moderne Architectuur
+
+Steeds vaker zie je:
+
+```text
+Parquet
+    ↓
+DuckDB
+    ↓
+Polars
+    ↓
+Machine Learning
+```
+
+---
+
+### Waarom?
+
+DuckDB:
+
+- SQL-engine
+
+Polars:
+
+- transformaties
+- feature engineering
+- analytics
+
+---
+
+## Veelgemaakte Fouten
+
+### CSV Gebruiken Als Data Lake
+
+Vermijd:
+
+```text
+100 CSV-bestanden
+```
+
+Gebruik liever:
+
+```text
+Parquet
+```
+
+---
+
+### Alles In Geheugen Laden
+
+#### Minder Goed
+
+```python
+read_parquet()
+```
+
+---
+
+#### Beter
+
+```python
+scan_parquet()
+```
+
+---
+
+### Apply Misbruiken
+
+#### Minder Goed
+
+```python
+apply(...)
+```
+
+---
+
+#### Beter
+
+```python
+expressions
+```
+
+---
+
+## Prestatie Checklist
+
+### Voor Productie
+
+Controleer:
+
+- gebruik je Parquet?
+- gebruik je lazy execution?
+- gebruik je pushdown?
+- filter je vroeg?
+- selecteer je alleen benodigde kolommen?
+- vermijd je Python loops?
+- vermijd je apply?
+
+---
+
+## Wanneer Gebruik Je Wat?
+
+| Scenario | Aanbevolen |
+|------------|------------|
+| Exploratie notebook | Pandas of Polars |
+| ETL pipeline | Polars |
+| Grote datalake | Polars |
+| SQL analytics | DuckDB |
+| ML feature engineering | Polars |
+| Legacy omgeving | Pandas |
+| Moderne data stack | Polars + DuckDB |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik Parquet als standaard opslagformaat.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik `scan_parquet()` in plaats van `read_parquet()` voor grote datasets.
+
+:::
+
+::: {.callout-tip}
+
+Combineer filters zodat de optimizer maximaal voordeel heeft.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik expressions in plaats van Python loops.
+
+:::
+
+::: {.callout-tip}
+
+Controleer queryplannen met:
+
+```python
+.explain()
+```
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat eager execution is;
+- wat lazy execution is;
+- hoe Apache Arrow werkt;
+- wat predicate pushdown doet;
+- wat projection pushdown doet;
+- hoe query optimalisatie werkt;
+- waarom multithreading belangrijk is;
+- hoe streaming execution werkt;
+- hoe geheugenverbruik kan worden gereduceerd;
+- wanneer Pandas of Polars de beste keuze is.
+
+Hiermee is Deel II afgerond.
+
+Je beschikt nu over een complete Pandas ↔ Polars referentie met:
+
+- Loading Data
+- Inspecting Data
+- Selecting Columns
+- Filtering Rows
+- Sorting & Ranking
+- Creating Columns
+- Aggregations
+- Group By Operations
+- Joins & Relationships
+- String Operations
+- Date & Time Operations
+- Missing Data & Null Handling
+- Reshaping Data
+- Window Functions
+- Lazy API & Performance Engineering
+
+Deze hoofdstukken vormen samen het praktische naslagwerk voor dagelijks gebruik van Pandas en Polars.

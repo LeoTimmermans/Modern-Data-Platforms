@@ -1,0 +1,308 @@
+---
+title: "Voorwoord"
+---
+
+Data is overal.
+
+Organisaties genereren vandaag meer data dan ooit tevoren. Transacties, sensoren, applicaties, websites, mobiele apparaten en AI-systemen produceren voortdurend nieuwe informatie. Tegelijkertijd zijn de verwachtingen rondom data sterk veranderd.
+
+Waar data vroeger vooral werd gebruikt voor rapportages, verwachten organisaties vandaag dat data helpt bij:
+
+- operationele besluitvorming;
+- procesoptimalisatie;
+- forecasting;
+- machine learning;
+- kunstmatige intelligentie.
+
+Deze ontwikkelingen hebben geleid tot een fundamentele verandering in de manier waarop data-platformen worden ontworpen.
+
+Traditionele architecturen gebaseerd op relationele databases, ETL-processen en datawarehouses maken steeds vaker plaats voor moderne architecturen waarin concepten zoals:
+
+- DataFrames;
+- columnar storage;
+- Apache Arrow;
+- Parquet;
+- DuckDB;
+- Polars;
+- Data Lakes;
+- Lakehouses;
+- Machine Learning;
+- AI;
+
+een centrale rol spelen.
+
+---
+
+## Waarom Dit Boek?
+
+De afgelopen jaren zijn er veel uitstekende bronnen verschenen over individuele onderwerpen.
+
+Er zijn boeken over:
+
+- SQL;
+- Python;
+- Data Engineering;
+- Machine Learning;
+- Analytics.
+
+Er zijn handleidingen voor:
+
+- Pandas;
+- Spark;
+- DuckDB;
+- Polars;
+- Databricks;
+- Microsoft Fabric.
+
+Wat vaak ontbreekt is een samenhangend overzicht.
+
+Een uitleg die niet alleen laat zien *hoe* een technologie werkt, maar ook *waarom* deze bestaat, hoe verschillende componenten samenhangen en welke architectuurkeuzes daarachter liggen.
+
+Dit boek probeert die brug te slaan.
+
+---
+
+## Van Fundament Tot Platform
+
+Dit boek begint bewust niet bij tooling.
+
+We beginnen bij de fundamentele principes van moderne data-verwerking.
+
+Vragen zoals:
+
+```text
+Waarom zijn moderne data-platformen zo snel?
+
+Waarom is Parquet sneller dan CSV?
+
+Waarom gebruiken steeds meer systemen Apache Arrow?
+
+Wat is het verschil tussen row-based en column-based storage?
+
+Waarom zijn Polars en DuckDB zo performant?
+```
+
+vormen het vertrekpunt.
+
+Van daaruit bouwen we stapsgewijs verder naar:
+
+- Data Processing;
+- Data Engineering;
+- Analytics;
+- Machine Learning;
+- Performance Engineering;
+- Architectuur;
+- Modernisering;
+- Migraties.
+
+---
+
+## Voor Wie Is Dit Boek?
+
+Dit boek is geschreven voor professionals die data gebruiken, verwerken of beheren.
+
+Onder andere:
+
+- Data Analisten;
+- Data Engineers;
+- Analytics Engineers;
+- BI-specialisten;
+- Data Scientists;
+- Solution Architects;
+- Softwareontwikkelaars;
+- technische besluitvormers.
+
+Hoewel enige basiskennis van Python en SQL nuttig is, ligt de nadruk niet op programmeertalen maar op concepten, architecturen en ontwerpprincipes.
+
+---
+
+## Wat Je In Dit Boek Leert
+
+Na het doorwerken van dit boek begrijp je:
+
+- hoe moderne data-platformen zijn opgebouwd;
+- waarom columnar storage belangrijk is;
+- hoe Apache Arrow werkt;
+- wanneer je Pandas, Polars of DuckDB gebruikt;
+- hoe moderne Data Lakes en Lakehouses worden ontworpen;
+- hoe analytics-workloads worden geoptimaliseerd;
+- hoe machine-learningworkloads aansluiten op data-platformen;
+- hoe migraties naar moderne architecturen kunnen worden uitgevoerd;
+- hoe open standaarden helpen om vendor lock-in te verminderen.
+
+Daarnaast leer je niet alleen technologie gebruiken, maar ook de afwegingen begrijpen die achter architectuurbeslissingen liggen.
+
+---
+
+## Open Standaarden Als Rode Draad
+
+Een belangrijk uitgangspunt van dit boek is dat data een langere levensduur heeft dan technologie.
+
+Tools veranderen.
+
+Frameworks veranderen.
+
+Cloudplatformen veranderen.
+
+Data blijft.
+
+Daarom staan open standaarden centraal in vrijwel ieder hoofdstuk.
+
+Technologieën zoals:
+
+- Parquet;
+- Apache Arrow;
+- SQL;
+- Open API's;
+
+spelen een belangrijke rol omdat zij interoperabiliteit en portabiliteit bevorderen.
+
+Het doel is niet om één leverancier of platform aan te bevelen.
+
+Het doel is om architecturen te ontwerpen die flexibel blijven wanneer technologie verandert.
+
+---
+
+## Europese Digitale Soevereiniteit
+
+Een tweede terugkerend thema is digitale soevereiniteit.
+
+Steeds meer organisaties stellen vragen als:
+
+```text
+Hoe houden we controle
+over onze eigen data?
+
+Hoe voorkomen we lock-in?
+
+Hoe blijven toekomstige migraties mogelijk?
+```
+
+Deze vragen zijn niet alleen technisch relevant.
+
+Ze raken ook strategie, governance en risicobeheersing.
+
+Daarom besteden verschillende hoofdstukken aandacht aan architectuurkeuzes die gebaseerd zijn op:
+
+- open standaarden;
+- open ecosystemen;
+- interoperabiliteit;
+- vendor-neutrale principes.
+
+---
+
+## Over Dit Boek
+
+Dit boek is grotendeels tot stand gekomen met ondersteuning van generatieve AI.
+
+AI is gebruikt voor:
+
+- structurering van hoofdstukken;
+- conceptontwikkeling;
+- eerste tekstversies;
+- redactionele ondersteuning;
+- documentatie van voorbeelden.
+
+De uiteindelijke selectie van onderwerpen, de inhoudelijke richting, de technische beoordeling en de redactie zijn uitgevoerd door de auteur.
+
+Het boek kan daarmee worden gezien als een voorbeeld van moderne samenwerking tussen mens en AI, waarbij domeinkennis, ervaring en architectuurinzichten zijn gecombineerd met de productiviteit van generatieve modellen.
+
+Dat is niet toevallig.
+
+Dezelfde ontwikkelingen die de totstandkoming van dit boek mogelijk maken, veranderen momenteel ook de wereld van data, analytics en softwareontwikkeling.
+
+---
+
+## Hoe Dit Boek Is Opgebouwd
+
+Het boek is onderverdeeld in zeven delen.
+
+### Deel I
+
+```text
+Fundamenten
+```
+
+De basisprincipes van moderne data-verwerking.
+
+---
+
+### Deel II
+
+```text
+Modern Data Processing
+```
+
+Werken met Pandas, Polars en DuckDB.
+
+---
+
+### Deel III
+
+```text
+Modern Data Engineering
+```
+
+Data pipelines, opslagformaten en Lakehouse-architecturen.
+
+---
+
+### Deel IV
+
+```text
+Analytics & Data Science
+```
+
+Analyse, feature engineering en machine learning.
+
+---
+
+### Deel V
+
+```text
+Performance & Optimization
+```
+
+Prestatieverbetering, schaalbaarheid en optimalisatie.
+
+---
+
+### Deel VI
+
+```text
+Modernisering & Migratie
+```
+
+Van bestaande oplossingen naar moderne data-platformen.
+
+---
+
+### Deel VII
+
+```text
+Bijlagen & Referenties
+```
+
+Cheatsheets, beslisbomen, architectuuroverzichten en naslagwerken.
+
+---
+
+## Tot Slot
+
+Moderne data-platformen draaien uiteindelijk niet om tooling.
+
+Niet om databases.
+
+Niet om cloudplatformen.
+
+En zelfs niet om AI.
+
+Ze draaien om het vermogen om data om te zetten in betrouwbare inzichten en duurzame waarde.
+
+De technologie zal blijven veranderen.
+
+Maar de fundamentele principes achter goede data-architectuur blijven verrassend stabiel.
+
+Ik hoop dat dit boek helpt om die principes beter te begrijpen en toe te passen.
+
+Laten we beginnen.

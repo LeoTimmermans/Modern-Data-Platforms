@@ -1,0 +1,438 @@
+---
+title: "Inleiding tot Deel IV – Analytics & Data Science"
+subtitle: "Van betrouwbare data naar inzichten, voorspellingen en besluitvorming"
+---
+
+## Inleiding
+
+In Deel I hebben we de fundamenten gelegd van werken met data.
+
+In Deel II hebben we geleerd hoe Pandas en Polars kunnen worden gebruikt voor:
+
+- data laden;
+- data transformeren;
+- aggregaties;
+- joins;
+- window functions;
+- performance-optimalisaties.
+
+In Deel III hebben we vervolgens een moderne data-engineeringarchitectuur opgebouwd met:
+
+- Parquet;
+- DuckDB;
+- Polars;
+- Data Lakes;
+- Lakehouses;
+- Medallion Architectures;
+- Data Quality;
+- Orchestration.
+
+Aan het einde van Deel III beschikken we over iets zeer waardevols:
+
+```text
+Betrouwbare data
+```
+
+Maar betrouwbare data is niet het einddoel.
+
+De volgende vraag is:
+
+> Welke inzichten kunnen we uit die data halen?
+
+Daar begint Analytics en Data Science.
+
+---
+
+## Van Data Naar Inzicht
+
+Moderne data-platformen bestaan doorgaans uit meerdere lagen.
+
+```text
+Brondata
+
+    ↓
+
+Data Engineering
+
+    ↓
+
+Betrouwbare Datasets
+
+    ↓
+
+Analytics
+
+    ↓
+
+Machine Learning
+
+    ↓
+
+Business Value
+```
+
+Deel III richtte zich op:
+
+```text
+Betrouwbare datasets
+```
+
+Deel IV richt zich op:
+
+```text
+Business value
+```
+
+---
+
+## Wat Is Analytics?
+
+Analytics is het proces waarbij data wordt onderzocht om:
+
+- patronen te ontdekken;
+- afwijkingen te identificeren;
+- prestaties te meten;
+- beslissingen te ondersteunen.
+
+Voorbeelden:
+
+- Welke klanten leveren de meeste omzet op?
+- Welke producten groeien het snelst?
+- Welke regio presteert het beste?
+- Waar ontstaan afwijkingen?
+- Welke trends zijn zichtbaar?
+
+Analytics richt zich voornamelijk op:
+
+```text
+Begrijpen wat er gebeurde
+```
+
+---
+
+## Wat Is Data Science?
+
+Data Science gaat een stap verder.
+
+Naast het begrijpen van historische data probeert Data Science ook:
+
+- voorspellingen te maken;
+- risico's in te schatten;
+- aanbevelingen te genereren;
+- patronen automatisch te ontdekken.
+
+Voorbeelden:
+
+- Welke klanten zullen waarschijnlijk vertrekken?
+- Welke omzet verwachten we volgende maand?
+- Welke producten moeten worden aanbevolen?
+- Welke transacties zijn mogelijk frauduleus?
+
+Data Science richt zich op:
+
+```text
+Voorspellen wat er gaat gebeuren
+```
+
+---
+
+## De Moderne Analytics Stack
+
+In moderne organisaties zien we steeds vaker de volgende architectuur:
+
+```text
+OneLake / ADLS / S3
+
+        ↓
+
+      Parquet
+
+        ↓
+
+Bronze / Silver / Gold
+
+        ↓
+
+      DuckDB
+
+        ↓
+
+      Polars
+
+        ↓
+
+Analytics & AI
+```
+
+Waar Deel III eindigde bij de Gold Layer, begint Deel IV juist daar.
+
+---
+
+## De Rol Van DuckDB
+
+In Deel IV gebruiken we DuckDB voor:
+
+- ad-hoc analyses;
+- statistische berekeningen;
+- aggregaties;
+- featuregeneratie;
+- exploratie van grote datasets.
+
+Voorbeeld:
+
+```sql
+SELECT
+    country,
+    AVG(sales),
+    STDDEV(sales)
+FROM sales
+GROUP BY country;
+```
+
+DuckDB is bijzonder geschikt voor:
+
+```text
+Analytics op grote datasets
+```
+
+zonder infrastructuurcomplexiteit.
+
+---
+
+## De Rol Van Polars
+
+Polars speelt een centrale rol bij:
+
+- feature engineering;
+- data preparation;
+- time-series analyse;
+- machine-learning workflows.
+
+Voorbeeld:
+
+```python
+(
+    df.with_columns(
+        pl.col("sales")
+          .rolling_mean(
+              window_size=7
+          )
+    )
+)
+```
+
+Polars combineert:
+
+- snelheid;
+- schaalbaarheid;
+- expressiviteit.
+
+---
+
+## De Rol Van Statistiek
+
+Veel data-projecten mislukken omdat statistische concepten onvoldoende worden begrepen.
+
+Analytics draait niet alleen om tooling.
+
+Minstens zo belangrijk zijn:
+
+- distributies;
+- correlaties;
+- variatie;
+- onzekerheid;
+- significantie.
+
+Daarom besteden we in dit deel aandacht aan:
+
+```text
+Statistical Foundations
+```
+
+voordat we naar machine learning gaan.
+
+---
+
+## Van Exploratie Naar Modellen
+
+De typische workflow van een data scientist ziet er als volgt uit:
+
+```text
+Exploratory Data Analysis
+
+        ↓
+
+Statistiek
+
+        ↓
+
+Feature Engineering
+
+        ↓
+
+Machine Learning
+
+        ↓
+
+Evaluatie
+
+        ↓
+
+Deployment
+```
+
+Deze structuur vormt ook de opbouw van dit deel.
+
+---
+
+## Onderwerpen In Deel IV
+
+In dit deel behandelen we:
+
+### Exploratory Data Analysis (EDA)
+
+De eerste analyse van een dataset.
+
+---
+
+### Statistical Foundations
+
+Gemiddelden, variantie, distributies en onzekerheid.
+
+---
+
+### Correlation & Covariance
+
+Relaties tussen variabelen.
+
+---
+
+### Hypothesis Testing
+
+Van aannames naar statistisch bewijs.
+
+---
+
+### Feature Engineering
+
+De belangrijkste stap binnen machine learning.
+
+---
+
+### Time Series Analytics
+
+Trend-, seizoen- en tijdsafhankelijke analyses.
+
+---
+
+### Anomaly Detection
+
+Afwijkingen automatisch detecteren.
+
+---
+
+### Segmentatie
+
+Groeperen van gegevens.
+
+---
+
+### Recommendation Systems
+
+Aanbevelingssystemen bouwen.
+
+---
+
+### Predictive Analytics
+
+Voorspellingen maken op basis van historische data.
+
+---
+
+### Machine Learning Pipelines
+
+Van features naar modellen.
+
+---
+
+### Model Evaluation
+
+Modelkwaliteit meten en vergelijken.
+
+---
+
+### Feature Stores
+
+Features beheren binnen moderne ML-platformen.
+
+---
+
+### End-to-End Data Science Project
+
+Een volledig project waarin alle concepten samenkomen.
+
+---
+
+## Doel Van Deel IV
+
+Na afronding van dit deel kun je:
+
+- datasets exploreren;
+- statistische analyses uitvoeren;
+- correlaties onderzoeken;
+- hypotheses toetsen;
+- features ontwerpen;
+- time-series analyses uitvoeren;
+- afwijkingen detecteren;
+- klantsegmentaties bouwen;
+- voorspellende modellen ontwikkelen;
+- machine-learning pipelines ontwerpen.
+
+---
+
+## Van Data Engineer Naar Analytics Engineer
+
+Waar Deel III vooral gericht was op:
+
+```text
+Data verwerken
+```
+
+richt Deel IV zich op:
+
+```text
+Data begrijpen
+```
+
+en uiteindelijk:
+
+```text
+Data gebruiken om betere beslissingen te nemen
+```
+
+Dat vormt de brug tussen Data Engineering en Machine Learning.
+
+## Samenvatting
+
+Deel III eindigde met betrouwbare Gold-datasets.
+
+Deel IV begint met het analyseren van die datasets om:
+
+- inzichten te verkrijgen;
+- patronen te ontdekken;
+- voorspellingen te maken;
+- businesswaarde te creëren.
+
+Hiermee verschuift de focus van:
+
+```text
+Hoe verwerken we data?
+```
+
+naar:
+
+```text
+Wat kunnen we leren van data?
+```
+
+In het volgende hoofdstuk starten we met **Exploratory Data Analysis (EDA)**, de eerste stap van ieder analytics- en data science-project.

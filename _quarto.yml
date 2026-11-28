@@ -1,0 +1,147 @@
+project:
+  type: book
+
+book:
+  title: "Modern Data Platforms"
+  subtitle: "Een Praktische Gids voor Data Engineering, Analytics, Machine Learning en AI"
+  author: "Leo Timmermans"
+  chapters:
+    - index.qmd
+    - part: "Deel I - Fundamanten"
+      chapters:
+      - 01_fundamenten.qmd
+      - 01.01_dataframe.qmd
+      - 01.02_Series.qmd
+      - 01.03_rijen_vs_kolommen.qmd
+      - 01.04_columnar_storage.qmd
+      - 01.05_apache_arrow.qmd
+      - 01.06_vectorisatie.qmd
+      - 01.07_eager_execution.qmd
+      - 01.08_lazy_execution.qmd
+      - 01.09_query_optimizers.qmd
+      - 01.10_etl.qmd
+      - 01.11_data_warehouses.qmd
+      - 01.12_data_lakes.qmd
+      - 01.13_lakehouse_architectuur.qmd
+      - 01.14_werkomgeving.qmd
+      - 01.15_samenvatting.qmd
+      - 01.99_conclusie.qmd
+    - part: "Deel II - Modern Data Processing"
+      chapters:
+      - 02_modern_data_processing_pandas_polars_duckdb.qmd
+      - 02.01-loading-data.qmd
+      - 02.02-inspecting-data.qmd
+      - 02.03-selecting-columns.qmd
+      - 02.04-filtering-rows.qmd
+      - 02.05-sorting-and-ranking.qmd
+      - 02.06-creating-columns.qmd
+      - 02.07-aggregaties.qmd
+      - 02.08-groeperen.qmd
+      - 02.09-joins-en-relaties.qmd
+      - 02.10-string-operaties.qmd
+      - 02.11-datum-tijd-operaties.qmd
+      - 02.12-ontbrekende-data-en-null-waarden.qmd
+      - 02.13-data-herstructureren.qmd
+      - 02.14-window-functies.qmd
+      - 02.15-lazy-api-en-performance.qmd
+      - 02.99_conclusie.qmd
+    - part: "Deel III - Data Engineering"
+      chapters:
+      - 03_data_engineering.qmd
+      - 03.01-cvs-vs-parquet-vs-duckdb.qmd
+      - 03.02-apache-arrow.qmd
+      - 03.03-etl-pipelines.qmd
+      - 03.04-incremental-loading.qmd
+      - 03.05-change-data-capture.qmd
+      - 03.06-partitioning-strategies.qmd
+      - 03.07-data-lakes.qmd
+      - 03.08-lakehouse-architectures.qmd
+      - 03.09-medallion-architecture.qmd
+      - 03.10-cloud-storage-onelake.qmd
+      - 03.11-data-quality-pipelines.qmd
+      - 03.12-orchestration-patterns.qmd
+      - 03.13-end-to-end-data-engineering-project.qmd
+    - part: "Deel IV - Analytics & Data Science met Pandas, Polars en DuckDB"
+      chapters:
+      - 04_analytics_data_science.qmd
+      - 04.01_EDA.qmd
+      - 04.02_statistical_foundations.qmd
+      - 04.03_correlation_covariance.qmd
+      - 04.04_hypothesis_testing.qmd
+      - 04.05_feature_engineering.qmd
+      - 04.06_time_series.qmd
+      - 04.07_anomaly_detection.qmd
+      - 04.08_segmentatie.qmd
+      - 04.09_recommandation_systems.qmd
+      - 04.10_predictive_analytics.qmd
+      - 04.11_machine_learning_pipelines.qmd
+      - 04.12_model_evaluation.qmd
+      - 04.13_feature_stores.qmd
+      - 04.14_end_to_end_project.qmd
+      - 04.99_conclusie.qmd
+    - part: "Deel V: Performance"
+      chapters: 
+        - 05_performance.qmd
+        - 05.01_fundamentals.qmd
+        - 05.02_duckdb.qmd
+        - 05.03_polars.qmd
+        - 05.04_memory_optimization.qmd
+        - 05.05_parallel_processing.qmd
+        - 05.06_benchmarking.qmd
+        - 05.07_large_scale_analytics_patterns.qmd
+        - 05.08_end2end_performance_project.qmd
+        - 05.99_conclusie.qmd
+    - part: "Deel VI: Migratie"
+      chapters: 
+        - 06_migratie.qmd
+        - 06.01_van_pandas_naar_polars.qmd
+        - 06.02_van_sql_naar_duckdb.qmd
+        - 06.03_van_csv_naar_parquet.qmd
+        - 06.04_modernizing_data_pipelines.qmd
+        - 06.05_migration_patterns.qmd
+        - 06.06_end2end_migration_project.qmd
+        - 06.07_the_future_of_data_platforms.qmd
+        - 06.99_conclusie.qmd
+    - part: "Deel VII: Bijlagen & Referenties"
+      chapters:
+      - 07_bijlagen.qmd
+      - 07.A_pandas_cheatsheet.qmd
+      - 07.B_polars_cheatsheet.qmd
+      - 07.C_duckdb_cheatsheet.qmd
+      - 07.D_pandas_vs_polars_vs_duckdb.qmd
+      - 07.E_tool_selection_guide.qmd
+      - 07.F_architecture_selection_guide.qmd
+      - 07.G_migration_decision_trees.qmd
+      - 07.H_modern_data_stack_reference.qmd
+      - 07.I_r_en_de_moderne_data_stack.qmd
+      - 08_begrippenlijst.qmd
+      - 09_afkortingenlijst.qmd
+      - 10_literatuurlijst_en_bronnen.qmd
+      - 11_colofoon.qmd
+toc-depth: 1
+format:
+  html:
+    theme: cosmo
+
+  pdf:
+    documentclass: book
+    pdf-engine: lualatex
+    papersize: a4
+    classoption:
+      - openany
+    geometry:
+      - a4paper
+      - top=2.5cm
+      - bottom=2.5cm
+      - left=2.5cm
+      - right=2.5cm
+    toc-depth: 1
+    keep-tex: true
+    header-includes: |
+      % Ruimere nummerkolom in de inhoudsopgave (hoofdstuknummers > 10)
+      \makeatletter
+      \renewcommand*\l@chapter{\@dottedtocline{0}{0em}{3.2em}}
+      \renewcommand*\@pnumwidth{2.2em}
+      \makeatother
+
+  epub: default

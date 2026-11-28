@@ -1,0 +1,1138 @@
+---
+title: "Model Evaluation"
+subtitle: "Meten of een model werkelijk waarde toevoegt"
+---
+
+## Inleiding
+
+In het vorige hoofdstuk hebben we geleerd hoe een Machine Learning Pipeline wordt opgebouwd:
+
+```text
+Data
+
+ ↓
+
+Features
+
+ ↓
+
+Training
+
+ ↓
+
+Voorspellingen
+```
+
+Maar er blijft één cruciale vraag:
+
+```text
+Is het model eigenlijk goed?
+```
+
+Een model dat voorspellingen maakt is niet automatisch bruikbaar.
+
+Sterker nog:
+
+```text
+Iedereen kan een model trainen.
+
+Een goed model evalueren
+is veel moeilijker.
+```
+
+Model Evaluation richt zich op het objectief beoordelen van modelkwaliteit.
+
+---
+
+## Waarom Model Evaluation?
+
+### Voorbeeld
+
+Model A:
+
+```text
+Accuracy = 90%
+```
+
+---
+
+Model B:
+
+```text
+Accuracy = 85%
+```
+
+---
+
+### Vraag
+
+Is Model A beter?
+
+---
+
+### Antwoord
+
+Niet noodzakelijk.
+
+Soms vertelt accuracy slechts een klein deel van het verhaal.
+
+---
+
+## Wat Is Model Evaluation?
+
+### Definitie
+
+Model Evaluation is het meten van de prestaties van een model op ongeziene data.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+Hoe goed leert het model?
+```
+
+maar:
+
+```text
+Hoe goed voorspelt het model
+op nieuwe data?
+```
+
+---
+
+## Train Versus Test
+
+### Herhaling
+
+Training:
+
+```text
+Model leert patronen
+```
+
+---
+
+Test:
+
+```text
+Model bewijst kwaliteit
+```
+
+---
+
+### Workflow
+
+```text
+Dataset
+
+ ↓
+
+Train
+
+ ↓
+
+Model
+
+ ↓
+
+Test
+
+ ↓
+
+Metrics
+```
+
+---
+
+## Overfitting
+
+### Groot Gevaar
+
+Een model leert de trainingsdata uit het hoofd.
+
+---
+
+### Resultaat
+
+Training:
+
+```text
+99% correct
+```
+
+---
+
+Test:
+
+```text
+60% correct
+```
+
+---
+
+### Probleem
+
+Slechte generalisatie.
+
+---
+
+## Underfitting
+
+### Andere Extremiteit
+
+Model is te eenvoudig.
+
+---
+
+### Resultaat
+
+Training:
+
+```text
+65%
+```
+
+---
+
+Test:
+
+```text
+63%
+```
+
+---
+
+### Probleem
+
+Te weinig geleerd.
+
+---
+
+## Goede Generalisatie
+
+### Ideale Situatie
+
+Training:
+
+```text
+88%
+```
+
+---
+
+Test:
+
+```text
+86%
+```
+
+---
+
+### Resultaat
+
+Model werkt ook op nieuwe data.
+
+---
+
+## Evaluatie Van Regressiemodellen
+
+### Regressie
+
+Voorspelt numerieke waarden.
+
+---
+
+#### Voorbeelden
+
+```text
+Omzet
+
+Winst
+
+Temperatuur
+
+Vraag
+```
+
+---
+
+## Error
+
+### Basisconcept
+
+```text
+Error
+
+=
+
+Werkelijk
+
+-
+
+Voorspeld
+```
+
+---
+
+#### Voorbeeld
+
+Werkelijk:
+
+```text
+100
+```
+
+---
+
+Voorspeld:
+
+```text
+90
+```
+
+---
+
+Fout:
+
+```text
+10
+```
+
+---
+
+## Mean Absolute Error (MAE)
+
+### Definitie
+
+Gemiddelde absolute fout.
+
+---
+
+### Formule
+
+```text
+abs(actual - predicted)
+```
+
+---
+
+### Interpretatie
+
+Een MAE van:
+
+```text
+5
+```
+
+betekent:
+
+```text
+Gemiddeld 5 eenheden fout
+```
+
+---
+
+### Voordelen
+
+| Eigenschap | MAE |
+|------------|------------|
+| Eenvoudig | ✅ |
+| Goed interpreteerbaar | ✅ |
+| Robuust | ✅ |
+
+---
+
+## Root Mean Squared Error (RMSE)
+
+### Definitie
+
+Vergelijkbaar met MAE.
+
+Maar grotere fouten wegen zwaarder mee.
+
+---
+
+### Waarom?
+
+Een fout van:
+
+```text
+100
+```
+
+is vaak erger dan:
+
+```text
+10 fouten van 10
+```
+
+---
+
+### Gebruik
+
+Veel toegepast bij forecasting.
+
+---
+
+## Vergelijking
+
+### MAE versus RMSE
+
+| Metric | Eigenschap |
+|------------|------------|
+| MAE | behandelt fouten gelijk |
+| RMSE | straft grote fouten extra |
+
+---
+
+## R² Score
+
+### Definitie
+
+Meet hoeveel variantie wordt verklaard.
+
+---
+
+### Schaal
+
+| R² | Interpretatie |
+|------------|------------|
+| 1.0 | perfect |
+| 0.8 | zeer goed |
+| 0.5 | redelijk |
+| 0 | geen voorspellende waarde |
+
+---
+
+### Voorbeeld
+
+```text
+R² = 0.80
+```
+
+---
+
+Model verklaart:
+
+```text
+80% van de variatie
+```
+
+---
+
+## Evaluatie Van Classificatiemodellen
+
+### Classificatie
+
+Voorspelt categorieën.
+
+---
+
+#### Voorbeelden
+
+```text
+Fraude?
+
+Ja/Nee
+```
+
+---
+
+```text
+Churn?
+
+Ja/Nee
+```
+
+---
+
+## Accuracy
+
+### Eenvoudigste Metric
+
+```text
+Correct voorspeld
+
+/
+
+Totaal
+```
+
+---
+
+### Voorbeeld
+
+100 voorspellingen.
+
+90 correct.
+
+---
+
+Accuracy:
+
+```text
+90%
+```
+
+---
+
+## Probleem Met Accuracy
+
+### Dataset
+
+```text
+99% geen fraude
+
+1% fraude
+```
+
+---
+
+Model voorspelt:
+
+```text
+Altijd "geen fraude"
+```
+
+---
+
+Accuracy:
+
+```text
+99%
+```
+
+---
+
+Maar:
+
+```text
+Nutteloos model
+```
+
+---
+
+## Confusion Matrix
+
+### Fundament
+
+Voor classificatie.
+
+---
+
+| | Werkelijk Positief | Werkelijk Negatief |
+|------------|------------|------------|
+| Voorspeld Positief | TP | FP |
+| Voorspeld Negatief | FN | TN |
+
+---
+
+## True Positives
+
+### TP
+
+Model voorspelt:
+
+```text
+Fraude
+```
+
+---
+
+Werkelijkheid:
+
+```text
+Fraude
+```
+
+---
+
+Correct.
+
+---
+
+## False Positives
+
+### FP
+
+Model voorspelt:
+
+```text
+Fraude
+```
+
+---
+
+Werkelijkheid:
+
+```text
+Geen fraude
+```
+
+---
+
+Fout alarm.
+
+---
+
+## False Negatives
+
+### FN
+
+Model voorspelt:
+
+```text
+Geen fraude
+```
+
+---
+
+Werkelijkheid:
+
+```text
+Fraude
+```
+
+---
+
+Vaak de duurste fout.
+
+---
+
+## Precision
+
+### Definitie
+
+Wanneer het model:
+
+```text
+Positief
+```
+
+zegt:
+
+hoe vaak heeft het gelijk?
+
+---
+
+### Formule
+
+```text
+TP
+
+/
+
+(TP + FP)
+```
+
+---
+
+### Gebruik
+
+Fraudedetectie.
+
+Spamfiltering.
+
+---
+
+## Recall
+
+### Definitie
+
+Hoeveel echte positieve gevallen worden gevonden?
+
+---
+
+### Formule
+
+```text
+TP
+
+/
+
+(TP + FN)
+```
+
+---
+
+### Gebruik
+
+Belangrijk wanneer missen duur is.
+
+---
+
+## Voorbeeld
+
+Ziekte detecteren.
+
+---
+
+Gemiste patiënt:
+
+```text
+Ernstig
+```
+
+---
+
+Recall wordt dan belangrijker.
+
+---
+
+## Precision versus Recall
+
+### Trade-Off
+
+Hogere precision:
+
+```text
+Minder foutieve meldingen
+```
+
+---
+
+Hogere recall:
+
+```text
+Meer gevonden gevallen
+```
+
+---
+
+## F1-Score
+
+### Combinatie
+
+F1 combineert:
+
+```text
+Precision
+
++
+
+Recall
+```
+
+---
+
+### Waarom?
+
+Eén metric die beide meeneemt.
+
+---
+
+### Schaal
+
+```text
+0 → slecht
+
+1 → perfect
+```
+
+---
+
+## ROC Curve
+
+### Wat Is Het?
+
+Vergelijking tussen:
+
+- True Positive Rate
+- False Positive Rate
+
+---
+
+### Gebruik
+
+Modelvergelijking.
+
+---
+
+## AUC
+
+### Area Under Curve
+
+Samenvatting van ROC.
+
+---
+
+### Interpretatie
+
+| AUC | Betekenis |
+|------------|------------|
+| 1.0 | perfect |
+| 0.9 | uitstekend |
+| 0.8 | goed |
+| 0.7 | bruikbaar |
+| 0.5 | willekeurig |
+
+---
+
+## Baseline Vergelijking
+
+### Altijd Nodig
+
+Een model moet beter zijn dan:
+
+```text
+Willekeur
+```
+
+of
+
+```text
+Eenvoudige regel
+```
+
+---
+
+### Voorbeeld
+
+Omzet voorspellen:
+
+```text
+Voorspel altijd gemiddelde
+```
+
+---
+
+Nieuwe modellen moeten beter presteren.
+
+---
+
+## Cross Validation
+
+### Probleem
+
+Eén train-test split kan toevallig gunstig zijn.
+
+---
+
+### Oplossing
+
+Meerdere splits.
+
+---
+
+### Proces
+
+```text
+Fold 1
+
+Fold 2
+
+Fold 3
+
+Fold 4
+
+Fold 5
+```
+
+---
+
+### Resultaat
+
+Betrouwbaardere evaluatie.
+
+---
+
+## Time Series Evaluation
+
+### Speciale Situatie
+
+Tijdreeksen mogen niet willekeurig worden verdeeld.
+
+---
+
+#### Correct
+
+```text
+Verleden
+
+ ↓
+
+Toekomst
+```
+
+---
+
+#### Niet
+
+```text
+Willekeurig
+```
+
+---
+
+## Business Metrics
+
+### Belangrijk
+
+Technische metrics zijn niet altijd voldoende.
+
+---
+
+### Voorbeelden
+
+| Technische Metric | Business Metric |
+|------------|------------|
+| Accuracy | omzet |
+| Recall | fraude voorkomen |
+| RMSE | voorraadkosten |
+| Precision | aantal foutieve alerts |
+
+---
+
+## Lift
+
+### Marketing
+
+Vergelijk model met willekeur.
+
+---
+
+#### Voorbeeld
+
+```text
+Zonder model
+
+2% conversie
+```
+
+---
+
+```text
+Met model
+
+8% conversie
+```
+
+---
+
+Lift:
+
+```text
+4×
+```
+
+---
+
+## Evaluatie Workflow
+
+### Moderne Architectuur
+
+```text
+Feature Engineering
+
+ ↓
+
+Training
+
+ ↓
+
+Evaluatie
+
+ ↓
+
+Vergelijking
+
+ ↓
+
+Deployment
+```
+
+---
+
+## DuckDB Voor Evaluatie
+
+### Resultaten Samenvatten
+
+```sql
+SELECT
+    AVG(prediction),
+    AVG(actual)
+FROM predictions;
+```
+
+---
+
+### Segmentanalyse
+
+```sql
+SELECT
+    segment,
+    AVG(error)
+FROM predictions
+GROUP BY segment;
+```
+
+---
+
+## Polars Voor Evaluatie
+
+### Analyse
+
+```python
+(
+    pl.col("actual")
+    -
+    pl.col("prediction")
+)
+.abs()
+.mean()
+```
+
+---
+
+### Waarom?
+
+Snel evalueren van grote datasets.
+
+---
+
+## Evaluatie In Een Lakehouse
+
+### Architectuur
+
+```text
+Gold Data
+
+ ↓
+
+Features
+
+ ↓
+
+Model
+
+ ↓
+
+Predictions
+
+ ↓
+
+Evaluation
+
+ ↓
+
+Deployment
+```
+
+---
+
+## Veelgemaakte Fouten
+
+### Alleen Accuracy Rapporteren
+
+Vaak onvoldoende.
+
+---
+
+### Geen Testset Gebruiken
+
+Leidt tot overschatting.
+
+---
+
+### Geen Baseline
+
+Onbekend of het model echt waarde levert.
+
+---
+
+### Data Leakage
+
+Resultaten lijken beter dan ze zijn.
+
+---
+
+### Alleen Technische Metrics
+
+Businessimpact ontbreekt.
+
+---
+
+## Prestatieoverwegingen
+
+### Grote Datasets
+
+| Taak | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Error Analyse | ✅ | ✅✅ | ✅ |
+| Grote datasets | beperkt | ✅ | ✅ |
+| Segmentevaluatie | ✅ | ✅ | ✅ |
+| SQL-gebaseerde validatie | ❌ | ❌ | ✅ |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik altijd een afzonderlijke testset.
+
+:::
+
+::: {.callout-tip}
+
+Vergelijk modellen met een baseline.
+
+:::
+
+::: {.callout-tip}
+
+Rapporteer meerdere metrics.
+
+:::
+
+::: {.callout-tip}
+
+Kies metrics die aansluiten bij de businessdoelstelling.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik cross validation wanneer mogelijk.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor evaluatieanalyses op grote datasets.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor schaalbare foutanalyse.
+
+:::
+
+::: {.callout-tip}
+
+Meet zowel modelkwaliteit als zakelijke impact.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- waarom modelevaluatie belangrijk is;
+- wat overfitting en underfitting zijn;
+- hoe regressiemodellen worden geëvalueerd;
+- hoe classificatiemodellen worden geëvalueerd;
+- wat Accuracy, Precision, Recall en F1 betekenen;
+- hoe ROC-AUC werkt;
+- waarom baselines belangrijk zijn;
+- wat cross validation is;
+- hoe businessmetrics verschillen van modelmetrics;
+- hoe DuckDB en Polars worden ingezet voor evaluatie.
+
+Model Evaluation bepaalt uiteindelijk of een machine-learningmodel daadwerkelijk bruikbaar is. Zonder goede evaluatie is het onmogelijk om te weten of een model waarde toevoegt of slechts goed lijkt te presteren.
+
+In het volgende hoofdstuk behandelen we **Feature Stores**, waarin we onderzoeken hoe features centraal kunnen worden beheerd, gedeeld en hergebruikt binnen moderne analytics- en machine-learningplatformen.

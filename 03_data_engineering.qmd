@@ -1,0 +1,546 @@
+---
+title: "Inleiding tot Deel III – Modern Data Engineering"
+subtitle: "Van losse datasets naar betrouwbare, schaalbare data-platformen"
+---
+
+## Inleiding
+
+In Deel I hebben we de fundamenten gelegd van werken met data.
+
+We hebben geleerd:
+
+- wat data is;
+- hoe datasets zijn opgebouwd;
+- hoe data wordt opgeslagen;
+- hoe Python wordt gebruikt voor data-analyse.
+
+In Deel II hebben we deze basis uitgebreid met moderne data-verwerkingstechnieken.
+
+Daar hebben we gewerkt met:
+
+- Pandas;
+- Polars;
+- DuckDB;
+- joins;
+- aggregaties;
+- window functions;
+- query-optimalisatie.
+
+Aan het einde van Deel II konden we data efficiënt analyseren.
+
+Maar er ontstaat nu een nieuwe uitdaging:
+
+```text
+Waar komt die data eigenlijk vandaan?
+```
+
+en:
+
+```text
+Hoe zorgen we ervoor dat
+iedereen met dezelfde,
+betrouwbare data werkt?
+```
+
+Daar begint:
+
+```text
+Data Engineering
+```
+
+---
+
+## Van Analyse Naar Platformen
+
+Wanneer datasets klein zijn kan een analist meestal direct werken met:
+
+```text
+CSV-bestanden
+
+Excel-bestanden
+
+API-data
+```
+
+Maar zodra organisaties groeien ontstaat een ander probleem.
+
+Data bevindt zich overal:
+
+- databases;
+- SaaS-systemen;
+- ERP-oplossingen;
+- CRM-systemen;
+- sensoren;
+- logbestanden;
+- cloudplatformen.
+
+De uitdaging verschuift van:
+
+```text
+Data analyseren
+```
+
+naar:
+
+```text
+Data organiseren
+```
+
+---
+
+## Wat Is Data Engineering?
+
+### Definitie
+
+Data Engineering richt zich op het ontwerpen, bouwen en beheren van systemen voor:
+
+- data-inname;
+- opslag;
+- transformatie;
+- kwaliteitscontrole;
+- beschikbaarheid.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+Analyse uitvoeren
+```
+
+maar:
+
+```text
+Data betrouwbaar beschikbaar maken
+```
+
+---
+
+### Simpel Gezegd
+
+Data Scientists en analisten gebruiken data.
+
+Data Engineers zorgen ervoor dat die data bestaat.
+
+---
+
+## Waarom Is Data Engineering Belangrijk?
+
+Veel organisaties investeren in:
+
+- dashboards;
+- machine learning;
+- AI;
+- rapportages.
+
+Maar zonder goede data-engineering ontstaan problemen zoals:
+
+- inconsistente definities;
+- ontbrekende data;
+- trage systemen;
+- foutieve analyses.
+
+Een bekend principe binnen data-organisaties luidt:
+
+```text
+Garbage In
+
+Garbage Out
+```
+
+Zelfs de beste modellen leveren slechte resultaten wanneer de onderliggende data niet betrouwbaar is.
+
+---
+
+## De Moderne Data Stack
+
+De afgelopen jaren heeft Data Engineering een ingrijpende transformatie doorgemaakt.
+
+Traditioneel zag een datasysteem er vaak uit als:
+
+```text
+Brondata
+
+↓
+
+ETL
+
+↓
+
+Data Warehouse
+
+↓
+
+Rapportages
+```
+
+Tegenwoordig zien we steeds vaker:
+
+```text
+Brondata
+
+↓
+
+Data Lake
+
+↓
+
+Lakehouse
+
+↓
+
+Analytics
+
+↓
+
+Machine Learning
+```
+
+---
+
+## Waarom Nieuwe Architecturen?
+
+Klassieke datawarehouses waren ontworpen voor:
+
+```text
+Business Intelligence
+```
+
+Maar moderne organisaties willen meer.
+
+Zij willen:
+
+- analytics;
+- data science;
+- machine learning;
+- AI;
+- realtime inzichten.
+
+Daarom ontstonden nieuwe concepten zoals:
+
+- Data Lakes;
+- Lakehouses;
+- Medallion Architectures.
+
+---
+
+## Een Centrale Rol Voor Parquet
+
+In Deel II hebben we al kort kennisgemaakt met:
+
+```text
+Parquet
+```
+
+In Deel III wordt dit het standaardformaat.
+
+Waarom?
+
+Omdat Parquet:
+
+- compact is;
+- kolomgeoriënteerd werkt;
+- compressie ondersteunt;
+- uitstekend samenwerkt met DuckDB en Polars.
+
+Parquet vormt vandaag de dag de ruggengraat van veel moderne data-platformen.
+
+---
+
+## DuckDB En Polars Krijgen Een Nieuwe Rol
+
+In Deel II gebruikten we DuckDB en Polars vooral voor analyses.
+
+In Deel III worden zij bouwstenen van een groter geheel.
+
+---
+
+### DuckDB
+
+Wordt gebruikt voor:
+
+- data-validatie;
+- SQL-transformaties;
+- aggregaties;
+- data pipelines.
+
+---
+
+### Polars
+
+Wordt gebruikt voor:
+
+- transformaties;
+- feature engineering;
+- datakwaliteit;
+- grootschalige verwerkingsstromen.
+
+---
+
+Samen vormen zij een moderne Data Engineering-stack.
+
+---
+
+## Het Doel Van Deel III
+
+In dit deel leer je hoe professionele datasystemen worden opgebouwd.
+
+Niet alleen:
+
+```text
+Hoe analyseer je data?
+```
+
+maar vooral:
+
+```text
+Hoe organiseer je data
+voor analyses?
+```
+
+---
+
+## De Medallion Architectuur
+
+Een centraal concept in dit deel is:
+
+```text
+Bronze
+
+↓
+
+Silver
+
+↓
+
+Gold
+```
+
+---
+
+Deze architectuur helpt organisaties om data geleidelijk te verbeteren.
+
+---
+
+### Bronze
+
+Ruwe data.
+
+---
+
+### Silver
+
+Gevalideerde data.
+
+---
+
+### Gold
+
+Business-ready datasets.
+
+---
+
+Deze structuur vormt tegenwoordig de basis van veel Lakehouse-implementaties.
+
+---
+
+## Data Kwaliteit
+
+Een belangrijk thema in dit deel is:
+
+```text
+Data Quality
+```
+
+Want voordat data gebruikt kan worden voor:
+
+- analytics;
+- dashboards;
+- machine learning;
+
+moet eerst worden gecontroleerd of de data betrouwbaar is.
+
+Daarom behandelen we technieken voor:
+
+- validatie;
+- dataprofiling;
+- kwaliteitsregels;
+- monitoring.
+
+---
+
+## Orchestration
+
+Data-pipelines bestaan vaak uit vele stappen.
+
+Bijvoorbeeld:
+
+```text
+Data laden
+
+↓
+
+Valideren
+
+↓
+
+Opschonen
+
+↓
+
+Transformeren
+
+↓
+
+Opslaan
+```
+
+Deze processen moeten automatisch verlopen.
+
+Daarom behandelen we ook:
+
+```text
+Orchestration
+```
+
+en moderne pipelinearchitecturen.
+
+---
+
+## Onderwerpen In Deel III
+
+In dit deel behandelen we onder andere:
+
+### Storage Formats & Query Engines
+
+---
+
+### Apache Arrow Fundamentals
+
+---
+
+### ETL Pipelines
+
+---
+
+### Incremental Loading
+
+---
+
+### Change Data Capture (CDC)
+
+---
+
+### Partitioning Strategies
+
+---
+
+### Data Lakes
+
+---
+
+### Lakehouse Architectures
+
+---
+
+### Medallion Architecture
+
+---
+
+### Cloud Storage & OneLake
+
+---
+
+### Data Quality Pipelines
+
+---
+
+### Orchestration Patterns
+
+---
+
+### End-to-End Data Engineering Project
+
+---
+
+## Wat Kun Je Na Deel III?
+
+Na afronding van dit deel kun je:
+
+- Data Lakes ontwerpen;
+- Lakehouses bouwen;
+- Parquet optimaal gebruiken;
+- data pipelines ontwikkelen;
+- datakwaliteit controleren;
+- Medallion Architectures implementeren;
+- DuckDB inzetten binnen ETL-processen;
+- Polars gebruiken voor schaalbare pipelines;
+- moderne data-platformen ontwerpen.
+
+---
+
+## De Brug Naar Analytics
+
+Deel III vormt een belangrijk keerpunt in het boek.
+
+Deel I en II richtten zich voornamelijk op:
+
+```text
+Data verwerken
+```
+
+Deel III richt zich op:
+
+```text
+Data organiseren
+```
+
+En dat vormt de noodzakelijke basis voor:
+
+```text
+Analytics
+
+Machine Learning
+
+Artificial Intelligence
+```
+
+die in Deel IV centraal zullen staan.
+
+## Samenvatting
+
+In Deel III verschuift de focus van individuele analyses naar complete datasystemen.
+
+Waar eerdere delen draaiden om:
+
+```text
+Data gebruiken
+```
+
+draait dit deel om:
+
+```text
+Data beheren
+```
+S
+Je leert hoe moderne organisaties betrouwbare data-platformen bouwen met:
+
+```text
+Parquet
+
+DuckDB
+
+Polars
+
+Data Lakes
+
+Lakehouses
+
+Medallion Architectures
+```
+
+zodat data niet alleen beschikbaar is, maar ook betrouwbaar, schaalbaar en klaar voor analytics en machine learning.
+
+Hiermee leggen we de fundering voor alles wat daarna volgt.

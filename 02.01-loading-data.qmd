@@ -1,0 +1,439 @@
+---
+title: "Data Laden"
+---
+
+## Inleiding
+
+Het laden van data vormt het startpunt van vrijwel iedere analyse, ETL-pipeline of machine-learning workflow.
+
+In dit hoofdstuk vergelijken we hoe Pandas en Polars gegevens laden uit verschillende bronnen:
+
+- CSV
+- Parquet
+- JSON
+- Excel
+- Databases
+- Cloud Storage
+
+Daarnaast bespreken we wanneer lazy loading en query-optimalisatie een voordeel bieden.
+
+## Overzicht
+
+| Bron | Pandas | Polars |
+|--------|--------|--------|
+| CSV | ✅ | ✅ |
+| Parquet | ✅ | ✅ |
+| JSON | ✅ | ✅ |
+| NDJSON | ✅ | ✅ |
+| Excel | ✅ | ✅ |
+| SQL Database | ✅ | ✅ |
+| S3 Storage | ✅ | ✅ |
+| Lazy Loading | ❌ | ✅ |
+
+## CSV Bestanden
+
+### CSV Import
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| CSV laden | `pd.read_csv()` | `pl.read_csv()` |
+| Scheidingsteken | `sep=";"` | `separator=";"` |
+| Specifieke kolommen | `usecols=` | `columns=` |
+| Eerste N rijen | `nrows=` | `n_rows=` |
+| Datatypes definiëren | `dtype=` | `schema_overrides=` |
+| Encoding instellen | `encoding=` | `encoding=` |
+| Header uitschakelen | `header=None` | `has_header=False` |
+| Ontbrekende waarden definiëren | `na_values=` | `null_values=` |
+
+#### Basisvoorbeeld
+
+##### Pandas
+
+```python
+import pandas as pd
+
+df = pd.read_csv(
+    "sales.csv"
+)
+```
+
+##### Polars
+
+```python
+import polars as pl
+
+df = pl.read_csv(
+    "sales.csv"
+)
+```
+
+#### Belangrijk verschil
+
+Polars gebruikt standaard meerdere CPU-cores.
+
+Pandas verwerkt CSV-bestanden doorgaans single-threaded.
+
+Voor grotere bestanden resulteert dit vaak in aanzienlijk snellere laadtijden bij het gebruik van Polars in plaats van Pandas.
+
+## Kolommen Selectief Inladen
+
+### Alleen benodigde kolommen lezen
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Twee kolommen laden | `usecols=[...]` | `columns=[...]` |
+| Eén kolom laden | `usecols=["sales"]` | `columns=["sales"]` |
+
+#### Pandas
+
+```python
+pd.read_csv(
+    "sales.csv",
+    usecols=[
+        "customer",
+        "sales"
+    ]
+)
+```
+
+#### Polars
+
+```python
+pl.read_csv(
+    "sales.csv",
+    columns=[
+        "customer",
+        "sales"
+    ]
+)
+```
+
+#### Best Practice
+
+Lees uitsluitend de kolommen die je nodig hebt.
+
+Voordelen:
+
+- minder geheugenverbruik;
+- hogere snelheid;
+- minder I/O.
+
+## Datatypes Definiëren
+
+### Schema Controle
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Integer | `int64` | `pl.Int64` |
+| Float | `float64` | `pl.Float64` |
+| String | `string` | `pl.Utf8` |
+| Boolean | `bool` | `pl.Boolean` |
+| Datum | parse later | `pl.Date` |
+
+#### Pandas
+
+```python
+pd.read_csv(
+    "sales.csv",
+    dtype={
+        "sales": float
+    }
+)
+```
+
+#### Polars
+
+```python
+pl.read_csv(
+    "sales.csv",
+    schema_overrides={
+        "sales": pl.Float64
+    }
+)
+```
+
+#### Waarom belangrijk?
+
+Correcte datatypes:
+
+- verminderen geheugenverbruik;
+- voorkomen conversiefouten;
+- versnellen berekeningen.
+
+## Parquet
+
+### Parquet Operaties
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Parquet laden | `read_parquet()` | `read_parquet()` |
+| Specifieke kolommen | `columns=` | `columns=` |
+| Dataset laden | ✅ | ✅ |
+| Lazy scan | ❌ | ✅ |
+
+#### Bestand laden
+
+##### Pandas
+
+```python
+pd.read_parquet(
+    "sales.parquet"
+)
+```
+
+##### Polars
+
+```python
+pl.read_parquet(
+    "sales.parquet"
+)
+```
+
+#### Waarom Parquet?
+
+Parquet is:
+
+- kolomgeoriënteerd;
+- gecomprimeerd;
+- schema-aware;
+- analytics-vriendelijk.
+
+Voor moderne data-platformen verdient Parquet vrijwel altijd de voorkeur boven CSV.
+
+## Lazy Scans
+
+### Lazy Loading
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Lazy scan | ❌ | `scan_parquet()` |
+| Queryplan genereren | ❌ | ✅ |
+| Predicate pushdown | ❌ | ✅ |
+| Projection pushdown | ❌ | ✅ |
+
+#### Polars
+
+```python
+lazy_df = (
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+)
+```
+
+#### Wat gebeurt hier?
+
+Nog niets.
+
+Polars maakt alleen een uitvoeringsplan.
+
+Pas na:
+
+```python
+lazy_df.collect()
+```
+
+wordt de data daadwerkelijk gelezen.
+
+#### Waarom belangrijk?
+
+Bij datasets van tientallen of honderden gigabytes kan dit enorme voordelen opleveren.
+
+## JSON
+
+### JSON Laden
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| JSON laden | `read_json()` | `read_json()` |
+| NDJSON laden | `read_json(lines=True)` | `read_ndjson()` |
+
+#### Pandas
+
+```python
+pd.read_json(
+    "sales.json"
+)
+```
+
+#### Polars
+
+```python
+pl.read_json(
+    "sales.json"
+)
+```
+
+## Excel
+
+### Excel Import
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Excel lezen | `read_excel()` | `read_excel()` |
+| Specifiek werkblad | `sheet_name=` | `sheet_name=` |
+| Meerdere werkbladen | ✅ | ✅ |
+
+#### Pandas
+
+```python
+pd.read_excel(
+    "sales.xlsx"
+)
+```
+
+#### Polars
+
+```python
+pl.read_excel(
+    "sales.xlsx"
+)
+```
+
+#### Gebruik
+
+Excel blijft één van de meest voorkomende databronnen binnen bedrijfsomgevingen.
+
+## SQL Databases
+
+### SQL Inlezen
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| SQL Query | `read_sql()` | `read_database()` |
+| Volledige tabel | `read_sql_table()` | SQL-query |
+| Database verbinding | SQLAlchemy | DB API / Connector |
+
+#### Pandas
+
+```python
+pd.read_sql(
+    query,
+    connection
+)
+```
+
+#### Polars
+
+```python
+pl.read_database(
+    query=query,
+    connection=conn
+)
+```
+
+#### Wanneer gebruiken?
+
+Voor:
+
+- datawarehouses;
+- OLTP-systemen;
+- cloud databases.
+
+## Cloud Storage
+
+### Bestanden Laden Uit Object Storage
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| S3 Parquet | ✅ | ✅ |
+| Azure Blob | ✅ | ✅ |
+| Google Cloud Storage | ✅ | ✅ |
+
+#### Voorbeeld
+
+```python
+pl.read_parquet(
+    "s3://bucket/sales.parquet"
+)
+```
+
+## Meerdere Bestanden
+
+### Datasets Samenvoegen
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Meerdere CSV's | `concat()` | `concat()` |
+| Meerdere Parquet-bestanden | handmatig | wildcard scan |
+| Dataset folder scannen | beperkt | uitstekend |
+
+#### Pandas
+
+```python
+pd.concat(
+    [
+        pd.read_parquet(f)
+        for f in files
+    ]
+)
+```
+
+#### Polars
+
+```python
+pl.scan_parquet(
+    "data/*.parquet"
+)
+```
+
+#### Voordeel van Polars
+
+Polars kan:
+
+- bestanden parallel lezen;
+- lazy optimaliseren;
+- filters vroeg toepassen.
+
+## Wanneer Kies Je Wat?
+
+### Beslisboom
+
+| Situatie | Aanbevolen |
+|-----------|-----------|
+| Klein CSV-bestand | Pandas of Polars |
+| Grote CSV-bestanden | Polars |
+| Parquet datasets | Polars |
+| Analyse in bestaand Pandas-project | Pandas |
+| Data Engineering pipeline | Polars |
+| Grote data lake | Polars |
+| Query-optimalisatie nodig | Polars |
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik voor nieuwe projecten bij voorkeur:
+
+```text
+Parquet + Polars
+```
+
+in plaats van:
+
+```text
+CSV + Pandas
+```
+
+voor analytische workloads.
+
+:::
+
+::: {.callout-tip}
+
+Lees altijd alleen de kolommen die je daadwerkelijk nodig hebt.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik `scan.parquet()` wanneer je een Parquet-bestand lazy wilt inlezen: dus zonder alles meteen in geheugen te laden.  
+Typisch gebruik:
+- grote bestanden
+- je wilt eerst filteren/selecteren voordat alles wordt ingelezen
+- je werkt in een pipeline met lazy evaluatie
+Kort:
+- scan.parquet() = uitgesteld inlezen
+- read.parquet() = direct alles inlezen
+
+:::

@@ -1,0 +1,961 @@
+---
+title: "Migrating From CSV To Parquet"
+subtitle: "De eenvoudigste migratie met vaak de grootste impact"
+---
+
+## Inleiding
+
+Van alle moderniseringstrajecten die in dit deel worden besproken, levert één migratie vaak de snelste en meest directe voordelen op:
+
+```text
+CSV
+
+↓
+
+Parquet
+```
+
+Veel organisaties investeren maanden in:
+
+- nieuwe databases;
+- cloudplatformen;
+- ETL-tools;
+- datawarehouses.
+
+Terwijl een relatief eenvoudige overstap van CSV naar Parquet soms al leidt tot:
+
+- aanzienlijk lagere opslagkosten;
+- kortere verwerkingstijden;
+- minder geheugengebruik;
+- snellere analyses.
+
+Daarom is CSV → Parquet vaak een ideale eerste stap binnen een groter migratietraject.
+
+---
+
+## Waarom CSV Zo Populair Werd
+
+CSV is eenvoudig.
+
+Een CSV-bestand:
+
+- is leesbaar;
+- werkt op vrijwel ieder platform;
+- vereist geen speciale software;
+- bestaat al tientallen jaren.
+
+---
+
+#### Voorbeeld
+
+```csv
+customer_id,name,revenue
+1,Alice,100
+2,Bob,250
+3,Carol,130
+```
+
+---
+
+### Voordelen
+
+- eenvoudig;
+- universeel;
+- menselijk leesbaar;
+- makkelijk uitwisselbaar.
+
+---
+
+### Nadeel
+
+CSV is ontworpen voor:
+
+```text
+Uitwisseling
+```
+
+---
+
+Niet voor:
+
+```text
+Analytics
+```
+
+---
+
+## De Grenzen Van CSV
+
+Wanneer datasets groeien ontstaan problemen.
+
+---
+
+### Geen Compressie
+
+CSV slaat alle tekst volledig op.
+
+---
+
+#### Voorbeeld
+
+```text
+Nederland
+
+Nederland
+
+Nederland
+
+Nederland
+```
+
+---
+
+Steeds opnieuw opgeslagen.
+
+---
+
+### Geen Datatypes
+
+CSV kent geen:
+
+- integers;
+- floats;
+- datums;
+- booleans.
+
+---
+
+Alles begint als tekst.
+
+---
+
+### Geen Metadata
+
+CSV bevat geen informatie over:
+
+- kolommen;
+- schema's;
+- statistieken.
+
+---
+
+### Geen Pushdown
+
+Een query als:
+
+```text
+WHERE year = 2026
+```
+
+kan niet vooraf worden geoptimaliseerd.
+
+---
+
+Het volledige bestand moet gelezen worden.
+
+---
+
+## Waarom Parquet Ontstond
+
+Parquet werd ontworpen voor:
+
+```text
+Analytics
+```
+
+---
+
+Specifiek voor:
+
+- grote datasets;
+- Data Lakes;
+- Machine Learning;
+- cloud storage;
+- moderne query-engines.
+
+---
+
+## Columnar Storage
+
+### CSV
+
+Opslag per rij.
+
+---
+
+```text
+A B C
+
+A B C
+
+A B C
+```
+
+---
+
+## Parquet
+
+Opslag per kolom.
+
+---
+
+```text
+A A A
+
+B B B
+
+C C C
+```
+
+---
+
+### Voordeel
+
+Alleen benodigde kolommen hoeven gelezen te worden.
+
+---
+
+## Een Simpel Voorbeeld
+
+### Vraag
+
+Toon:
+
+```text
+country
+
+sales
+```
+
+---
+
+#### CSV
+
+Moet iedere kolom lezen.
+
+---
+
+#### Parquet
+
+Leest alleen:
+
+```text
+country
+
+sales
+```
+
+---
+
+### Resultaat
+
+Veel minder I/O.
+
+---
+
+## Compressie
+
+### CSV
+
+Beperkte mogelijkheden.
+
+---
+
+### Parquet
+
+Ondersteunt compressie standaard.
+
+---
+
+#### Veelgebruikte Compressie
+
+- Snappy;
+- Gzip;
+- ZSTD.
+
+---
+
+## Typische Resultaten
+
+Een CSV-bestand van:
+
+```text
+100 GB
+```
+
+---
+
+krimpt vaak naar:
+
+```text
+10-30 GB
+```
+
+---
+
+afhankelijk van de data.
+
+---
+
+## Schema's
+
+### CSV
+
+Schema ontbreekt.
+
+---
+
+Iedere keer opnieuw interpreteren.
+
+---
+
+## Parquet
+
+Schema ingebouwd.
+
+---
+
+#### Voorbeelden
+
+```text
+Integer
+
+Float
+
+Date
+
+Boolean
+```
+
+---
+
+### Gevolg
+
+Snellere verwerking.
+
+---
+
+## Metadata
+
+Parquet slaat automatisch metadata op.
+
+---
+
+Bijvoorbeeld:
+
+- kolomnamen;
+- datatypes;
+- statistieken;
+- partities.
+
+---
+
+### Waarde
+
+Query-engines kunnen slimmer werken.
+
+---
+
+## Predicate Pushdown
+
+### Query
+
+```sql
+WHERE year = 2026
+```
+
+---
+
+#### CSV
+
+Volledig bestand lezen.
+
+---
+
+#### Parquet
+
+Niet-relevante data overslaan.
+
+---
+
+### Resultaat
+
+Dramatisch minder I/O.
+
+---
+
+## Projection Pushdown
+
+### Query
+
+```sql
+SELECT
+    country,
+    revenue
+```
+
+---
+
+#### CSV
+
+Alle kolommen lezen.
+
+---
+
+#### Parquet
+
+Alleen benodigde kolommen lezen.
+
+---
+
+## Waarom DuckDB Van Parquet Houdt
+
+DuckDB is ontworpen rondom:
+
+```text
+Columnar Data
+```
+
+---
+
+#### Ideale Combinatie
+
+```text
+Parquet
+
+↓
+
+DuckDB
+```
+
+---
+
+### Resultaat
+
+Snelle analytics zonder database.
+
+---
+
+## Waarom Polars Van Parquet Houdt
+
+Ook Polars is gebouwd rondom:
+
+```text
+Apache Arrow
+```
+
+---
+
+Parquet sluit direct aan op deze architectuur.
+
+---
+
+#### Workflow
+
+```text
+Parquet
+
+↓
+
+scan_parquet()
+
+↓
+
+Lazy Execution
+```
+
+---
+
+### Maximale Optimalisatie
+
+---
+
+## Eerste Migratiestap
+
+### Inventarisatie
+
+Bekijk:
+
+- aantal CSV-bestanden;
+- bestandsgrootte;
+- frequentie van gebruik.
+
+---
+
+### Stel Vragen
+
+```text
+Welke bestanden worden vaak gelezen?
+```
+
+---
+
+```text
+Welke bestanden zijn groot?
+```
+
+---
+
+```text
+Welke workloads zijn traag?
+```
+
+---
+
+## Prioriteren
+
+Begin met:
+
+```text
+Grote
+
+Veelgebruikte
+
+Trage
+```
+
+datasets.
+
+---
+
+Niet met de eenvoudigste.
+
+---
+
+## Migratie Met Polars
+
+### CSV Lezen
+
+```python
+df = pl.read_csv(
+    "sales.csv"
+)
+```
+
+---
+
+### Parquet Schrijven
+
+```python
+df.write_parquet(
+    "sales.parquet"
+)
+```
+
+---
+
+### Klaar
+
+Eerste migratie uitgevoerd.
+
+---
+
+## Migratie Met DuckDB
+
+### CSV
+
+```sql
+SELECT *
+FROM read_csv_auto(
+    'sales.csv'
+);
+```
+
+---
+
+### Parquet
+
+```sql
+COPY (
+  SELECT *
+  FROM read_csv_auto(
+      'sales.csv'
+  )
+)
+TO 'sales.parquet'
+(FORMAT PARQUET);
+```
+
+---
+
+## Eén Groot Bestand Of Meerdere?
+
+### Kleine Dataset
+
+Vaak:
+
+```text
+1 Parquet bestand
+```
+
+---
+
+### Grote Dataset
+
+Meestal:
+
+```text
+Partitioneren
+```
+
+---
+
+## Tijdsgebaseerde Partitionering
+
+### Structuur
+
+```text
+sales/
+
+year=2025/
+
+year=2026/
+```
+
+---
+
+### Voordeel
+
+Snellere filtering.
+
+---
+
+## Legacy ETL Moderniseren
+
+### Oude Situatie
+
+```text
+CSV
+
+↓
+
+ETL
+
+↓
+
+Database
+```
+
+---
+
+### Nieuwe Situatie
+
+```text
+CSV
+
+↓
+
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Analytics
+```
+
+---
+
+Minder stappen.
+
+---
+
+## Effect Op Dashboards
+
+### Traditioneel
+
+Iedere refresh:
+
+```text
+CSV lezen
+```
+
+---
+
+### Met Parquet
+
+Alleen relevante data lezen.
+
+---
+
+### Resultaat
+
+Kortere refresh-tijden.
+
+---
+
+## Effect Op Machine Learning
+
+Veel ML-pipelines beginnen met:
+
+```python
+read_csv()
+```
+
+---
+
+#### Moderne Variant
+
+```python
+scan_parquet()
+```
+
+---
+
+### Resultaat
+
+Betere schaalbaarheid.
+
+---
+
+## Migratiepatronen
+
+### Pattern 1
+
+#### Nieuwe Data In Parquet
+
+Historische CSV-bestanden blijven bestaan.
+
+Nieuwe data wordt als Parquet opgeslagen.
+
+---
+
+### Pattern 2
+
+#### Gefaseerde Conversie
+
+Maandelijks datasets migreren.
+
+---
+
+### Pattern 3
+
+#### Volledig Lakehouse
+
+CSV volledig vervangen.
+
+---
+
+## Wanneer Niet Migreren?
+
+CSV blijft nuttig voor:
+
+- eenvoudige uitwisseling;
+- exports;
+- handmatige inspectie;
+- kleine datasets.
+
+---
+
+CSV verdwijnt niet.
+
+---
+
+Maar wordt steeds minder vaak gebruikt als:
+
+```text
+Primair analyseformaat
+```
+
+---
+
+## Open Standaarden
+
+Parquet is een open standaard.
+
+---
+
+Dat betekent:
+
+- geen vendor lock-in;
+- brede ondersteuning;
+- toekomstbestendigheid.
+
+---
+
+Ondersteund door:
+
+- DuckDB;
+- Polars;
+- Spark;
+- Databricks;
+- Fabric;
+- Snowflake.
+
+---
+
+## Europese Soevereiniteit
+
+Voor Europese organisaties wordt data-portabiliteit steeds belangrijker.
+
+---
+
+Wanneer data wordt opgeslagen in:
+
+```text
+Parquet
+```
+
+blijft zij bruikbaar binnen verschillende ecosystemen.
+
+---
+
+Organisaties behouden daardoor meer controle over:
+
+- hun data;
+- hun architectuur;
+- toekomstige migraties.
+
+---
+
+## Veelgemaakte Fouten
+
+### Alleen Bestanden Converteren
+
+Zonder processen aan te passen.
+
+---
+
+### Geen Partitionering
+
+Mist grote voordelen.
+
+---
+
+### Alles In Eén Groot Bestand
+
+Onnodig inflexibel.
+
+---
+
+### CSV Blijven Gebruiken In Productie
+
+Ondermijnt prestatievoordelen.
+
+---
+
+### Geen Benchmarks Uitvoeren
+
+Impact blijft onbekend.
+
+---
+
+## Migratiestrategie
+
+### Stap 1
+
+```text
+Inventariseer CSV-landschap
+```
+
+---
+
+### Stap 2
+
+```text
+Meet huidige prestaties
+```
+
+---
+
+### Stap 3
+
+```text
+Migreer grootste datasets
+```
+
+---
+
+### Stap 4
+
+```text
+Introduceer partitionering
+```
+
+---
+
+### Stap 5
+
+```text
+Valideer resultaten
+```
+
+---
+
+### Stap 6
+
+```text
+Schakel workloads over
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik CSV voor uitwisseling en Parquet voor analytics.
+
+:::
+
+::: {.callout-tip}
+
+Begin migraties met de grootste datasets.
+
+:::
+
+::: {.callout-tip}
+
+Combineer Parquet met DuckDB en Polars.
+
+:::
+
+::: {.callout-tip}
+
+Partitioneer datasets op natuurlijke querypatronen.
+
+:::
+
+::: {.callout-tip}
+
+Benchmark voor en na migratie.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik open standaarden voor maximale portabiliteit.
+
+:::
+
+::: {.callout-tip}
+
+Zie Parquet als fundament van een modern Data Lake of Lakehouse.
+
+:::
+
+::: {.callout-tip}
+
+Bewaar eigenaarschap van data door opslag los te koppelen van verwerkingsplatformen.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- waarom CSV oorspronkelijk populair werd;
+- waarom Parquet is ontwikkeld;
+- wat columnar storage is;
+- hoe compressie opslagkosten verlaagt;
+- hoe predicate en projection pushdown werken;
+- waarom DuckDB en Polars optimaal samenwerken met Parquet;
+- hoe een migratie naar Parquet wordt uitgevoerd;
+- welke migratiepatronen succesvol zijn;
+- waarom Parquet een belangrijke rol speelt binnen open en vendor-neutrale architecturen.
+
+Van alle migraties binnen moderne data-platformen levert CSV naar Parquet vaak de snelste en meest zichtbare winst op. Door opslag te moderniseren ontstaat direct voordeel voor analytics, machine learning, data engineering en toekomstige migraties.
+
+In het volgende hoofdstuk behandelen we **Modernizing Data Pipelines**, waarin we klassieke ETL-processen transformeren naar moderne Lakehouse-pipelines met Parquet, DuckDB, Polars en Medallion Architecturen.

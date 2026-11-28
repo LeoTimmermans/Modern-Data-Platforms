@@ -1,0 +1,724 @@
+---
+title: "Data Herstructureren"
+---
+
+## Inleiding
+
+In veel data-engineering- en analyseprojecten moet data worden herstructureerd.
+
+Dit noemen we **reshaping**.
+
+Typische situaties:
+
+- Maandkolommen omzetten naar rijen
+- KPI-tabellen bouwen
+- Rapportageformaten voorbereiden
+- Data geschikt maken voor machine learning
+- Pivot tables maken
+- Tijdreeksen herstructureren
+
+Er bestaan twee hoofdvormen:
+
+### Wide Format
+
+| customer | jan | feb | mrt |
+|-----------|-----------|-----------|-----------|
+| Jan | 100 | 120 | 140 |
+| Marie | 200 | 180 | 210 |
+
+---
+
+### Long Format
+
+| customer | month | sales |
+|-----------|-----------|-----------|
+| Jan | jan | 100 |
+| Jan | feb | 120 |
+| Jan | mrt | 140 |
+| Marie | jan | 200 |
+
+Veel data-transformaties bestaan uit het wisselen tussen deze twee vormen.
+
+## Overzicht Reshaping Operations
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Pivot | `pivot()` | `pivot()` |
+| Melt / Unpivot | `melt()` | `unpivot()` |
+| Stack | `stack()` | custom |
+| Unstack | `unstack()` | pivot |
+| Wide → Long | `melt()` | `unpivot()` |
+| Long → Wide | `pivot()` | `pivot()` |
+| Crosstab | `crosstab()` | groupby + pivot |
+
+---
+
+## Melt (Wide → Long)
+
+### Wat Is Melt?
+
+Melt zet meerdere kolommen om naar rijen.
+
+#### Input
+
+| customer | jan | feb | mrt |
+|-----------|-----------|-----------|-----------|
+| Jan | 100 | 120 | 140 |
+| Marie | 200 | 180 | 210 |
+
+#### Output
+
+| customer | month | sales |
+|-----------|----------|----------|
+| Jan | jan | 100 |
+| Jan | feb | 120 |
+| Jan | mrt | 140 |
+
+---
+
+### Basis Melt
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Wide → Long | `melt()` | `unpivot()` |
+
+#### Pandas
+
+```python
+df.melt(
+    id_vars="customer",
+    var_name="month",
+    value_name="sales"
+)
+```
+
+#### Polars
+
+```python
+df.unpivot(
+    index="customer",
+    variable_name="month",
+    value_name="sales"
+)
+```
+
+---
+
+## Meerdere ID Kolommen
+
+### Identificatievelden Behouden
+
+#### Pandas
+
+```python
+df.melt(
+    id_vars=[
+        "country",
+        "customer"
+    ]
+)
+```
+
+#### Polars
+
+```python
+df.unpivot(
+    index=[
+        "country",
+        "customer"
+    ]
+)
+```
+
+---
+
+## Pivot (Long → Wide)
+
+### Wat Is Pivot?
+
+Pivot zet rijen om naar kolommen.
+
+#### Input
+
+| customer | month | sales |
+|-----------|-----------|-----------|
+| Jan | jan | 100 |
+| Jan | feb | 120 |
+
+#### Output
+
+| customer | jan | feb |
+|-----------|-----------|-----------|
+| Jan | 100 | 120 |
+
+---
+
+### Basis Pivot
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Pivot | `pivot()` | `pivot()` |
+
+#### Pandas
+
+```python
+df.pivot(
+    index="customer",
+    columns="month",
+    values="sales"
+)
+```
+
+#### Polars
+
+```python
+df.pivot(
+    index="customer",
+    on="month",
+    values="sales"
+)
+```
+
+---
+
+## Aggregatie Tijdens Pivot
+
+### Dubbele Waarden Samenvatten
+
+#### Pandas
+
+```python
+df.pivot_table(
+    index="customer",
+    columns="month",
+    values="sales",
+    aggfunc="sum"
+)
+```
+
+#### Polars
+
+```python
+df.pivot(
+    index="customer",
+    on="month",
+    values="sales",
+    aggregate_function="sum"
+)
+```
+
+---
+
+## Meerdere Waarden Pivoteren
+
+### Verschillende Metingen
+
+#### Input
+
+| customer | month | sales | cost |
+|-----------|-----------|-----------|-----------|
+
+---
+
+#### Pandas
+
+```python
+df.pivot_table(
+    values=[
+        "sales",
+        "cost"
+    ]
+)
+```
+
+#### Polars
+
+```python
+df.pivot(
+    values=[
+        "sales",
+        "cost"
+    ]
+)
+```
+
+---
+
+## Crosstab
+
+### Frequentietabel
+
+#### Pandas
+
+```python
+pd.crosstab(
+    df["country"],
+    df["segment"]
+)
+```
+
+#### Polars
+
+```python
+df.group_by(
+    [
+        "country",
+        "segment"
+    ]
+).len()
+```
+
+eventueel gevolgd door een pivot.
+
+---
+
+## Stack
+
+### Kolommen Naar MultiIndex
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Stack | `stack()` | custom |
+| Unstack | `unstack()` | pivot |
+
+#### Pandas
+
+```python
+df.stack()
+```
+
+#### Opmerking
+
+Polars werkt niet met Pandas MultiIndex.
+
+Daardoor zijn stack/unstack workflows meestal gebaseerd op:
+
+```python
+pivot()
+```
+
+en
+
+```python
+unpivot()
+```
+
+---
+
+## Wide Naar Long
+
+### Jaarlijkse Verkoopcijfers
+
+#### Input
+
+| customer | sales_2023 | sales_2024 |
+|-----------|-----------|-----------|
+
+---
+
+#### Pandas
+
+```python
+df.melt(
+    id_vars="customer"
+)
+```
+
+#### Polars
+
+```python
+df.unpivot(
+    index="customer"
+)
+```
+
+---
+
+## Long Naar Wide
+
+### Rapportageformaat
+
+#### Input
+
+| customer | year | sales |
+|-----------|-----------|-----------|
+
+---
+
+#### Pandas
+
+```python
+df.pivot(
+    index="customer",
+    columns="year",
+    values="sales"
+)
+```
+
+#### Polars
+
+```python
+df.pivot(
+    index="customer",
+    on="year",
+    values="sales"
+)
+```
+
+---
+
+## Dummy Variables
+
+### One-Hot Encoding
+
+Veel gebruikt voor machine learning.
+
+#### Pandas
+
+```python
+pd.get_dummies(
+    df["country"]
+)
+```
+
+#### Polars
+
+```python
+df.to_dummies(
+    columns=["country"]
+)
+```
+
+#### Resultaat
+
+| NL | BE | DE |
+|-----|-----|-----|
+| 1 | 0 | 0 |
+| 0 | 1 | 0 |
+
+---
+
+## Explode
+
+### Lijsten Omzetten Naar Rijen
+
+#### Input
+
+| customer | products |
+|-----------|-----------|
+| Jan | [A,B,C] |
+
+---
+
+#### Output
+
+| customer | product |
+|-----------|-----------|
+| Jan | A |
+| Jan | B |
+| Jan | C |
+
+---
+
+#### Pandas
+
+```python
+df.explode(
+    "products"
+)
+```
+
+#### Polars
+
+```python
+df.explode(
+    "products"
+)
+```
+
+---
+
+## Struct Kolommen Uitpakken
+
+### Nested Data
+
+#### Polars
+
+```python
+df.unnest(
+    "address"
+)
+```
+
+#### Voorbeeld
+
+Input:
+
+```text
+{
+ city: "Amsterdam",
+ country: "NL"
+}
+```
+
+Output:
+
+```text
+city
+country
+```
+
+---
+
+## JSON Structuren Uitpakken
+
+### Semi-Gestructureerde Data
+
+#### Pandas
+
+```python
+pd.json_normalize(
+    data
+)
+```
+
+#### Polars
+
+```python
+struct.unnest()
+```
+
+of
+
+```python
+explode()
+```
+
+afhankelijk van de datastructuur.
+
+---
+
+## List Aggregaties
+
+### Data Weer Groeperen
+
+#### Pandas
+
+```python
+df.groupby(
+    "customer"
+)["product"]
+.apply(list)
+```
+
+#### Polars
+
+```python
+df.group_by(
+    "customer"
+).agg(
+    pl.col("product")
+)
+```
+
+---
+
+## Pivot Voor Rapportages
+
+### KPI Dashboard
+
+#### Input
+
+| month | sales |
+|--------|--------|
+
+---
+
+#### Output
+
+| Jan | Feb | Mar |
+|------|------|------|
+
+#### Pandas
+
+```python
+pivot_table()
+```
+
+#### Polars
+
+```python
+pivot()
+```
+
+---
+
+## Time-Series Reshaping
+
+### Per Maand Kolommen
+
+#### Pandas
+
+```python
+pivot_table(
+    columns="month"
+)
+```
+
+#### Polars
+
+```python
+pivot(
+    on="month"
+)
+```
+
+---
+
+## Lazy Reshaping
+
+### Grote Datasets
+
+#### Polars
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+)
+```
+
+Pivot-operaties vereisen doorgaans materialisatie.
+
+Niet alle reshape-operaties profiteren even sterk van lazy execution.
+
+---
+
+## Prestatieoverwegingen
+
+### Typische Workloads
+
+| Operatie | Pandas | Polars |
+|-----------|---------|---------|
+| Melt | ✅ | ✅ |
+| Pivot | ✅ | ✅ |
+| Explode | ✅ | ✅ |
+| Nested Data | beperkt | ✅ |
+| Structs | beperkt | ✅ |
+| Lists | beperkt | ✅ |
+| Lazy Pipeline | ❌ | gedeeltelijk |
+
+---
+
+## Veelgemaakte Fouten
+
+### Te Vroeg Pivoteren
+
+Veel transformaties zijn eenvoudiger in:
+
+```text
+long format
+```
+
+dan in:
+
+```text
+wide format
+```
+
+---
+
+### Kolomnamen Verliezen
+
+Na grote pivots ontstaan vaak complexe kolomnamen.
+
+Controleer daarom altijd:
+
+```python
+df.columns
+```
+
+na een reshape.
+
+---
+
+### One-Hot Encoding Op Hoge Cardinaliteit
+
+Voorbeeld:
+
+```text
+50.000 unieke klanten
+```
+
+kan leiden tot:
+
+```text
+50.000 nieuwe kolommen
+```
+
+wat onpraktisch wordt.
+
+---
+
+## Wanneer Gebruik Je Welke Techniek?
+
+| Situatie | Techniek |
+|-----------|-----------|
+| Rapportage bouwen | Pivot |
+| Machine learning voorbereiden | Melt |
+| Categorieën encoden | One-Hot Encoding |
+| JSON verwerken | Unnest |
+| Lijsten uitpakken | Explode |
+| Data normaliseren | Long format |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Bewaar data intern zoveel mogelijk in long format.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik pivots voornamelijk voor rapportages en dashboards.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik explode() voor list-achtige databronnen zoals JSON en API-responses.
+
+:::
+
+::: {.callout-tip}
+
+Controleer na reshaping altijd het aantal rijen en kolommen.
+
+:::
+
+::: {.callout-tip}
+
+Werk bij nested data in Polars zoveel mogelijk met structs en lists in plaats van de data direct plat te slaan.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd hoe je:
+
+- melt/unpivot gebruikt;
+- pivot-tabellen maakt;
+- one-hot encoding toepast;
+- explode gebruikt;
+- nested structuren uitpakt;
+- long en wide formats omzet;
+- rapportageformaten bouwt;
+- JSON-data verwerkt.
+
+Reshaping vormt een essentieel onderdeel van data-engineering workflows omdat verschillende tools, dashboards en machine-learning modellen vaak verschillende dataformaten vereisen.
+
+In het volgende hoofdstuk behandelen we **Window Functions**, één van de krachtigste technieken voor analytische berekeningen zoals rankings, running totals, moving averages en groepsvergelijkingen.

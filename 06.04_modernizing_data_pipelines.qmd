@@ -1,0 +1,1121 @@
+---
+title: "Modernizing Data Pipelines"
+subtitle: "Van traditionele ETL naar moderne Lakehouse-architecturen"
+---
+
+## Inleiding
+
+Veel organisaties hebben in de afgelopen tien tot twintig jaar een omvangrijk landschap van data pipelines opgebouwd.
+
+Typische componenten zijn:
+
+- SQL Server Integration Services (SSIS);
+- cron jobs;
+- batch scripts;
+- opgeslagen procedures;
+- handmatige exports;
+- Excel-workflows.
+
+Deze oplossingen zijn vaak organisch gegroeid.
+
+Ze werken.
+
+Maar gaandeweg ontstaat er meestal een combinatie van:
+
+- hoge complexiteit;
+- beperkte flexibiliteit;
+- oplopende onderhoudskosten;
+- onvoldoende schaalbaarheid.
+
+Daarom kiezen steeds meer organisaties ervoor om hun data pipelines te moderniseren.
+
+Niet omdat de bestaande oplossing direct vervangen moet worden.
+
+Maar omdat moderne architecturen vaak:
+
+```text
+Eenvoudiger
+
+Sneller
+
+Goedkoper
+
+Schaalbaarder
+```
+
+zijn.
+
+---
+
+## Wat Is Een Data Pipeline?
+
+### Definitie
+
+Een data pipeline verplaatst en transformeert data van bron naar eindbestemming.
+
+---
+
+### Eenvoudig Voorbeeld
+
+```text
+CSV
+
+↓
+
+Opschonen
+
+↓
+
+Database
+
+↓
+
+Dashboard
+```
+
+---
+
+### Moderne Voorbeelden
+
+```text
+ERP
+
+↓
+
+Data Lake
+
+↓
+
+Gold Layer
+
+↓
+
+Power BI
+```
+
+---
+
+of:
+
+```text
+API
+
+↓
+
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Machine Learning
+```
+
+---
+
+## Waarom Moderniseren?
+
+### Historische Realiteit
+
+Veel organisaties hebben pipelines die er ongeveer zo uitzien:
+
+```text
+Database
+
+↓
+
+CSV Export
+
+↓
+
+Script
+
+↓
+
+Nieuwe Database
+
+↓
+
+Data Warehouse
+
+↓
+
+Excel
+```
+
+---
+
+### Problemen
+
+- veel tussenstappen;
+- veel afhankelijkheden;
+- foutgevoelig;
+- moeilijk onderhoudbaar.
+
+---
+
+## Moderne Visie
+
+Het doel is niet:
+
+```text
+Meer technologie
+```
+
+---
+
+Maar:
+
+```text
+Minder complexiteit
+```
+
+---
+
+## ETL Naar ELT
+
+Een van de grootste verschuivingen in moderne data-platformen.
+
+---
+
+## Traditionele ETL
+
+### Proces
+
+```text
+Extract
+
+↓
+
+Transform
+
+↓
+
+Load
+```
+
+---
+
+### Voorbeeld
+
+```text
+Database
+
+↓
+
+Transformatie
+
+↓
+
+Data Warehouse
+```
+
+---
+
+Alle transformaties gebeuren vóór opslag.
+
+---
+
+## Moderne ELT
+
+### Proces
+
+```text
+Extract
+
+↓
+
+Load
+
+↓
+
+Transform
+```
+
+---
+
+### Voorbeeld
+
+```text
+Brondata
+
+↓
+
+Data Lake
+
+↓
+
+Transformaties
+```
+
+---
+
+### Voordeel
+
+Ruwe data blijft bewaard.
+
+---
+
+## Waarom ELT Populair Werd
+
+Omdat opslag goedkoop werd.
+
+---
+
+Vroeger:
+
+```text
+Opslag duur
+
+Compute goedkoop
+```
+
+---
+
+Vandaag:
+
+```text
+Opslag goedkoop
+
+Flexibiliteit belangrijk
+```
+
+---
+
+## Data Lakes Als Fundament
+
+### Oude Situatie
+
+```text
+Bron
+
+↓
+
+ETL
+
+↓
+
+Warehouse
+```
+
+---
+
+### Nieuwe Situatie
+
+```text
+Bron
+
+↓
+
+Data Lake
+
+↓
+
+Analytics
+```
+
+---
+
+### Voordeel
+
+Data blijft beschikbaar.
+
+---
+
+## Lakehouse Architectuur
+
+### Volgende Evolutie
+
+```text
+Data Lake
+
++
+
+Warehouse Functionaliteit
+```
+
+---
+
+### Resultaat
+
+```text
+Lakehouse
+```
+
+---
+
+Hier komen:
+
+- analytics;
+- BI;
+- machine learning;
+
+samen.
+
+---
+
+## Medallion Architectuur
+
+### Moderne Standaard
+
+```text
+Bronze
+
+↓
+
+Silver
+
+↓
+
+Gold
+```
+
+---
+
+## Bronze
+
+### Doel
+
+Onbewerkte data opslaan.
+
+---
+
+#### Voorbeelden
+
+```text
+CSV
+
+JSON
+
+API Responses
+
+Database Exports
+```
+
+---
+
+### Regel
+
+Data niet aanpassen.
+
+---
+
+## Silver
+
+### Doel
+
+Opschonen.
+
+---
+
+Activiteiten:
+
+- validatie;
+- standaardisatie;
+- deduplicatie.
+
+---
+
+### Resultaat
+
+Betrouwbare data.
+
+---
+
+## Gold
+
+### Doel
+
+Business Ready Data.
+
+---
+
+Gebruikt voor:
+
+- dashboards;
+- machine learning;
+- rapportages.
+
+---
+
+## Waarom Deze Architectuur Werkt
+
+Iedere laag heeft een duidelijke verantwoordelijkheid.
+
+---
+
+### Daardoor
+
+Minder:
+
+- duplicatie;
+- complexiteit;
+- discussie.
+
+---
+
+Meer:
+
+- transparantie;
+- herbruikbaarheid;
+- governance.
+
+---
+
+## Legacy Pipeline Analyse
+
+### Eerste Stap
+
+Maak een inventarisatie.
+
+---
+
+Documenteer:
+
+- bronnen;
+- transformaties;
+- afhankelijkheden;
+- outputs.
+
+---
+
+## Veelvoorkomend Probleem
+
+Niemand weet precies:
+
+```text
+Welke pipeline
+waarvoor verantwoordelijk is.
+```
+
+---
+
+### Oplossing
+
+Eerst documenteren.
+
+Daarna migreren.
+
+---
+
+## Pipeline Consolidatie
+
+### Oude Situatie
+
+```text
+Script A
+
+Script B
+
+Script C
+
+Script D
+```
+
+---
+
+Iedereen bouwt eigen oplossingen.
+
+---
+
+### Nieuwe Situatie
+
+```text
+Gedeelde Pipeline
+```
+
+---
+
+### Resultaat
+
+Minder onderhoud.
+
+---
+
+## Van CSV Naar Parquet
+
+Een van de eerste moderniseringsstappen.
+
+---
+
+#### Oud
+
+```text
+CSV
+```
+
+---
+
+#### Nieuw
+
+```text
+Parquet
+```
+
+---
+
+### Voordelen
+
+- compressie;
+- schema's;
+- pushdown;
+- partitionering.
+
+---
+
+## DuckDB In Moderne Pipelines
+
+### Typische Taken
+
+- validatie;
+- joins;
+- aggregaties;
+- kwaliteitscontroles.
+
+---
+
+#### Voorbeeld
+
+```sql
+SELECT
+    country,
+    SUM(revenue)
+FROM sales
+GROUP BY country;
+```
+
+---
+
+### Direct Op Parquet
+
+Geen traditionele database nodig.
+
+---
+
+## Polars In Moderne Pipelines
+
+### Typische Taken
+
+- transformaties;
+- feature engineering;
+- cleaning;
+- verrijking.
+
+---
+
+#### Workflow
+
+```text
+Parquet
+
+↓
+
+Polars
+
+↓
+
+Features
+```
+
+---
+
+## Batch Pipelines
+
+### Traditionele Benadering
+
+Pipeline draait:
+
+```text
+Iedere nacht
+```
+
+---
+
+### Nog Steeds Relevant
+
+Voor:
+
+- rapportages;
+- forecasting;
+- analyses.
+
+---
+
+## Event-Driven Pipelines
+
+### Moderne Variant
+
+Pipeline start wanneer een gebeurtenis plaatsvindt.
+
+---
+
+#### Voorbeelden
+
+```text
+Nieuw bestand
+
+Nieuwe order
+
+Nieuwe sensorwaarde
+```
+
+---
+
+### Voordeel
+
+Snellere beschikbaarheid.
+
+---
+
+## Data Quality Inbouwen
+
+### Oude Situatie
+
+Kwaliteit achteraf controleren.
+
+---
+
+### Nieuwe Situatie
+
+Kwaliteit in de pipeline opnemen.
+
+---
+
+#### Voorbeelden
+
+Controle op:
+
+- nullwaarden;
+- duplicaten;
+- ontbrekende kolommen;
+- datatypes.
+
+---
+
+## Metadata
+
+### Belangrijk Onderdeel
+
+Pipelines moeten niet alleen data verwerken.
+
+---
+
+Maar ook informatie over data.
+
+---
+
+#### Voorbeelden
+
+- eigenaar;
+- bron;
+- updatefrequentie;
+- kwaliteitsscores.
+
+---
+
+## Orchestration
+
+### Waarom?
+
+Pipelines bestaan uit meerdere stappen.
+
+---
+
+#### Workflow
+
+```text
+Brondata
+
+↓
+
+Validatie
+
+↓
+
+Transformatie
+
+↓
+
+Opslag
+
+↓
+
+Dashboard
+```
+
+---
+
+### Orchestration Regelt
+
+- planning;
+- monitoring;
+- afhankelijkheden;
+- foutafhandeling.
+
+---
+
+## Veelgebruikte Moderne Tools
+
+Voorbeelden:
+
+- Fabric Pipelines;
+- Airflow;
+- Dagster;
+- Prefect.
+
+---
+
+## Monitoring
+
+### Oude Situatie
+
+Problemen ontdekken via gebruikers.
+
+---
+
+### Nieuwe Situatie
+
+Automatische monitoring.
+
+---
+
+Meet bijvoorbeeld:
+
+- runtime;
+- fouten;
+- datakwaliteit;
+- volumes.
+
+---
+
+## Pipeline Migratiepatronen
+
+### Pattern 1
+
+#### Strangler Fig Pattern
+
+Oude en nieuwe omgeving bestaan tijdelijk naast elkaar.
+
+---
+
+### Voordeel
+
+Laag risico.
+
+---
+
+## Pattern 2
+
+#### Bron Voor Bron
+
+Iedere databron apart migreren.
+
+---
+
+### Zeer Praktisch
+
+Voor grotere organisaties.
+
+---
+
+## Pattern 3
+
+#### Domein Voor Domein
+
+Bijvoorbeeld:
+
+```text
+Finance
+
+Sales
+
+Operations
+```
+
+---
+
+Ieder domein migreert zelfstandig.
+
+---
+
+## Anti-Pattern
+
+### Big Bang Migratie
+
+Alles tegelijk vervangen.
+
+---
+
+### Risico
+
+Zeer hoog.
+
+---
+
+Vaak mislukken dit soort trajecten.
+
+---
+
+## Open Standaarden
+
+Pipelines moeten idealiter gebaseerd zijn op:
+
+- Parquet;
+- Arrow;
+- SQL;
+- Open API's.
+
+---
+
+Niet op proprietaire opslagformaten.
+
+---
+
+## Europese Digitale Soevereiniteit
+
+Steeds meer Europese organisaties kijken niet alleen naar prestaties.
+
+---
+
+Ook vragen als:
+
+```text
+Kunnen wij later migreren?
+```
+
+---
+
+```text
+Blijft onze data bruikbaar
+buiten één specifiek platform?
+```
+
+---
+
+worden belangrijker.
+
+---
+
+## Daarom Zijn Open Formaten Belangrijk
+
+Data opgeslagen als:
+
+```text
+Parquet
+```
+
+kan worden gebruikt door:
+
+- DuckDB;
+- Polars;
+- Spark;
+- Fabric;
+- Databricks;
+- Snowflake.
+
+---
+
+### Resultaat
+
+Meer keuzevrijheid.
+
+Minder afhankelijkheid.
+
+---
+
+## Moderne Referentiearchitectuur
+
+### Aanbevolen Situatie
+
+```text
+Bronnen
+
+↓
+
+Parquet
+
+↓
+
+Bronze
+
+↓
+
+Silver
+
+↓
+
+Gold
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Analytics
+
+↓
+
+Machine Learning
+```
+
+---
+
+## Migratiestrategie
+
+### Stap 1
+
+```text
+Inventariseer alle pipelines
+```
+
+---
+
+### Stap 2
+
+```text
+Documenteer afhankelijkheden
+```
+
+---
+
+### Stap 3
+
+```text
+Migreer opslag naar Parquet
+```
+
+---
+
+### Stap 4
+
+```text
+Introduceer Lakehouse-principes
+```
+
+---
+
+### Stap 5
+
+```text
+Automatiseer kwaliteitscontroles
+```
+
+---
+
+### Stap 6
+
+```text
+Moderniseer orkestratie
+```
+
+---
+
+## Veelgemaakte Fouten
+
+### Alles Tegelijk Migreren
+
+Te veel risico.
+
+---
+
+### Geen Data Quality
+
+Problemen worden verplaatst.
+
+Niet opgelost.
+
+---
+
+### Oude Complexiteit Kopiëren
+
+Nieuwe technologie.
+
+Zelfde problemen.
+
+---
+
+### Geen Metadata Vastleggen
+
+Moeilijk beheerbaar.
+
+---
+
+### Proprietaire Afhankelijkheden Vergroten
+
+Verkleint toekomstige flexibiliteit.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Begin met vereenvoudigen voordat je moderniseert.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Parquet als standaard opslaglaag.
+
+:::
+
+::: {.callout-tip}
+
+Werk volgens een Medallion Architecture.
+
+:::
+
+::: {.callout-tip}
+
+Integreer datakwaliteit in iedere pipeline.
+
+:::
+
+::: {.callout-tip}
+
+Automatiseer monitoring en orkestratie.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor SQL-workloads.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor transformaties en feature engineering.
+
+:::
+
+::: {.callout-tip}
+
+Baseer architecturen op open standaarden en portabiliteit.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- waarom traditionele ETL-landschappen vaak complex worden;
+- wat het verschil is tussen ETL en ELT;
+- waarom Data Lakes en Lakehouses populair zijn geworden;
+- hoe een Medallion Architecture werkt;
+- hoe DuckDB en Polars passen binnen moderne pipelines;
+- welke migratiepatronen succesvol zijn;
+- waarom open standaarden belangrijk zijn;
+- hoe moderne pipelines bijdragen aan flexibiliteit en datasoevereiniteit.
+
+Het moderniseren van data pipelines draait niet om het vervangen van technologie, maar om het vereenvoudigen van architectuur. Door gebruik te maken van Parquet, Lakehouses, Medallion Architecturen, DuckDB en Polars ontstaat een platform dat eenvoudiger schaalbaar, beter beheersbaar en beter voorbereid is op toekomstige ontwikkelingen.
+
+In het volgende hoofdstuk behandelen we **Migration Patterns & Anti-Patterns**, waarin we de belangrijkste succesfactoren en valkuilen van moderniseringstrajecten onderzoeken.

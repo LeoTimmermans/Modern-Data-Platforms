@@ -1,0 +1,760 @@
+---
+title: "Data Lakes"
+subtitle: "De basis van moderne analytics-platformen"
+---
+
+## Inleiding
+
+Vrijwel alle moderne data-platformen zijn gebouwd rondom een Data Lake.
+
+Voorbeelden:
+
+- Microsoft Fabric
+- Azure Data Lake Storage
+- Databricks
+- Snowflake
+- Amazon S3
+- Google Cloud Storage
+
+Een Data Lake fungeert als centrale opslaglaag voor alle data binnen een organisatie.
+
+Moderne architecturen gebruiken vaak:
+
+```text
+Parquet
++
+Partitionering
++
+DuckDB
++
+Polars
+```
+
+om schaalbare analytics mogelijk te maken.
+
+## Wat Is Een Data Lake?
+
+### Definitie
+
+Een Data Lake is een centrale opslaglocatie waar data in zijn oorspronkelijke vorm wordt opgeslagen.
+
+---
+
+### Datatypes
+
+Een Data Lake kan bevatten:
+
+| Type | Voorbeelden |
+|---------|---------|
+| Gestructureerd | Tabellen |
+| Semi-gestructureerd | JSON |
+| Ongestructureerd | PDF, afbeeldingen |
+| Streaming | Events |
+| Logs | Applicatielogs |
+
+---
+
+### Vereenvoudigd Model
+
+```text
+Bronnen
+
+ ↓
+
+Data Lake
+
+ ↓
+
+Analytics
+```
+
+---
+
+## Waarom Data Lakes?
+
+### Traditioneel
+
+Vroeger:
+
+```text
+Database
+
+ ↓
+
+Data Warehouse
+```
+
+---
+
+### Probleem
+
+Niet alle data past in relationele tabellen.
+
+Voorbeelden:
+
+- JSON
+- API-responses
+- Sensorgegevens
+- Afbeeldingen
+- Logbestanden
+
+---
+
+### Data Lake
+
+```text
+Alles opslaan
+
+Nu bepalen
+
+Later gebruiken
+```
+
+---
+
+## Data Lake versus Data Warehouse
+
+### Vergelijking
+
+| Eigenschap | Data Warehouse | Data Lake |
+|------------|------------|------------|
+| Structuur verplicht | ✅ | ❌ |
+| Schema vooraf | ✅ | ❌ |
+| Opslagkosten | hoger | lager |
+| Flexibiliteit | beperkt | hoog |
+| Bestandsgebaseerd | ❌ | ✅ |
+| Grote volumes | beperkt | ✅ |
+
+---
+
+## Typische Architectuur
+
+### Modern Platform
+
+```text
+ERP
+
+CRM
+
+API
+
+IoT
+
+ ↓
+
+Data Lake
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Polars
+
+ ↓
+
+Power BI
+```
+
+---
+
+## Object Storage
+
+### Fundament
+
+Vrijwel alle moderne Data Lakes draaien op:
+
+```text
+Object Storage
+```
+
+---
+
+### Voorbeelden
+
+| Platform | Technologie |
+|------------|------------|
+| AWS | S3 |
+| Azure | ADLS |
+| Fabric | OneLake |
+| Google | GCS |
+
+---
+
+## Bestandstypen
+
+### Veelgebruikte Formaten
+
+| Formaat | Gebruik |
+|----------|----------|
+| CSV | Uitwisseling |
+| JSON | APIs |
+| Parquet | Analytics |
+| Avro | Streaming |
+| ORC | Hadoop ecosystemen |
+
+---
+
+### Aanbevolen
+
+Voor analytics:
+
+```text
+Parquet
+```
+
+---
+
+## Waarom Parquet?
+
+### Vergelijking
+
+| Eigenschap | CSV | Parquet |
+|------------|------------|------------|
+| Compressie | ❌ | ✅ |
+| Datatypes | ❌ | ✅ |
+| Columnar | ❌ | ✅ |
+| Pushdown | ❌ | ✅ |
+| Analytics | beperkt | uitstekend |
+
+---
+
+## Data Lake Zones
+
+### Organisatie
+
+Veel organisaties verdelen een Data Lake in zones.
+
+---
+
+### Voorbeeld
+
+```text
+raw/
+
+processed/
+
+curated/
+```
+
+---
+
+### Alternatief
+
+```text
+bronze/
+
+silver/
+
+gold/
+```
+
+---
+
+## Raw Zone
+
+### Kenmerken
+
+Hier wordt data exact opgeslagen zoals ontvangen.
+
+---
+
+#### Voorbeelden
+
+```text
+csv
+
+json
+
+api dumps
+
+database exports
+```
+
+---
+
+### Regels
+
+Niet aanpassen.
+
+Niet corrigeren.
+
+Niet transformeren.
+
+---
+
+## Processed Zone
+
+### Kenmerken
+
+Data wordt opgeschoond.
+
+---
+
+#### Typische Acties
+
+| Taak | Voorbeeld |
+|------------|------------|
+| Datatypes | string → date |
+| Null handling | leeg → null |
+| Duplicaten | verwijderen |
+| Validatie | business rules |
+
+---
+
+## Curated Zone
+
+### Kenmerken
+
+Business-ready datasets.
+
+---
+
+#### Voorbeelden
+
+- KPI's
+- Dashboards
+- Forecasting datasets
+- ML datasets
+
+---
+
+## Medallion Model
+
+### Moderne Structuur
+
+```text
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+```
+
+---
+
+### Bronze
+
+Ruwe data.
+
+---
+
+### Silver
+
+Opgeschoonde data.
+
+---
+
+### Gold
+
+Geoptimaliseerd voor analyse.
+
+---
+
+## Data Lake Mappenstructuur
+
+### Slecht
+
+```text
+sales.parquet
+```
+
+---
+
+### Beter
+
+```text
+sales/
+
+year=2026/
+
+month=01/
+```
+
+---
+
+### Nog Beter
+
+```text
+sales/
+
+year=2026/
+
+month=01/
+
+day=01/
+```
+
+---
+
+## Partitionering
+
+### Waarom?
+
+Niet alle bestanden hoeven gelezen te worden.
+
+---
+
+### Query
+
+```sql
+WHERE year = 2026
+```
+
+---
+
+### Effect
+
+Alleen relevante partities worden gelezen.
+
+---
+
+## DuckDB Op Een Data Lake
+
+### Query
+
+```sql
+SELECT *
+FROM read_parquet(
+    'sales/**/*.parquet'
+)
+WHERE year = 2026;
+```
+
+---
+
+### Voordelen
+
+DuckDB kan:
+
+- partition pruning
+- projection pushdown
+- predicate pushdown
+
+toepassen.
+
+---
+
+## Polars Op Een Data Lake
+
+### Scan
+
+```python
+(
+    pl.scan_parquet(
+        "sales/**/*.parquet"
+    )
+)
+```
+
+---
+
+### Filter
+
+```python
+(
+    pl.scan_parquet(
+        "sales/**/*.parquet"
+    )
+    .filter(
+        pl.col("year") == 2026
+    )
+)
+```
+
+---
+
+### Voordeel
+Lazy execution.
+
+---
+
+## Data Lake Metadata
+
+### Waarom Metadata Belangrijk Is
+
+Zonder metadata weet niemand:
+
+- welke data beschikbaar is en waar data staat;
+- welke schema's gelden.
+
+---
+
+### Metadata Catalog Voorbeelden:
+
+| Platform | Catalog |
+|------------|------------|
+| Fabric | OneLake Catalog |
+| Databricks | Unity Catalog |
+| AWS | Glue Catalog |
+| Apache | 	Hive Metastore |
+
+---
+
+## Schema Evolution
+
+### Probleem
+
+Nieuwe kolom:
+
+```text
+customer_segment
+```
+
+wordt toegevoegd.
+
+---
+
+### Moderne Engines
+
+Ondersteunen:
+
+```text
+Schema Evolution
+```
+
+---
+
+### Voordeel
+
+Data Lakes blijven flexibel.
+
+---
+
+## Data Lake Governance
+
+### Governance Vragen
+
+Wie mag:
+
+- lezen?
+- schrijven?
+- verwijderen?
+
+---
+
+### Componenten
+
+| Onderdeel | Doel |
+|------------|-----------|
+| Security | Toegang |
+| Catalog | Metadata |
+| Lineage | Herkomst |
+| Audit | Controle |
+
+---
+
+## Data Lineage
+
+### Wat Is Lineage?
+Herkomst van data.
+
+---
+
+### Voorbeeld
+
+```text
+CRM
+
+ ↓
+
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+
+Dashboard
+```
+----
+
+### Waarom Belangrijk?
+
+- Audiit - Compliance
+- Debugging
+
+---
+
+## Data Lakehouse Relatie
+
+### Data Lakes
+Alleen opslag.
+
+```text
+Storage
+```
+
+---
+
+### Lakehouse
+
+Opslag + transacties.
+
+```text
+Storage
++
+Metadataa
++
+Governance
+```
+
+---
+
+## Modern Analytics Stack
+
+### Architectuur
+```text
+ADLS / S3
+
+ ↓
+
+Parquet
+
+ ↓
+
+ DuckDB
+
+ ↓
+
+Polars
+
+ ↓
+
+Power BI
+```
+
+---
+
+## Prestatievergelijking
+### Query Op 10 TB Data
+
+| Type | Data Lake |
+|------------|------------|
+| Zonder Parquet | ❌ |
+| Zonder Partities | ❌ |
+| Met Parquet | ✅ |
+| Met Partities | ✅✅ |
+| Met DuckDB | ✅✅ |
+| Met Polars Lazy | ✅✅ |
+----
+
+## Veelgemaakte Fouten
+
+### CSV als Data Lake
+
+Niet schaalbaar.
+
+----
+### Geen Partities
+
+Leidt tot trage scans.
+
+---
+
+### Geen Metadata
+
+Data wordt onvindbaar.
+
+---
+
+### Geen Raw Layer
+
+Originele data gaat verloren.
+
+---
+
+### Te Veel Kleine Bestanden
+
+Het bekende:
+
+```text
+small files problem
+```
+
+---
+
+## Moderne Data Lake Stack
+
+### Aanbevolen
+
+| Component | Technologie |
+|------------|------------|
+| Storage | 	ADLS Gen2 / OneLake |
+| Formaat | Parqueut |
+| Query Engine | DuckDB |
+| ETL | Polars |
+| Orchestratie | Airflow / Fabric |
+| Visualisatie | Power BI |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+Gebruik Parquet als standaard opslagformaat.
+:::
+
+::: {.callout-tip}
+Organiseer data volgens Bronze → Silver → Gold.
+:::
+
+::: {.callout-tip}
+Gebruik partitionering voor grote datasets.
+:::
+
+::: {.callout-tip}
+Sla ruwe data altijd op voordat transformaties plaatsvinden.
+:::
+
+::: {.callout-tip}
+Gebruik DuckDB voor analytische query's.
+:::
+
+::: {.callout-tip}
+Gebruik Polars voor datatransformaties.
+:::
+
+::: {.callout-tip}
+Investeer vroeg in metadata en governance.
+:::
+
+
+## Wanneer Gebruik Je Een Data Lake?
+
+| Situatie | Data Lake |
+|---|---|
+| Kleine applicatie | optioneel |
+| Analytics platform | ✅ |
+| Data Science | ✅ |
+| Machine Learning | ✅ |
+| Lakehouse | ✅ |
+| Enterprise Data Platform | ✅ |
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat een Data Lake is;
+- waarom Data Lakes bestaan;
+- hoe Data Lakes verschillen van Data Warehouses;
+- waarom Parquet de standaard is geworden;
+- hoe Bronze/Silver/Gold werkt;
+- waarom partitionering essentieel is;
+- hoe DuckDB en Polars met Data Lakes werken;
+- wat metadata, governance en lineage betekenen;
+- hoe moderne analytics-platformen rondom Data Lakes worden opgebouwd.
+
+Data Lakes vormen tegenwoordig de fundering van vrijwel ieder modern analytics-, BI- en machine-learningplatform. Ze bieden een schaalbare opslaglaag waarop tools zoals DuckDB, Polars, Spark en Fabric kunnen voortbouwen.
+
+In het volgende hoofdstuk behandelen we **Lakehouse Architectures**, waarin we zien hoe moderne platformen Data Lakes combineren met de betrouwbaarheid van traditionele Data Warehouses.

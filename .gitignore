@@ -1,0 +1,15 @@
+/.quarto/
+
+# Quarto build-artefacten
+_book/
+site_libs/
+libs/
+*_files/
+*.tex
+*.quarto_ipynb
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

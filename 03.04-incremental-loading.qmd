@@ -1,0 +1,810 @@
+---
+title: "Incremental Loading"
+subtitle: "Alleen verwerken wat veranderd is"
+---
+
+## Inleiding
+
+De meeste beginners bouwen ETL-processen volgens het volgende patroon:
+
+```text
+Lees alles
+↓
+Verwerk alles
+↓
+Schrijf alles weg
+```
+
+Dat werkt prima voor:
+
+- kleine datasets;
+- prototypes;
+- proof-of-concepts.
+
+Maar zodra datasets groeien naar:
+
+```text
+10 GB
+100 GB
+1 TB
+```
+
+wordt deze aanpak inefficiënt.
+
+Moderne data-platformen gebruiken daarom:
+
+```text
+Incremental Loading
+```
+
+Hierbij worden alleen nieuwe of gewijzigde records verwerkt.
+
+## Wat Is Incremental Loading?
+
+### Definitie
+
+Incremental Loading betekent:
+
+```text
+Alleen nieuwe of gewijzigde data verwerken.
+```
+
+In plaats van:
+
+```text
+100 miljoen records
+```
+
+elke dag opnieuw te verwerken, wordt alleen verwerkt wat is veranderd.
+
+---
+
+## Full Load versus Incremental Load
+
+### Vergelijking
+
+| Eigenschap | Full Load | Incremental |
+|------------|------------|------------|
+| Alle records inlezen | ✅ | ❌ |
+| Alleen wijzigingen | ❌ | ✅ |
+| Eenvoudig ontwerp | ✅ | ⚠️ |
+| Schaalbaar | ❌ | ✅ |
+| Verwerkingstijd | hoog | laag |
+| Cloudkosten | hoog | laag |
+
+---
+
+### Full Load
+
+```text
+Bron
+  ↓
+100 miljoen records
+  ↓
+Transform
+  ↓
+Opslaan
+```
+
+---
+
+### Incremental
+
+```text
+Bron
+  ↓
+20.000 gewijzigde records
+  ↓
+Transform
+  ↓
+Opslaan
+```
+
+---
+
+## Waarom Incremental Loading?
+
+### Typische Situatie
+
+Stel:
+
+```text
+Klantenbestand
+
+100 miljoen records
+```
+
+Dagelijkse mutaties:
+
+```text
+15.000 nieuwe klanten
+2.000 updates
+```
+
+---
+
+### Full Load
+
+Iedere dag:
+
+```text
+100 miljoen records
+```
+
+verwerken.
+
+---
+
+### Incremental
+
+Iedere dag:
+
+```text
+17.000 records
+```
+
+verwerken.
+
+---
+
+### Resultaat
+
+| Aspect | Verbetering |
+|----------|----------|
+| CPU | sterk lager |
+| Geheugen | lager |
+| Opslag | lager |
+| Looptijd | veel korter |
+| Cloudkosten | lager |
+
+---
+
+## Incremental Patterns
+
+### Overzicht
+
+| Methode | Gebruik |
+|----------|----------|
+| Timestamp | Meest gebruikt |
+| Incremental ID | Veel databases |
+| Watermark | ETL systemen |
+| CDC | Enterprise systemen |
+| Snapshot Compare | Eenvoudig maar duur |
+
+---
+
+## Timestamp Based Loading
+
+### Werking
+
+Iedere rij bevat:
+
+```text
+modified_date
+```
+
+---
+
+### Voorbeeld
+
+| customer_id | modified_date |
+|------------|------------|
+| 1 | 2026-01-01 |
+| 2 | 2026-01-15 |
+| 3 | 2026-01-20 |
+
+---
+
+### Laatste Verwerking
+
+```text
+2026-01-10
+```
+
+---
+
+### Query
+
+#### SQL
+
+```sql
+SELECT *
+FROM customers
+WHERE modified_date >
+      '2026-01-10'
+```
+
+---
+
+### Voordeel
+
+Eenvoudig.
+
+Breed ondersteund.
+
+---
+
+## Watermark Pattern
+
+### Wat Is Een Watermark?
+
+Een watermark bewaart:
+
+```text
+laatst succesvol verwerkt record
+```
+
+---
+
+### Voorbeeld
+
+```text
+watermark
+=
+2026-01-10
+```
+
+---
+
+### Nieuwe Run
+
+```sql
+SELECT *
+FROM customers
+WHERE modified_date >
+      watermark
+```
+
+---
+
+### Na Success
+
+Nieuwe watermark:
+
+```text
+2026-01-20
+```
+
+---
+
+## Incremental IDs
+
+### Auto-Increment Kolommen
+
+Veel tabellen bevatten:
+
+```text
+customer_id
+```
+
+---
+
+### Voorbeeld
+
+Laatste verwerkt:
+
+```text
+customer_id = 10000
+```
+
+---
+
+### Query
+
+```sql
+SELECT *
+FROM customers
+WHERE customer_id >
+      10000
+```
+
+---
+
+### Geschikt Voor
+
+- append-only data;
+- logtabellen;
+- event stores.
+
+---
+
+### Niet Geschikt Voor
+
+Updates van bestaande records.
+
+---
+
+## Snapshot Vergelijkingen
+
+### Werking
+
+Vergelijk:
+
+```text
+oude dataset
+```
+
+met:
+
+```text
+nieuwe dataset
+```
+
+---
+
+### Proces
+
+```text
+Snapshot A
+         ↓
+Vergelijk
+         ↓
+Snapshot B
+```
+
+---
+
+### Nadelen
+
+| Aspect | Snapshot Compare |
+|----------|----------|
+| Snelheid | laag |
+| Opslag | hoog |
+| Complexiteit | middel |
+
+---
+
+## Change Data Capture (CDC)
+
+### Definitie
+
+CDC registreert wijzigingen rechtstreeks vanuit de bron.
+
+---
+
+### Mutaties
+
+| Type | Omschrijving |
+|-----------|-----------|
+| Insert | nieuw record |
+| Update | gewijzigd record |
+| Delete | verwijderd record |
+
+---
+
+### Voorbeeld
+
+```text
+I customer 100
+
+U customer 150
+
+D customer 175
+```
+
+---
+
+### Voordelen
+
+- realtime;
+- minimale verwerking;
+- zeer schaalbaar.
+
+---
+
+## Incremental Loading Met SQL
+
+### Timestamp Pattern
+
+```sql
+SELECT *
+FROM sales
+WHERE modified_date >
+      ?
+```
+
+---
+
+### Watermark Pattern
+
+```sql
+SELECT *
+FROM sales
+WHERE modified_date >
+      last_watermark
+```
+
+---
+
+## Incremental Loading Met DuckDB
+
+### Nieuwe Records
+
+```sql
+SELECT *
+FROM read_parquet(
+    'sales.parquet'
+)
+WHERE modified_date >
+      '2026-01-01'
+```
+
+---
+
+### Aggregatie
+
+```sql
+SELECT
+    country,
+    SUM(sales)
+FROM read_parquet(
+    'sales.parquet'
+)
+WHERE modified_date >
+      '2026-01-01'
+GROUP BY country;
+```
+
+---
+
+## Incremental Loading Met Polars
+
+### Lazy Scan
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(
+        pl.col(
+            "modified_date"
+        )
+        >
+        cutoff_date
+    )
+)
+```
+
+---
+
+### Waarom Dit Goed Werkt
+
+Polars gebruikt:
+
+- predicate pushdown;
+- lazy execution;
+- projection pushdown.
+
+---
+
+## Watermarks Beheren
+
+### Simpele Aanpak
+
+Bestand:
+
+```text
+watermark.txt
+```
+
+inhoud:
+
+```text
+2026-01-01 12:00:00
+```
+
+---
+
+### Productieomgevingen
+
+Vaak opgeslagen in:
+
+- database;
+- metadata lake;
+- orchestration tool;
+- Azure Table;
+- Delta table.
+
+---
+
+## Incremental ETL Pipeline
+
+### Architectuur
+
+```text
+Bron
+
+ ↓
+
+Incremental Query
+
+ ↓
+
+Transform
+
+ ↓
+
+Validate
+
+ ↓
+
+Parquet
+
+ ↓
+
+Dashboard
+```
+
+---
+
+## Medallion Architecture
+
+### Bronze
+
+Nieuwe ruwe records.
+
+---
+
+### Silver
+
+Gevalideerde mutaties.
+
+---
+
+### Gold
+
+Geaggregeerde businessdata.
+
+---
+
+### Incremental Flow
+
+```text
+Bronze
+  ↓
+Silver
+  ↓
+Gold
+```
+
+alleen voor gewijzigde records.
+
+---
+
+## Merge / Upsert
+
+### Probleem
+
+Bestaand record:
+
+```text
+ID 100
+Sales 100
+```
+
+Nieuwe versie:
+
+```text
+ID 100
+Sales 150
+```
+
+---
+
+### Oplossing
+
+```text
+UPSERT
+```
+
+---
+
+### SQL
+
+```sql
+MERGE INTO target
+USING source
+ON target.id = source.id
+
+WHEN MATCHED
+THEN UPDATE
+
+WHEN NOT MATCHED
+THEN INSERT
+```
+
+---
+
+## SCD (Slowly Changing Dimensions)
+
+### Waarom?
+
+Klantgegevens veranderen.
+
+Voorbeeld:
+
+```text
+Land verandert
+
+Adres verandert
+
+Segment verandert
+```
+
+---
+
+### Types
+
+| Type | Betekenis |
+|-----------|-----------|
+| SCD Type 1 | overschrijven |
+| SCD Type 2 | historie bewaren |
+| SCD Type 3 | beperkte historie |
+
+---
+
+### Moderne Data Platforms
+
+Vaak:
+
+```text
+SCD Type 2
+```
+
+---
+
+## Partitionering En Incremental Loading
+
+### Structuur
+
+```text
+sales/
+
+year=2026/
+month=01/
+
+year=2026/
+month=02/
+```
+
+---
+
+### Voordeel
+
+Alleen recente partities hoeven gelezen te worden.
+
+---
+
+### DuckDB
+
+```sql
+SELECT *
+FROM read_parquet(
+    'sales/**/*.parquet'
+)
+WHERE year = 2026
+```
+
+---
+
+## Prestatievergelijking
+
+### Typische Workloads
+
+| Scenario | Full Load | Incremental |
+|------------|------------|------------|
+| 100.000 records | prima | goed |
+| 10 miljoen records | zwaar | uitstekend |
+| 100 miljoen records | zeer zwaar | aanbevolen |
+| Dagelijkse verwerking | duur | efficiënt |
+
+---
+
+## Veelgemaakte Fouten
+
+### Full Loads Blijven Gebruiken
+
+Veel pipelines blijven jarenlang draaien als:
+
+```text
+lees alles
+```
+
+terwijl slechts:
+
+```text
+0,1%
+```
+
+verandert.
+
+---
+
+### Watermarks Niet Updaten
+
+Gevolg:
+
+```text
+dubbele verwerking
+```
+
+---
+
+### Geen CDC Overwegen
+
+Bij grote systemen resulteert dit vaak in onnodig hoge kosten.
+
+---
+
+### Historie Verliezen
+
+Blind overschrijven kan auditinformatie vernietigen.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik incremental loading zodra datasets groter worden dan enkele miljoenen records.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik bij voorkeur timestamp-gebaseerde watermarks.
+
+:::
+
+::: {.callout-tip}
+
+Combineer incremental loading met partitionering.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor snelle incrementele SQL-queries.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars lazy scans voor incrementele transformaties.
+
+:::
+
+::: {.callout-tip}
+
+Bewaar watermarks buiten de pipeline zodat runs herstartbaar blijven.
+
+:::
+
+## Wanneer Gebruik Je Welke Strategie?
+
+| Situatie | Aanpak |
+|-----------|-----------|
+| Klein bestand | Full Load |
+| Grote tabellen | Incremental |
+| Streaming | CDC |
+| Data Lake | Incremental + Partities |
+| Lakehouse | CDC + Medallion |
+| Enterprise | CDC + SCD2 |
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat incremental loading is;
+- waarom full loads slecht schalen;
+- hoe timestamp-loads werken;
+- wat watermarks zijn;
+- hoe incrementing IDs werken;
+- wat CDC doet;
+- hoe upserts werken;
+- wat SCD's zijn;
+- hoe partitionering incremental loading versnelt;
+- hoe Polars en DuckDB hierbij worden gebruikt.
+
+Incremental loading vormt een essentiële bouwsteen van moderne data-engineeringarchitecturen omdat het verwerkingstijd, opslag en kosten drastisch kan reduceren zonder informatieverlies.

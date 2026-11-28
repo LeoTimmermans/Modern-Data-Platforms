@@ -1,0 +1,899 @@
+---
+title: "Segmentatie"
+subtitle: "Data opsplitsen in betekenisvolle groepen"
+---
+
+## Inleiding
+
+Tot nu toe hebben we geleerd hoe we:
+
+- data verkennen;
+- statistieken berekenen;
+- correlaties ontdekken;
+- hypotheses toetsen;
+- features bouwen;
+- afwijkingen detecteren.
+
+Een volgende natuurlijke stap is:
+
+```text
+Patronen vinden in groepen
+```
+
+Veel datasets bevatten namelijk geen homogene populaties.
+
+Voorbeelden:
+
+- klanten;
+- producten;
+- machines;
+- locaties;
+- transacties;
+- sensoren;
+- documenten;
+- applicaties.
+
+Wanneer alle observaties als één groep worden behandeld, blijven belangrijke patronen vaak verborgen.
+
+Segmentatie helpt om dergelijke patronen zichtbaar te maken.
+
+---
+
+## Wat Is Segmentatie?
+
+### Definitie
+
+Segmentatie is het opdelen van observaties in groepen met vergelijkbare eigenschappen.
+
+---
+
+### Doel
+
+Van:
+
+```text
+Eén grote populatie
+```
+
+naar:
+
+```text
+Meerdere betekenisvolle groepen
+```
+
+---
+
+### Voorbeeld
+
+Stel:
+
+```text
+100.000 producten
+```
+
+---
+
+In plaats van:
+
+```text
+één gemiddelde
+```
+
+krijgen we:
+
+```text
+Productgroep A
+
+Productgroep B
+
+Productgroep C
+```
+
+---
+
+## Waarom Segmenteren?
+
+### Zonder Segmentatie
+
+Gemiddelde omzet:
+
+```text
+€ 1.000
+```
+
+---
+
+### Met Segmentatie
+
+```text
+Segment A
+
+€ 200
+```
+
+---
+
+```text
+Segment B
+
+€ 5.000
+```
+
+---
+
+### Resultaat
+
+Veel rijkere inzichten.
+
+---
+
+## Segmentatie In De Praktijk
+
+### Domeinen
+
+| Domein | Voorbeelden |
+|------------|------------|
+| Marketing | doelgroepen |
+| Productanalyse | productcategorieën |
+| Industrie | machinegroepen |
+| Retail | winkeltypen |
+| Gezondheidszorg | patiëntgroepen |
+| IoT | apparaattype |
+| Financiën | transactietypen |
+| Cybersecurity | gebruikersgedrag |
+
+---
+
+## Segmentatie Versus Filtering
+
+### Filtering
+
+```text
+Alle klanten uit Nederland
+```
+
+---
+
+### Segmentatie
+
+```text
+Welke natuurlijke groepen bestaan?
+```
+
+---
+
+### Verschil
+
+Filtering gebruikt:
+
+```text
+bekende regels
+```
+
+---
+
+Segmentatie zoekt:
+
+```text
+verborgen structuren
+```
+
+---
+
+## Soorten Segmentatie
+
+### Overzicht
+
+| Type | Voorbeeld |
+|------------|------------|
+| Regel-gebaseerd | leeftijdsgroepen |
+| Statistisch | percentielen |
+| Clustering | K-Means |
+| Gedragsmatig | gebruikspatronen |
+| Geografisch | regio's |
+| Tijdsgebonden | activiteitspatronen |
+
+---
+
+## Regel-gebaseerde Segmentatie
+
+### Eenvoudigste Vorm
+
+Voorbeeld:
+
+```text
+Leeftijd
+```
+
+---
+
+Segmenten:
+
+```text
+0-18
+
+19-35
+
+36-50
+
+50+
+```
+
+---
+
+### Polars
+
+```python
+df.with_columns(
+    pl.when(
+        pl.col("age") < 18
+    )
+    .then("young")
+    .otherwise("adult")
+    .alias("segment")
+)
+```
+
+---
+
+## Percentiel Segmentatie
+
+### Idee
+
+Verdeel observaties op basis van hun positie.
+
+---
+
+### Voorbeeld
+
+Omzet:
+
+```text
+Top 10%
+
+Midden 80%
+
+Onderste 10%
+```
+
+---
+
+### Gebruik
+
+Veel toegepast bij:
+
+- risicoanalyse;
+- performance;
+- benchmarking.
+
+---
+
+## Quartielen
+
+### Verdeling
+
+```text
+Q1
+
+Q2
+
+Q3
+
+Q4
+```
+
+---
+
+### Interpretatie
+
+Ieder kwart bevat:
+
+```text
+25%
+```
+
+van de populatie.
+
+---
+
+## Decielen
+
+### Verdeling
+
+```text
+10 groepen
+```
+
+---
+
+### Toepassing
+
+Veel gebruikt voor:
+
+- risicomodellen;
+- kredietanalyse;
+- marketing.
+
+---
+
+## Clustering
+
+### Wat Is Clustering?
+
+Clustering probeert automatisch groepen te vinden.
+
+---
+
+### Eigenschap
+
+Geen vooraf gedefinieerde labels.
+
+---
+
+In plaats van:
+
+```text
+Nederland
+
+België
+
+Duitsland
+```
+
+zoekt het algoritme zelf patronen.
+
+---
+
+## K-Means Clustering
+
+### Meest Gebruikte Techniek
+
+Doel:
+
+```text
+Observaties groeperen
+rond centra
+```
+
+---
+
+### Voorbeeld
+
+Dataset:
+
+| Feature 1 | Feature 2 |
+|------------|------------|
+| 10 | 100 |
+| 11 | 105 |
+| 90 | 900 |
+| 91 | 910 |
+
+---
+
+Resultaat:
+
+```text
+Cluster A
+
+Cluster B
+```
+
+---
+
+## Hoe Werkt K-Means?
+
+### Proces
+
+```text
+Start clusters
+
+ ↓
+
+Records toewijzen
+
+ ↓
+
+Clusters herberekenen
+
+ ↓
+
+Herhalen
+```
+
+---
+
+### Resultaat
+
+Observaties met vergelijkbare kenmerken worden gegroepeerd.
+
+---
+
+## K-Value
+
+### Belangrijke Keuze
+
+K bepaalt:
+
+```text
+Aantal clusters
+```
+
+---
+
+### Voorbeelden
+
+```text
+K = 2
+
+K = 3
+
+K = 5
+```
+
+---
+
+### Uitdaging
+
+De juiste waarde kiezen.
+
+---
+
+## Elbow Method
+
+### Doel
+
+Optimale K bepalen.
+
+---
+
+### Concept
+
+Meet:
+
+```text
+Binnen-cluster variatie
+```
+
+---
+
+en zoek het punt waar de verbetering afvlakt.
+
+---
+
+## Segmentatie Van Machines
+
+### Productieomgeving
+
+Features:
+
+- temperatuur;
+- trillingen;
+- energieverbruik.
+
+---
+
+### Mogelijke Segmenten
+
+```text
+Normaal
+
+Zwaar belast
+
+Onderhoud vereist
+```
+
+---
+
+## Segmentatie Van Producten
+
+### Features
+
+- omzet;
+- marge;
+- aantal verkopen.
+
+---
+
+### Mogelijke Segmenten
+
+```text
+High Performers
+
+Middengroep
+
+Low Performers
+```
+
+---
+
+## Segmentatie Van Locaties
+
+### Voorbeeld
+
+Vestigingen.
+
+---
+
+Features:
+
+- omzet;
+- bezoekers;
+- kosten.
+
+---
+
+### Resultaat
+
+```text
+Top Locaties
+
+Gemiddeld
+
+Risicogroep
+```
+
+---
+
+## Segmentatie Van Tijdreeksen
+
+### Voorbeeld
+
+Sensoren.
+
+---
+
+Cluster op:
+
+- gemiddelde;
+- standaarddeviatie;
+- pieken;
+- trend.
+
+---
+
+### Resultaat
+
+Sensorfamilies.
+
+---
+
+## Feature Selectie Voor Segmentatie
+
+### Belangrijk
+
+Segmentatie is sterk afhankelijk van gekozen features.
+
+---
+
+### Voorbeeld
+
+Machine:
+
+```text
+Temperatuur
+
+Druk
+
+Verbruik
+```
+
+---
+
+Geeft andere resultaten dan:
+
+```text
+Locatie
+
+Eigenaar
+
+Aankoopdatum
+```
+
+---
+
+## Schalen Van Features
+
+### Probleem
+
+Features kunnen sterk verschillen.
+
+---
+
+#### Voorbeeld
+
+```text
+Temperature = 20
+
+Revenue = 1.000.000
+```
+
+---
+
+### Gevolg
+
+Revenue domineert clustering.
+
+---
+
+### Oplossing
+
+Standaardiseren.
+
+---
+
+## Z-Score Schaling
+
+### Formule
+
+```text
+(value - mean)
+/
+std
+```
+
+---
+
+### Resultaat
+
+Vergelijkbare schaal voor alle features.
+
+---
+
+## DuckDB Voor Segmentatie
+
+### Feature Voorbereiding
+
+```sql
+SELECT
+    region,
+    AVG(sales),
+    SUM(sales),
+    COUNT(*)
+FROM sales
+GROUP BY region;
+```
+
+---
+
+### Gebruik
+
+Voorbereiding van analysefeatures.
+
+---
+
+## Polars Voor Segmentatie
+
+### Feature Constructie
+
+```python
+(
+    df.group_by("region")
+      .agg(
+          pl.col("sales").mean(),
+          pl.col("sales").sum(),
+      )
+)
+```
+
+---
+
+### Waarom Polars?
+
+- aggregaties;
+- feature engineering;
+- grote datasets.
+
+---
+
+## Segmentatie Workflow
+
+### Moderne Aanpak
+
+```text
+Gold Dataset
+
+ ↓
+
+EDA
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Segmentatie
+
+ ↓
+
+Interpretatie
+
+ ↓
+
+Business Actie
+```
+
+---
+
+## Segmentatie En Machine Learning
+
+### Ongecontroleerd Leren
+
+Segmentatie valt meestal onder:
+
+```text
+Unsupervised Learning
+```
+
+---
+
+### Waarom?
+
+Er zijn geen labels beschikbaar.
+
+---
+
+Het model moet:
+
+```text
+Zelf patronen vinden
+```
+
+---
+
+## Segmentatie In Een Lakehouse
+
+### Architectuur
+
+```text
+Gold Data
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Feature Set
+
+ ↓
+
+Polars
+
+ ↓
+
+Clustering
+
+ ↓
+
+Segmenten
+```
+
+---
+
+## Evalueren Van Segmenten
+
+### Goede Segmenten Zijn:
+- betekenisvol;
+- stabiel;
+- interpreteerbaar;
+- bruikbaar.
+
+---
+
+### Slechte Segmenten
+
+```text
+moeilijk uit te leggen
+
+Geen praktisch nut
+```
+
+---
+
+## Veelgemaakte Fouten
+
+### Direct Clustering Toepassen
+
+Zonder EDA.
+
+---
+
+### Geen Feature Scaling
+
+Leidt vaak tot slechte segmenten.
+
+---
+
+### Te Veel Features
+
+Verhoogt ruis.
+
+---
+
+### Te Veel Clusters
+
+Moeilijk interpreteerbaar.
+
+---
+
+### Te Weinig Clusters
+
+Waardevolle patronen verdwijnen.
+
+---
+
+## Prestatieoverwegingen
+
+### Grote Datasets
+
+| Taak | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Aggregaties | ✅ | ✅ | ✅ |
+| Feature Engineering | ✅ | ✅ | ✅ |
+| SQL Voorbereiding | ❌ | ❌ | ✅ |
+| Grote datasets | beperkt | ✅ | ✅ |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Definieer eerst het doel van segmentatie.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik EDA om geschikte features te identificeren.
+
+:::
+
+::: {.callout-tip}
+
+Schaal features voordat clustering wordt toegepast.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor aggregatie- en analysefeatures.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor schaalbare segmentatie-workflows.
+
+:::
+
+::: {.callout-tip}
+
+Houd segmenten interpreteerbaar.
+
+:::
+
+::: {.callout-tip}
+
+Zie segmentatie als hulpmiddel voor inzicht, niet als einddoel.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat segmentatie is;
+- waarom segmentatie belangrijk is;
+- welke soorten segmentatie bestaan;
+- hoe percentielen en kwartielen worden gebruikt;
+- hoe clustering werkt;
+- wat K-Means doet;
+- waarom feature scaling belangrijk is;
+- hoe DuckDB en Polars worden ingezet;
+- hoe segmentatie wordt toegepast in analytics, industrie, retail, IoT en andere domeinen.
+
+Segmentatie helpt om verborgen patronen zichtbaar te maken door grote populaties op te delen in betekenisvolle groepen. Daarmee vormt het een belangrijke schakel tussen Exploratory Data Analysis, Feature Engineering en Machine Learning.
+
+In het volgende hoofdstuk behandelen we **Recommendation Systems**, waarin we onderzoeken hoe systemen automatisch relevante aanbevelingen kunnen genereren op basis van gedrag, kenmerken en patronen in data.

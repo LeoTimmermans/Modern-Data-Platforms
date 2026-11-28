@@ -1,0 +1,862 @@
+---
+title: "Recommendation Systems"
+subtitle: "Van segmentatie naar intelligente aanbevelingen"
+---
+
+## Inleiding
+
+In het vorige hoofdstuk hebben we geleerd hoe observaties kunnen worden onderverdeeld in betekenisvolle groepen.
+
+Een volgende stap is:
+
+```text
+Wat moet iemand waarschijnlijk hierna doen,
+gebruiken, bekijken of kopen?
+```
+
+Dat is het domein van:
+
+```text
+Recommendation Systems
+```
+
+Aanbevelingssystemen behoren tot de meest succesvolle toepassingen van Data Science.
+
+Toepassingen zijn overal te vinden:
+
+- webshops;
+- streamingdiensten;
+- zoekmachines;
+- e-learningplatformen;
+- sociale netwerken;
+- onderhoudssystemen;
+- industriële monitoring;
+- documentbeheersystemen.
+
+---
+
+## Wat Is Een Recommendation System?
+
+### Definitie
+
+Een Recommendation System probeert relevante aanbevelingen te doen op basis van:
+
+- gedrag;
+- voorkeuren;
+- kenmerken;
+- historische data.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+Alles tonen
+```
+
+maar:
+
+```text
+De meest relevante opties tonen
+```
+
+---
+
+### Voorbeelden
+
+#### Streaming
+
+```text
+Films die je mogelijk leuk vindt
+```
+
+---
+
+#### Retail
+
+```text
+Vaak samen gekocht
+```
+
+---
+
+#### Industrie
+
+```text
+Machines met vergelijkbaar gedrag
+```
+
+---
+
+#### Documentbeheer
+
+```text
+Gerelateerde documenten
+```
+
+---
+
+## Waarom Recommendation Systems?
+
+### Probleem
+
+Dataset:
+
+```text
+100.000 producten
+```
+
+---
+
+Gebruiker:
+
+```text
+Wil slechts enkele relevante producten zien
+```
+
+---
+
+### Oplossing
+
+Aanbevelingen personaliseren.
+
+---
+
+### Resultaat
+
+| Effect | Mogelijk Resultaat |
+|----------|----------|
+| Betere ervaring | ✅ |
+| Meer omzet | ✅ |
+| Lagere zoektijd | ✅ |
+| Hogere betrokkenheid | ✅ |
+
+---
+
+## Typen Recommendation Systems
+
+### Overzicht
+
+| Methode | Type |
+|------------|------------|
+| Popularity Based | eenvoudig |
+| Content Based | kenmerken |
+| Collaborative Filtering | gedrag |
+| Hybrid | combinatie |
+| Deep Learning | geavanceerd |
+
+---
+
+## Popularity Based Recommendations
+
+### Eenvoudigste Vorm
+
+Toon de populairste items.
+
+---
+
+### Voorbeeld
+
+```text
+Top 10 meest bekeken
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT
+    item_id,
+    COUNT(*) AS interactions
+FROM events
+GROUP BY item_id
+ORDER BY interactions DESC;
+```
+
+---
+
+### Voordelen
+
+- eenvoudig;
+- snel;
+- weinig data nodig.
+
+---
+
+### Nadelen
+
+Niet persoonlijk.
+
+---
+
+## Content-Based Recommend*tions
+
+### Idee
+
+Zoek vergelijkbare objecten.
+
+---
+
+### Voorbeeld
+
+Film:
+
+```text
+Science Fiction
+```
+
+---
+
+Aanbeveling:
+
+```text
+Andere Science Fiction films
+```
+
+---
+
+## Gebruik Van Features
+
+Voorbeelden:
+
+| Object | Features |
+|------------|------------|
+| Product | categorie, prijs |
+| Film | genre, lengte |
+| Machine | type, capaciteit |
+| Document | onderwerp, auteur |
+
+---
+
+## Content Similarity
+
+### Concept
+
+Items met vergelijkbare kenmerken zijn vergelijkbaar.
+
+---
+
+#### Voorbeeld
+
+```text
+Document A
+
+Data Engineering
+Polars
+DuckDB
+```
+
+---
+
+```text
+Document B
+
+Data Lakes
+DuckDB
+Analytics
+```
+
+---
+
+Veel overlap.
+
+---
+
+## Similarity Scores
+
+### Waarde
+
+| Score | Betekenis |
+|------------|------------|
+| 1.0 | identiek |
+| 0.8 | zeer vergelijkbaar |
+| 0.5 | enigszins vergelijkbaar |
+| 0.0 | geen gelijkenis |
+
+---
+
+## Collaborative Filtering
+
+### Meest Bekende Methode
+
+Gebaseerd op gedrag.
+
+---
+
+Niet:
+
+```text
+Wat is dit?
+```
+
+maar:
+
+```text
+Wie gebruikt dit?
+```
+
+---
+
+## Idee
+
+Mensen met vergelijkbaar gedrag krijgen vergelijkbare aanbevelingen.
+
+---
+
+### Voorbeeld
+
+Gebruiker A:
+
+```text
+Film X
+Film Y
+Film Z
+```
+
+---
+
+Gebruiker B:
+
+```text
+Film X
+Film Y
+Film Z
+Film Q
+```
+
+---
+
+Aanbeveling:
+
+```text
+Film Q
+```
+
+voor gebruiker A.
+
+---
+
+## User-Based Filtering
+
+### Benadering
+
+Zoek vergelijkbare gebruikers.
+
+---
+
+```text
+Gebruikers
+
+ ↓
+
+Gedrag
+
+ ↓
+
+Vergelijkbaarheid
+
+ ↓
+
+Aanbevelingen
+```
+
+---
+
+## Item-Based Filtering
+
+### Benadering
+
+Zoek vergelijkbare objecten.
+
+---
+
+```text
+Objecten
+
+ ↓
+
+Gebruikspatronen
+
+ ↓
+
+Gelijkenis
+
+ ↓
+
+Aanbevelingen
+```
+
+---
+
+### Tegenwoordig Vaak Gebruikt
+
+Beter schaalbaar dan user-based benaderingen.
+
+---
+
+## Recommendation Matrix
+
+### Interactie Tabel
+
+| User | Item A | Item B | Item C |
+|---------|---------|---------|---------|
+| U1 | 1 | 1 | 0 |
+| U2 | 1 | 0 | 1 |
+| U3 | 0 | 1 | 1 |
+
+---
+
+### Doel
+
+Ontbrekende voorkeuren voorspellen.
+
+---
+
+## Matrix Factorization
+
+### Idee
+
+Verborgen patronen ontdekken.
+
+---
+
+De matrix wordt opgesplitst in:
+
+```text
+Latente factoren
+```
+
+---
+
+### Toepassing
+
+Veel gebruikt in:
+
+- Netflix;
+- Spotify;
+- aanbevelingsplatformen.
+
+---
+
+## Segmentatie En Recommendations
+
+### Relatie
+
+Segmentatie uit hoofdstuk 36 kan worden gebruikt om:
+
+```text
+Aanbevelingen per segment
+```
+
+te genereren.
+
+---
+
+#### Voorbeeld
+
+Cluster:
+
+```text
+Prijsgevoelige gebruikers
+```
+
+---
+
+Aanbeveling:
+
+```text
+Budgetproducten
+```
+
+---
+
+## Associatieregels
+
+### Veel Gebruikt In Retail
+
+Vraag:
+
+```text
+Welke items worden samen gekocht?
+```
+
+---
+
+## Market Basket Analysis
+
+### Voorbeeld
+
+```text
+Brood
+
+Boter
+```
+
+worden vaak samen gekocht.
+
+---
+
+### Toepassing
+
+```text
+Aanbevolen producten
+```
+
+---
+
+## DuckDB Voor Associatieanalyse
+
+### Basisanalyse
+
+```sql
+SELECT
+    item_id,
+    COUNT(*)
+FROM order_lines
+GROUP BY item_id
+ORDER BY COUNT(*) DESC;
+```
+
+---
+
+### Gebruik
+
+Input voor aanbevelingen.
+
+---
+
+## Ranking
+
+### Niet Alles Is Even Relevant
+
+Systeem genereert vaak:
+
+```text
+100 mogelijke aanbevelingen
+```
+
+---
+
+Probleem:
+
+```text
+Welke tonen we?
+```
+
+---
+
+### Ranking
+
+Sorteer op:
+
+- waarschijnlijkheid;
+- relevantie;
+- businesswaarde.
+
+---
+
+## Context-Aware Recommendations
+
+### Moderne Systemen
+
+Gebruiken context.
+
+---
+
+#### Voorbeelden
+
+| Context | Invloed |
+|------------|------------|
+| Tijdstip | ochtend vs avond |
+| Locatie | regio |
+| Seizoen | winter/zomer |
+| Apparaat | mobiel/desktop |
+
+---
+
+## Tijdgebonden Aanbevelingen
+
+### Voorbeeld
+
+```text
+Werkdagen
+```
+
+---
+
+versus:
+
+```text
+Weekend
+```
+
+---
+
+Kunnen totaal verschillende patronen tonen.
+
+---
+
+## Recommendation Pipeline
+
+### Moderne Workflow
+
+```text
+Gold Data
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Segmentatie
+
+ ↓
+
+Similarity Scores
+
+ ↓
+
+Ranking
+
+ ↓
+
+Aanbevelingen
+```
+
+---
+
+## DuckDB Voor Recommendation Pipelines
+
+### Gedragsfeatures
+
+```sql
+SELECT
+    user_id,
+    COUNT(*) AS interactions
+FROM user_events
+GROUP BY user_id;
+```
+
+---
+
+### Aggregaties
+
+```sql
+SELECT
+    item_id,
+    AVG(rating)
+FROM ratings
+GROUP BY item_id;
+```
+
+---
+
+## Polars Voor Recommendation Features
+
+### Aggregatie
+
+```python
+(
+    df.group_by("user_id")
+      .agg(
+          [
+              pl.count(),
+              pl.col("rating")
+                .mean()
+          ]
+      )
+)
+```
+
+---
+
+### Waarom Polars?
+
+- snelle aggregaties;
+- feature engineering;
+- grote datasets.
+
+---
+
+## Recommendation Systems In Een Lakehouse
+
+### Architectuur
+
+```text
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+
+Features
+
+ ↓
+
+Recommendation Engine
+
+ ↓
+
+Applicatie
+```
+
+---
+
+## Evaluation Metrics
+
+### Hoe Goed Zijn Aanbevelingen?
+
+---
+
+#### Veelgebruikte Metrics
+
+| Metric | Doel |
+|------------|------------|
+| Precision | relevantie |
+| Recall | dekking |
+| CTR | klikratio |
+| Conversion | actie |
+| Revenue | businesswaarde |
+
+---
+
+## Cold Start Problem
+
+### Groot Uitdaging
+
+Nieuwe gebruiker.
+
+---
+
+Geen historie.
+
+---
+
+Geen gedrag.
+
+---
+
+### Gevolg
+
+Moeilijke aanbevelingen.
+
+---
+
+### Oplossingen
+
+- populariteit;
+- segmentatie;
+- profielinformatie.
+
+---
+
+## Veelgemaakte Fouten
+
+### Alleen Populaire Items Tonen
+
+Leidt tot weinig personalisatie.
+
+---
+
+### Geen Cold Start Strategie
+
+Nieuwe gebruikers krijgen slechte aanbevelingen.
+
+---
+
+### Geen Evaluatie
+
+Onbekend of aanbevelingen werken.
+
+---
+
+### Verkeerde Features
+
+Aanbevelingen zijn slechts zo goed als de gebruikte features.
+
+---
+
+## Prestatieoverwegingen
+
+### Grote Datasets
+
+| Taak | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Aggregaties | ✅ | ✅✅ | ✅ |
+| Similarity Features | ✅ | ✅✅ | ✅ |
+| Grote datasets | beperkt | ✅ | ✅ |
+| SQL Analyses | ❌ | ❌ | ✅ |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Begin met eenvoudige aanbevelingen voordat complexe modellen worden ingezet.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik segmentatie als basis voor personalisatie.
+
+:::
+
+::: {.callout-tip}
+
+Meet altijd de kwaliteit van aanbevelingen.
+
+:::
+
+::: {.callout-tip}
+
+Los het cold-start probleem expliciet op.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor aggregaties en gedragsanalyse.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor feature engineering en ranking-features.
+
+:::
+
+::: {.callout-tip}
+
+Optimaliseer op businesswaarde, niet alleen op modelnauwkeurigheid.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat Recommendation Systems zijn;
+- waarom aanbevelingen waardevol zijn;
+- welke typen aanbevelingssystemen bestaan;
+- hoe Content-Based Filtering werkt;
+- hoe Collaborative Filtering werkt;
+- wat similarity scores zijn;
+- hoe recommendation pipelines worden opgebouwd;
+- wat het cold-start probleem is;
+- hoe DuckDB en Polars worden gebruikt binnen aanbevelingssystemen.
+
+Recommendation Systems vormen een krachtig voorbeeld van toegepaste Data Science. Ze combineren segmentatie, feature engineering, gedragsanalyse en machine learning om gebruikers relevante en waardevolle suggesties te bieden.
+
+In het volgende hoofdstuk behandelen we **Predictive Analytics**, waarin we historische data gebruiken om toekomstige gebeurtenissen, trends en uitkomsten te voorspellen.

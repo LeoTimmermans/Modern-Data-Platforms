@@ -1,0 +1,59 @@
+---
+title: "ETL pipelines"
+---
+
+## ETL Pipelines
+
+### Wat betekent ETL?
+
+ETL staat voor:
+
+- Extract
+- Transform
+- Load
+
+### Extract
+
+Data ophalen.
+
+Bronnen:
+
+- CSV
+- API
+- Database
+- Cloud Storage
+
+### Transform
+
+Data bewerken.
+
+Voorbeelden:
+
+- nulls verwijderen;
+- datums converteren;
+- berekeningen uitvoeren;
+- records opschonen.
+
+### Load
+
+Resultaat opslaan.
+
+Bijvoorbeeld:
+
+- Data Warehouse
+- Data Lake
+- Parquet-bestand
+
+### ETL-voorbeeld
+
+```text
+CSV-bestand
+      ↓
+Opschonen
+      ↓
+Verrijken
+      ↓
+Parquet
+      ↓
+Dashboard
+```

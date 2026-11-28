@@ -1,0 +1,1068 @@
+---
+title: "Large Scale Analytics Patterns"
+subtitle: "Architecturen en ontwerpprincipes voor datasets van honderden gigabytes tot meerdere terabytes"
+---
+
+## Inleiding
+
+In de vorige hoofdstukken hebben we geleerd hoe we prestaties kunnen verbeteren met:
+
+- DuckDB;
+- Polars;
+- geheugenoptimalisatie;
+- multithreading;
+- benchmarking.
+
+Toch ontstaat er vanaf een bepaalde schaal een nieuw vraagstuk:
+
+```text
+Hoe ontwerp je systemen
+die blijven werken wanneer
+data blijft groeien?
+```
+
+Veel oplossingen functioneren uitstekend op:
+
+```text
+10 GB
+```
+
+maar beginnen onder druk te komen bij:
+
+```text
+1 TB
+```
+
+of:
+
+```text
+100 TB
+```
+
+Large Scale Analytics richt zich daarom niet alleen op:
+
+```text
+Snelle query's
+```
+
+maar vooral op:
+
+```text
+Schaalbare architecturen
+```
+
+---
+
+## Wat Is Large Scale Analytics?
+
+### Definitie
+
+Large Scale Analytics omvat technieken en architecturen voor het verwerken van zeer grote datasets.
+
+---
+
+### Kenmerken
+
+Typische datasets:
+
+```text
+100 GB
+
+1 TB
+
+10 TB
+
+100 TB+
+```
+
+---
+
+### Doel
+
+Efficiënt analyseren zonder dat prestaties of kosten exploderen.
+
+---
+
+## Wanneer Ontstaan Problemen?
+
+### Kleine Dataset
+
+```text
+5 GB
+```
+
+---
+
+Vaak:
+
+```text
+Laptop
+
++
+DuckDB
+
++
+Parquet
+```
+
+---
+
+Geen probleem.
+
+---
+
+## Grote Dataset
+
+```text
+20 TB
+```
+
+---
+
+Nieuwe uitdagingen:
+
+- opslag;
+- geheugen;
+- netwerk;
+- beheer;
+- kosten.
+
+---
+
+## Schaalbaarheid
+
+### Horizontaal
+
+Meer machines toevoegen.
+
+---
+
+```text
+Node 1
+
+Node 2
+
+Node 3
+```
+
+---
+
+### Verticaal
+
+Grotere machine gebruiken.
+
+---
+
+```text
+Meer RAM
+
+Meer CPU
+
+Meer Storage
+```
+
+---
+
+## Moderne Realiteit
+
+Voor veel analytics workloads blijkt:
+
+```text
+Slimmere architectuur
+
+>
+
+Grotere server
+```
+
+---
+
+## Het Data Locality Principe
+
+### Belangrijke Regel
+
+Breng berekeningen naar de data.
+
+Niet:
+
+```text
+Data naar berekeningen
+```
+
+---
+
+### Waarom?
+
+Data verplaatsen is duur.
+
+---
+
+## Voorbeeld
+
+### Slecht
+
+```text
+10 TB downloaden
+
+↓
+
+Analyse uitvoeren
+```
+
+---
+
+### Goed
+
+```text
+Query uitvoeren
+
+↓
+
+Resultaat terugsturen
+```
+
+---
+
+## Data Lake Pattern
+
+### Structuur
+
+```text
+Bronnen
+
+ ↓
+
+Data Lake
+
+ ↓
+
+Analytics
+```
+
+---
+
+### Voordelen
+
+- goedkoop;
+- schaalbaar;
+- flexibel.
+
+---
+
+## Lakehouse Pattern
+
+### Evolutie
+
+```text
+Data Lake
+
++
+
+Data Warehouse eigenschappen
+```
+
+---
+
+### Resultaat
+
+```text
+Lakehouse
+```
+
+---
+
+## Waarom Lakehouses Domineren
+
+### Eigenschappen
+
+| Eigenschap | Lakehouse |
+|------------|------------|
+| Goedkope opslag | ✅ |
+| SQL | ✅ |
+| BI | ✅ |
+| Machine Learning | ✅ |
+| Schaalbaarheid | ✅ |
+
+---
+
+## Medallion Architecture
+
+### Structuur
+
+```text
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+```
+
+---
+
+### Waarom?
+
+Data wordt stapsgewijs verbeterd.
+
+---
+
+## Bronze Strategie
+
+### Opslaan
+
+Alles bewaren.
+
+---
+
+Niet optimaliseren.
+
+Niet transformeren.
+
+---
+
+### Doel
+
+Historische waarheid.
+
+---
+
+## Silver Strategie
+
+### Doel
+
+Opschonen.
+
+---
+
+Activiteiten:
+
+- validatie;
+- standaardisatie;
+- deduplicatie.
+
+---
+
+## Gold Strategie
+
+### Doel
+
+Analytics.
+
+---
+
+Bevat:
+
+```text
+Geoptimaliseerde datasets
+```
+
+voor:
+
+- dashboards;
+- ML;
+- rapporten.
+
+---
+
+## Data Reduction Pattern
+
+### Meest Effectieve Optimalisatie
+
+Minder data verwerken.
+
+---
+
+#### Voorbeeld
+
+```text
+100 miljard records
+```
+
+---
+
+wordt:
+
+```text
+Dagelijkse aggregaties
+```
+
+---
+
+### Resultaat
+
+Veel kleinere datasets.
+
+---
+
+## Aggregation Layer Pattern
+
+### Idee
+
+Veelgebruikte berekeningen vooraf uitvoeren.
+
+---
+
+### Voorbeeld
+
+Niet:
+
+```text
+Miljarden transacties
+```
+
+---
+
+Maar:
+
+```text
+Omzet per dag
+```
+
+---
+
+### Voordeel
+
+Snellere dashboards.
+
+---
+
+## Star Schema Pattern
+
+### Analytische Modellering
+
+```text
+Fact Table
+
+↓
+
+Dimension Tables
+```
+
+---
+
+### Voorbeeld
+
+```text
+Sales
+
+↓
+
+Customer
+
+Product
+
+Date
+```
+
+---
+
+### Waarom?
+
+Efficiënte BI-workloads.
+
+---
+
+## Wide Table Pattern
+
+### Alternatief
+
+Grote verrijkte tabel.
+
+---
+
+#### Voordeel
+
+Minder joins.
+
+---
+
+#### Nadeel
+
+Meer opslag.
+
+---
+
+## Partitioning Pattern
+
+### Belangrijkste Schaalbaarheidstechniek
+
+---
+
+#### Structuur
+
+```text
+sales/
+
+year=2026/
+
+month=01/
+```
+
+---
+
+### Query
+
+```sql
+WHERE year = 2026
+```
+
+---
+
+Leest slechts een kleine subset.
+
+---
+
+## Partition Pruning
+
+### Concept
+
+Niet relevante data overslaan.
+
+---
+
+#### Zonder
+
+```text
+100 TB lezen
+```
+
+---
+
+#### Met
+
+```text
+2 TB lezen
+```
+
+---
+
+### Groot Verschil
+
+---
+
+## Time-Based Partitioning
+
+### Meest Gebruikt
+
+```text
+year
+
+month
+
+day
+```
+
+---
+
+### Waarom?
+
+Veel query's bevatten tijdsfilters.
+
+---
+
+## Domain Partitioning
+
+### Voorbeelden
+
+```text
+country
+
+region
+
+business_unit
+```
+
+---
+
+### Gebruik
+
+Wanneer deze filters vaak voorkomen.
+
+---
+
+## Small Files Problem
+
+### Probleem
+
+Miljoenen bestandjes.
+
+---
+
+#### Voorbeeld
+
+```text
+1 miljoen bestanden
+
+van 50 KB
+```
+
+---
+
+### Gevolg
+
+Veel metadata-overhead.
+
+---
+
+## Oplossing
+
+### Richtlijn
+
+Gebruik liever:
+
+```text
+Minder
+
+maar grotere bestanden
+```
+
+---
+
+#### Vaak
+
+```text
+100 MB
+
+tot
+
+1 GB
+```
+
+---
+
+## Compute-Storage Separation
+
+### Moderne Cloud Architectuur
+
+Storage:
+
+```text
+OneLake
+
+ADLS
+
+S3
+```
+
+---
+
+Compute:
+
+```text
+DuckDB
+
+Fabric
+
+Databricks
+```
+
+---
+
+### Voordeel
+
+Onafhankelijk schalen.
+
+---
+
+## Pushdown Pattern
+
+### Belangrijk Principe
+
+Laat de storagelaag zoveel mogelijk werk doen.
+
+---
+
+### Voorbeelden
+
+```text
+Filters
+
+Kolomselecties
+
+Partition pruning
+```
+
+---
+
+## Semantic Layer Pattern
+
+### Doel
+
+Eén versie van de waarheid.
+
+---
+
+Gebruikers werken met:
+
+```text
+Revenue
+
+Margin
+
+Growth
+```
+
+---
+
+Niet met ruwe tabellen.
+
+---
+
+## Caching Pattern
+
+### Waarom?
+
+Veel queries worden herhaald.
+
+---
+
+#### Eerste Keer
+
+```text
+10 seconden
+```
+
+---
+
+#### Tweede Keer
+
+```text
+1 seconde
+```
+
+---
+
+### Door Caching
+
+---
+
+## Feature Store Pattern
+
+### Analytics
+
+↓
+
+### Machine Learning
+
+---
+
+Features worden centraal beheerd.
+
+---
+
+### Voordelen
+
+- hergebruik;
+- consistentie;
+- governance.
+
+---
+
+## Materialized Views Pattern
+
+### Idee
+
+Veelgebruikte queryresultaten opslaan.
+
+---
+
+#### Voorbeeld
+
+```text
+Sales per Day
+```
+
+---
+
+In plaats van telkens opnieuw berekenen.
+
+---
+
+## Streaming Analytics Pattern
+
+### Niet Alles Is Batch
+
+Sommige workloads vereisen realtime verwerking.
+
+---
+
+#### Voorbeelden
+
+- IoT;
+- monitoring;
+- fraude;
+- observability.
+
+---
+
+## Lambda Architectuur
+
+### Historisch Populair
+
+```text
+Batch Layer
+
++
+
+Realtime Layer
+```
+
+---
+
+### Tegenwoordig
+
+Vaak vervangen door:
+
+```text
+Lakehouse Architecturen
+```
+
+---
+
+## Data Mesh
+
+### Organisatiemodel
+
+Data wordt beheerd door domeinen.
+
+---
+
+#### Voorbeeld
+
+```text
+Finance
+
+Sales
+
+Operations
+```
+
+---
+
+Eigen datasets.
+
+Eigen verantwoordelijkheid.
+
+---
+
+## Federated Analytics
+
+### Concept
+
+Data blijft op meerdere locaties.
+
+---
+
+Query's combineren resultaten.
+
+---
+
+### Gebruik
+
+Grote organisaties.
+
+---
+
+## DuckDB Op Grote Schaal
+
+### Typische Rol
+
+```text
+Parquet
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Aggregatie
+```
+
+---
+
+### Sterke Punten
+
+- SQL;
+- pushdown;
+- Parquet;
+- lokale analytics.
+
+---
+
+## Polars Op Grote Schaal
+
+### Typische Rol
+
+```text
+Parquet
+
+ ↓
+
+LazyFrames
+
+ ↓
+
+Feature Engineering
+```
+
+---
+
+### Sterke Punten
+
+- memory efficiency;
+- parallelisme;
+- Arrow.
+
+---
+
+## Moderne Architectuur
+
+### Aanbevolen
+
+```text
+OneLake / ADLS / S3
+
+          ↓
+
+       Parquet
+
+          ↓
+
+ Bronze / Silver / Gold
+
+          ↓
+
+       DuckDB
+
+          ↓
+
+       Polars
+
+          ↓
+
+     Analytics
+
+          ↓
+
+ Machine Learning
+```
+
+---
+
+## Schaalbaarheids Checklist
+
+### Controleer
+
+- gebruik ik Parquet?
+- gebruik ik partitionering?
+- vermijd ik small files?
+- gebruik ik pushdown?
+- gebruik ik aggregatielagen?
+- gebruik ik een semantic layer?
+- zijn workloads reproduceerbaar?
+
+---
+
+## Veelgemaakte Fouten
+
+### Alles In Eén Tabel
+
+Moeilijk schaalbaar.
+
+---
+
+### Geen Partitionering
+
+Onnodig veel scans.
+
+---
+
+### Te Veel Kleine Bestanden
+
+Metadata-problemen.
+
+---
+
+### Geen Gold Layer
+
+Iedere analyse berekent alles opnieuw.
+
+---
+
+### Geen Aggregatielagen
+
+Onnodig zware dashboards.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Ontwerp voor groei vanaf dag één.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik een Medallion Architecture.
+
+:::
+
+::: {.callout-tip}
+
+Partitioneer datasets op natuurlijke querypatronen.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Parquet als standaard opslagformaat.
+
+:::
+
+::: {.callout-tip}
+
+Voorkom het small-files-probleem.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik aggregatielagen voor veelgebruikte analyses.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor analytische query's.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor schaalbare data processing en feature engineering.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat Large Scale Analytics is;
+- welke architectuurpatronen schaalbaarheid ondersteunen;
+- waarom Data Lakes en Lakehouses belangrijk zijn;
+- hoe Medallion Architectures bijdragen aan prestaties;
+- waarom partitionering essentieel is;
+- hoe aggregation layers werken;
+- wat compute-storage separation is;
+- hoe semantic layers en feature stores bijdragen aan schaalbaarheid;
+- welke rol DuckDB en Polars spelen in moderne analytics-platformen.
+
+Large Scale Analytics draait niet om steeds grotere servers, maar om slimme architecturen. Door gebruik te maken van Parquet, partitionering, Lakehouses, Medallion Architectures, DuckDB en Polars kunnen organisaties datasets verwerken die variëren van enkele gigabytes tot vele terabytes zonder dat complexiteit of kosten onbeheersbaar worden.
+
+In het volgende hoofdstuk sluiten we Deel V af met een volledig **End-to-End Performance Project**, waarin alle optimalisatietechnieken uit dit deel samenkomen in één schaalbare analytics-oplossing.

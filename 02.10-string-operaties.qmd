@@ -1,0 +1,719 @@
+---
+title: "String Operaties"
+---
+
+## Inleiding
+
+Tekstverwerking behoort tot de meest voorkomende taken binnen data-analyse en data-engineering.
+
+Veel datasets bevatten:
+
+- klantnamen
+- adressen
+- e-mailadressen
+- productcodes
+- categorieën
+- vrije tekstvelden
+
+Typische bewerkingen zijn:
+
+- hoofdletters en kleine letters aanpassen;
+- spaties verwijderen;
+- tekst vervangen;
+- patroonherkenning uitvoeren;
+- gegevens extraheren uit strings;
+- regex gebruiken.
+
+Pandas en Polars ondersteunen beide uitgebreide stringfunctionaliteit. Polars integreert stringbewerkingen rechtstreeks in zijn expression-engine.
+
+## Basis String Transformaties
+
+### Hoofdletters En Kleine Letters
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Lowercase | `str.lower()` | `str.to_lowercase()` |
+| Uppercase | `str.upper()` | `str.to_uppercase()` |
+| Title Case | `str.title()` | `str.to_titlecase()` |
+| Hoofdletter eerste teken | `str.capitalize()` | custom |
+
+---
+
+### Lowercase
+
+#### Pandas
+
+```python
+df["name"].str.lower()
+```
+
+#### Polars
+
+```python
+pl.col("name")
+  .str.to_lowercase()
+```
+
+---
+
+### Uppercase
+
+#### Pandas
+
+```python
+df["name"].str.upper()
+```
+
+#### Polars
+
+```python
+pl.col("name")
+  .str.to_uppercase()
+```
+
+---
+
+## Spaties Verwijderen
+
+### Trimmen
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Begin/einde verwijderen | `str.strip()` | `str.strip_chars()` |
+| Links verwijderen | `str.lstrip()` | `str.strip_chars_start()` |
+| Rechts verwijderen | `str.rstrip()` | `str.strip_chars_end()` |
+
+#### Pandas
+
+```python
+df["name"].str.strip()
+```
+
+#### Polars
+
+```python
+pl.col("name")
+  .str.strip_chars()
+```
+
+---
+
+## Lengte Van Strings
+
+### Tekstlengte
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Lengte string | `str.len()` | `str.len_chars()` |
+| Byte lengte | beperkt | `str.len_bytes()` |
+
+#### Pandas
+
+```python
+df["name"].str.len()
+```
+
+#### Polars
+
+```python
+pl.col("name")
+  .str.len_chars()
+```
+
+---
+
+## Tekst Samenvoegen
+
+### String Concatenatie
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Twee kolommen samenvoegen | `+` | `concat_str()` |
+| Scheidingsteken toevoegen | `+` | `concat_str()` |
+
+#### Pandas
+
+```python
+df["full_name"] = (
+    df["first_name"]
+    + " "
+    + df["last_name"]
+)
+```
+
+#### Polars
+
+```python
+pl.concat_str(
+    [
+        pl.col("first_name"),
+        pl.lit(" "),
+        pl.col("last_name")
+    ]
+)
+```
+
+---
+
+## Tekst Vervangen
+
+### Replace
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Tekst vervangen | `str.replace()` | `str.replace()` |
+| Alle voorkomens | `regex=True` | `str.replace_all()` |
+
+#### Pandas
+
+```python
+df["city"].str.replace(
+    "Amsterdam",
+    "A'dam"
+)
+```
+
+#### Polars
+
+```python
+pl.col("city")
+  .str.replace(
+      "Amsterdam",
+      "A'dam"
+  )
+```
+
+---
+
+### Replace All
+
+#### Pandas
+
+```python
+df["text"].str.replace(
+    "x",
+    "y",
+    regex=True
+)
+```
+
+#### Polars
+
+```python
+pl.col("text")
+  .str.replace_all(
+      "x",
+      "y"
+  )
+```
+
+---
+
+## Zoeken In Tekst
+
+### Bevat Tekst
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Contains | `str.contains()` | `str.contains()` |
+| Startswith | `str.startswith()` | `str.starts_with()` |
+| Endswith | `str.endswith()` | `str.ends_with()` |
+
+#### Pandas
+
+```python
+df["email"].str.contains(
+    "@gmail.com"
+)
+```
+
+#### Polars
+
+```python
+pl.col("email")
+  .str.contains(
+      "@gmail.com"
+  )
+```
+
+---
+
+### Startswith
+
+#### Pandas
+
+```python
+df["name"].str.startswith(
+    "A"
+)
+```
+
+#### Polars
+
+```python
+pl.col("name")
+  .str.starts_with("A")
+```
+
+---
+
+### Endswith
+
+#### Pandas
+
+```python
+df["email"].str.endswith(
+    ".com"
+)
+```
+
+#### Polars
+
+```python
+pl.col("email")
+  .str.ends_with(
+      ".com"
+  )
+```
+
+---
+
+## Regex
+
+### Reguliere Expressies
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Regex zoeken | `str.contains()` | `str.contains()` |
+| Regex extractie | `str.extract()` | `str.extract()` |
+| Regex vervangen | `str.replace()` | `str.replace_all()` |
+
+---
+
+### E-mailadres Controleren
+
+#### Pandas
+
+```python
+df["email"].str.contains(
+    r"@"
+)
+```
+
+#### Polars
+
+```python
+pl.col("email")
+  .str.contains("@")
+```
+
+---
+
+### Regex Extractie
+
+#### Pandas
+
+```python
+df["email"]
+  .str.extract(
+      r"@(.*)"
+  )
+```
+
+#### Polars
+
+```python
+pl.col("email")
+  .str.extract(
+      r"@(.*)"
+  )
+```
+
+---
+
+## Substrings Extraheren
+
+### Slice
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Eerste 3 tekens | `str[:3]` | `str.slice()` |
+| Laatste 3 tekens | `str[-3:]` | `str.slice()` |
+| Deel van string | `str.slice()` | `str.slice()` |
+
+#### Pandas
+
+```python
+df["code"].str[:3]
+```
+
+#### Polars
+
+```python
+pl.col("code")
+  .str.slice(
+      0,
+      3
+  )
+```
+
+---
+
+## Strings Opsplitsen
+
+### Split
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Split op teken | `str.split()` | `str.split()` |
+| Eerste deel | `str.split().str[0]` | `list.first()` |
+| Laatste deel | `str.split().str[-1]` | `list.last()` |
+
+#### Pandas
+
+```python
+df["email"]
+  .str.split("@")
+```
+
+#### Polars
+
+```python
+pl.col("email")
+  .str.split("@")
+```
+
+---
+
+## E-maildomeinen Extraheren
+
+#### Pandas
+
+```python
+df["email"]
+  .str.split("@")
+  .str[1]
+```
+
+#### Polars
+
+```python
+pl.col("email")
+  .str.split("@")
+  .list.get(1)
+```
+
+---
+
+## String Aggregaties
+
+### Frequentieverdeling
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Waarden tellen | `value_counts()` | `value_counts()` |
+| Unieke waarden | `nunique()` | `n_unique()` |
+
+#### Pandas
+
+```python
+df["country"]
+  .value_counts()
+```
+
+#### Polars
+
+```python
+df["country"]
+  .value_counts()
+```
+
+---
+
+## Werken Met Null Strings
+
+### Null Controle
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Null detecteren | `isna()` | `is_null()` |
+| Null opvullen | `fillna()` | `fill_null()` |
+| Lege strings | `== ""` | `== ""` |
+
+#### Pandas
+
+```python
+df["name"]
+  .fillna("Unknown")
+```
+
+#### Polars
+
+```python
+pl.col("name")
+  .fill_null("Unknown")
+```
+
+---
+
+## Categorisatie Met Strings
+
+### Voorwaardelijke Categorisatie
+
+#### Pandas
+
+```python
+np.where(
+    df["email"]
+      .str.contains(
+          "@gmail.com"
+      ),
+    "gmail",
+    "other"
+)
+```
+
+#### Polars
+
+```python
+pl.when(
+    pl.col("email")
+      .str.contains(
+          "@gmail.com"
+      )
+)
+.then("gmail")
+.otherwise("other")
+```
+
+---
+
+## Meerdere Vervangingen
+
+### Mappingtabellen
+
+#### Pandas
+
+```python
+df["country"].replace(
+    {
+        "Nederland":"NL",
+        "Belgie":"BE"
+    }
+)
+```
+
+#### Polars
+
+```python
+pl.col("country")
+  .replace(
+      {
+          "Nederland":"NL",
+          "Belgie":"BE"
+      }
+  )
+```
+
+---
+
+## Encode En Decode
+
+### UTF-8 Tekst
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| UTF-8 ondersteuning | ✅ | ✅ |
+| Unicode ondersteuning | ✅ | ✅ |
+| Emoji ondersteuning | ✅ | ✅ |
+
+#### Voorbeeld
+
+```python
+"🚀"
+```
+
+behoudt in beide systemen correct zijn waarde.
+
+---
+
+## Expression-gebaseerde String Processing
+
+### Polars Stijl
+
+#### Voorbeeld
+
+```python
+df.with_columns(
+    [
+        pl.col("email")
+          .str.to_lowercase()
+          .alias(
+              "email_lower"
+          ),
+
+        pl.col("email")
+          .str.contains("@")
+          .alias(
+              "valid_email"
+          )
+    ]
+)
+```
+
+#### Voordeel
+
+Meerdere stringoperaties kunnen worden geoptimaliseerd binnen één queryplan.
+
+---
+
+## Lazy String Transformaties
+
+### Grote Datasets
+
+#### Pandas
+
+```python
+df["email"].str.lower()
+```
+
+Wordt direct uitgevoerd.
+
+#### Polars
+
+```python
+(
+    pl.scan_parquet(
+        "customers.parquet"
+    )
+    .with_columns(
+        pl.col("email")
+          .str.to_lowercase()
+    )
+)
+```
+
+Wordt pas uitgevoerd bij:
+
+```python
+.collect()
+```
+
+---
+
+## Prestatieoverwegingen
+
+### Tekstverwerking
+
+| Eigenschap | Pandas | Polars |
+|------------|---------|---------|
+| String API | ✅ | ✅ |
+| Regex | ✅ | ✅ |
+| Lazy execution | ❌ | ✅ |
+| Multithreading | beperkt | ✅ |
+| Expression engine | ❌ | ✅ |
+
+#### Wanneer Relevant?
+
+Bij:
+
+- miljoenen klantrecords;
+- logbestanden;
+- tekstbestanden;
+- ETL-processen.
+
+---
+
+## Veelgemaakte Fouten
+
+### Nulls Vergeten
+
+#### Fout
+
+```python
+df["email"]
+  .str.contains("@")
+```
+
+zonder controle op nullwaarden.
+
+#### Beter
+
+Controleer eerst:
+
+```python
+fillna()
+```
+
+of
+
+```python
+fill_null()
+```
+
+---
+
+### Regex Gebruiken Waar Exact Match Volstaat
+
+#### Minder Efficiënt
+
+```python
+str.contains("^NL$")
+```
+
+#### Beter
+
+```python
+== "NL"
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik exacte vergelijkingen wanneer regex niet nodig is.
+
+:::
+
+::: {.callout-tip}
+
+Normaliseer tekst vroeg in je pipeline:
+
+- lowercase
+- trim
+- standaard codering
+
+:::
+
+::: {.callout-tip}
+
+Sla domeinen, categorieën en codes indien mogelijk op als afzonderlijke kolommen.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik functies zoals `starts_with()` en `ends_with()` wanneer mogelijk in plaats van generieke regex.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd hoe je:
+
+- tekst normaliseert;
+- strings opschoont;
+- tekst zoekt;
+- regex gebruikt;
+- substrings extraheert;
+- strings splitst;
+- e-maildomeinen afleidt;
+- categorisaties maakt;
+- nullwaarden verwerkt;
+- lazy stringtransformaties toepast.
+
+String processing vormt een essentieel onderdeel van vrijwel iedere ETL-pipeline omdat tekstvelden vaak de meest inconsistente data bevatten.
+
+In het volgende hoofdstuk behandelen we **Date & Time Operations**, waarin datums, tijden, tijdzones, periodes en time-series functionaliteit tussen Pandas en Polars worden vergeleken.

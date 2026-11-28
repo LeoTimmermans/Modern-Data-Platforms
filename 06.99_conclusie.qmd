@@ -1,0 +1,452 @@
+---
+title: "Conclusie Van Deel VI"
+---
+
+In de voorgaande delen van dit boek hebben we een moderne data-stack opgebouwd.
+
+We begonnen bij de fundamentele concepten achter DataFrames, columnar storage en Lakehouse-architecturen.
+
+Daarna leerden we werken met:
+
+- Pandas;
+- Polars;
+- DuckDB.
+
+Vervolgens bouwden we complete oplossingen voor:
+
+- Data Engineering;
+- Analytics;
+- Machine Learning;
+- Performance Engineering.
+
+Aan het einde van Deel V beschikten we over een duidelijk beeld van hoe moderne data-platformen eruitzien.
+
+Maar er bleef één belangrijke vraag over:
+
+```text
+Hoe komen organisaties
+van hun huidige situatie
+naar die moderne architectuur?
+```
+
+Dat was precies het doel van Deel VI.
+
+---
+
+## Van Bouwen Naar Veranderen
+
+In de eerdere delen lag de nadruk vooral op:
+
+```text
+Nieuwe oplossingen bouwen
+```
+
+In dit deel lag de nadruk op:
+
+```text
+Bestaande oplossingen verbeteren
+```
+
+Dit verschil lijkt klein.
+
+In de praktijk is het enorm.
+
+Een Greenfield-project begint vanaf nul.
+
+Een migratieproject begint met:
+
+- bestaande systemen;
+- bestaande gebruikers;
+- bestaande processen;
+- bestaande afhankelijkheden.
+
+Dat maakt modernisering vaak complexer dan nieuwbouw.
+
+---
+
+## Wat Heb Je Geleerd?
+
+Na afronding van Deel VI begrijp je hoe moderne migratietrajecten worden uitgevoerd.
+
+---
+
+### Pandas Naar Polars
+
+Je hebt geleerd:
+
+- wanneer migratie zinvol is;
+- wanneer migratie niet nodig is;
+- hoe Lazy Execution verschilt van Eager Execution;
+- hoe bestaande Python-projecten gefaseerd kunnen worden gemoderniseerd.
+
+---
+
+### SQL Databases Naar DuckDB
+
+Je begrijpt nu dat DuckDB meestal geen vervanging is voor operationele databases.
+
+In plaats daarvan heb je geleerd hoe:
+
+```text
+OLTP
+
+en
+
+OLAP
+```
+
+van elkaar kunnen worden gescheiden.
+
+---
+
+### CSV Naar Parquet
+
+Je hebt gezien waarom deze migratie vaak de grootste directe winst oplevert.
+
+Door de overstap naar Parquet ontstaan voordelen op het gebied van:
+
+- prestaties;
+- opslag;
+- schaalbaarheid;
+- interoperabiliteit.
+
+---
+
+### Modernisering Van Pipelines
+
+Je hebt geleerd hoe traditionele ETL-processen kunnen evolueren naar:
+
+```text
+ELT
+
+↓
+
+Data Lakes
+
+↓
+
+Lakehouses
+
+↓
+
+Medallion Architecturen
+```
+
+waardoor oplossingen eenvoudiger schaalbaar en beter beheersbaar worden.
+
+---
+
+### Migration Patterns
+
+Een van de belangrijkste lessen van dit deel.
+
+Je hebt geleerd waarom succesvolle migraties meestal:
+
+- klein beginnen;
+- stapsgewijs verlopen;
+- continu worden gevalideerd;
+- gebaseerd zijn op benchmarks.
+
+---
+
+### End-to-End Migraties
+
+Tot slot hebben we alle concepten samengebracht in een volledig moderniseringstraject.
+
+Van:
+
+```text
+CSV
+
+Pandas
+
+SQL Server
+
+Excel
+```
+
+naar:
+
+```text
+Parquet
+
+DuckDB
+
+Polars
+
+Lakehouse Architecturen
+```
+
+---
+
+## De Belangrijkste Les
+
+Misschien is de belangrijkste les uit Deel VI:
+
+```text
+Succesvolle migraties
+zijn geen technologieprojecten.
+```
+
+Ze zijn:
+
+```text
+Verandertrajecten.
+```
+
+Technologie speelt een belangrijke rol.
+
+Maar succesvolle migraties worden uiteindelijk bepaald door:
+
+- planning;
+- governance;
+- kennisdeling;
+- validatie;
+- organisatievermogen.
+
+---
+
+## Open Standaarden Als Fundament
+
+Een tweede belangrijke rode draad in dit deel was het belang van:
+
+```text
+Open Standaarden
+```
+
+We hebben gezien hoe technologieën zoals:
+
+- Parquet;
+- Apache Arrow;
+- SQL;
+- DuckDB;
+- Polars;
+
+organisaties helpen om architecturen te bouwen die minder afhankelijk zijn van specifieke leveranciers.
+
+Hierdoor ontstaat meer:
+
+- flexibiliteit;
+- portabiliteit;
+- toekomstbestendigheid.
+
+---
+
+## Europese Digitale Soevereiniteit
+
+Steeds meer Europese organisaties beschouwen data als een strategisch bedrijfsmiddel.
+
+Daardoor verschuift de discussie van:
+
+```text
+Welke tool gebruiken we?
+```
+
+naar:
+
+```text
+Hoe behouden we controle
+over onze data?
+```
+
+---
+
+Belangrijke vragen worden:
+
+```text
+Kunnen we later migreren?
+```
+
+---
+
+```text
+Blijft onze data bruikbaar
+in andere systemen?
+```
+
+---
+
+```text
+Zijn onze architecturen
+vendor-neutraal genoeg?
+```
+
+---
+
+Het antwoord ligt vaak niet in één specifieke technologie.
+
+Het ligt in architectuurkeuzes die gebaseerd zijn op:
+
+- open formaten;
+- open standaarden;
+- interoperabiliteit;
+- verplaatsbaarheid van data.
+
+---
+
+## Van Vendor-Centric Naar Data-Centric
+
+Historisch werden data-platformen vaak gebouwd rondom één leverancier.
+
+Steeds vaker zien we een verschuiving naar:
+
+```text
+Data-Centric Architecturen
+```
+
+waarbij:
+
+```text
+Data
+
+↓
+
+Open Opslag
+
+↓
+
+Open Formaten
+
+↓
+
+Open Ecosystemen
+```
+
+centraal staan.
+
+Deze ontwikkeling zal de komende jaren waarschijnlijk verder versnellen.
+
+---
+
+## Wat Neem Je Mee Uit Dit Boek?
+
+Wanneer we terugkijken op het volledige traject hebben we een reis gemaakt van:
+
+```text
+Fundamenten
+```
+
+naar:
+
+```text
+Data Processing
+```
+
+naar:
+
+```text
+Data Engineering
+```
+
+naar:
+
+```text
+Analytics
+```
+
+naar:
+
+```text
+Machine Learning
+```
+
+naar:
+
+```text
+Performance Engineering
+```
+
+en uiteindelijk:
+
+```text
+Modernisering
+```
+
+---
+
+Je beschikt nu over kennis van:
+
+- DataFrames;
+- Apache Arrow;
+- Parquet;
+- Pandas;
+- Polars;
+- DuckDB;
+- Data Lakes;
+- Lakehouses;
+- Analytics;
+- Feature Engineering;
+- Machine Learning;
+- Performance Engineering;
+- Migratiestrategieën.
+
+---
+
+## De Toekomst
+
+Technologie zal blijven veranderen.
+
+Nieuwe tools zullen verschijnen.
+
+Nieuwe platformen zullen ontstaan.
+
+Nieuwe leveranciers zullen de markt betreden.
+
+Maar de principes die in dit boek zijn behandeld blijven relevant:
+
+```text
+Open standaarden
+
+Columnar opslag
+
+Schaalbaarheid
+
+Data kwaliteit
+
+Interoperabiliteit
+
+Portabiliteit
+
+Architectuurdenken
+```
+
+Deze concepten vormen de basis van vrijwel ieder modern data-platform.
+
+---
+
+## Afsluiting
+
+Dit boek begon met een eenvoudige vraag:
+
+```text
+Hoe werkt moderne data-verwerking?
+```
+
+Gaandeweg bleek dat die vraag veel verder reikt dan alleen technologie.
+
+Het gaat uiteindelijk over het ontwerpen van systemen die:
+
+- begrijpelijk zijn;
+- schaalbaar zijn;
+- betrouwbaar zijn;
+- toekomstbestendig zijn.
+
+Moderne data-platformen draaien niet om één tool.
+
+Niet om één cloud.
+
+Niet om één leverancier.
+
+Ze draaien om het creëren van duurzame architecturen waarin data waardevol, toegankelijk en beheersbaar blijft.
+
+Met die kennis beschik je over een stevig fundament om mee te bouwen aan de volgende generatie data-, analytics- en AI-platformen.
+
+```text
+Van data
+
+naar informatie
+
+naar inzicht
+
+naar innovatie.
+```

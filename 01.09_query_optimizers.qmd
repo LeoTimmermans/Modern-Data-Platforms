@@ -1,0 +1,54 @@
+---
+title: "Query Optimizers"
+---
+
+## Query Optimizers
+
+### Wat is een Query Optimizer?
+
+Een optimizer probeert een taak slimmer uit te voeren zonder het resultaat te veranderen.
+
+### Voorbeeld
+
+Gebruiker schrijft:
+
+```python
+pl.scan_parquet("sales.parquet")
+  .filter(pl.col("country") == "NL")
+  .select(["sales"])
+```
+
+Optimizer ziet:
+
+- alleen sales nodig
+- alleen NL nodig
+
+Dus worden andere kolommen niet gelezen.
+
+### Predicate Pushdown
+
+Filter zo vroeg mogelijk toepassen.
+
+```python
+country == "NL"
+```
+
+wordt al toegepast tijdens het lezen.
+
+### Projection Pushdown
+
+Alleen benodigde kolommen inladen.
+
+#### Zonder
+
+```text
+100 kolommen lezen
+```
+
+#### Met
+
+```text
+1 kolom lezen
+```
+
+Aanzienlijke snelheidswinst.

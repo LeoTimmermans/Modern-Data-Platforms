@@ -1,0 +1,47 @@
+---
+title: "Rijen versus Kolommen"
+---
+
+## Rijen versus Kolommen
+
+### De traditionele manier
+
+Veel systemen slaan data rij voor rij op.
+
+```text
+1,Jan,100
+2,Marie,250
+3,Ahmed,175
+```
+
+Wanneer je alleen de omzetkolom nodig hebt, moet het systeem alsnog alle waarden lezen.
+
+Dat kost tijd.
+
+### Kolomgeoriënteerde opslag
+
+Moderne analytische systemen slaan gegevens op per kolom.
+
+```text
+klant_id
+---------
+1
+2
+3
+
+naam
+---------
+Jan
+Marie
+Ahmed
+
+omzet
+---------
+100
+250
+175
+```
+
+Nu kan uitsluitend de omzetkolom worden gelezen.
+
+Dat is veel efficiënter.

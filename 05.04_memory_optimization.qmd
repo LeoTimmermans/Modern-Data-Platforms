@@ -1,0 +1,1048 @@
+---
+title: "Memory Optimization"
+subtitle: "Efficiënt omgaan met RAM, grote datasets en schaalbare verwerking"
+---
+
+## Inleiding
+
+In de vorige hoofdstukken hebben we gezien hoe:
+
+- DuckDB queries optimaliseert;
+- Polars lazy execution gebruikt;
+- Parquet I/O reduceert;
+- partitionering scans versnelt.
+
+Toch blijft één van de grootste uitdagingen in moderne data-platformen:
+
+```text
+Geheugen
+```
+
+Veel analyses mislukken niet vanwege CPU-beperkingen.
+
+Ze mislukken omdat:
+
+```text
+De dataset
+niet meer in RAM past.
+```
+
+Dit hoofdstuk behandelt technieken om efficiënt om te gaan met geheugen, zodat datasets kunnen worden verwerkt die veel groter zijn dan het beschikbare werkgeheugen.
+
+---
+
+## Wat Is Memory Optimization?
+
+### Definitie
+
+Memory Optimization is het minimaliseren van geheugengebruik zonder functionaliteit te verliezen.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+Meer RAM kopen
+```
+
+---
+
+Maar:
+
+```text
+Minder RAM gebruiken
+```
+
+---
+
+## Waarom Geheugen Belangrijk Is
+
+### Voorbeeld
+
+Dataset:
+
+```text
+5 GB
+```
+
+---
+
+Beschikbaar geheugen:
+
+```text
+16 GB
+```
+
+---
+
+Geen probleem.
+
+---
+
+## Grotere Dataset
+
+Dataset:
+
+```text
+150 GB
+```
+
+---
+
+Beschikbaar geheugen:
+
+```text
+16 GB
+```
+
+---
+
+Probleem.
+
+---
+
+## Wat Gebeurt Er Bij Te Weinig Geheugen?
+
+### Gevolgen
+
+```text
+Swap gebruik
+
+Trage verwerking
+
+Out-of-Memory fouten
+
+Crashende processen
+```
+
+---
+
+### Linux
+
+Kernel kan processen beëindigen.
+
+---
+
+### Python
+
+Vaak:
+
+```text
+MemoryError
+```
+
+---
+
+## De Eerste Regel
+
+### Lees Minder Data
+
+De grootste winst is meestal:
+
+```text
+Minder data laden
+```
+
+---
+
+Niet:
+
+```text
+Meer geheugen gebruiken
+```
+
+---
+
+## Alleen Benodigde Kolommen
+
+### Slecht
+
+```python
+df = pl.read_parquet(
+    "sales.parquet"
+)
+```
+
+---
+
+100 kolommen laden.
+
+---
+
+## Beter
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .select(
+        [
+            "country",
+            "sales"
+        ]
+    )
+)
+```
+
+---
+
+### Resultaat
+
+Minder geheugen.
+
+Minder I/O.
+
+---
+
+## Alleen Benodigde Rijen
+
+### Voorbeeld
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(
+        pl.col("year") == 2026
+    )
+)
+```
+
+---
+
+### Resultaat
+
+Minder data in geheugen.
+
+---
+
+## Waarom Parquet Helpt
+
+### CSV
+
+Moet volledig worden gelezen.
+
+---
+
+### Parquet
+
+Ondersteunt:
+
+```text
+Column Pruning
+
+Predicate Pushdown
+```
+
+---
+
+### Gevolg
+
+Veel minder geheugenverbruik.
+
+---
+
+## Geheugengebruik Schatten
+
+### Vuistregel
+
+In-memory data gebruikt vaak:
+
+```text
+2×
+
+tot
+
+10×
+
+bestandsgrootte
+```
+
+---
+
+### Voorbeeld
+
+CSV:
+
+```text
+5 GB
+```
+
+---
+
+Kan in geheugen:
+
+```text
+20 GB+
+```
+
+vereisen.
+
+---
+
+## Datatypes Zijn Belangrijk
+
+### Veelgemaakte Fout
+
+Alles opslaan als:
+
+```python
+Int64
+```
+
+of:
+
+```python
+Float64
+```
+
+---
+
+## Voorbeeld
+
+Waarden:
+
+```text
+0-255
+```
+
+---
+
+#### Int64
+
+```text
+8 bytes
+```
+
+---
+
+#### UInt8
+
+```text
+1 byte
+```
+
+---
+
+### Geheugenwinst
+
+```text
+8× kleiner
+```
+
+---
+
+## Integer Datatypes
+
+### Overzicht
+
+| Type | Grootte |
+|---------|---------|
+| Int8 | 1 byte |
+| Int16 | 2 bytes |
+| Int32 | 4 bytes |
+| Int64 | 8 bytes |
+
+---
+
+### Richtlijn
+
+Gebruik het kleinste datatype dat mogelijk is.
+
+---
+
+## Float Datatypes
+
+### Vergelijking
+
+| Type | Grootte |
+|---------|---------|
+| Float32 | 4 bytes |
+| Float64 | 8 bytes |
+
+---
+
+### Veel Analytics Workloads
+
+Kunnen prima werken met:
+
+```text
+Float32
+```
+
+---
+
+## Strings Zijn Duur
+
+### Probleem
+
+Tekst gebruikt veel geheugen.
+
+---
+
+#### Voorbeeld
+
+```text
+country
+```
+
+---
+
+Duizenden keer:
+
+```text
+Netherlands
+```
+
+---
+
+### Veel Dubbele Waarden
+
+---
+
+## Categoricals
+
+### Oplossing
+
+Gebruik:
+
+```python
+pl.Categorical
+```
+
+---
+
+In plaats van:
+
+```python
+Utf8
+```
+
+---
+
+### Voordeel
+
+Waarden worden slechts één keer opgeslagen.
+
+---
+
+## Voorbeeld
+
+### Zonder Categorical
+
+```text
+Nederland
+
+Nederland
+
+Nederland
+```
+
+---
+
+Volledige tekst meerdere keren.
+
+---
+
+### Met Categorical
+
+```text
+1
+
+1
+
+1
+```
+
+---
+
+Veel compacter.
+
+---
+
+## Lazy Execution
+
+### Waarom Belangrijk?
+
+Lazy execution voorkomt:
+
+```text
+Onnodige tussenresultaten
+```
+
+---
+
+### Voorbeeld
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+)
+```
+
+---
+
+Nog geen data geladen.
+
+---
+
+## Eager Execution
+
+### Probleem
+
+```python
+pl.read_parquet()
+```
+
+---
+
+leest direct alles in geheugen.
+
+---
+
+## Materialisatie
+
+### Wat Is Het?
+
+Een tussenresultaat fysiek opslaan.
+
+---
+
+### Probleem
+
+Iedere materialisatie gebruikt extra geheugen.
+
+---
+
+## Slecht
+
+```python
+df1 = ...
+
+df2 = ...
+
+df3 = ...
+```
+
+---
+
+### Gevolg
+
+Meerdere volledige datasets.
+
+---
+
+## Beter
+
+```python
+(
+    pl.scan_parquet(...)
+    .filter(...)
+    .group_by(...)
+    .agg(...)
+)
+```
+
+---
+
+Eén queryplan.
+
+---
+
+## Copying Is Duur
+
+### Veelgemaakte Fout
+
+Onnodige kopieën maken.
+
+---
+
+#### Voorbeeld
+
+```python
+df_copy = df.copy()
+```
+
+---
+
+### Resultaat
+
+Dubbel geheugengebruik.
+
+---
+
+## Apache Arrow
+
+### Waarom Efficiënt?
+
+Arrow gebruikt:
+
+```text
+Columnar geheugen
+
+Zero-copy verwerking
+```
+
+---
+
+### Voordeel
+
+Minder duplicatie.
+
+---
+
+## Streaming Processing
+
+### Idee
+
+Niet alles in geheugen laden.
+
+---
+
+Maar:
+
+```text
+Batch
+
+↓
+
+Batch
+
+↓
+
+Batch
+```
+
+---
+
+## Streaming Met Polars
+
+### Voorbeeld
+
+```python
+.collect(
+    streaming=True
+)
+```
+
+---
+
+### Gebruik
+
+Datasets groter dan RAM.
+
+---
+
+## Chunked Processing
+
+### Alternatief
+
+Verwerk data in stukken.
+
+---
+
+#### Voorbeeld
+
+```text
+1 miljoen records
+
+↓
+
+1 miljoen records
+
+↓
+
+1 miljoen records
+```
+
+---
+
+### Voordeel
+
+Constante geheugenbelasting.
+
+---
+
+## DuckDB Out-of-Core Processing
+
+### Groot Voordeel
+
+DuckDB kan datasets verwerken die groter zijn dan beschikbaar geheugen.
+
+---
+
+### Hoe?
+
+Door tijdelijke opslag op schijf.
+
+---
+
+### Resultaat
+
+Grotere schaalbaarheid.
+
+---
+
+## Sorteringen
+
+### Geheugenintensief
+
+```sql
+ORDER BY
+```
+
+---
+
+vereist vaak:
+
+```text
+Volledige dataset
+```
+
+in geheugen.
+
+---
+
+## Top-N Optimalisatie
+
+### Vaak Beter
+
+```sql
+ORDER BY sales DESC
+LIMIT 10
+```
+
+---
+
+In plaats van volledige sortering.
+
+---
+
+## Joins En Geheugen
+
+### Grote Joins
+
+Kunnen enorme tijdelijke structuren creëren.
+
+---
+
+### Tips
+
+- filter vooraf;
+- selecteer kolommen;
+- beperk rijen.
+
+---
+
+## Aggregaties
+
+### Meestal Efficiënt
+
+Maar:
+
+```text
+hoge cardinaliteit
+```
+
+kan veel geheugen vragen.
+
+---
+
+#### Voorbeeld
+
+```text
+GROUP BY customer_id
+```
+
+op honderden miljoenen records.
+
+---
+
+## Cardinaliteit
+
+### Definitie
+
+Aantal unieke waarden.
+
+---
+
+#### Laag
+
+```text
+country
+```
+
+---
+
+#### Hoog
+
+```text
+transaction_id
+```
+
+---
+
+### Hoge Cardinaliteit
+
+Meer geheugen.
+
+---
+
+## Partitionering
+
+### Waarom Helpt Dit?
+
+Structuur:
+
+```text
+sales/
+
+year=2025/
+
+year=2026/
+```
+
+---
+
+### Query
+
+```text
+2026
+```
+
+---
+
+Leest slechts één partitie.
+
+---
+
+### Gevolg
+
+Veel minder geheugenverbruik.
+
+---
+
+## Memory Profiling
+
+### Meten Is Belangrijk
+
+Controleer:
+
+- piekgebruik;
+- geheugenlekken;
+- tijdelijke objecten.
+
+---
+
+### Anders
+
+Optimaliseer je blind.
+
+---
+
+## DuckDB + Polars
+
+### Moderne Strategie
+
+```text
+Parquet
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Aggregaties
+
+ ↓
+
+Polars Lazy
+
+ ↓
+
+Features
+```
+
+---
+
+### Resultaat
+
+Minimaal geheugenverbruik.
+
+---
+
+## Grote Dataset Strategie
+
+### Aanpak
+
+```text
+Parquet
+
+ ↓
+
+Partitionering
+
+ ↓
+
+Pushdown
+
+ ↓
+
+Streaming
+
+ ↓
+
+Lazy Execution
+```
+
+---
+
+## Memory Checklist
+
+### Controleer
+
+- gebruik ik Parquet?
+- gebruik ik lazy execution?
+- gebruik ik scan_parquet()?
+- selecteer ik te veel kolommen?
+- gebruik ik categoricals?
+- gebruik ik streaming?
+- materialiseer ik te vroeg?
+
+---
+
+## Veelgemaakte Fouten
+
+### Alles In Geheugen Laden
+
+Vaak onnodig.
+
+---
+
+### CSV Als Werkformaat
+
+Verbruikt meer geheugen.
+
+---
+
+### Te Vroeg collect()
+
+Breekt optimalisaties.
+
+---
+
+### Stringkolommen Niet Optimaliseren
+
+Onnodig groot geheugenverbruik.
+
+---
+
+### Geen Partitionering
+
+Meer data laden dan nodig.
+
+---
+
+## Moderne Geheugenarchitectuur
+
+### Aanbevolen
+
+```text
+Parquet
+
+ ↓
+
+Partitionering
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Polars Lazy
+
+ ↓
+
+Streaming
+
+ ↓
+
+Analytics
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Optimaliseer eerst datavolume, niet hardware.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Parquet als standaard opslagformaat.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik het kleinste passende datatype.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Categorical voor herhalende tekstwaarden.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik scan_parquet() in plaats van read_parquet() voor grote datasets.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik streaming execution voor datasets groter dan RAM.
+
+:::
+
+::: {.callout-tip}
+
+Minimaliseer tijdelijke DataFrames.
+
+:::
+
+::: {.callout-tip}
+
+Laat DuckDB en Polars samenwerken voor optimale geheugenefficiëntie.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- waarom geheugen een belangrijke bottleneck is;
+- hoe geheugengebruik ontstaat;
+- waarom minder data lezen de belangrijkste optimalisatie is;
+- hoe datatype-optimalisatie werkt;
+- waarom categoricals belangrijk zijn;
+- hoe lazy execution geheugen bespaart;
+- wat streaming execution doet;
+- hoe DuckDB out-of-core processing ondersteunt;
+- welke rol partitionering speelt;
+- hoe moderne analytics-platformen datasets verwerken die groter zijn dan het beschikbare geheugen.
+
+Memory Optimization vormt de basis van schaalbare data-analyse. Veel performanceproblemen verdwijnen wanneer datasets efficiënter worden opgeslagen, gelezen en verwerkt. In moderne analytics-architecturen zijn Parquet, DuckDB, Polars, lazy execution en streaming processing daarom essentieel voor het verwerken van datasets van tientallen tot honderden gigabytes.

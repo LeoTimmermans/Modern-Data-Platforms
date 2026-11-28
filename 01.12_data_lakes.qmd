@@ -1,0 +1,29 @@
+---
+title: "Data Lakes"
+---
+
+## Data Lakes
+
+### Definitie
+
+Een Data Lake slaat ruwe data op.
+
+Voorbeelden:
+
+- CSV
+- JSON
+- afbeeldingen
+- logbestanden
+
+Alles mag worden opgeslagen.
+
+### Voordelen
+
+- flexibel;
+- goedkoop;
+- schaalbaar.
+
+### Nadelen
+
+- minder structuur;
+- governance wordt belangrijk.

@@ -1,0 +1,768 @@
+---
+title: "Bijlage H – Modern Data Stack Reference"
+subtitle: "Het complete overzicht van de moderne data-stack"
+---
+
+## Inleiding
+
+In de voorgaande delen van dit boek hebben we kennisgemaakt met een groot aantal concepten, technologieën en architecturen.
+
+Onderwerpen zoals:
+
+- DataFrames;
+- Apache Arrow;
+- Pandas;
+- Polars;
+- DuckDB;
+- Parquet;
+- Data Lakes;
+- Lakehouses;
+- Machine Learning;
+- AI.
+
+zijn uitgebreid behandeld.
+
+Wanneer al deze concepten samenkomen ontstaat een samenhangend beeld van een modern data-platform.
+
+Deze bijlage brengt alle onderdelen samen in één geïntegreerd overzicht.
+
+---
+
+## Het Grote Plaatje
+
+Een modern data-platform bestaat doorgaans uit meerdere lagen.
+
+Iedere laag heeft een eigen verantwoordelijkheid.
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Brondata] --> B[Opslag]
+
+B --> C[Data Platform]
+
+C --> D[Data Processing]
+
+D --> E[Analytics]
+
+E --> F[Machine Learning]
+
+F --> G[AI & Besluitvorming]
+```
+
+---
+
+## Referentiearchitectuur
+
+De architectuur die in dit boek als rode draad werd gebruikt ziet er als volgt uit:
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[ERP]
+B[CRM]
+C[API's]
+D[Files]
+E[IoT]
+
+A --> F[Parquet]
+B --> F
+C --> F
+D --> F
+E --> F
+
+F --> G[Data Lake]
+
+G --> H[Bronze]
+
+H --> I[Silver]
+
+I --> J[Gold]
+
+J --> K[DuckDB]
+
+J --> L[Polars]
+
+K --> M[Analytics]
+
+L --> N[Feature Engineering]
+
+M --> O[Dashboards]
+
+N --> P[Machine Learning]
+
+P --> Q[AI Solutions]
+```
+
+---
+
+## Laag 1
+## Data Sources
+
+Dit is het startpunt van iedere data-architectuur.
+
+Voorbeelden:
+
+- ERP-systemen;
+- CRM-systemen;
+- webapplicaties;
+- API's;
+- IoT-devices;
+- spreadsheets;
+- databases.
+
+---
+
+### Doel
+
+Gegevens genereren.
+
+---
+
+### Typische Problemen
+
+- verschillende formaten;
+- verschillende definities;
+- datakwaliteit;
+- ontbrekende metadata.
+
+---
+
+## Laag 2
+## Storage Layer
+
+Moderne architecturen slaan data steeds vaker op in:
+
+```text
+Parquet
+```
+
+---
+
+### Waarom Parquet?
+
+- compressie;
+- columnar storage;
+- performant;
+- open standaard;
+- breed ondersteund.
+
+---
+
+### Vermijd
+
+Wanneer mogelijk:
+
+```text
+CSV als primair opslagformaat
+```
+
+---
+
+## Laag 3
+## Data Lake
+
+Het Data Lake vormt de centrale opslaglaag.
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Bronnen]
+
+A --> B[Data Lake]
+```
+
+---
+
+### Verantwoordelijkheid
+
+- opslag;
+- historisering;
+- centralisatie.
+
+---
+
+### Niet Verantwoordelijk Voor
+
+- dashboards;
+- rapportages;
+- machine learning.
+
+Dat gebeurt in hogere lagen.
+
+---
+
+## Laag 4
+## Medallion Architecture
+
+De meest gebruikte structuur binnen moderne Lakehouses.
+
+```mermaid {preview="true"}
+flowchart LR
+
+A[Bronze] --> B[Silver]
+
+B --> C[Gold]
+```
+
+---
+
+## Bronze
+
+Ruwe data.
+
+---
+
+#### Doel
+
+Opslaan.
+
+Niet aanpassen.
+
+---
+
+## Silver
+
+Gevalideerde data.
+
+---
+
+#### Doel
+
+Opschonen.
+
+Standaardiseren.
+
+Valideren.
+
+---
+
+## Gold
+
+Business-klare data.
+
+---
+
+#### Doel
+
+Analytics.
+
+Reporting.
+
+Machine Learning.
+
+---
+
+## Laag 5
+## Data Processing
+
+Hier komen de technologieën uit dit boek samen.
+
+---
+
+## DuckDB
+
+Gebruik voor:
+
+- SQL;
+- joins;
+- aggregaties;
+- analytics.
+
+---
+
+DuckDB is typisch de:
+
+```text
+Analytics Engine
+```
+
+---
+
+## Polars
+
+Gebruik voor:
+
+- feature engineering;
+- transformaties;
+- ETL;
+- preprocessing.
+
+---
+
+Polars is typisch de:
+
+```text
+DataFrame Engine
+```
+
+---
+
+## Samen
+
+```mermaid {preview="true"}
+flowchart LR
+
+A[Parquet]
+
+A --> B[DuckDB]
+
+A --> C[Polars]
+
+B --> D[Analytics]
+
+C --> E[Machine Learning]
+```
+
+---
+
+## Laag 6
+## Analytics Layer
+
+Hier ontstaan inzichten.
+
+Voorbeelden:
+
+- dashboards;
+- KPI's;
+- rapportages;
+- visualisaties.
+
+---
+
+Vaak gebruikt:
+
+- Power BI;
+- Tableau;
+- Superset;
+- andere BI-oplossingen.
+
+---
+
+## Laag 7
+## Machine Learning Layer
+
+Hier wordt data gebruikt voor:
+
+- voorspellingen;
+- classificatie;
+- forecasting;
+- aanbevelingen;
+- anomaliedetectie.
+
+---
+
+Typische Workflow
+
+```mermaid {preview="true"}
+flowchart LR
+
+A[Gold Data]
+
+A --> B[Feature Engineering]
+
+B --> C[Training]
+
+C --> D[Model]
+
+D --> E[Voorspellingen]
+```
+
+---
+
+## Laag 8
+## AI Layer
+
+De nieuwste laag binnen moderne data-platformen.
+
+---
+
+Voorbeelden:
+
+- AI-agents;
+- copilots;
+- RAG-systemen;
+- semantische zoekfuncties.
+
+---
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Gold Data]
+
+A --> B[Features]
+
+B --> C[Machine Learning]
+
+C --> D[AI Agents]
+
+D --> E[Copilots]
+
+D --> F[Decision Support]
+```
+
+---
+
+## De Rol Van Apache Arrow
+
+Doorheen vrijwel alle moderne componenten loopt één gemeenschappelijk fundament:
+
+```text
+Apache Arrow
+```
+
+---
+
+Arrow wordt gebruikt door:
+
+- Polars;
+- DuckDB;
+- Pandas;
+- DataFusion;
+- Spark;
+- vele andere systemen.
+
+---
+
+### Waarom Belangrijk?
+
+Arrow maakt snelle uitwisseling van data mogelijk tussen verschillende tools.
+
+---
+
+## Open Data Architectuur
+
+De moderne trend verschuift van:
+
+```text
+Platform-Centric
+```
+
+naar:
+
+```text
+Data-Centric
+```
+
+---
+
+### Traditioneel
+
+```text
+Platform
+
+↓
+
+Opslag
+
+↓
+
+Data
+```
+
+---
+
+### Modern
+
+```text
+Data
+
+↓
+
+Open Opslag
+
+↓
+
+Verwerkende Tools
+```
+
+---
+
+## Open Standaarden
+
+Aanbevolen standaarden:
+
+| Onderdeel | Standaard |
+|------------|------------|
+| Bestandsformaat | Parquet |
+| Data-uitwisseling | Apache Arrow |
+| Querytaal | SQL |
+| API's | OpenAPI |
+| Data Platform | Lakehouse |
+| Analytics Engine | DuckDB |
+| DataFrame Engine | Polars |
+
+---
+
+## Europese Digitale Soevereiniteit
+
+Een steeds belangrijkere ontwerpdoelstelling.
+
+---
+
+### Traditionele Benadering
+
+```text
+Data
+
+↓
+
+Vendor
+
+↓
+
+Analytics
+
+↓
+
+AI
+```
+
+---
+
+### Moderne Benadering
+
+```text
+Data
+
+↓
+
+Open Formaten
+
+↓
+
+Open Ecosysteem
+
+↓
+
+Verwerkende Tools
+```
+
+---
+
+## Waarom?
+
+Hierdoor blijven organisaties vrij om:
+
+- cloudproviders te wijzigen;
+- analytics-platformen te wijzigen;
+- AI-oplossingen te wijzigen.
+
+---
+
+Terwijl de data behouden blijft.
+
+---
+
+## Moderne Referentie Stack
+
+Wanneer alle aanbevelingen uit dit boek worden gecombineerd ontstaat uiteindelijk:
+
+```text
+Parquet
+
+↓
+
+Data Lake
+
+↓
+
+Bronze
+
+↓
+
+Silver
+
+↓
+
+Gold
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Analytics
+
+↓
+
+Machine Learning
+
+↓
+
+AI
+```
+
+---
+
+## Technologiekaart
+
+| Vraag | Technologie |
+|---------|---------|
+| Opslag | Parquet |
+| Historie bewaren | Data Lake |
+| Governance | Medallion Architecture |
+| SQL Analytics | DuckDB |
+| DataFrames | Polars |
+| Dashboards | Power BI |
+| Machine Learning | Python Ecosysteem |
+| Open Data Architectuur | Parquet + Arrow + SQL |
+
+---
+
+## Architectuurprincipes
+
+Gedurende dit boek zijn steeds dezelfde principes teruggekomen.
+
+### Principe 1
+
+```text
+Data Eerst
+```
+
+Niet de tool.
+
+---
+
+### Principe 2
+
+```text
+Open Standaarden
+```
+
+Wanneer mogelijk.
+
+---
+
+### Principe 3
+
+```text
+Opslag Loskoppelen
+Van Compute
+```
+
+---
+
+### Principe 4
+
+```text
+Lakehouse Boven Silo's
+```
+
+---
+
+### Principe 5
+
+```text
+Data Kwaliteit
+Vanaf Het Begin
+```
+
+---
+
+### Principe 6
+
+```text
+Meten Voorafgaand
+Aan Optimaliseren
+```
+
+---
+
+### Principe 7
+
+```text
+Architectuur
+Boven Technologie
+```
+
+---
+
+## Het Volledige Overzicht
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Brondata]
+
+A --> B[Parquet]
+
+B --> C[Data Lake]
+
+C --> D[Bronze]
+
+D --> E[Silver]
+
+E --> F[Gold]
+
+F --> G[DuckDB]
+
+F --> H[Polars]
+
+G --> I[Analytics]
+
+H --> J[Feature Engineering]
+
+J --> K[Machine Learning]
+
+I --> L[Business Users]
+
+K --> M[AI Solutions]
+```
+
+---
+
+## Samenvatting
+
+Deze bijlage vormt het complete referentieoverzicht van de moderne data-stack.
+
+Wanneer je twijfelt over de plaats van een technologie binnen het geheel, kun je terugvallen op dit model.
+
+De kernboodschap van het volledige boek kan uiteindelijk worden samengevat als:
+
+```text
+Open Data
+
+↓
+
+Parquet
+
+↓
+
+Lakehouse
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Analytics
+
+↓
+
+Machine Learning
+
+↓
+
+AI
+```
+
+Met daaronder één overkoepelend principe:
+
+```text
+Ontwerp voor flexibiliteit,
+niet voor afhankelijkheid.
+```
+
+Dat principe maakt data-platformen niet alleen sneller en schaalbaarder, maar ook toekomstbestendig.

@@ -1,0 +1,46 @@
+---
+title: "Series"
+---
+
+## Wat is een Series?
+
+### Definitie
+
+Een Series is één enkele kolom uit een DataFrame.
+
+Bijvoorbeeld:
+
+| omzet |
+|---------|
+| 100 |
+| 250 |
+| 175 |
+
+Dit is een Series.
+
+Een DataFrame bestaat dus uit meerdere Series.
+
+### Waarom zijn Series belangrijk?
+
+Veel berekeningen worden uitgevoerd op individuele kolommen.
+
+Voorbeelden:
+
+- gemiddelde omzet;
+- hoogste temperatuur;
+- totaal aantal verkopen;
+- standaarddeviatie.
+
+Deze operaties vinden meestal plaats op een Series.
+
+### Pandas
+
+```python
+df["omzet"]
+```
+
+### Polars
+
+```python
+df["omzet"]
+```

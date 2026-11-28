@@ -1,0 +1,517 @@
+---
+title: "Inleiding tot Deel V – Performance & Optimization"
+subtitle: "Van werkende oplossingen naar schaalbare oplossingen"
+---
+
+## Inleiding
+
+In de voorgaande delen hebben we een complete moderne data-stack opgebouwd.
+
+In Deel I hebben we de fundamenten gelegd.
+
+In Deel II hebben we Pandas, Polars en DuckDB uitgebreid behandeld.
+
+In Deel III hebben we schaalbare Data Engineering-oplossingen gebouwd met:
+
+- Parquet;
+- Data Lakes;
+- Lakehouses;
+- Medallion Architectures;
+- Data Quality;
+- Orchestration.
+
+In Deel IV hebben we deze data gebruikt voor:
+
+- Analytics;
+- Feature Engineering;
+- Predictive Analytics;
+- Machine Learning;
+- Feature Stores.
+
+Aan het einde van Deel IV beschikken we over moderne data-oplossingen die functioneel correct zijn.
+
+Maar er ontstaat nu een nieuwe uitdaging:
+
+```text
+Functioneel correct
+
+≠
+
+Schaalbaar
+```
+
+Een oplossing die perfect werkt op:
+
+```text
+10.000 records
+```
+
+kan volledig vastlopen op:
+
+```text
+100 miljoen records
+```
+
+of:
+
+```text
+10 terabyte data
+```
+
+Daarom richten we ons in dit deel op:
+
+```text
+Performance Engineering
+```
+
+---
+
+## Waarom Performance Belangrijk Is
+
+Data groeit tegenwoordig sneller dan ooit.
+
+Een typische organisatie verwerkt:
+
+- miljoenen transacties;
+- miljarden events;
+- petabytes aan logdata;
+- realtime sensordata;
+- continue API-stromen.
+
+De uitdaging verschuift daarmee van:
+
+```text
+Kunnen we dit analyseren?
+```
+
+naar:
+
+```text
+Kunnen we dit snel genoeg analyseren?
+```
+
+---
+
+## De Evolutie Van Data Platforms
+
+### Fase 1
+
+```text
+Data verzamelen
+```
+
+---
+
+### Fase 2
+
+```text
+Data organiseren
+```
+
+---
+
+### Fase 3
+
+```text
+Analytics uitvoeren
+```
+
+---
+
+### Fase 4
+
+```text
+Machine Learning toepassen
+```
+
+---
+
+### Fase 5
+
+```text
+Alles sneller en goedkoper maken
+```
+
+---
+
+Dit laatste is het domein van Performance Engineering.
+
+---
+
+## Wat Is Performance Engineering?
+
+### Definitie
+
+Performance Engineering is het systematisch ontwerpen, meten en optimaliseren van datasystemen.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+Meer hardware kopen
+```
+
+---
+
+Maar:
+
+```text
+Efficiënter werken
+```
+
+---
+
+### Resultaat
+
+- lagere kosten;
+- snellere dashboards;
+- kortere ETL-runs;
+- snellere modellen;
+- betere gebruikerservaring.
+
+---
+
+## De Grootste Misvatting
+
+Veel mensen denken:
+
+```text
+Langzaam?
+
+Koop een grotere server.
+```
+
+---
+
+In moderne data-platformen blijkt vaak:
+
+```text
+90% van de winst
+
+komt uit betere architectuur
+```
+
+en niet uit meer hardware.
+
+---
+
+## De Performance Pyramide
+
+### Prioriteiten
+
+```text
+Lees minder data
+
+↓
+
+Gebruik efficiënte opslag
+
+↓
+
+Gebruik efficiënte algoritmen
+
+↓
+
+Gebruik parallelisme
+
+↓
+
+Optimaliseer hardware
+```
+
+---
+
+### Belangrijk
+
+Hardware staat bewust onderaan.
+
+---
+
+## De Vier Grote Bottlenecks
+
+Vrijwel alle performanceproblemen vallen terug op vier categorieën:
+
+```text
+I/O
+
+CPU
+
+Memory
+
+Network
+```
+
+---
+
+## I/O
+
+### Data Lezen
+
+Voorbeelden:
+
+- Parquet lezen;
+- CSV laden;
+- bestanden openen;
+- cloud storage benaderen.
+
+---
+
+### Vaak De Grootste Kostenpost
+
+Systemen wachten verrassend vaak op:
+
+```text
+Data
+```
+
+in plaats van berekeningen.
+
+---
+
+## CPU
+
+### Data Verwerken
+
+Voorbeelden:
+
+- joins;
+- aggregaties;
+- machine learning;
+- window functions.
+
+---
+
+### Moderne Engines
+
+Zoals:
+
+- DuckDB;
+- Polars;
+- Spark;
+
+optimaliseren CPU-gebruik sterk.
+
+---
+
+## Memory
+
+### RAM
+
+Wanneer datasets groter worden dan beschikbaar geheugen ontstaat:
+
+```text
+Paging
+
+Swapping
+
+Out-Of-Memory
+```
+
+---
+
+### Moderne Oplossingen
+
+- lazy execution;
+- streaming;
+- vectorized execution.
+
+---
+
+## Network
+
+### Cloud Workloads
+
+Bijvoorbeeld:
+
+```text
+OneLake
+
+ADLS
+
+S3
+```
+
+---
+
+### Gevolg
+
+Netwerkverkeer wordt vaak duurder dan opslag.
+
+---
+
+## De Moderne Performance Stack
+
+Gedurende dit deel zullen we steeds terugkomen op:
+
+```text
+Parquet
+
++
+
+Partitionering
+
++
+
+DuckDB
+
++
+
+Polars
+
++
+
+Lakehouse Architectures
+```
+
+Deze combinatie vormt momenteel één van de snelste en meest kostenefficiënte analytics-stacken.
+
+---
+
+## Waarom DuckDB En Polars?
+
+Omdat beide technologieën zijn ontworpen rond moderne principes:
+
+### DuckDB
+
+- vectorized execution;
+- query optimization;
+- pushdown;
+- parallelisme.
+
+---
+
+### Polars
+
+- Apache Arrow;
+- lazy execution;
+- query optimization;
+- multithreading.
+
+---
+
+Samen leveren ze vaak prestaties die een veelvoud hoger liggen dan traditionele oplossingen.
+
+---
+
+## Wat Behandelen We In Deel V?
+
+In dit deel gaan we onderzoeken:
+
+### Performance & Optimization Fundamentals
+
+De basisprincipes achter snelle datasystemen.
+
+---
+
+### DuckDB Performance Engineering
+
+Execution plans, query-optimalisatie en benchmarking.
+
+---
+
+### Polars Performance Engineering
+
+Lazy Frames, query optimization en geheugenbeheer.
+
+---
+
+### Memory Optimization
+
+Efficiënt omgaan met RAM en grote datasets.
+
+---
+
+### Parallel Processing & Multithreading
+
+Hoe moderne engines meerdere CPU-cores benutten.
+
+---
+
+### Benchmarking & Performance Testing
+
+Meten voordat je optimaliseert.
+
+---
+
+### Large Scale Analytics Patterns
+
+Ontwerppatronen voor datasets van tientallen TB's.
+
+---
+
+### End-to-End Performance Project
+
+Een volledig optimalisatietraject op een moderne analytics-stack.
+
+---
+
+## Het Doel Van Deel V
+
+Na afronding van dit deel kun je:
+
+- performanceproblemen herkennen;
+- bottlenecks analyseren;
+- query's optimaliseren;
+- efficiënt omgaan met geheugen;
+- parallelisme benutten;
+- benchmarks uitvoeren;
+- DuckDB optimaliseren;
+- Polars optimaliseren;
+- schaalbare analytics-oplossingen bouwen.
+
+---
+
+## Van Werkend Naar Professioneel
+
+Deel I tot en met Deel IV richtten zich vooral op:
+
+```text
+Kan het?
+```
+
+Deel V richt zich op:
+
+```text
+Kan het snel genoeg?
+```
+
+Dat is precies het verschil tussen een oplossing die werkt in een notebook en een oplossing die jaar na jaar betrouwbaar blijft functioneren op productieomgevingen met miljarden records.
+
+## Samenvatting
+
+In de eerste vier delen hebben we een volledig modern data-platform opgebouwd:
+
+```text
+Data Engineering
+
+↓
+
+Analytics
+
+↓
+
+Machine Learning
+```
+
+In Deel V voegen we een nieuwe dimensie toe:
+
+```text
+Performance
+```
+
+Hiermee verschuift de focus van:
+
+```text
+Correctheid
+```
+
+naar:
+
+```text
+Schaalbaarheid
+```
+
+en leren we hoe moderne tools zoals DuckDB en Polars datasets van miljoenen tot miljarden records efficiënt kunnen verwerken.

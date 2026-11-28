@@ -1,0 +1,568 @@
+---
+title: "Inleiding tot Deel VI – Modernisering & Migratie"
+subtitle: "Van bestaande oplossingen naar moderne data-platformen"
+---
+
+## Inleiding
+
+In de voorgaande delen van dit boek hebben we stap voor stap een moderne data-stack opgebouwd.
+
+We begonnen met de fundamentele concepten achter moderne data-verwerking.
+
+Daarna leerden we werken met:
+
+- Pandas;
+- Polars;
+- DuckDB.
+
+Vervolgens hebben we complete data-platformen ontworpen met:
+
+- Parquet;
+- Data Lakes;
+- Lakehouses;
+- Medallion Architectures;
+- Data Pipelines.
+
+Daarna hebben we deze fundamenten gebruikt voor:
+
+- Analytics;
+- Data Science;
+- Machine Learning;
+- Feature Engineering.
+
+Tot slot hebben we geleerd hoe deze oplossingen kunnen worden geoptimaliseerd voor:
+
+- prestaties;
+- schaalbaarheid;
+- grote datasets.
+
+Aan het einde van Deel V beschikken we over een compleet beeld van hoe moderne data-platformen eruitzien.
+
+Maar voor veel organisaties ontstaat dan een belangrijke vraag:
+
+```text
+Hoe komen we daar?
+```
+
+---
+
+## De Praktische Uitdaging
+
+Vrijwel geen enkele organisatie begint met een leeg blad papier.
+
+Bestaande omgevingen bevatten vaak:
+
+- Excel-oplossingen;
+- CSV-bestanden;
+- SQL Server databases;
+- traditionele ETL-processen;
+- datawarehouses;
+- Pandas-scripts;
+- handmatige rapportages.
+
+Deze systemen zijn vaak jarenlang gegroeid.
+
+Ze functioneren.
+
+Ze leveren waarde.
+
+Maar ze brengen ook uitdagingen met zich mee.
+
+Bijvoorbeeld:
+
+- hoge beheerkosten;
+- complexe afhankelijkheden;
+- schaalbaarheidsproblemen;
+- prestatieproblemen;
+- beperkte flexibiliteit.
+
+---
+
+## Waarom Migreren?
+
+Nieuwe technologie is zelden een doel op zichzelf.
+
+Een migratie moet altijd een probleem oplossen.
+
+Bijvoorbeeld:
+
+```text
+Langzame verwerking
+```
+
+---
+
+```text
+Hoge cloudkosten
+```
+
+---
+
+```text
+Moeilijk onderhoudbare pipelines
+```
+
+---
+
+```text
+Beperkte schaalbaarheid
+```
+
+---
+
+```text
+Vendor lock-in
+```
+
+---
+
+De vraag is daarom niet:
+
+```text
+Welke tool is het nieuwste?
+```
+
+Maar:
+
+```text
+Welke architectuur
+is het meest toekomstbestendig?
+```
+
+---
+
+## Van Greenfield Naar Brownfield
+
+Veel technische documentatie gaat uit van een ideale situatie:
+
+```text
+Nieuwe organisatie
+
+Nieuwe omgeving
+
+Nieuwe architectuur
+```
+
+Dit noemen we vaak een:
+
+```text
+Greenfield omgeving
+```
+
+---
+
+De realiteit ziet er meestal anders uit.
+
+Organisaties hebben:
+
+- bestaande data;
+- bestaande rapportages;
+- bestaande processen;
+- bestaande teams.
+
+Dat noemen we:
+
+```text
+Brownfield omgevingen
+```
+
+---
+
+Dit deel richt zich vooral op die realiteit.
+
+---
+
+## Evolutie In Plaats Van Revolutie
+
+Een van de belangrijkste lessen uit succesvolle migraties is:
+
+```text
+Niet alles hoeft tegelijk.
+```
+
+Sterker nog:
+
+Grote, allesomvattende migraties behoren tot de meest risicovolle IT-projecten die bestaan.
+
+Succesvolle organisaties moderniseren meestal stap voor stap.
+
+Bijvoorbeeld:
+
+```text
+CSV
+
+↓
+
+Parquet
+```
+
+---
+
+Daarna:
+
+```text
+Pandas
+
+↓
+
+Polars
+```
+
+---
+
+Daarna:
+
+```text
+Traditioneel Data Warehouse
+
+↓
+
+Lakehouse
+```
+
+---
+
+Deze incrementele aanpak vormt de rode draad van dit deel.
+
+---
+
+## Een Veranderende Datawereld
+
+Ook de datawereld zelf verandert snel.
+
+Tien jaar geleden draaiden veel organisaties om:
+
+```text
+Relationele databases
+
++
+
+ETL
+
++
+
+Data Warehouses
+```
+
+---
+
+Tegenwoordig zien we steeds vaker:
+
+```text
+Parquet
+
++
+
+Lakehouses
+
++
+
+DuckDB
+
++
+
+Polars
+
++
+
+Machine Learning
+
++
+
+AI
+```
+
+---
+
+Deze verschuiving vraagt niet alleen om nieuwe technologie.
+
+Ze vraagt ook om nieuwe manieren van denken.
+
+---
+
+## Open Standaarden Worden Steeds Belangrijker
+
+Een tweede belangrijk thema in dit deel is:
+
+```text
+Keuzevrijheid
+```
+
+Steeds meer organisaties streven naar oplossingen die gebaseerd zijn op:
+
+- open standaarden;
+- open formaten;
+- interoperabiliteit;
+- portabiliteit.
+
+Niet omdat één leverancier slecht zou zijn.
+
+Maar omdat flexibiliteit steeds waardevoller wordt.
+
+---
+
+## Europese Digitale Soevereiniteit
+
+Binnen Europa groeit daarnaast de aandacht voor:
+
+```text
+Digitale Soevereiniteit
+```
+
+Organisaties willen steeds beter begrijpen:
+
+```text
+Waar bevindt onze data zich?
+```
+
+---
+
+```text
+Wie controleert onze data?
+```
+
+---
+
+```text
+Hoe eenvoudig kunnen we migreren?
+```
+
+---
+
+```text
+Hoe afhankelijk zijn we van
+één leverancier?
+```
+
+---
+
+Het doel is niet om specifieke leveranciers uit te sluiten.
+
+Het doel is om architecturen te ontwerpen waarin:
+
+```text
+Data eigendom blijft
+van de organisatie.
+```
+
+---
+
+Dat leidt tot een toenemende voorkeur voor:
+
+- open standaarden;
+- open ecosystemen;
+- open bestandsformaten;
+- vendor-neutrale architecturen.
+
+---
+
+## Data Moet Verplaatsbaar Zijn
+
+Een belangrijk uitgangspunt van moderne data-platformen is:
+
+```text
+Data moet verplaatsbaar zijn.
+```
+
+Wanneer data uitsluitend bruikbaar is binnen één platform ontstaat het risico op:
+
+```text
+Vendor Lock-In
+```
+
+---
+
+Daarom zien we een sterke opkomst van standaarden zoals:
+
+- Parquet;
+- Apache Arrow;
+- SQL;
+- Iceberg;
+- Delta Lake;
+- OpenAPI.
+
+---
+
+Deze technologieën zorgen ervoor dat organisaties:
+
+- eenvoudiger kunnen migreren;
+- meerdere platformen kunnen combineren;
+- meer controle houden over hun eigen data.
+
+---
+
+## Van Platformdenken Naar Ecosysteemdenken
+
+Traditioneel werd vaak gedacht in termen van één leverancier.
+
+Bijvoorbeeld:
+
+```text
+Opslag
+
+↓
+
+Database
+
+↓
+
+Analytics
+
+↓
+
+AI
+```
+
+binnen één platform.
+
+---
+
+Moderne architecturen werken steeds vaker volgens een andere filosofie:
+
+```text
+Open opslag
+
++
+
+Open standaarden
+
++
+
+Keuzevrijheid
+```
+
+---
+
+Daardoor kan een organisatie vandaag werken met:
+
+```text
+Azure
+```
+
+en morgen met:
+
+```text
+een andere cloud
+```
+
+zonder alle data opnieuw te hoeven ontwerpen.
+
+---
+
+## De Rode Draad Van Deel VI
+
+In dit deel staat één centrale vraag centraal:
+
+```text
+Hoe transformeren we
+een bestaande omgeving
+naar een moderne data-stack?
+```
+
+---
+
+Niet alleen technisch.
+
+Maar ook organisatorisch.
+
+En niet alleen voor nieuwe projecten.
+
+Juist voor bestaande omgevingen.
+
+---
+
+## Wat Behandelen We In Deel VI?
+
+In dit deel behandelen we onder andere:
+
+### Migrating From Pandas To Polars
+
+Wanneer migreren zinvol is, welke voordelen Polars biedt en hoe bestaande Pandas-code stap voor stap kan worden gemoderniseerd.
+
+---
+
+### Migrating From SQL Databases To DuckDB
+
+Het moderniseren van analytische workloads en het combineren van bestaande databases met moderne query-engines.
+
+---
+
+### Migrating From CSV To Parquet
+
+Het vervangen van traditionele opslagformaten door moderne kolomgeoriënteerde dataformaten.
+
+---
+
+### Modernizing Data Pipelines
+
+Van klassieke ETL-processen naar schaalbare Lakehouse-pipelines met DuckDB, Polars en Parquet.
+
+---
+
+### Migration Patterns & Anti-Patterns
+
+Succesfactoren, valkuilen en lessen uit praktijkmigraties.
+
+---
+
+### End-to-End Migration Project
+
+Een volledige modernisering van een bestaande analytics-omgeving.
+
+---
+
+### The Future of Data Platforms
+
+Open standaarden, Apache Arrow, AI-native platformen, datasoevereiniteit, Europese digitale onafhankelijkheid en de toekomst van moderne data-platformen.
+
+---
+
+## Wat Kun Je Na Deel VI?
+
+Na afronding van dit deel kun je:
+
+- migratiekansen identificeren;
+- bestaande architecturen beoordelen;
+- moderniseringsstrategieën ontwikkelen;
+- migratierisico's beperken;
+- vendor lock-in herkennen;
+- open standaarden toepassen;
+- toekomstbestendige data-platformen ontwerpen.
+
+Belangrijker nog:
+
+Je begrijpt niet alleen hoe moderne data-platformen werken.
+
+Je begrijpt ook hoe organisaties daar stap voor stap naartoe kunnen groeien.
+
+---
+
+## De Laatste Stap In Dit Boek
+
+Deel I tot en met Deel V draaiden vooral om:
+
+```text
+Begrijpen
+
+Bouwen
+
+Optimaliseren
+```
+
+Deel VI richt zich op:
+
+```text
+Transformeren
+```
+
+Want uiteindelijk is technologie pas waardevol wanneer organisaties haar daadwerkelijk kunnen toepassen.
+
+Dat is precies waar dit laatste deel over gaat.
+
+Van bestaande oplossingen.
+
+Naar moderne data-platformen.
+
+Van heden.
+
+Naar toekomst.

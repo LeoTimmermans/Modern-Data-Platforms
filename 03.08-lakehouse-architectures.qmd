@@ -1,0 +1,789 @@
+---
+title: "Lakehouse Architectures"
+subtitle: "De combinatie van Data Lakes en Data Warehouses"
+---
+
+## Inleiding
+
+Data Lakes lossen veel problemen op van traditionele Data Warehouses:
+
+- goedkope opslag;
+- onbeperkte schaal;
+- ondersteuning voor ruwe data;
+- ondersteuning voor JSON, logs en bestanden.
+
+Maar Data Lakes introduceerden ook nieuwe problemen:
+
+- gebrek aan transacties;
+- beperkte governance;
+- moeilijk versiebeheer;
+- inconsistente data;
+- concurrentieproblemen.
+
+Hieruit ontstond een nieuwe architectuur:
+
+```text
+Lakehouse
+```
+
+Een Lakehouse combineert:
+
+```text
+Data Lake
++
+Data Warehouse
+```
+
+en probeert het beste van beide werelden samen te brengen.
+
+---
+
+## Wat Is Een Lakehouse?
+
+### Definitie
+
+Een Lakehouse combineert:
+
+| Data Lake | Data Warehouse |
+|------------|------------|
+| Goedkope opslag | Datakwaliteit |
+| Schaalbaarheid | Governance |
+| Flexibiliteit | SQL |
+| Open formaten | Betrouwbaarheid |
+
+---
+
+### Vereenvoudigd Model
+
+```text
+Storage
+
++
+Metadata
+
++
+Transacties
+
++
+SQL
+
+=
+Lakehouse
+```
+
+---
+
+## Waarom Ontstond Het Lakehouse?
+
+### Traditioneel Data Warehouse
+
+```text
+Bronnen
+
+ ↓
+
+ETL
+
+ ↓
+
+Warehouse
+
+ ↓
+
+Rapportage
+```
+
+---
+
+### Probleem
+
+Opslagkosten stijgen snel.
+
+Semi-gestructureerde data past slecht.
+
+Machine learning workflows zijn lastig.
+
+---
+
+### Data Lake
+
+```text
+Bronnen
+
+ ↓
+
+Data Lake
+
+ ↓
+
+Analytics
+```
+
+---
+
+### Probleem
+
+Gebrek aan:
+
+- governance;
+- consistente metadata;
+- transacties;
+- data quality.
+
+---
+
+### Lakehouse
+
+```text
+Bronnen
+
+ ↓
+
+Lakehouse
+
+ ↓
+
+Analytics
+
+ ↓
+
+Machine Learning
+
+ ↓
+
+BI
+```
+
+---
+
+## Kerncomponenten
+
+### Lakehouse Bouwstenen
+
+| Component | Doel |
+|------------|------------|
+| Object Storage | opslag |
+| Parquet | bestandsformaat |
+| Metadata Layer | catalogus |
+| Transaction Layer | consistentie |
+| SQL Engine | query's |
+| Governance | beveiliging |
+
+---
+
+## Belangrijkste Kenmerken
+
+### Open Storage
+
+Lakehouses slaan data meestal op als:
+
+```text
+Parquet
+```
+
+---
+
+### Voordelen
+
+| Eigenschap | Voordeel |
+|------------|------------|
+| Open formaat | geen vendor lock-in |
+| Lage kosten | object storage |
+| Schaalbaar | petabytes |
+| Analytics | efficiënt |
+
+---
+
+## ACID Transacties
+
+### Wat Is Het Probleem?
+
+Stel:
+
+```text
+Proces A schrijft data
+
+Proces B leest tegelijkertijd
+```
+
+---
+
+### Risico
+
+Onvolledige datasets.
+
+Corruptie.
+
+Inconsistente resultaten.
+
+---
+
+### Lakehouse Oplossing
+
+ACID-transacties.
+
+#### ACID
+
+| Eigenschap | Betekenis |
+|------------|------------|
+| Atomicity | alles of niets |
+| Consistency | geldig resultaat |
+| Isolation | geen conflicten |
+| Durability | blijvende opslag |
+
+---
+
+## Metadata Layer
+
+### Waarom Belangrijk?
+
+Data moet vindbaar zijn.
+
+---
+
+### Metadata Bevat
+
+- tabellen;
+- schema's;
+- partities;
+- statistieken;
+- lineage.
+
+---
+
+### Zonder Metadata
+
+```text
+100.000 bestanden
+```
+
+en niemand weet wat erin staat.
+
+---
+
+## SQL Op Het Lakehouse
+
+### Moderne Architectuur
+
+```text
+Parquet
+
+ ↓
+
+Metadata
+
+ ↓
+
+SQL Engine
+
+ ↓
+
+Gebruiker
+```
+
+---
+
+### Voorbeeld
+
+```sql
+SELECT
+    country,
+    SUM(sales)
+FROM sales
+GROUP BY country;
+```
+
+---
+
+## Time Travel
+
+### Wat Is Time Travel?
+
+Terugkijken naar een vorige versie van data.
+
+---
+
+### Voorbeeld
+
+```text
+Vandaag
+```
+
+versus:
+
+```text
+Vorige week
+```
+
+---
+
+### Gebruik
+
+- audits;
+- debugging;
+- compliance;
+- herstel.
+
+---
+
+## Data Versioning
+
+### Vergelijkbaar Met Git
+
+Elke wijziging creëert een nieuwe versie.
+
+---
+
+### Voorbeeld
+
+```text
+v1
+
+v2
+
+v3
+```
+
+---
+
+### Voordeel
+
+Altijd terug te draaien.
+
+---
+
+## Delta Lake
+
+### Wat Is Delta Lake?
+
+Een Lakehouse-formaat ontwikkeld door Databricks.
+
+---
+
+### Eigenschappen
+
+| Eigenschap | Delta |
+|------------|------------|
+| ACID | ✅ |
+| Time Travel | ✅ |
+| Schema Evolution | ✅ |
+| Metadata | ✅ |
+
+---
+
+## Apache Iceberg
+
+### Moderne Open Standaard
+
+Iceberg wordt ondersteund door:
+
+- Snowflake
+- Dremio
+- Databricks
+- AWS
+- Microsoft ecosystemen
+
+---
+
+### Voordelen
+
+| Eigenschap | Iceberg |
+|------------|------------|
+| Open standaard | ✅ |
+| ACID | ✅ |
+| Partition Evolutie | ✅ |
+| Time Travel | ✅ |
+
+---
+
+## Apache Hudi
+
+### Streaming Focus
+
+Hudi richt zich sterk op:
+
+- incremental loads;
+- CDC;
+- near real-time verwerking.
+
+---
+
+### Gebruik
+
+Veel gebruikt voor:
+
+```text
+operationele analytics
+```
+
+---
+
+## Vergelijking Lakehouse Formaten
+
+### Overzicht
+
+| Eigenschap | Delta | Iceberg | Hudi |
+|------------|------------|------------|------------|
+| ACID | ✅ | ✅ | ✅ |
+| Time Travel | ✅ | ✅ | ✅ |
+| CDC | ✅ | ✅ | ✅ |
+| Open Standaard | beperkt | ✅ | ✅ |
+| Streaming | goed | goed | uitstekend |
+
+---
+
+## Microsoft Fabric
+
+### Lakehouse Implementatie
+
+Microsoft Fabric gebruikt:
+
+```text
+OneLake
+```
+
+als opslaglaag.
+
+---
+
+### Componenten
+
+| Component | Rol |
+|------------|------------|
+| OneLake | opslag |
+| Lakehouse | analytics |
+| SQL Endpoint | queries |
+| Power BI | rapportage |
+
+---
+
+## Databricks Lakehouse
+
+### Architectuur
+
+```text
+Cloud Storage
+
+ ↓
+
+Delta Lake
+
+ ↓
+
+Databricks
+
+ ↓
+
+Analytics
+```
+
+---
+
+### Sterktes
+
+- schaalbaarheid;
+- Spark-integratie;
+- machine learning.
+
+---
+
+## DuckDB Op Een Lakehouse
+
+### Query Op Parquet
+
+```sql
+SELECT *
+FROM read_parquet(
+    'sales/**/*.parquet'
+)
+WHERE country = 'NL';
+```
+
+---
+
+### Waarom Interessant?
+
+DuckDB kan direct op lakehouse-bestanden werken.
+
+---
+
+## Polars Op Een Lakehouse
+
+### Lazy Scan
+
+```python
+(
+    pl.scan_parquet(
+        "sales/**/*.parquet"
+    )
+)
+```
+
+---
+
+### Voordelen
+
+- lazy execution;
+- pushdown;
+- multithreading.
+
+---
+
+## Lakehouse En Medallion
+
+### Standaard Structuur
+
+```text
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+```
+
+---
+
+### Bronze
+
+Ruwe data.
+
+---
+
+### Silver
+
+Data opgeschoond.
+
+---
+
+### Gold
+
+Business datasets.
+
+---
+
+## Data Governance
+
+### Eisen
+
+Lakehouses ondersteunen vaak:
+
+- toegangscontrole;
+- auditing;
+- classificatie;
+- lineage.
+
+---
+
+### Waarom?
+
+Voor:
+
+- GDPR;
+- compliance;
+- audits.
+
+---
+
+## Data Lineage
+
+### Voorbeeld
+
+```text
+CRM
+
+ ↓
+
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+
+Dashboard
+```
+
+---
+
+### Voordelen
+
+- debugging;
+- audits;
+- vertrouwen in data.
+
+---
+
+## Moderne Lakehouse Stack
+
+### Architectuur
+
+```text
+ADLS / S3 / OneLake
+
+ ↓
+
+Parquet
+
+ ↓
+
+Delta / Iceberg
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Polars
+
+ ↓
+
+Power BI
+```
+
+---
+
+## Data Lake versus Lakehouse
+
+### Vergelijking
+
+| Eigenschap | Data Lake | Lakehouse |
+|------------|------------|------------|
+| Parquet | ✅ | ✅ |
+| Metadata | beperkt | ✅ |
+| Governance | beperkt | ✅ |
+| Transacties | ❌ | ✅ |
+| Time Travel | ❌ | ✅ |
+| SQL | beperkt | ✅ |
+| BI Ready | beperkt | ✅ |
+
+---
+
+## Prestatieoverwegingen
+
+### Waarom Lakehouses Sneller Voelen
+
+Niet door opslag alleen.
+
+Maar door:
+
+- metadata;
+- pruning;
+- caching;
+- transactielogs;
+- optimalisatie.
+
+---
+
+## Veelgemaakte Fouten
+
+### Data Lake En Lakehouse Verwarren
+
+Een Lakehouse is meer dan opslag.
+
+---
+
+### Geen Metadata Strategie
+
+Dan wordt een Lakehouse al snel een Data Swamp.
+
+---
+
+### Geen Governance
+
+Leidt tot:
+
+- dubbele data;
+- onduidelijke definities;
+- compliance problemen.
+
+---
+
+### Alles In Gold Opslaan
+
+Hierdoor verdwijnen flexibiliteit en herbruikbaarheid.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik Parquet als fysieke opslaglaag.
+
+:::
+
+::: {.callout-tip}
+
+Hanteer een Bronze → Silver → Gold structuur.
+
+:::
+
+::: {.callout-tip}
+
+Investeer vroeg in metadata en data lineage.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Delta Lake of Iceberg voor transactionele workloads.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor ad-hoc SQL-analyses.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor ETL-processen en feature engineering.
+
+:::
+
+::: {.callout-tip}
+
+Beschouw governance als onderdeel van de architectuur, niet als een latere toevoeging.
+
+:::
+
+## Wanneer Gebruik Je Een Lakehouse?
+
+| Situatie | Lakehouse |
+|------------|------------|
+| Kleine dataset | optioneel |
+| Data Science | ✅ |
+| BI Platform | ✅ |
+| Enterprise Reporting | ✅ |
+| CDC Workloads | ✅ |
+| Machine Learning | ✅ |
+| Data Producten | ✅ |
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat een Lakehouse is;
+- waarom Lakehouses zijn ontstaan;
+- hoe Lakehouses verschillen van Data Lakes;
+- waarom ACID-transacties belangrijk zijn;
+- wat Time Travel doet;
+- hoe metadata werkt;
+- wat Delta Lake, Iceberg en Hudi zijn;
+- hoe DuckDB en Polars op Lakehouses werken;
+- waarom governance essentieel is.
+
+Lakehouses zijn uitgegroeid tot de dominante architectuur voor moderne analytics-platformen omdat ze de schaalbaarheid van Data Lakes combineren met de betrouwbaarheid van Data Warehouses.
+
+In het volgende hoofdstuk behandelen we **Medallion Architecture**, waarin we de Bronze-, Silver- en Gold-lagen diepgaand uitwerken en laten zien hoe je complete analytics-platformen opbouwt.

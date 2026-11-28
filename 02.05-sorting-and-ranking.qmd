@@ -1,0 +1,615 @@
+---
+title: "Sorteren & Rangordes"
+---
+
+## Inleiding
+
+Sorteren behoort tot de meest gebruikte bewerkingen binnen data-analyse.
+
+Veel voorkomende toepassingen:
+
+- Top 10 klanten bepalen
+- Hoogste omzet vinden
+- Ranglijsten maken
+- Datums chronologisch ordenen
+- Prioriteiten bepalen
+- Outliers identificeren
+
+Pandas en Polars ondersteunen vergelijkbare sorteeroperaties, maar Polars kan dankzij multithreading en lazy execution grote datasets efficiënter verwerken.
+
+## Basis Sortering
+
+### Oplopend Sorteren
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Eén kolom oplopend | `sort_values("sales")` | `sort("sales")` |
+| Numerieke kolom | `sort_values()` | `sort()` |
+| String kolom | `sort_values()` | `sort()` |
+| Datum kolom | `sort_values()` | `sort()` |
+
+#### Pandas
+
+```python
+df.sort_values(
+    "sales"
+)
+```
+
+#### Polars
+
+```python
+df.sort(
+    "sales"
+)
+```
+
+---
+
+### Aflopend Sorteren
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Descending | `ascending=False` | `descending=True` |
+
+#### Pandas
+
+```python
+df.sort_values(
+    "sales",
+    ascending=False
+)
+```
+
+#### Polars
+
+```python
+df.sort(
+    "sales",
+    descending=True
+)
+```
+
+---
+
+## Sorteren Op Meerdere Kolommen
+
+### Multi-column Sortering
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Twee kolommen | `sort_values([...])` | `sort([...])` |
+| Drie kolommen | `sort_values([...])` | `sort([...])` |
+| Verschillende richtingen | `ascending=[...]` | `descending=[...]` |
+
+#### Pandas
+
+```python
+df.sort_values(
+    [
+        "country",
+        "sales"
+    ]
+)
+```
+
+#### Polars
+
+```python
+df.sort(
+    [
+        "country",
+        "sales"
+    ]
+)
+```
+
+---
+
+### Verschillende Sorteerrichtingen
+
+#### Pandas
+
+```python
+df.sort_values(
+    ["country", "sales"],
+    ascending=[
+        True,
+        False
+    ]
+)
+```
+
+#### Polars
+
+```python
+df.sort(
+    ["country", "sales"],
+    descending=[
+        False,
+        True
+    ]
+)
+```
+
+---
+
+## Sorteren Op Numerieke Kolommen
+
+### Omzet
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Hoogste omzet eerst | `sort_values(..., ascending=False)` | `sort(..., descending=True)` |
+| Laagste omzet eerst | `sort_values()` | `sort()` |
+
+---
+
+### Leeftijd
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Oud naar jong | `ascending=False` | `descending=True` |
+| Jong naar oud | `ascending=True` | `descending=False` |
+
+---
+
+## Sorteren Op Datums
+
+### Chronologische Volgorde
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Oud → nieuw | `sort_values("date")` | `sort("date")` |
+| Nieuw → oud | `ascending=False` | `descending=True` |
+
+#### Pandas
+
+```python
+df.sort_values(
+    "date"
+)
+```
+
+#### Polars
+
+```python
+df.sort(
+    "date"
+)
+```
+
+---
+
+## Sorteren Op Strings
+
+### Alfabetische Sortering
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| A → Z | `sort_values()` | `sort()` |
+| Z → A | `ascending=False` | `descending=True` |
+
+#### Voorbeeld
+
+```python
+df.sort(
+    "customer"
+)
+```
+
+---
+
+## Top-N Records
+
+### Grootste Waarden
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Top 5 | `nlargest(5,"sales")` | `sort(...).head(5)` |
+| Top 10 | `nlargest(10,"sales")` | `sort(...).head(10)` |
+| Top 100 | `nlargest(100,"sales")` | `sort(...).head(100)` |
+
+#### Pandas
+
+```python
+df.nlargest(
+    5,
+    "sales"
+)
+```
+
+#### Polars
+
+```python
+df.sort(
+    "sales",
+    descending=True
+).head(5)
+```
+
+---
+
+### Kleinste Waarden
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Bottom 5 | `nsmallest()` | `sort().head()` |
+| Bottom 10 | `nsmallest()` | `sort().head()` |
+
+#### Pandas
+
+```python
+df.nsmallest(
+    5,
+    "sales"
+)
+```
+
+#### Polars
+
+```python
+df.sort(
+    "sales"
+).head(5)
+```
+
+---
+
+## Ranking
+
+### Basis Ranking
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Rank berekenen | `rank()` | `rank()` |
+| Dense rank | `rank(method="dense")` | `rank("dense")` |
+| Ordinal rank | `rank(method="first")` | `rank("ordinal")` |
+
+#### Pandas
+
+```python
+df["rank"] = (
+    df["sales"]
+      .rank()
+)
+```
+
+#### Polars
+
+```python
+df.with_columns(
+    pl.col("sales")
+      .rank()
+      .alias("rank")
+)
+```
+
+---
+
+### Dense Ranking
+
+#### Pandas
+
+```python
+df["sales"].rank(
+    method="dense"
+)
+```
+
+#### Polars
+
+```python
+df.with_columns(
+    pl.col("sales")
+      .rank("dense")
+      .alias("rank")
+)
+```
+
+#### Verschil
+
+Dense ranking slaat geen rangnummers over.
+
+Voorbeeld:
+
+```text
+1
+2
+2
+3
+```
+
+in plaats van:
+
+```text
+1
+2
+2
+4
+```
+
+---
+
+## Percentuele Ranking
+
+### Percent Rank
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Percentile ranking | `rank(pct=True)` | combineren met rank() |
+
+#### Pandas
+
+```python
+df["sales"].rank(
+    pct=True
+)
+```
+
+#### Polars
+
+```python
+(
+    pl.col("sales")
+      .rank()
+    /
+    pl.len()
+)
+```
+
+---
+
+## Sorteren Binnen Groepen
+
+### Per Land Hoogste Omzet
+
+#### Pandas
+
+```python
+df.sort_values(
+    [
+        "country",
+        "sales"
+    ],
+    ascending=[
+        True,
+        False
+    ]
+)
+```
+
+#### Polars
+
+```python
+df.sort(
+    [
+        "country",
+        "sales"
+    ],
+    descending=[
+        False,
+        True
+    ]
+)
+```
+
+---
+
+## Window Rankings
+
+### Rang Binnen Groep
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Rank per groep | `groupby().rank()` | `rank().over()` |
+
+#### Pandas
+
+```python
+df["rank"] = (
+    df.groupby(
+        "country"
+    )["sales"]
+     .rank()
+)
+```
+
+#### Polars
+
+```python
+df.with_columns(
+    pl.col("sales")
+      .rank()
+      .over("country")
+      .alias("rank")
+)
+```
+
+---
+
+## Nullwaarden Tijdens Sorteren
+
+### Omgaan Met Nulls
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Nulls eerst | `na_position="first"` | `nulls_last=False` |
+| Nulls laatst | `na_position="last"` | `nulls_last=True` |
+
+#### Pandas
+
+```python
+df.sort_values(
+    "sales",
+    na_position="last"
+)
+```
+
+#### Polars
+
+```python
+df.sort(
+    "sales",
+    nulls_last=True
+)
+```
+
+---
+
+## Random Ranking
+
+### Willekeurige Volgorde
+
+#### Pandas
+
+```python
+df.sample(
+    frac=1
+)
+```
+
+#### Polars
+
+```python
+df.sample(
+    fraction=1,
+    shuffle=True
+)
+```
+
+#### Gebruik
+
+Handig voor:
+
+- train/test splits
+- steekproeven
+- simulaties
+
+---
+
+## Lazy Sorting
+
+### Grote Datasets
+
+| Eigenschap | Pandas | Polars Lazy |
+|------------|---------|---------|
+| Direct uitvoeren | ✅ | ❌ |
+| Query optimalisatie | ❌ | ✅ |
+| Pipeline optimalisatie | ❌ | ✅ |
+| Predicate pushdown | ❌ | ✅ |
+
+#### Polars
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .sort(
+        "sales",
+        descending=True
+    )
+)
+```
+
+#### Uitvoering
+
+Pas bij:
+
+```python
+.collect()
+```
+
+wordt de sortering uitgevoerd.
+
+---
+
+## Veelgemaakte Fouten
+
+### Eerst Sorteren Dan Filteren
+
+#### Minder Efficiënt
+
+```python
+df.sort(
+    "sales"
+).filter(
+    pl.col("country")
+    == "NL"
+)
+```
+
+#### Beter
+
+```python
+df.filter(
+    pl.col("country")
+    == "NL"
+).sort(
+    "sales"
+)
+```
+
+Minder data hoeft gesorteerd te worden.
+
+---
+
+### Volledige Dataset Sorteren Voor Top-N
+
+#### Minder Efficiënt
+
+```python
+df.sort(
+    "sales",
+    descending=True
+).head(10)
+```
+
+Bij zeer grote datasets kan een gespecialiseerde top-k aanpak sneller zijn.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Filter eerst, sorteer daarna.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik rankings wanneer je relatieve prestaties wilt vergelijken.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik window rankings voor dashboards en rapportages.
+
+:::
+
+::: {.callout-tip}
+
+Controleer expliciet hoe nullwaarden behandeld moeten worden tijdens sorteren.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd hoe je:
+
+- data sorteert;
+- meerdere sorteersleutels gebruikt;
+- top-N resultaten bepaalt;
+- rankings berekent;
+- dense ranking toepast;
+- percentiele rankings maakt;
+- sorteert binnen groepen;
+- nullwaarden beheert;
+- lazy sorting gebruikt in Polars.
+
+Het grootste verschil tussen Pandas en Polars zit wederom in de expression-engine en de mogelijkheid om sorteringen onderdeel te maken van een geoptimaliseerde lazy pipeline.
+
+In het volgende hoofdstuk behandelen we **Creating Columns**, waarin we afgeleide kolommen, berekende velden en expressies vergelijken tussen Pandas en Polars.

@@ -1,0 +1,274 @@
+---
+title: "De Werkomgeving"
+subtitle: "Van lokaal script tot cloud-notebook"
+---
+
+## Inleiding
+
+Data-analyse gebeurt niet in theorie.
+
+Elke regel code uit dit boek draait ergens:
+
+- op je eigen laptop;
+- in de browser;
+- of op een compute-cluster in de cloud.
+
+De keuze van de werkomgeving bepaalt:
+
+- hoe snel je kunt itereren;
+- hoeveel data je kunt verwerken;
+- hoe reproduceerbaar je werk is;
+- hoe makkelijk samenwerken gaat.
+
+Dit hoofdstuk geeft een overzicht van de belangrijkste werkomgevingen en helpt je een bewuste keuze maken.
+
+De kernvraag is niet:
+
+```text
+Welke tool is het beste?
+```
+
+maar:
+
+```text
+Welke omgeving past
+bij mijn taak en mijn data?
+```
+
+---
+
+## Scripts versus Notebooks
+
+Er zijn twee manieren om datacode te schrijven.
+
+```text
+Script
+```
+
+- een bestand dat van boven naar beneden draait;
+- ideaal voor productiecode en pipelines;
+- versiebeheer en code review zijn eenvoudig.
+
+```text
+Notebook
+```
+
+- cellen die je apart kunt uitvoeren;
+- ideaal voor exploratie en leren;
+- code, output en tekst staan bij elkaar.
+
+De moderne praktijk combineert beide: notebooks in een volwaardige IDE geven je cellen én tooling zoals debugging, Git-integratie en een variabelenverkenner.
+
+Als vuistregel geldt:
+
+- exploreer in een notebook;
+- breng bewezen code over naar scripts;
+- render rapporten met Quarto.
+
+---
+
+## Lokale IDE's
+
+### Visual Studio Code
+
+VS Code is de meest gebruikte code-editor voor datawerk in Python.
+
+Belangrijke ingrediënten:
+
+- de Python-extensie;
+- de Jupyter-extensie voor notebooks;
+- integratie met Git, debugging en testing;
+- een enorm ecosysteem aan extensies, inclusief AI-assistentie.
+
+Wanneer kies je VS Code?
+
+- voor productiecode en scripts;
+- wanneer notebooks en projectbestanden samengaan;
+- wanneer je in een team met Git werkt.
+
+### Positron
+
+Positron is een open-source IDE van Posit, gebouwd speciaal voor data science.
+
+Kenmerken:
+
+- ondersteuning voor Python én R naast elkaar;
+- ingebouwde Data Explorer voor DataFrames;
+- aparte panelen voor plots, help en de variabelenomgeving;
+- lichtgewicht en snel.
+
+Wanneer kies je Positron?
+
+- voor interactieve data-analyse;
+- wanneer je zowel in R als in Python werkt;
+- als je een strakke, data-gerichte omgeving wilt zonder ballast.
+
+### JupyterLab en Jupyter Notebook
+
+Jupyter is de klassieke notebookomgeving in de browser.
+
+Kenmerken:
+
+- cellen met code, markdown en raw tekst;
+- rijk ecosysteem van extensies en kernels;
+- de standaard in veel data-sciencecursussen.
+
+Wanneer kies je JupyterLab?
+
+- voor pure exploratie en prototyping;
+- voor leren en onderwijs;
+- wanneer je snel wilt starten zonder IDE-setup.
+
+---
+
+## Cloud-notebooks
+
+### Microsoft Fabric Notebooks
+
+Fabric Notebooks draaien direct naast het Lakehouse.
+
+Kenmerken:
+
+- Spark-compute zonder eigen infrastructuur;
+- integratie met OneLake, pipelines en medallion-architectuur;
+- libraries op omgevingsniveau beheerd in Fabric.
+
+Passend bij Deel III: dit is de werkomgeving van de data engineer in een Microsoft-ecosysteem.
+
+### Databricks Notebooks
+
+Databricks Notebooks zijn de standaard in het Databricks Lakehouse-platform.
+
+Kenmerken:
+
+- SQL, Python en Scala in hetzelfde notebook;
+- sterke samenwerkingsfuncties;
+- directe koppeling met Unity Catalog en dashboards.
+
+Passend bij organisaties die op schaal met een lakehouse werken.
+
+### Google Colab
+
+Colab is een gratis notebookomgeving in de browser.
+
+Kenmerken:
+
+- toegang tot GPU's en TPU's zonder installatie;
+- ideaal voor leren en ML-experimenten;
+- deelt notebooks net als een Google-document.
+
+Let op: voor bedrijfsdata met privacy- of compliance-eisen is Colab meestal niet de juiste plek.
+
+---
+
+## Virtual Environments
+
+Elk project verdient een eigen Python-omgeving.
+
+Zo voorkom je dat packages van project A project B breken.
+
+Met uv, de moderne package manager:
+
+```bash
+uv venv
+uv pip install pandas polars duckdb
+```
+
+Of klassiek met venv:
+
+```bash
+python -m venv .venv
+.venv/Scripts/activate
+pip install pandas polars duckdb
+```
+
+Voor reproduceerbaarheid:
+
+- pin je versies in een lockfile of requirements-bestand;
+- commit de omgevingsdefinitie, niet de omgeving zelf;
+- documenteer welke Python-versie je gebruikte.
+
+---
+
+## Reproduceren Met Quarto
+
+Quarto combineert tekst, code en output in één document.
+
+```bash
+quarto render rapport.qmd
+```
+
+Voordelen:
+
+- één bron voor analyse en rapport;
+- rendert naar HTML, PDF, Word en presentaties;
+- forceert dat code en conclusie bij elkaar blijven.
+
+Dit boek is zelf in Quarto geschreven.
+
+---
+
+## Keuzetabel
+
+| Werkomgeving | Type | Sterk in | Let op |
+|---|---|---|---|
+| VS Code | lokaal | productiecode, Git, debugging | setup vergt wat tijd |
+| Positron | lokaal | data-analyse, Python en R | jonger ecosysteem |
+| JupyterLab | lokaal of server | exploratie, prototyping | minder geschikt voor productie |
+| Fabric Notebooks | cloud | Spark en lakehouse-integratie | licenties en capacity |
+| Databricks Notebooks | cloud | big data en samenwerking | kosten en complexiteit |
+| Colab | cloud | leren, gratis GPU's | privacy van bedrijfsdata |
+
+---
+
+## Beslisboom
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Start] --> B{Grote of gevoelige bedrijfsdata?}
+
+B -->|Ja| C{Wordt er met Spark of een lakehouse gewerkt?}
+
+C -->|Ja| D[Fabric of Databricks Notebooks]
+
+C -->|Nee| E[Lokaal: VS Code of Positron]
+
+B -->|Nee| F{ML-experimenten met GPU nodig?}
+
+F -->|Ja| G[Google Colab]
+
+F -->|Nee| H[JupyterLab of notebook in de IDE]
+```
+
+---
+
+## Aanbevelingen Voor Dit Boek
+
+Voor alle voorbeelden in dit boek volstaat:
+
+```text
+Laptop + Python + uv + VS Code of Positron
+```
+
+De redenen:
+
+- de datasets zijn klein genoeg voor lokaal werk;
+- pandas, polars en duckdb draaien zonder problemen op een laptop;
+- Quarto maakt van je analyse direct een rapport.
+
+Cloud-notebooks worden pas echt relevant bij Deel III, als data engineering op schaal aan bod komt.
+
+---
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat het verschil is tussen scripts en notebooks;
+- welke lokale IDE's er zijn en wanneer je welke kiest;
+- wat cloud-notebooks bieden in Fabric, Databricks en Colab;
+- waarom virtual environments projecten isoleren;
+- hoe Quarto je werk reproduceerbaar maakt.
+
+Met deze werkomgeving kun je alle voorbeelden in de rest van dit boek direct uitvoeren. De deel-samenvatting zet de concepten van Deel I nog eens op een rij.

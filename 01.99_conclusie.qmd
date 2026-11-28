@@ -1,0 +1,404 @@
+---
+title: "Conclusie Van Deel I"
+---
+
+In dit eerste deel hebben we de fundering gelegd voor de rest van het boek.
+
+Voordat we aan de slag gaan met Pandas, Polars, DuckDB, Data Engineering of Machine Learning is het belangrijk om te begrijpen hoe moderne datasystemen daadwerkelijk werken.
+
+Veel mensen leren direct een tool.
+
+Wij zijn begonnen met de onderliggende concepten.
+
+---
+
+## Van Tabellen Naar Data Platforms
+
+Op het eerste gezicht lijkt data vaak eenvoudig.
+
+We zien:
+
+```text
+Rijen
+
+Kolommen
+
+Waarden
+```
+
+Maar gedurende dit deel hebben we ontdekt dat achter deze eenvoud een complete technologie-stack schuilgaat.
+
+Wat begint als een eenvoudige tabel groeit uiteindelijk uit tot:
+
+```text
+DataFrames
+
+↓
+
+Execution Engines
+
+↓
+
+Data Pipelines
+
+↓
+
+Data Platforms
+```
+
+---
+
+## Wat Heb Je Geleerd?
+
+Na afronding van Deel I begrijp je de belangrijkste concepten achter moderne data-verwerking.
+
+---
+
+### DataFrames
+
+Je hebt geleerd:
+
+- wat een DataFrame is;
+- waarom vrijwel iedere data-tool ermee werkt;
+- waarom DataFrames de standaard zijn geworden voor analytics.
+
+---
+
+### Series
+
+Je begrijpt nu dat DataFrames eigenlijk bestaan uit verzamelingen van kolommen.
+
+Deze kolommen vormen de basis voor efficiënte data-analyse.
+
+---
+
+### Rijen Versus Kolommen
+
+Een van de belangrijkste onderwerpen uit dit deel.
+
+Je hebt geleerd waarom moderne analytics-systemen steeds vaker kiezen voor:
+
+```text
+Kolom-gebaseerde verwerking
+```
+
+in plaats van:
+
+```text
+Rij-gebaseerde verwerking
+```
+
+---
+
+### Columnar Storage
+
+Je begrijpt nu waarom opslagformaten zoals Parquet zoveel sneller zijn dan traditionele bestandsformaten.
+
+Niet omdat ze magisch zijn.
+
+Maar omdat ze zijn ontworpen voor analytische workloads.
+
+---
+
+### Apache Arrow
+
+Een van de belangrijkste technische fundamenten van moderne data-platformen.
+
+Je hebt geleerd hoe Arrow:
+
+- geheugen efficiënter gebruikt;
+- data-uitwisseling vereenvoudigt;
+- hoge prestaties mogelijk maakt.
+
+---
+
+### Vectorisatie
+
+Je begrijpt nu waarom moderne engines duizenden waarden tegelijk verwerken in plaats van record voor record te werken.
+
+Juist deze aanpak vormt de basis van veel prestatieverbeteringen.
+
+---
+
+### Eager En Lazy Execution
+
+Je hebt geleerd dat er meerdere manieren bestaan om data-transformaties uit te voeren.
+
+---
+
+#### Eager Execution
+
+```text
+Nu uitvoeren
+```
+
+---
+
+#### Lazy Execution
+
+```text
+Eerst plannen
+
+Daarna optimaliseren
+
+Dan uitvoeren
+```
+
+---
+
+Deze concepten vormen de basis van moderne engines zoals Polars en DuckDB.
+
+---
+
+### Query Optimizers
+
+Je hebt geleerd dat moderne systemen veel slimmer zijn dan vaak wordt gedacht.
+
+Een query wordt niet zomaar uitgevoerd.
+
+Eerst probeert een optimizer deze efficiënter te maken.
+
+Dat verklaart waarom moderne analytics-tools zulke indrukwekkende prestaties kunnen halen.
+
+---
+
+### ETL
+
+Je hebt geleerd hoe data zich door organisaties beweegt.
+
+Van brondata naar bruikbare datasets.
+
+Van ruwe informatie naar analyseklare data.
+
+---
+
+### Data Warehouses
+
+Je begrijpt nu waarom organisaties jarenlang vertrouwden op datawarehouses als centrale opslaglaag voor rapportages en Business Intelligence.
+
+---
+
+### Data Lakes
+
+Vervolgens heb je geleerd waarom Data Lakes ontstonden.
+
+Zij bieden meer flexibiliteit en schaalbaarheid voor moderne workloads.
+
+---
+
+### Lakehouse Architecturen
+
+Tot slot hebben we gezien hoe de werelden van Data Lakes en Data Warehouses steeds meer samenkomen.
+
+Dat leidt tot:
+
+```text
+Lakehouses
+```
+
+die tegenwoordig de basis vormen van veel moderne data-platformen.
+
+---
+
+## De Rode Draad Van Deel I
+
+Wanneer we terugkijken op alle hoofdstukken ontstaat een duidelijk patroon.
+
+We begonnen met:
+
+```text
+Hoe wordt data opgeslagen?
+```
+
+Daarna onderzochten we:
+
+```text
+Hoe wordt data verwerkt?
+```
+
+En uiteindelijk:
+
+```text
+Hoe wordt data georganiseerd?
+```
+
+Deze opbouw vormt de basis voor alles wat later in het boek volgt.
+
+---
+
+## De Belangrijkste Les
+
+Misschien is de belangrijkste les uit Deel I:
+
+```text
+Moderne datasystemen zijn snel
+omdat ze fundamenteel anders
+zijn ontworpen.
+```
+
+Hun prestaties komen voort uit:
+
+- columnar storage;
+- Apache Arrow;
+- vectorisatie;
+- lazy execution;
+- query-optimalisatie.
+
+Niet uit krachtigere hardware alleen.
+
+Wanneer je deze principes begrijpt, begrijp je ook waarom tools zoals:
+
+- Polars;
+- DuckDB;
+- Spark;
+- Snowflake;
+- Databricks;
+- Fabric;
+
+zijn opgebouwd zoals ze zijn.
+
+---
+
+## Van Theorie Naar Praktijk
+
+Tot nu toe lag de nadruk vooral op concepten.
+
+We hebben onderzocht:
+
+```text
+Waarom moderne datasystemen werken.
+```
+
+In het volgende deel verschuift de focus naar:
+
+```text
+Hoe we deze systemen gebruiken.
+```
+
+---
+
+## Vooruitblik
+
+Nu de fundering is gelegd kunnen we aan de slag met de tools zelf.
+
+In Deel II gaan we werken met:
+
+```text
+Pandas
+
+Polars
+
+DuckDB
+```
+
+en leren we hoe deze technologieën worden gebruikt voor:
+
+- data laden en inspecteren;
+- kolommen selecteren en maken;
+- rijen filteren en sorteren;
+- aggregaties en groeperen;
+- joins en relaties;
+- string-operaties;
+- datum- en tijdoperaties;
+- omgaan met ontbrekende waarden;
+- data herstructureren;
+- window functies;
+- de lazy API en performance.
+
+---
+
+## Deel II – Modern Data Processing
+
+In het volgende deel behandelen we onder andere:
+
+### Data Laden
+
+---
+
+### Data Inspecteren
+
+---
+
+### Kolommen Selecteren
+
+---
+
+### Rijen Filteren
+
+---
+
+### Sorteren & Rangordes
+
+---
+
+### Kolommen Maken
+
+---
+
+### Aggregaties
+
+---
+
+### Groeperen
+
+---
+
+### Joins & Relaties
+
+---
+
+### String Operaties
+
+---
+
+### Datum & Tijd Operaties
+
+---
+
+### Ontbrekende Data & Null-waarden
+
+---
+
+### Data Herstructureren
+
+---
+
+### Window Functies
+
+---
+
+### Lazy API & Performance Engineering
+
+---
+
+## Afsluiting
+
+Deel I vormde het theoretische fundament van het boek.
+
+Je hebt geleerd hoe moderne data-oplossingen zijn opgebouwd en waarom technologieën zoals Apache Arrow, columnar storage en lazy execution zo'n belangrijke rol spelen.
+
+Met deze kennis ben je niet alleen in staat om tools te gebruiken, maar begrijp je ook de principes waarop deze tools zijn gebaseerd.
+
+Dat vormt een stevig fundament voor alles wat volgt:
+
+```text
+Data Processing
+
+↓
+
+Data Engineering
+
+↓
+
+Analytics
+
+↓
+
+Machine Learning
+
+↓
+
+Performance Engineering
+```
+
+De volgende stap is om deze fundamenten in de praktijk te brengen met Pandas, Polars en DuckDB.

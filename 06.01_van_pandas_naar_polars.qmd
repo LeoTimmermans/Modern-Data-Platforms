@@ -1,0 +1,878 @@
+---
+title: "Migrating From Pandas To Polars"
+subtitle: "Van klassieke DataFrames naar moderne, schaalbare data-verwerking"
+---
+
+## Inleiding
+
+Pandas is jarenlang de onbetwiste standaard geweest voor data-analyse in Python.
+
+Voor miljoenen ontwikkelaars was Pandas de eerste kennismaking met:
+
+- DataFrames;
+- filtering;
+- aggregaties;
+- joins;
+- data cleaning;
+- feature engineering.
+
+Veel moderne data-projecten zijn gebouwd op Pandas.
+
+Maar terwijl datasets groter werden en hardware veranderde, werden ook de beperkingen van Pandas steeds zichtbaarder.
+
+Daarom zien we steeds vaker dat organisaties onderzoeken of een migratie naar:
+
+```text
+Polars
+```
+
+zinvol is.
+
+Dit hoofdstuk helpt bij het beantwoorden van drie vragen:
+
+```text
+Waarom migreren?
+```
+
+---
+
+```text
+Wanneer migreren?
+```
+
+---
+
+```text
+Hoe migreren?
+```
+
+---
+
+## De Belangrijkste Vraag Eerst
+
+Voordat we technische verschillen bespreken is er één belangrijke observatie.
+
+Niet iedere Pandas-oplossing hoeft gemigreerd te worden.
+
+---
+
+## Wanneer Niet Migreren?
+
+### Kleine Datasets
+
+Bijvoorbeeld:
+
+```text
+10.000 records
+
+50.000 records
+
+100.000 records
+```
+
+---
+
+Voor dergelijke datasets levert een migratie vaak weinig voordeel op.
+
+---
+
+### Stabiele Oplossingen
+
+Wanneer een oplossing:
+
+- werkt;
+- onderhouden wordt;
+- voldoende snel is;
+
+bestaat er mogelijk geen directe noodzaak.
+
+---
+
+### Teamkennis
+
+Wanneer een team volledig rond Pandas is georganiseerd kan een migratie extra opleidingskosten veroorzaken.
+
+---
+
+## Wanneer Wel Migreren?
+
+### Grote Datasets
+
+Bijvoorbeeld:
+
+```text
+10 miljoen records
+
+100 miljoen records
+
+1 miljard records
+```
+
+---
+
+Hier worden de voordelen van Polars vaak duidelijk zichtbaar.
+
+---
+
+### Performance Problemen
+
+Symptomen:
+
+- lange runtimes;
+- hoog geheugengebruik;
+- trage pipelines;
+- notebook-crashes.
+
+---
+
+### Moderne Data Pipelines
+
+Wanneer gewerkt wordt met:
+
+- Parquet;
+- DuckDB;
+- Lakehouses;
+- Feature Engineering;
+
+past Polars vaak beter binnen de architectuur.
+
+---
+
+## Waarom Is Polars Ontstaan?
+
+Polars is niet ontworpen als vervanger van Pandas.
+
+Het is ontworpen om problemen op te lossen die moeilijk op te lossen zijn binnen de oorspronkelijke architectuur van Pandas.
+
+---
+
+## Oorspronkelijke Wereld Van Pandas
+
+Toen Pandas ontstond:
+
+```text
+Datasets waren kleiner
+
+CPU's hadden minder cores
+
+Cloudplatformen bestonden nauwelijks
+```
+
+---
+
+Pandas was een uitstekende oplossing voor die tijd.
+
+---
+
+## Moderne Wereld
+
+Vandaag werken organisaties met:
+
+```text
+Parquet
+
+Lakehouses
+
+Multicore CPU's
+
+Cloud Storage
+
+Machine Learning
+```
+
+---
+
+Daarvoor zijn andere ontwerpkeuzes nodig.
+
+---
+
+## Architectuurvergelijking
+
+### Pandas
+
+Belangrijke kenmerken:
+
+- eager execution;
+- voornamelijk single-threaded;
+- NumPy-gebaseerd;
+- veel tijdelijke objecten.
+
+---
+
+### Polars
+
+Belangrijke kenmerken:
+
+- lazy execution;
+- multithreading;
+- Apache Arrow;
+- query-optimalisatie.
+
+---
+
+## Eager Versus Lazy
+
+### Pandas
+
+Iedere stap wordt direct uitgevoerd.
+
+```python
+df = df.filter(...)
+```
+
+---
+
+```python
+df = df.groupby(...)
+```
+
+---
+
+```python
+df = df.sort_values(...)
+```
+
+---
+
+Elke stap kost tijd en geheugen.
+
+---
+
+## Polars
+
+Bij lazy execution wordt eerst een plan opgebouwd.
+
+```python
+(
+    pl.scan_parquet(...)
+      .filter(...)
+      .group_by(...)
+      .agg(...)
+)
+```
+
+---
+
+Pas bij:
+
+```python
+.collect()
+```
+
+wordt de query uitgevoerd.
+
+---
+
+## Waarom Dit Belangrijk Is
+
+Polars kan daardoor:
+
+- filters verplaatsen;
+- kolommen verwijderen;
+- scans minimaliseren;
+- query's herschrijven.
+
+---
+
+### Resultaat
+
+Minder werk.
+
+Minder geheugen.
+
+Meer snelheid.
+
+---
+
+## Apache Arrow
+
+Een van de grootste architectuurverschillen.
+
+---
+
+### Pandas
+
+Historisch gebaseerd op:
+
+```text
+NumPy
+```
+
+---
+
+### Polars
+
+Gebouwd rond:
+
+```text
+Apache Arrow
+```
+
+---
+
+## Voordelen Van Arrow
+
+- efficiëntere geheugenstructuren;
+- columnar processing;
+- zero-copy operaties;
+- betere interoperabiliteit.
+
+---
+
+## Eerste Migratievraag
+
+### Lees Je CSV Bestanden?
+
+Veel Pandas-projecten gebruiken:
+
+```python
+pd.read_csv()
+```
+
+---
+
+Een eerste moderniseringsstap is vaak:
+
+```text
+CSV
+
+↓
+
+Parquet
+```
+
+---
+
+Nog voordat Polars wordt geïntroduceerd.
+
+---
+
+## De Grootste Winst Komt Vaak Van Parquet
+
+Veel teams verwachten dat Polars de grootste verbetering geeft.
+
+In werkelijkheid levert vaak deze stap de meeste winst:
+
+```text
+CSV
+
+↓
+
+Parquet
+```
+
+---
+
+Daarna:
+
+```text
+Pandas
+
+↓
+
+Polars
+```
+
+---
+
+## API Overeenkomsten
+
+Goed nieuws:
+
+Polars voelt bewust vertrouwd aan voor Pandas-gebruikers.
+
+---
+
+### Pandas
+
+```python
+df.head()
+```
+
+---
+
+### Polars
+
+```python
+df.head()
+```
+
+---
+
+## Selecteren Van Kolommen
+
+### Pandas
+
+```python
+df["sales"]
+```
+
+---
+
+### Polars
+
+```python
+df["sales"]
+```
+
+---
+
+Veel concepten blijven herkenbaar.
+
+---
+
+## Nieuwe Denkstijl
+
+De grootste verandering zit niet in syntax.
+
+De grootste verandering zit in denken.
+
+---
+
+### Pandas
+
+Vaak:
+
+```text
+Stap
+
+↓
+
+Stap
+
+↓
+
+Stap
+```
+
+---
+
+### Polars
+
+Vaak:
+
+```text
+Volledig plan
+
+↓
+
+Optimaliseren
+
+↓
+
+Uitvoeren
+```
+
+---
+
+## Veelvoorkomende Migratiepatronen
+
+### Pattern 1
+
+#### CSV Naar Parquet
+
+---
+
+Eerst opslag moderniseren.
+
+Daarna code.
+
+---
+
+## Pattern 2
+
+#### Nieuwe Projecten In Polars
+
+---
+
+Bestaande Pandas-projecten blijven bestaan.
+
+Nieuwe projecten starten in Polars.
+
+---
+
+Laag risico.
+
+---
+
+## Pattern 3
+
+#### Hybride Omgeving
+
+---
+
+Veel organisaties gebruiken:
+
+```text
+Pandas
+
++
+
+Polars
+```
+
+naast elkaar.
+
+---
+
+### Praktische Realiteit
+
+Dat is vaak prima.
+
+---
+
+## Pattern 4
+
+#### DuckDB + Polars
+
+Steeds populairder.
+
+---
+
+Architectuur:
+
+```text
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Machine Learning
+```
+
+---
+
+DuckDB behandelt:
+
+- SQL;
+- aggregaties;
+- joins.
+
+---
+
+Polars behandelt:
+
+- feature engineering;
+- transformaties;
+- pipelines.
+
+---
+
+## Performance Vergelijking
+
+### Let Op
+
+Migreren uitsluitend voor snelheid is gevaarlijk.
+
+---
+
+Altijd eerst meten.
+
+---
+
+Gebruik:
+
+```text
+Benchmark
+
+↓
+
+Migratie
+
+↓
+
+Benchmark
+```
+
+---
+
+Nooit:
+
+```text
+Migreren
+
+↓
+
+Hopen op winst
+```
+
+---
+
+## Teammigratie
+
+### Vaak Onderschat
+
+Technologie migreren is eenvoudig.
+
+---
+
+Mensen migreren is moeilijker.
+
+---
+
+### Belangrijk
+
+Investeer in:
+
+- training;
+- kennisdeling;
+- codevoorbeelden;
+- standaarden.
+
+---
+
+## Pandas Anti-Patterns
+
+### Veel Tijdelijke DataFrames
+
+```python
+df1
+df2
+df3
+df4
+```
+
+---
+
+### Grote CSV Workflows
+
+```python
+read_csv()
+```
+
+op tientallen gigabytes.
+
+---
+
+### Alles In Geheugen
+
+Niet schaalbaar.
+
+---
+
+## Polars Anti-Patterns
+
+### Alles Eager Gebruiken
+
+Dan wordt een groot voordeel verloren.
+
+---
+
+### Te Vroeg Collect()
+
+```python
+.collect()
+```
+
+halverwege pipelines.
+
+---
+
+Breekt optimalisaties af.
+
+---
+
+## Migratiestrategie
+
+### Aanbevolen Volgorde
+
+#### Stap 1
+
+```text
+Benchmark huidige situatie
+```
+
+---
+
+#### Stap 2
+
+```text
+CSV → Parquet
+```
+
+---
+
+#### Stap 3
+
+```text
+Kritieke workloads identificeren
+```
+
+---
+
+#### Stap 4
+
+```text
+Polars Proof of Concept
+```
+
+---
+
+#### Stap 5
+
+```text
+Gefaseerde migratie
+```
+
+---
+
+#### Stap 6
+
+```text
+Volledige evaluatie
+```
+
+---
+
+## Open Standaarden
+
+### Belangrijk Voor De Toekomst
+
+Een migratie naar Polars is meer dan een performance-upgrade.
+
+---
+
+Het is vaak onderdeel van een bredere beweging richting:
+
+- Apache Arrow;
+- Parquet;
+- open standaarden;
+- vendor-neutrale architecturen.
+
+---
+
+## Europese Soevereiniteit
+
+Een interessant effect van de overstap naar technologieën zoals:
+
+- Polars;
+- DuckDB;
+- Arrow;
+- Parquet;
+
+is dat organisaties minder afhankelijk worden van specifieke leveranciers.
+
+---
+
+Data blijft opgeslagen in:
+
+```text
+Open formaten
+```
+
+---
+
+Daardoor behouden organisaties meer controle over hun:
+
+- data;
+- architectuur;
+- toekomstige migraties.
+
+---
+
+## Veelgemaakte Fouten
+
+### Alles Tegelijk Migreren
+
+Te veel risico.
+
+---
+
+### Geen Benchmark Uitvoeren
+
+Geen objectieve vergelijking.
+
+---
+
+### Alleen Naar Snelheid Kijken
+
+Onderhoudbaarheid blijft belangrijk.
+
+---
+
+### Teamadoptie Negeren
+
+Technologie alleen is niet voldoende.
+
+---
+
+### Lazy Execution Niet Gebruiken
+
+Belangrijkste voordeel gaat verloren.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Migreer stap voor stap.
+
+:::
+
+::: {.callout-tip}
+
+Begin met opslagmodernisering (Parquet).
+
+:::
+
+::: {.callout-tip}
+
+Benchmark vóór en na iedere migratie.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik LazyFrames wanneer mogelijk.
+
+:::
+
+::: {.callout-tip}
+
+Combineer DuckDB en Polars waar dat logisch is.
+
+:::
+
+::: {.callout-tip}
+
+Investeer in kennisopbouw binnen teams.
+
+:::
+
+::: {.callout-tip}
+
+Bouw nieuwe projecten bij voorkeur direct in Polars.
+
+:::
+
+::: {.callout-tip}
+
+Zie migratie als een architectuurtraject, niet alleen als een codeconversie.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- waarom Polars is ontstaan;
+- wanneer migratie zinvol is;
+- wanneer migratie niet nodig is;
+- wat de architectuurverschillen zijn tussen Pandas en Polars;
+- hoe lazy execution werkt;
+- hoe Apache Arrow prestaties beïnvloedt;
+- welke migratiepatronen succesvol zijn;
+- welke fouten vaak worden gemaakt;
+- hoe Polars past binnen moderne open data-architecturen.
+
+De migratie van Pandas naar Polars is zelden een doel op zichzelf. Ze maakt meestal deel uit van een bredere modernisering richting Parquet, DuckDB, Lakehouses en open standaarden. Door deze stap gecontroleerd en gefaseerd uit te voeren kan een organisatie profiteren van betere prestaties, lagere infrastructuurkosten en een toekomstbestendige data-architectuur.
+
+In het volgende hoofdstuk behandelen we **Migrating From SQL Databases To DuckDB**, waarin we onderzoeken hoe analytische workloads kunnen worden gemoderniseerd zonder bestaande databases volledig te vervangen.

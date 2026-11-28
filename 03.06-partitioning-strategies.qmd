@@ -1,0 +1,271 @@
+---
+title: "Partitioning Strategies"
+subtitle: "Hoe moderne data lakes en lakehouses schaalbaar blijven"
+---
+
+## Inleiding
+
+Naarmate datasets groeien, wordt de manier waarop bestanden worden opgeslagen steeds belangrijker. Zowel één gigantisch Parquet-bestand als honderdduizenden kleine bestanden kunnen prestatieproblemen veroorzaken.
+
+Partitionering splitst data logisch op, zodat query-engines zoals DuckDB, Polars, Spark, Fabric en Snowflake minder data hoeven te lezen. Voor grote datasets is partitionering vaak een belangrijke optimalisatie, naast het kiezen van een efficiënt bestandsformaat zoals Parquet.
+
+## Wat is partitionering?
+
+Partitionering betekent dat data wordt opgedeeld in logische stukken op basis van één of meerdere kolommen.
+
+Zonder partitionering kan de data bijvoorbeeld in één bestand staan:
+
+```text
+sales.parquet
+```
+
+Met partitionering kan de directorystructuur er zo uitzien:
+
+```text
+sales/
+  year=2026/
+    month=01/
+    month=02/
+    month=03/
+```
+
+Wanneer een gebruiker bijvoorbeeld data voor `year = 2026` opvraagt, kan een query-engine irrelevante bestanden overslaan.
+
+## Waarom partitioneren?
+
+Bij een dataset met miljarden transacties kan partitionering ervoor zorgen dat een query-engine alleen de relevante bestanden hoeft te lezen. Dat kan leiden tot minder I/O, netwerkverkeer en cloudkosten, en tot kortere querytijden.
+
+## Hive-style partitioning
+
+Een veelgebruikte indeling in data lakes is Hive-style partitioning. De partitie-informatie staat daarbij in de directorynamen:
+
+```text
+sales/
+  year=2026/
+    month=01/
+      part-0001.parquet
+```
+
+De query-engine kan de waarden in het bestandspad gebruiken als partitie-informatie.
+
+## Partitioneren op tijd
+
+### Jaar
+
+```text
+sales/
+  year=2024/
+  year=2025/
+  year=2026/
+```
+
+Partitioneren op jaar is geschikt voor onder meer jaaranalyses, historische datasets en financiële rapportages.
+
+### Maand
+
+```text
+sales/
+  year=2026/
+    month=01/
+    month=02/
+```
+
+Partitioneren op maand kan nuttig zijn voor dashboards, maandrapportages en operationele data.
+
+### Dag
+
+```text
+sales/
+  year=2026/
+    month=01/
+      day=01/
+      day=02/
+```
+
+Dagpartities kunnen passen bij grote hoeveelheden logdata, events, IoT-data of clickstreams. Let wel op dat steeds fijnmaziger partitioneren het aantal partities sterk kan verhogen.
+
+## Partitioneren op regio
+
+Voor een beperkt aantal landen kan een indeling op land geschikt zijn:
+
+```text
+sales/
+  country=NL/
+  country=BE/
+  country=DE/
+```
+
+Partitioneren op een kolom met heel veel unieke waarden, zoals `customer_id`, is meestal ongeschikt. Dat kan leiden tot een enorme hoeveelheid directories en kleine bestanden.
+
+## Multi-level partitioning
+
+Je kunt meerdere partitiesleutels combineren:
+
+```text
+sales/
+  year=2026/
+    month=01/
+      country=NL/
+      country=BE/
+```
+
+Dit kan het aantal gelezen bestanden verminderen, maar maakt de directorystructuur ook complexer. Gebruik meerdere niveaus alleen wanneer de querypatronen en datasetgrootte dat rechtvaardigen.
+
+## Partition pruning
+
+Partition pruning betekent dat een query-engine partities overslaat die niet nodig zijn voor een query. In plaats van alle bestanden te lezen, kan de engine bijvoorbeeld alleen bestanden voor een bepaald jaar of land selecteren.
+
+### DuckDB
+
+Een query kan er bijvoorbeeld zo uitzien:
+
+```sql
+SELECT *
+FROM read_parquet('sales/**/*.parquet')
+WHERE year = 2026;
+```
+
+DuckDB kan op basis van de filter en beschikbare partitie-informatie proberen onnodige data over te slaan.
+
+### Polars
+
+Met Polars kun je bestanden lazy scannen en daarna een filter toepassen:
+
+```python
+import polars as pl
+
+result = (
+    pl.scan_parquet("sales/**/*.parquet")
+    .filter(pl.col("year") == 2026)
+)
+```
+
+Een lazy query maakt optimalisaties zoals predicate pushdown mogelijk. Welke bestanden daadwerkelijk worden overgeslagen, hangt af van de directorystructuur, de gebruikte scan en de query.
+
+## Partitionering in lakehouses
+
+Een lakehouse gebruikt vaak meerdere verwerkingslagen, zoals Bronze, Silver en Gold. De geschikte partitiesleutels hangen af van de data en van de queries die op elke laag worden uitgevoerd.
+
+Bijvoorbeeld:
+
+- Bronze-data kan op ingestietijd worden geordend.
+- Silver-data kan worden opgesplitst op jaar en maand.
+- Gold-data kan worden ingericht voor veelgebruikte analytische queries.
+
+Er is geen universele partitie-indeling voor elke laag. Kies sleutels op basis van de data, de verwachte querypatronen en de mogelijkheden van het gebruikte platform.
+
+## Bestandsgrootte
+
+Een veelgemaakte fout is het produceren van heel veel kleine bestanden. Kleine bestanden verhogen de metadata- en beheeroverhead. Aan de andere kant kunnen zeer grote bestanden minder handig zijn voor parallelle verwerking.
+
+De geschikte bestandsgrootte hangt af van de query-engine, opslagomgeving en workload. Voor analytische workloads worden bestanden van honderden megabytes vaak als uitgangspunt gebruikt, maar meet de prestaties in de eigen omgeving.
+
+## Cardinaliteitsproblemen
+
+De cardinaliteit van een kolom is het aantal verschillende waarden dat die kolom bevat. Een kolom als `customer_id` kan miljoenen unieke waarden hebben. Die gebruiken als partitiesleutel kan daardoor miljoenen kleine partities of directories opleveren.
+
+Kolommen met een beperkt aantal waarden, zoals jaar, maand of land, zijn vaak betere kandidaten. De beste keuze hangt ook af van welke filters gebruikers vaak toepassen.
+
+## Geschikte partitiesleutels
+
+Mogelijke kandidaten zijn:
+
+- `year`
+- `month`
+- `day`, bij voldoende grote datasets
+- `country` of `region`, als het aantal waarden beperkt is
+
+Kolommen zoals `customer_id`, `email` en `order_id` zijn doorgaans minder geschikt als partitiesleutel vanwege hun hoge cardinaliteit.
+
+## Schrijven naar partities
+
+De exacte schrijfwijze verschilt per bibliotheek en platform. Controleer daarom of de gekozen API daadwerkelijk bestanden in de gewenste partitie-indeling aanmaakt. Een eenvoudige Polars-write, zoals:
+
+```python
+df.write_parquet("sales.parquet")
+```
+
+maakt op zichzelf geen Hive-style directorystructuur. Voor gepartitioneerde uitvoer moet je een geschikte partitioning-optie of een workflow gebruiken die de data per partitie wegschrijft.
+
+## DuckDB-export
+
+DuckDB kan Parquet-bestanden wegschrijven met een `COPY`-statement. De exacte syntax voor gepartitioneerde uitvoer kan afhangen van de gebruikte DuckDB-versie. Een eenvoudige export ziet er bijvoorbeeld zo uit:
+
+```sql
+COPY (
+    SELECT *
+    FROM sales
+)
+TO 'sales.parquet'
+(FORMAT PARQUET);
+```
+
+Controleer de documentatie van de gebruikte versie als je de uitvoer in partities wilt verdelen.
+
+## Ondersteuning door data-engines
+
+Veel data-engines en lakehouseformaten kunnen met gepartitioneerde data werken. De manier waarop partition pruning en gepartitioneerde uitvoer worden ondersteund, verschilt per engine, formaat en versie. Test daarom de beoogde query's in de omgeving waarin de data wordt gebruikt.
+
+## Veelgemaakte fouten
+
+### Partitioneren op unieke sleutels
+
+Kolommen zoals `customer_id`, `order_id` en `email` hebben vaak te veel unieke waarden om praktisch als partitiesleutel te dienen.
+
+### Te fijn partitioneren
+
+Een indeling op jaar, maand, dag, uur en minuut kan onnodig veel partities opleveren, vooral bij kleinere datasets.
+
+### Verkeerde bestandsgrootte
+
+Miljoenen kleine bestanden veroorzaken vaak extra metadata-overhead. Meet de prestaties en stem de bestandsgrootte af op de workload en de gebruikte engine.
+
+### Niet partitioneren terwijl het nuttig kan zijn
+
+Bij grote datasets kan een passende partitie-indeling voorkomen dat query's onnodig veel data scannen. Partitionering is echter niet automatisch voordelig: voor kleine datasets kan het extra complexiteit toevoegen zonder noemenswaardige winst.
+
+## Best practices
+
+::: {.callout-tip}
+Kies partitiesleutels op basis van veelgebruikte filters en querypatronen.
+:::
+
+::: {.callout-tip}
+Jaar en maand zijn mogelijke uitgangspunten voor tijdsdata, maar test of die indeling bij de dataset past.
+:::
+
+::: {.callout-tip}
+Gebruik geen kolommen met zeer hoge cardinaliteit als partitiesleutel zonder eerst de gevolgen voor het aantal partities en bestanden te onderzoeken.
+:::
+
+::: {.callout-tip}
+Combineer partitionering met een geschikt bestandsformaat, zoals Parquet, en meet de prestaties in de beoogde query-engine.
+:::
+
+::: {.callout-tip}
+Houd het aantal kleine bestanden in de gaten en voeg ze waar nodig samen.
+:::
+
+## Wanneer gebruik je welke partitie?
+
+| Dataset | Mogelijke indeling |
+|---|---|
+| Financiële transacties | Jaar en maand |
+| IoT-data | Jaar, maand en eventueel dag |
+| Logdata | Jaar, maand en eventueel dag |
+| CRM-data | Afhankelijk van veelgebruikte filters |
+| Webevents | Jaar, maand en eventueel dag |
+| Dashboarddata | Afhankelijk van de querypatronen |
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat partitionering is en waarom het nuttig kan zijn;
+- hoe Hive-style partitioning werkt;
+- wat partition pruning betekent;
+- hoe je partitiesleutels kiest;
+- waarom hoge cardinaliteit en kleine bestanden problemen kunnen veroorzaken;
+- waarom je de prestaties moet testen in de query-engine waarin de data wordt gebruikt.
+
+Partitionering en Parquet kunnen samen bijdragen aan schaalbare analytics. Met een passende indeling kunnen query-engines onnodig lezen van bestanden beperken.

@@ -1,0 +1,1003 @@
+---
+title: "Exploratory Data Analysis (EDA)"
+subtitle: "De eerste stap van iedere analyse"
+---
+
+## Inleiding
+
+Voordat dashboards worden gebouwd, modellen worden getraind of voorspellingen worden gemaakt, moet eerst worden begrepen:
+
+```text
+Wat zit er eigenlijk in de data?
+```
+
+Hier begint:
+
+```text
+Exploratory Data Analysis (EDA)
+```
+
+EDA is het proces van het verkennen, begrijpen en onderzoeken van datasets voordat verdere analyses worden uitgevoerd.
+
+Vrijwel iedere succesvolle:
+
+- data-analyse;
+- BI-oplossing;
+- machine-learningpipeline;
+- AI-oplossing;
+
+begint met EDA.
+
+---
+
+## Wat Is EDA?
+
+### Definitie
+
+Exploratory Data Analysis is het systematisch onderzoeken van data om:
+
+- patronen te vinden;
+- afwijkingen te detecteren;
+- relaties te ontdekken;
+- hypotheses te vormen;
+- datakwaliteitsproblemen te identificeren.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+voorspellen
+```
+
+maar eerst:
+
+```text
+begrijpen
+```
+
+---
+
+### Analytische Workflow
+
+```text
+Data
+
+ ↓
+
+EDA
+
+ ↓
+
+Statistiek
+
+ ↓
+
+Machine Learning
+
+ ↓
+
+Resultaten
+```
+
+---
+
+## Eerste Verkenning
+
+### Wat Bekijk Je Eerst?
+
+Bij een nieuwe dataset wil je meestal weten:
+
+- hoeveel rijen?
+- hoeveel kolommen?
+- welke datatypes?
+- hoeveel missende waarden?
+- welke verdelingen?
+
+---
+
+## Dataset Grootte
+
+### Pandas
+
+```python
+df.shape
+```
+
+---
+
+### Polars
+
+```python
+df.shape
+```
+
+---
+
+### Resultaat
+
+```text
+(1000000, 15)
+```
+
+betekent:
+
+```text
+1 miljoen rijen
+
+15 kolommen
+```
+
+---
+
+## Kolomnamen
+
+### Pandas
+
+```python
+df.columns
+```
+
+---
+
+### Polars
+
+```python
+df.columns
+```
+
+---
+
+## Datatypes
+
+### Pandas
+
+```python
+df.dtypes
+```
+
+---
+
+### Polars
+
+```python
+df.schema
+```
+
+---
+
+### Waarom Belangrijk?
+
+Veel fouten ontstaan door:
+
+```text
+sales als string
+
+datum als tekst
+
+ID als float
+```
+
+---
+
+## Eerste Records Bekijken
+
+### Pandas
+
+```python
+df.head()
+```
+
+---
+
+### Polars
+
+```python
+df.head()
+```
+
+---
+
+### Waarom?
+
+Snelle controle op:
+
+- kolommen;
+- waarden;
+- datakwaliteit.
+
+---
+
+## Beschrijvende Statistieken
+
+### Overzicht
+
+| Statistiek | Betekenis |
+|------------|------------|
+| Count | aantal waarden |
+| Mean | gemiddelde |
+| Std | standaarddeviatie |
+| Min | minimum |
+| Max | maximum |
+| Quartiles | percentielen |
+
+---
+
+### Pandas
+
+```python
+df.describe()
+```
+
+---
+
+### Polars
+
+```python
+df.describe()
+```
+
+---
+
+## Gemiddelde
+
+### Pandas
+
+```python
+df["sales"].mean()
+```
+
+---
+
+### Polars
+
+```python
+df.select(
+    pl.col("sales")
+      .mean()
+)
+```
+
+---
+
+### Betekenis
+
+Het centrale niveau van de data.
+
+---
+
+## Mediaan
+
+### Waarom Belangrijk?
+
+Gemiddelden kunnen worden beïnvloed door uitschieters.
+
+---
+
+#### Voorbeeld
+
+```text
+100
+
+120
+
+130
+
+10000
+```
+
+---
+
+#### Gemiddelde
+
+```text
+2587.5
+```
+
+---
+
+#### Mediaan
+
+```text
+125
+```
+
+---
+
+### Pandas
+
+```python
+df["sales"].median()
+```
+
+---
+
+### Polars
+
+```python
+pl.col("sales")
+  .median()
+```
+
+---
+
+## Percentielen
+
+### Veel Gebruikt In Analytics
+
+| Percentiel | Beschrijving |
+|------------|------------|
+| 25% | Q1 |
+| 50% | Mediaan |
+| 75% | Q3 |
+| 95% | Hoge waarden |
+| 99% | Extreme waarden |
+
+---
+
+### Pandas
+
+```python
+df["sales"]
+  .quantile(0.95)
+```
+
+---
+
+### Polars
+
+```python
+pl.col("sales")
+  .quantile(0.95)
+```
+
+---
+
+## Distributies
+
+### Waarom?
+
+Niet alle data is gelijk verdeeld.
+
+---
+
+#### Voorbeelden
+
+```text
+Normaal verdeeld
+```
+
+---
+
+```text
+Scheef verdeeld
+```
+
+---
+
+```text
+Bimodaal
+```
+
+---
+
+### Belang
+
+Distributies beïnvloeden:
+
+- statistiek;
+- machine learning;
+- forecasting.
+
+---
+
+## Frequentieverdelingen
+
+### Categorische Data
+
+#### Pandas
+
+```python
+df["country"]
+  .value_counts()
+```
+
+---
+
+#### Polars
+
+```python
+df["country"]
+  .value_counts()
+```
+
+---
+
+### Resultaat
+
+| country | count |
+|----------|----------|
+| NL | 50000 |
+| BE | 30000 |
+| DE | 20000 |
+
+---
+
+## Top-Waarden
+
+### Meest Voorkomende Waarden
+
+#### Pandas
+
+```python
+df["product"]
+  .value_counts()
+  .head(10)
+```
+
+---
+
+#### Polars
+
+```python
+df["product"]
+  .value_counts()
+  .head(10)
+```
+
+---
+
+## Missende Waarden
+
+### Waarom Controleren?
+
+Missende waarden zijn één van de grootste oorzaken van analyseproblemen.
+
+---
+
+### Pandas
+
+```python
+df.isnull().sum()
+```
+
+---
+
+### Polars
+
+```python
+df.null_count()
+```
+
+---
+
+### Analyse
+
+Controleer:
+
+```text
+Welke kolommen?
+
+Hoeveel?
+
+Welk percentage?
+```
+
+---
+
+## Duplicate Analysis
+
+### Controle
+
+#### Pandas
+
+```python
+df.duplicated().sum()
+```
+
+---
+
+#### Polars
+
+```python
+df.is_duplicated().sum()
+```
+
+---
+
+### Waarom?
+
+Duplicaten kunnen KPI's verstoren.
+
+---
+
+## Unieke Waarden
+
+### Cardinaliteit
+
+#### Pandas
+
+```python
+df["country"]
+  .nunique()
+```
+
+---
+
+#### Polars
+
+```python
+pl.col("country")
+  .n_unique()
+```
+
+---
+
+### Gebruik
+
+Belangrijk voor:
+
+- segmentatie;
+- modellering;
+- data quality.
+
+---
+
+## Outliers
+
+### Wat Zijn Outliers?
+
+Waarden die sterk afwijken van de rest.
+
+---
+
+#### Voorbeeld
+
+```text
+100
+
+120
+
+130
+
+150
+
+25000
+```
+
+---
+
+### Gevaren
+
+Outliers beïnvloeden:
+
+- gemiddelden;
+- modellen;
+- prognoses.
+
+---
+
+## Detectie Met Percentielen
+
+### Pandas
+
+```python
+df["sales"]
+  .quantile(0.99)
+```
+
+---
+
+### Polars
+
+```python
+pl.col("sales")
+  .quantile(0.99)
+```
+
+---
+
+## Detectie Met IQR
+
+### Formule
+
+```text
+IQR = Q3 - Q1
+```
+
+---
+
+### Outlier
+
+```text
+boven Q3 + 1.5 × IQR
+```
+
+---
+
+```text
+onder Q1 - 1.5 × IQR
+```
+
+---
+
+## Groepsanalyse
+
+### Omzet Per Land
+
+#### Pandas
+
+```python
+df.groupby(
+    "country"
+)["sales"]
+.sum()
+```
+
+---
+
+#### Polars
+
+```python
+df.group_by(
+    "country"
+).agg(
+    pl.col("sales")
+      .sum()
+)
+```
+
+---
+
+### Waarom?
+
+Vaak ontstaan inzichten juist binnen groepen.
+
+---
+
+## DuckDB Voor EDA
+
+### Eerste Analyse
+
+```sql
+SELECT
+    COUNT(*)
+FROM sales;
+```
+
+---
+
+### Gemiddelden
+
+```sql
+SELECT
+    AVG(sales)
+FROM sales;
+```
+
+---
+
+### Uitschieters
+
+```sql
+SELECT *
+FROM sales
+ORDER BY sales DESC
+LIMIT 20;
+```
+
+---
+
+## Correlaties Verkennen
+
+### Eerste Stap
+
+Correlatie betekent:
+
+```text
+veranderen twee variabelen samen?
+```
+
+---
+
+#### Voorbeeld
+
+```text
+marketing
+↑
+
+sales
+↑
+```
+
+---
+
+### Pandas
+
+```python
+df.corr()
+```
+
+---
+
+### Polars
+
+```python
+df.corr()
+```
+
+---
+
+### DuckDB
+
+```sql
+SELECT
+    corr(
+        sales,
+        marketing
+    )
+FROM campaigns;
+```
+
+---
+
+## Segmentanalyse
+
+### Voorbeeld
+
+Verdelen van klanten in groepen.
+
+---
+
+#### Vraag
+
+```text
+Welke landen genereren de
+hoogste omzet?
+```
+
+---
+
+#### Query
+
+```sql
+SELECT
+    country,
+    SUM(sales)
+FROM sales
+GROUP BY country;
+```
+
+---
+
+## Tijdsanalyses
+
+### Eerste Verkenning
+
+#### Pandas
+
+```python
+df.groupby(
+    df["date"]
+      .dt.month
+)
+["sales"]
+.sum()
+```
+
+---
+
+#### Polars
+
+```python
+df.group_by(
+    pl.col("date")
+      .dt.month()
+)
+.agg(
+    pl.col("sales")
+      .sum()
+)
+```
+
+---
+
+### Waarom?
+
+Trends worden vaak pas zichtbaar door data in de tijd te bekijken.
+
+---
+
+## EDA In Een Lakehouse
+
+### Moderne Workflow
+
+```text
+Gold Dataset
+
+ ↓
+
+DuckDB
+
+ ↓
+
+EDA
+
+ ↓
+
+Modellering
+```
+
+---
+
+### Waarom Gold?
+
+Hier is data:
+
+- opgeschoond;
+- gevalideerd;
+- verrijkt.
+
+---
+
+## EDA Checklist
+
+### Nieuwe Dataset
+
+Controleer:
+
+- aantal rijen;
+- aantal kolommen;
+- datatypes;
+- nullwaarden;
+- duplicaten;
+- distributies;
+- uitbijters;
+- unieke waarden;
+- correlaties;
+- trends.
+
+---
+
+## Veelgemaakte Fouten
+
+### Te Vroeg Modelleren
+
+Veel beginners gaan direct naar:
+
+```text
+Machine Learning
+```
+
+zonder EDA.
+
+---
+
+### Gemiddelden Blind Vertrouwen
+
+Controleer altijd:
+
+```text
+mediaan
+
+percentielen
+
+outliers
+```
+
+---
+
+### Nullwaarden Negeren
+
+Onvolledige data kan analyses vertekenen.
+
+---
+
+### Alleen Naar Totaalwaarden Kijken
+
+Segmentatie levert vaak betere inzichten op.
+
+---
+
+## Prestatieoverwegingen
+
+### Grote Datasets
+
+| Tool | Geschikt |
+|------------|------------|
+| Pandas | klein tot middel |
+| Polars | groot |
+| DuckDB | groot |
+| Polars + DuckDB | uitstekend |
+
+---
+
+## Moderne Analytics Workflow
+
+### Aanbevolen
+
+```text
+Gold Layer
+
+ ↓
+
+DuckDB
+
+ ↓
+
+EDA
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Machine Learning
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Begin iedere analyse met EDA.
+
+:::
+
+::: {.callout-tip}
+
+Controleer altijd nullwaarden en duplicaten.
+
+:::
+
+::: {.callout-tip}
+
+Bekijk distributies voordat statistische conclusies worden getrokken.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik percentielen naast gemiddelden.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor snelle exploratie van grote datasets.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor verdere analyse en feature engineering.
+
+:::
+
+::: {.callout-tip}
+
+Documenteer opvallende bevindingen tijdens EDA.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat Exploratory Data Analysis is;
+- waarom EDA essentieel is;
+- hoe datasets worden verkend;
+- hoe beschrijvende statistieken worden gebruikt;
+- hoe distributies worden onderzocht;
+- hoe outliers worden opgespoord;
+- hoe missende waarden worden geanalyseerd;
+- hoe DuckDB en Polars kunnen worden ingezet voor exploratie;
+- welke controles altijd uitgevoerd moeten worden.
+
+EDA vormt de fundering van iedere analyse. Een goede verkenning van de data voorkomt verkeerde conclusies, verbetert feature engineering en verhoogt de kwaliteit van statistische analyses en machine-learningmodellen.
+
+In het volgende hoofdstuk behandelen we **Statistical Foundations**, waarin we de statistische concepten achter analytics en data science uitwerken.

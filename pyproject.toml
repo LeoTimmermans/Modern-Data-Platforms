@@ -1,0 +1,13 @@
+[project]
+name = "modern-data-platforms"
+description = "Modern Data Platforms — Een Praktische Gids voor Data Engineering, Analytics, Machine Learning en AI"
+version = "0.1.0"
+requires-python = ">=3.14"
+
+dependencies = [
+    "polars",
+    "duckdb",
+    "pandas",
+    "numpy",
+    "jupyterlab",
+]

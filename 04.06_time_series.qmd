@@ -1,0 +1,968 @@
+---
+title: "Time Series Analytics"
+subtitle: "Trends, seizoenspatronen en forecasting voorbereiden"
+---
+
+## Inleiding
+
+Veel analytische datasets bevatten een tijdsdimensie.
+
+Voorbeelden:
+
+- dagelijkse omzet;
+- websitebezoeken;
+- transacties;
+- voorraadniveaus;
+- energieverbruik;
+- sensordata.
+
+Bij dergelijke datasets is niet alleen belangrijk:
+
+```text
+Wat gebeurde er?
+```
+
+maar ook:
+
+```text
+Wanneer gebeurde het?
+```
+
+Time Series Analytics richt zich op het analyseren van data door de tijd heen.
+
+Dit vormt de basis van:
+
+- forecasting;
+- demand planning;
+- anomaly detection;
+- capaciteitsplanning;
+- financiële analyses.
+
+---
+
+## Wat Is Een Time Series?
+
+### Definitie
+
+Een time series is een reeks waarnemingen die zijn geordend op tijd.
+
+---
+
+### Voorbeeld
+
+| Date | Sales |
+|---------|---------|
+| 2026-01-01 | 100 |
+| 2026-01-02 | 120 |
+| 2026-01-03 | 140 |
+
+---
+
+### Kenmerk
+
+Volgorde is belangrijk.
+
+---
+
+## Time Series Versus Gewone Data
+
+### Gewone Data
+
+| Customer | Sales |
+|------------|------------|
+| Jan | 100 |
+| Marie | 150 |
+
+---
+
+### Time Series
+
+| Date | Sales |
+|-----------|-----------|
+| 2026-01-01 | 100 |
+| 2026-01-02 | 150 |
+
+---
+
+### Verschil
+
+Tijd introduceert afhankelijkheden tussen observaties.
+
+---
+
+## Typische Time Series Use Cases
+
+### Business
+
+- omzetprognoses;
+- voorraadbeheer;
+- budgetplanning;
+- personeelsplanning.
+
+---
+
+### Technologie
+
+- monitoring;
+- serverbelasting;
+- netwerkverkeer;
+- incidentdetectie.
+
+---
+
+### Industrie
+
+- energieverbruik;
+- sensordata;
+- onderhoudsplanning.
+
+---
+
+## Componenten Van Een Time Series
+
+### Overzicht
+
+Een tijdreeks bestaat vaak uit:
+
+```text
+Trend
+
++
+
+Seasonality
+
++
+
+Noise
+```
+
+---
+
+## Trend
+
+### Definitie
+
+Langetermijnbeweging.
+
+---
+
+### Voorbeeld
+
+```text
+Jaarlijkse omzet stijgt
+```
+
+---
+
+#### Visueel
+
+```text
+100
+120
+140
+170
+200
+```
+
+---
+
+### Interpretatie
+
+Structurele groei.
+
+---
+
+## Seasonality
+
+### Definitie
+
+Patronen die zich herhalen.
+
+---
+
+### Voorbeelden
+
+| Situatie | Patroon |
+|------------|------------|
+| Retail | december piek |
+| Energie | winter piek |
+| Webshops | weekend effect |
+| Horeca | vakanties |
+
+---
+
+### Voorbeeld
+
+```text
+Elke december
+
+meer omzet
+```
+
+---
+
+## Noise
+
+### Definitie
+
+Willekeurige schommelingen.
+
+---
+
+### Voorbeelden
+
+- storingen;
+- weer;
+- toeval;
+- uitzonderlijke gebeurtenissen.
+
+---
+
+## Werken Met Datums
+
+### Pandas
+
+```python
+df["date"] = pd.to_datetime(
+    df["date"]
+)
+```
+
+---
+
+### Polars
+
+```python
+df.with_columns(
+    pl.col("date")
+      .str.to_date()
+)
+```
+
+---
+
+## Sorteren Op Tijd
+
+### Belangrijk
+
+Time series moeten chronologisch gesorteerd zijn.
+
+---
+
+### Pandas
+
+```python
+df.sort_values(
+    "date"
+)
+```
+
+---
+
+### Polars
+
+```python
+df.sort(
+    "date"
+)
+```
+
+---
+
+## Trends Berekenen
+
+### Aggregatie Per Maand
+
+#### Pandas
+
+```python
+df.groupby(
+    df["date"]
+      .dt.month
+)
+["sales"]
+.sum()
+```
+
+---
+
+#### Polars
+
+```python
+df.group_by(
+    pl.col("date")
+      .dt.month()
+)
+.agg(
+    pl.col("sales")
+      .sum()
+)
+```
+
+---
+
+## Groeipercentages
+
+### Month-over-Month
+
+#### Formule
+
+```text
+(nieuw - oud)
+/
+oud
+```
+
+---
+
+### Pandas
+
+```python
+df["sales"]
+  .pct_change()
+```
+
+---
+
+### Polars
+
+```python
+(
+    pl.col("sales")
+    /
+    pl.col("sales")
+      .shift(1)
+)
+- 1
+```
+
+---
+
+## Rolling Windows
+
+### Waarom?
+
+Dagelijkse data kan veel ruis bevatten.
+
+---
+
+### Oplossing
+
+Moving averages.
+
+---
+
+## 7-Daags Gemiddelde
+
+### Pandas
+
+```python
+df["sales"]
+  .rolling(7)
+  .mean()
+```
+
+---
+
+### Polars
+
+```python
+pl.col("sales")
+  .rolling_mean(
+      window_size=7
+  )
+```
+
+---
+
+## 30-Daags Gemiddelde
+
+### Gebruik
+
+Langetermijntrends ontdekken.
+
+---
+
+#### Polars
+
+```python
+pl.col("sales")
+  .rolling_mean(
+      window_size=30
+  )
+```
+
+---
+
+## Rolling Sum
+
+### Gebruik
+
+Cumulatieve activiteit meten.
+
+---
+
+#### Pandas
+
+```python
+df["sales"]
+  .rolling(30)
+  .sum()
+```
+
+---
+
+#### Polars
+
+```python
+pl.col("sales")
+  .rolling_sum(
+      window_size=30
+  )
+```
+
+---
+
+## Lag Features
+
+### Vorige Waarden
+
+Veel forecastingmodellen gebruiken historische punten.
+
+---
+
+### Lag 1
+
+#### Polars
+
+```python
+pl.col("sales")
+  .shift(1)
+```
+
+---
+
+#### Resultaat
+
+```text
+sales_yesterday
+```
+
+---
+
+## Lag 7
+
+### Vorige Week
+
+#### Polars
+
+```python
+pl.col("sales")
+  .shift(7)
+```
+
+---
+
+### Waarom?
+
+Veel businessprocessen bevatten weekpatronen.
+
+---
+
+## Lag 30
+
+### Vorige Maand
+
+#### Polars
+
+```python
+pl.col("sales")
+  .shift(30)
+```
+
+---
+
+### Gebruik
+
+Forecasting modellen.
+
+---
+
+## Lead Features
+
+### Toekomstige Waarden
+
+#### Polars
+
+```python
+pl.col("sales")
+  .shift(-1)
+```
+
+---
+
+### Belangrijk
+
+Nooit gebruiken tijdens training.
+
+---
+
+### Waarom?
+
+Data leakage.
+
+---
+
+## Cumulatieve Waarden
+
+### Running Total
+
+#### Pandas
+
+```python
+df["sales"]
+  .cumsum()
+```
+
+---
+
+#### Polars
+
+```python
+pl.col("sales")
+  .cum_sum()
+```
+
+---
+
+## Kalender Features
+
+### Waarom?
+
+Datums bevatten veel nuttige informatie.
+
+---
+
+## Jaar
+
+### Pandas
+
+```python
+df["date"].dt.year
+```
+
+---
+
+### Polars
+
+```python
+pl.col("date")
+  .dt.year()
+```
+
+---
+
+## Maand
+
+### Pandas
+
+```python
+df["date"].dt.month
+```
+
+---
+
+### Polars
+
+```python
+pl.col("date")
+  .dt.month()
+```
+
+---
+
+## Weeknummer
+
+### Pandas
+
+```python
+df["date"].dt.isocalendar()
+```
+
+---
+
+### Polars
+
+```python
+pl.col("date")
+  .dt.week()
+```
+
+---
+
+## Dag Van De Week
+
+### Pandas
+
+```python
+df["date"]
+  .dt.weekday
+```
+
+---
+
+### Polars
+
+```python
+pl.col("date")
+  .dt.weekday()
+```
+
+---
+
+## Weekend Feature
+
+### Voorbeeld
+
+#### Polars
+
+```python
+(
+    pl.col("date")
+      .dt.weekday()
+      .is_in([5,6])
+)
+```
+
+---
+
+#### Resultaat
+
+```text
+is_weekend
+```
+
+---
+
+## Seizoensfeatures
+
+### Voorbeeld
+
+```text
+Winter
+
+Lente
+
+Zomer
+
+Herfst
+```
+
+---
+
+### Waarom?
+
+Veel patronen zijn seizoensgebonden.
+
+---
+
+## Time Series Aggregaties
+
+### Dagelijks
+
+```python
+group_by(date)
+```
+
+---
+
+### Wekelijks
+
+```python
+group_by(week)
+```
+
+---
+
+### Maandelijks
+
+```python
+group_by(month)
+```
+
+---
+
+### Jaarlijks
+
+```python
+group_by(year)
+```
+
+---
+
+## DuckDB Voor Time Series
+
+### Dagelijkse Omzet
+
+```sql
+SELECT
+    date,
+    SUM(sales)
+FROM sales
+GROUP BY date
+ORDER BY date;
+```
+
+---
+
+## Maandelijkse Omzet
+
+```sql
+SELECT
+    YEAR(date),
+    MONTH(date),
+    SUM(sales)
+FROM sales
+GROUP BY
+    YEAR(date),
+    MONTH(date);
+```
+
+---
+
+## Trendanalyse Met DuckDB
+
+### Groei
+
+```sql
+SELECT
+    date,
+    sales
+FROM sales
+ORDER BY date;
+```
+
+---
+
+Wordt vaak gecombineerd met window functions.
+
+---
+
+## Window Functions Voor Time Series
+
+### Running Total
+
+#### DuckDB
+
+```sql
+SUM(sales)
+OVER(
+    ORDER BY date
+)
+```
+
+---
+
+### Rolling Average
+
+```sql
+AVG(sales)
+OVER(
+    ORDER BY date
+)
+```
+
+---
+
+## Forecasting Features
+
+### Veelgebruikte Features
+
+| Feature | Voorbeeld |
+|------------|------------|
+| Lag 1 | gisteren |
+| Lag 7 | vorige week |
+| Lag 30 | vorige maand |
+| Rolling Mean | trend |
+| Rolling Std | volatiliteit |
+| Month | seizoen |
+| Weekday | gedragspatroon |
+
+---
+
+## Data Leakage
+
+### Grootste Gevaar
+
+Toekomstige informatie gebruiken.
+
+---
+
+#### Fout
+
+```python
+shift(-1)
+```
+
+gebruiken als feature.
+
+---
+
+#### Waarom?
+
+Model krijgt toegang tot de toekomst.
+
+---
+
+## Time Series Workflow
+
+### Moderne Aanpak
+
+```text
+Gold Dataset
+
+ ↓
+
+Kalender Features
+
+ ↓
+
+Lag Features
+
+ ↓
+
+Rolling Features
+
+ ↓
+
+Forecasting Model
+```
+
+---
+
+## Time Series In Een Lakehouse
+
+### Architectuur
+
+```text
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Forecasting
+```
+
+---
+
+## Prestatieoverwegingen
+
+### Grote Tijdreeksen
+
+| Taak | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Rolling Windows | ✅ | ✅ | ✅ |
+| Lag Features | ✅ | ✅ | ✅ |
+| Grote datasets | beperkt | ✅ | ✅ |
+| SQL Analyses | ❌ | ❌ | ✅ |
+| Lazy Execution | ❌ | ✅ | ✅ |
+
+---
+
+## Veelgemaakte Fouten
+
+### Niet Sorteren
+
+Leidt tot incorrecte lag- en rolling-features.
+
+---
+
+### Data Leakage
+
+Meest voorkomende fout bij forecasting.
+
+---
+
+### Te Veel Ruis
+
+Gebruik rolling averages om patronen zichtbaar te maken.
+
+---
+
+### Alleen Op Dagbasis Kijken
+
+Soms zijn maand- of weekaggregaties beter.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Sorteer data altijd chronologisch.
+
+:::
+
+::: {.callout-tip}
+
+Maak expliciete kalenderfeatures.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik lag-features voor forecasting.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik rolling gemiddelden om ruis te verminderen.
+
+:::
+
+::: {.callout-tip}
+
+Controleer altijd op seizoenspatronen.
+
+:::
+
+::: {.callout-tip}
+
+Voorkom data leakage bij modeltraining.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor grote tijdreeksanalyses en Polars voor feature engineering.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat een time series is;
+- welke componenten een tijdreeks bevat;
+- hoe trends en seizoenspatronen werken;
+- hoe lag- en rolling-features worden gemaakt;
+- hoe kalenderfeatures worden afgeleid;
+- hoe DuckDB en Polars worden gebruikt voor tijdreeksanalyse;
+- hoe forecasting-features worden gebouwd;
+- waarom data leakage een risico vormt.
+
+Time Series Analytics vormt de basis van forecasting, capaciteitsplanning en trendanalyse. Veel machine-learningmodellen voor voorspellingen bouwen uiteindelijk voort op de technieken die in dit hoofdstuk zijn behandeld.
+
+In het volgende hoofdstuk behandelen we **Anomaly Detection**, waarin we leren hoe afwijkende patronen automatisch kunnen worden opgespoord in transacties, sensordata en operationele processen.

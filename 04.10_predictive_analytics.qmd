@@ -1,0 +1,902 @@
+---
+title: "Predictive Analytics"
+subtitle: "Historische data gebruiken om toekomstige gebeurtenissen te voorspellen"
+---
+
+## Inleiding
+
+In de voorgaande hoofdstukken hebben we geleerd hoe we:
+
+-   data verkennen;
+-   statistische analyses uitvoeren;
+-   correlaties onderzoeken;
+-   hypotheses toetsen;
+-   features bouwen;
+-   tijdreeksen analyseren;
+-   afwijkingen detecteren;
+-   segmenten identificeren;
+-   aanbevelingen genereren.
+
+De volgende stap is:
+
+``` text
+De toekomst voorspellen
+```
+
+Dit is het domein van:
+
+``` text
+Predictive Analytics
+```
+
+Predictive Analytics gebruikt historische data om voorspellingen te doen over toekomstige gebeurtenissen.
+
+Voorbeelden:
+
+-   Welke omzet verwachten we volgende maand?
+-   Welke machine zal waarschijnlijk uitvallen?
+-   Welke klant zal afhaken?
+-   Welke facturen zullen te laat betaald worden?
+-   Welke producten zullen populair worden?
+-   Hoeveel voorraad is nodig?
+
+------------------------------------------------------------------------
+
+## Wat Is Predictive Analytics?
+
+### Definitie
+
+Predictive Analytics gebruikt historische data, statistiek en machine learning om toekomstige uitkomsten te voorspellen.
+
+------------------------------------------------------------------------
+
+### Doel
+
+Niet:
+
+``` text
+Wat gebeurde er?
+```
+
+maar:
+
+``` text
+Wat gaat waarschijnlijk gebeuren?
+```
+
+------------------------------------------------------------------------
+
+### Evolutie Van Analytics
+
+``` text
+Descriptive Analytics
+
+ ↓
+
+Diagnostic Analytics
+
+ ↓
+
+Predictive Analytics
+
+ ↓
+
+Prescriptive Analytics
+```
+
+------------------------------------------------------------------------
+
+## Soorten Analytics
+
+### Descriptive Analytics
+
+Vraag:
+
+``` text
+Wat gebeurde er?
+```
+
+------------------------------------------------------------------------
+
+#### Voorbeeld
+
+``` text
+Omzet vorige maand
+```
+
+------------------------------------------------------------------------
+
+## Diagnostic Analytics
+
+### Vraag
+
+``` text
+Waarom gebeurde het?
+```
+
+------------------------------------------------------------------------
+
+#### Voorbeeld
+
+``` text
+Waarom daalde de omzet?
+```
+
+------------------------------------------------------------------------
+
+## Predictive Analytics
+
+### Vraag
+
+``` text
+Wat gaat waarschijnlijk gebeuren?
+```
+
+------------------------------------------------------------------------
+
+#### Voorbeeld
+
+``` text
+Verwachte omzet volgende maand
+```
+
+------------------------------------------------------------------------
+
+## Prescriptive Analytics
+
+### Vraag
+
+``` text
+Wat moeten we doen?
+```
+
+------------------------------------------------------------------------
+
+#### Voorbeeld
+
+``` text
+Welke actie verhoogt omzet?
+```
+
+------------------------------------------------------------------------
+
+## Typische Use Cases
+
+### Business
+
+-   omzetvoorspelling;
+-   klantverloop;
+-   voorraadplanning;
+-   prijsoptimalisatie.
+
+------------------------------------------------------------------------
+
+### Industrie
+
+-   predictive maintenance;
+-   capaciteitsplanning;
+-   storingsvoorspelling.
+
+------------------------------------------------------------------------
+
+### Finance
+
+-   kredietrisico;
+-   betalingsachterstanden;
+-   fraude.
+
+------------------------------------------------------------------------
+
+### Gezondheidszorg
+
+-   patiëntuitkomsten;
+-   risicomodellen;
+-   capaciteitsvoorspellingen.
+
+------------------------------------------------------------------------
+
+## Predictive Analytics Workflow
+
+### Overzicht
+
+``` text
+Historische Data
+
+ ↓
+
+EDA
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Model
+
+ ↓
+
+Voorspelling
+```
+
+------------------------------------------------------------------------
+
+## Input Features
+
+### Voorbeeld
+
+Beschikbare data:
+
+| Feature         |
+|-----------------|
+| Leeftijd        |
+| Omzet           |
+| Aantal Orders   |
+| Land            |
+| Laatste Aankoop |
+
+------------------------------------------------------------------------
+
+### Doel
+
+Voorspellen:
+
+``` text
+Klantverloop
+```
+
+------------------------------------------------------------------------
+
+## Targets
+
+### Wat Willen We Voorspellen?
+
+Dit noemen we:
+
+``` text
+Target Variable
+```
+
+------------------------------------------------------------------------
+
+### Voorbeelden
+
+| Vraag               | Target        |
+|---------------------|---------------|
+| Omzet voorspellen   | omzet         |
+| Churn voorspellen   | churn         |
+| Uitval voorspellen  | storing       |
+| Verkoop voorspellen | verkoopaantal |
+
+------------------------------------------------------------------------
+
+## Regressie
+
+### Continue Waarden
+
+Wanneer de target numeriek is.
+
+------------------------------------------------------------------------
+
+#### Voorbeelden
+
+``` text
+Omzet
+
+Winst
+
+Temperatuur
+
+Vraag
+```
+
+------------------------------------------------------------------------
+
+### Resultaat
+
+Bijvoorbeeld:
+
+``` text
+€ 12.543 omzet
+```
+
+------------------------------------------------------------------------
+
+## Classificatie
+
+### Categorieën Voorspellen
+
+Doel:
+
+``` text
+Ja / Nee
+
+True / False
+
+Klasse A / B / C
+```
+
+------------------------------------------------------------------------
+
+#### Voorbeelden
+
+``` text
+Fraude?
+
+Ja / Nee
+```
+
+------------------------------------------------------------------------
+
+``` text
+Machine defect?
+
+Ja / Nee
+```
+
+------------------------------------------------------------------------
+
+## Regressie versus Classificatie
+
+### Vergelijking
+
+| Eigenschap        | Regressie | Classificatie |
+|-------------------|-----------|---------------|
+| Numerieke output  | ✅        | ❌            |
+| Klassen           | ❌        | ✅            |
+| Omzet voorspellen | ✅        | ❌            |
+| Churn voorspellen | ❌        | ✅            |
+
+------------------------------------------------------------------------
+
+## Voorbeeld: Omzet Voorspellen
+
+### Features
+
+| Variabele |
+|-----------|
+| Marketing |
+| Klanten   |
+| Orders    |
+| Seizoen   |
+
+------------------------------------------------------------------------
+
+### Output
+
+``` text
+Verwachte omzet
+```
+
+------------------------------------------------------------------------
+
+## Voorbeeld: Churn Voorspellen
+
+### Features
+
+| Variabele    |
+|--------------|
+| Leeftijd     |
+| Contractduur |
+| Bestedingen  |
+| Activiteit   |
+
+------------------------------------------------------------------------
+
+### Output
+
+``` text
+Churn = Ja/Nee
+```
+
+------------------------------------------------------------------------
+
+## Baseline Model
+
+### Eerste Stap
+
+Voordat complexe modellen worden gebouwd:
+
+``` text
+Maak een eenvoudige baseline
+```
+
+------------------------------------------------------------------------
+
+### Voorbeeld
+
+Voorspel altijd:
+
+``` text
+Gemiddelde omzet
+```
+
+------------------------------------------------------------------------
+
+#### Nut
+
+Nieuwe modellen moeten beter presteren dan de baseline.
+
+------------------------------------------------------------------------
+
+## Feature Engineering
+
+### Grootste Invloed
+
+Vaak belangrijker dan het model zelf.
+
+------------------------------------------------------------------------
+
+#### Voorbeelden
+
+``` text
+Rolling Averages
+
+RFM Scores
+
+Lag Features
+
+Ratios
+```
+
+------------------------------------------------------------------------
+
+### Herhaling
+
+Uit hoofdstuk 33:
+
+``` text
+Goede features
+=
+Goede voorspellingen
+```
+
+------------------------------------------------------------------------
+
+## Train-Test Split
+
+### Waarom?
+
+Een model mag niet getest worden op data waarop het is getraind.
+
+------------------------------------------------------------------------
+
+### Verdeling
+
+``` text
+Train
+
+80%
+```
+
+------------------------------------------------------------------------
+
+``` text
+Test
+
+20%
+```
+
+------------------------------------------------------------------------
+
+## Time Series Splits
+
+### Speciaal Voor Tijdreeksen
+
+Niet:
+
+``` text
+willekeurige verdeling
+```
+
+------------------------------------------------------------------------
+
+Maar:
+
+``` text
+Verleden
+
+↓
+
+Toekomst
+```
+
+------------------------------------------------------------------------
+
+## Data Leakage
+
+### Grootste Gevaar
+
+Toekomstige informatie gebruiken tijdens training.
+
+------------------------------------------------------------------------
+
+#### Voorbeeld
+
+``` python
+sales_next_month
+```
+
+als feature gebruiken.
+
+------------------------------------------------------------------------
+
+### Resultaat
+
+Onrealistisch goede modellen.
+
+------------------------------------------------------------------------
+
+## Voorspellende Features
+
+### Veelgebruikte Features
+
+| Feature      | Voorbeeld          |
+|--------------|--------------------|
+| Lag          | vorige maand       |
+| Rolling Mean | trend              |
+| Frequency    | gebruik            |
+| Recency      | laatste activiteit |
+| Monetary     | totale waarde      |
+
+------------------------------------------------------------------------
+
+## Feature Importance
+
+### Belangrijke Vraag
+
+``` text
+Welke variabelen
+dragen het meest bij?
+```
+
+------------------------------------------------------------------------
+
+### Voorbeelden
+
+``` text
+Leeftijd
+```
+
+------------------------------------------------------------------------
+
+``` text
+Marketingbudget
+```
+
+------------------------------------------------------------------------
+
+``` text
+Aantal Orders
+```
+
+------------------------------------------------------------------------
+
+## Forecasting
+
+### Specifieke Vorm
+
+Wanneer de target in de toekomst ligt.
+
+------------------------------------------------------------------------
+
+#### Voorbeeld
+
+``` text
+Omzet volgende maand
+```
+
+------------------------------------------------------------------------
+
+### Vaak Gebaseerd Op
+
+-   trends;
+-   seizoenen;
+-   historie.
+
+------------------------------------------------------------------------
+
+## Scenario Analyse
+
+### Waarom?
+
+Voorspellingen zijn onzeker.
+
+------------------------------------------------------------------------
+
+### Voorbeeld
+
+``` text
+Best Case
+
+Expected Case
+
+Worst Case
+```
+
+------------------------------------------------------------------------
+
+## Probability Scores
+
+### Kansberekeningen
+
+In plaats van:
+
+``` text
+Ja/Nee
+```
+
+geeft een model vaak:
+
+``` text
+83% kans
+```
+
+------------------------------------------------------------------------
+
+### Voorbeeld
+
+``` text
+Churn Probability = 0.83
+```
+
+------------------------------------------------------------------------
+
+## DuckDB Voor Predictive Analytics
+
+### Feature Aggregaties
+
+``` sql
+SELECT
+    customer_id,
+    COUNT(*) AS orders,
+    SUM(sales) AS revenue
+    FROM orders
+GROUP BY customer_id;
+```
+
+------------------------------------------------------------------------
+
+### Waarom?
+
+Veel modellen gebruiken geaggregeerde features.
+
+------------------------------------------------------------------------
+
+## Polars Voor Predictive Analytics
+
+### Feature Pipeline
+
+``` python
+(
+    pl.scan_parquet(
+        "gold/sales.parquet"
+    )
+)
+```
+
+------------------------------------------------------------------------
+
+### Gebruik
+
+-   feature engineering;
+-   tijdsreeksen;
+-   trainingsdatasets.
+
+------------------------------------------------------------------------
+
+## Predictive Analytics Pipeline
+
+### Moderne Workflow
+
+``` text
+Gold Data
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Model Training
+
+ ↓
+
+Voorspellingen
+
+ ↓
+
+Dashboard
+```
+
+------------------------------------------------------------------------
+
+## Predictive Analytics In Een Lakehouse
+
+### Architectuur
+
+``` text
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+ 
+Gold
+
+ ↓
+
+Features
+
+ ↓
+
+Machine Learning
+
+ ↓
+
+Predictions
+```
+
+------------------------------------------------------------------------
+
+## Business Toepassingen
+
+### Verkoop
+
+``` text
+Voorspel omzet
+```
+
+------------------------------------------------------------------------
+
+### Productie
+
+``` text
+Voorspel storingen
+```
+
+------------------------------------------------------------------------
+
+### Logistiek
+
+``` text
+Voorspel vraag
+```
+
+------------------------------------------------------------------------
+
+### Finance
+
+``` text
+Voorspel kredietrisico
+```
+
+------------------------------------------------------------------------
+
+### HR
+
+``` text
+Voorspel verloop
+```
+
+------------------------------------------------------------------------
+
+## Veelgemaakte Fouten
+
+### Direct Complexe Modellen Gebruiken
+
+Begin altijd met een eenvoudige baseline.
+
+---
+
+#### Te Veel Features
+
+Meer features betekent niet automatisch betere voorspellingen.
+
+---
+
+### Geen Train-Test Split
+
+Leidt tot misleidende resultaten.
+
+------------------------------------------------------------------------
+
+### Data Leakage
+
+De meest voorkomende fout in predictive analytics.
+
+------------------------------------------------------------------------
+
+### Alleen Op Accuracy Sturen
+
+Businesswaarde is vaak belangrijker.
+
+------------------------------------------------------------------------
+
+## Prestatieoverwegingen
+
+### Grote Datasets
+
+| Taak                 | Pandas  | Polars | DuckDB |
+|----------------------|---------|--------|--------|
+| Aggregaties          | ✅      | ✅     | ✅     |
+| Feature Engineering  | ✅      | ✅✅   | ✅     |
+| Time Series Features | ✅      | ✅✅   | ✅     |
+| Grote datasets       | beperkt | ✅✅   | ✅     |
+| SQL Analyse          | ❌      | ❌     | ✅     |
+
+------------------------------------------------------------------------
+
+## Best Practices
+
+::: {.callout-tip}
+
+Begin altijd met een duidelijke businessvraag.
+
+:::
+
+::: {.callout-tip}
+
+Ontwikkel eerst een eenvoudige baseline.
+
+:::
+
+::: callout-tip
+
+Investeer meer tijd in feature engineering dan in modelkeuze.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik een\*afzonderlijke testset.
+
+:::
+
+::: {.callout-tip}
+
+Voorkom data leakage.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor aggregaties en featurevoorbereiding.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor schaalbare feature pipelines.
+
+:::
+
+::: {.callout-tip}
+
+Meet zowel modelprestaties als zakelijke impact.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+-   wat Predictive Analytics is;
+-   hoe Predictive Analytics verschilt van andere vormen van analytics;
+-   wat regressie en classificatie zijn;
+-   hoe targets worden gedefinieerd;
+-   waarom train-test splits belangrijk zijn;
+-   hoe forecasting werkt;
+-   waarom data leakage gevaarlijk is;
+-   hoe DuckDB en Polars worden ingezet;
+-   hoe moderne voorspellingstrajecten worden opgebouwd.
+
+Predictive Analytics vormt de brug tussen historische analyses en toekomstige besluitvorming. Door patronen uit het verleden te combineren met feature engineering en statistische technieken kunnen organisaties beter anticiperen op wat waarschijnlijk gaat gebeuren.
+
+In het volgende hoofdstuk behandelen we Machine Learning pipelines, waarin we het volledige traject van feature engineering, modeltraining, evaluatie en deployment samenbrengen in één reproduceerbare workflow.

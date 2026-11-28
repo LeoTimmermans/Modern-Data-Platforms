@@ -1,0 +1,501 @@
+---
+title: "Conclusie Van Deel II"
+---
+
+In Deel I hebben we de fundamenten gelegd van werken met data en Python.
+
+We hebben geleerd:
+
+- wat data is;
+- hoe datasets zijn opgebouwd;
+- hoe bestanden worden gelezen;
+- hoe basisanalyses worden uitgevoerd.
+
+Maar echte data-analyse begint pas wanneer data actief wordt bewerkt, gecombineerd en getransformeerd.
+
+Dat was precies het doel van Deel II.
+
+---
+
+## Van Data Naar Informatie
+
+Ruwe data heeft op zichzelf weinig waarde.
+
+De waarde ontstaat wanneer we data kunnen:
+
+```text
+Filteren
+
+↓
+
+Transformeren
+
+↓
+
+Combineren
+
+↓
+
+Aggregeren
+
+↓
+
+Interpreteren
+```
+
+Gedurende dit deel hebben we geleerd hoe moderne tools dit proces ondersteunen.
+
+---
+
+## De Evolutie Van Data Processing
+
+De opbouw van Deel II weerspiegelt de ontwikkeling van moderne analytics-platformen.
+
+We begonnen met:
+
+```text
+Pandas
+```
+
+de standaardbibliotheek die jarenlang het fundament vormde van data-analyse in Python.
+
+Daarna maakten we kennis met:
+
+```text
+Polars
+```
+
+de nieuwe generatie DataFrames die is ontworpen voor snelheid, schaalbaarheid en moderne hardware.
+
+Vervolgens introduceerden we:
+
+```text
+DuckDB
+```
+
+een analytische SQL-engine die het mogelijk maakt om enorme datasets direct te analyseren zonder complexe database-infrastructuur.
+
+---
+
+## Wat Heb Je Geleerd?
+
+Na afronding van Deel II beschik je over een solide basis in moderne data processing.
+
+---
+
+### DataFrames
+
+Je hebt geleerd:
+
+- hoe DataFrames werken;
+- hoe gegevens worden geselecteerd;
+- hoe datasets worden aangepast;
+- hoe kolommen worden toegevoegd en verwijderd.
+
+---
+
+### Filtering & Transformatie
+
+Je kunt nu:
+
+- records filteren;
+- voorwaarden toepassen;
+- afgeleide kolommen maken;
+- datasets verrijken.
+
+---
+
+### Aggregaties
+
+Je hebt geleerd hoe je:
+
+```text
+SUM
+
+AVG
+
+COUNT
+
+MIN
+
+MAX
+```
+
+en andere aggregaties gebruikt om inzichten uit data te halen.
+
+---
+
+### Groeperingen
+
+Met behulp van:
+
+```text
+GROUP BY
+```
+
+kun je gegevens samenvatten op verschillende niveaus.
+
+Bijvoorbeeld:
+
+- per land;
+- per klant;
+- per product;
+- per periode.
+
+---
+
+### Tijdsanalyses
+
+Je hebt geleerd hoe datums en tijden worden verwerkt.
+
+Inclusief:
+
+- jaren;
+- maanden;
+- weken;
+- seizoenen;
+- trends.
+
+---
+
+### Joins
+
+Een van de belangrijkste vaardigheden binnen data-analyse.
+
+Je kunt nu datasets combineren met:
+
+- inner joins;
+- left joins;
+- right joins;
+- full joins.
+
+---
+
+## Pandas
+
+Je hebt geleerd waarom Pandas jarenlang de standaard werd binnen Data Science.
+
+Belangrijke voordelen:
+
+- eenvoudig;
+- flexibel;
+- groot ecosysteem;
+- uitstekende documentatie.
+
+Pandas blijft een uitstekende keuze voor:
+
+```text
+Kleine tot middelgrote datasets
+```
+
+en interactieve analyses.
+
+---
+
+## Polars
+
+Je hebt kennisgemaakt met een moderne benadering van data-verwerking.
+
+Belangrijke concepten:
+
+- Lazy Execution;
+- Expression API;
+- multithreading;
+- Apache Arrow.
+
+Je begrijpt nu waarom Polars steeds vaker wordt gekozen voor:
+
+```text
+Feature Engineering
+
+Analytics
+
+Data Engineering
+```
+
+---
+
+## DuckDB
+
+Een van de belangrijkste moderne ontwikkelingen binnen analytics.
+
+Je hebt geleerd hoe DuckDB:
+
+- SQL combineert met bestanden;
+- direct op Parquet werkt;
+- analytische query's uitvoert;
+- Data Lakes toegankelijk maakt.
+
+DuckDB laat zien dat veel analytics-workloads geen zware databases of clusters meer nodig hebben.
+
+---
+
+## De Kracht Van Combineren
+
+Misschien wel de belangrijkste les van Deel II is dat moderne data-oplossingen niet draaien om één tool.
+
+Ze draaien om het slim combineren van tools.
+
+Een veelvoorkomende workflow is tegenwoordig:
+
+```text
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Machine Learning
+```
+
+Of:
+
+```text
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Power BI
+```
+
+Of:
+
+```text
+Parquet
+
+↓
+
+Polars
+
+↓
+
+Feature Engineering
+```
+
+Elke tool heeft zijn eigen sterke punten.
+
+---
+
+## SQL En Python Komen Samen
+
+Traditioneel werden SQL en Python vaak gezien als twee verschillende werelden.
+
+Gedurende dit deel hebben we gezien dat deze werelden steeds meer naar elkaar toegroeien.
+
+Dezelfde vraag kan vaak worden opgelost met:
+
+```text
+SQL
+```
+
+of:
+
+```text
+DataFrame-transformaties
+```
+
+Een moderne Data Professional voelt zich daarom comfortabel in beide benaderingen.
+
+---
+
+## Het Moderne Data Processing Landschap
+
+Doorheen dit deel zijn we steeds teruggekomen op dezelfde stack:
+
+```text
+Python
+
+↓
+
+Pandas
+
+↓
+
+Polars
+
+↓
+
+DuckDB
+
+↓
+
+Parquet
+```
+
+Deze combinatie vormt tegenwoordig een van de krachtigste en meest toegankelijke analytics-stacks.
+
+---
+
+## De Belangrijkste Les
+
+Misschien is de belangrijkste les uit Deel II:
+
+```text
+Data-analyse gaat niet over tools.
+
+Data-analyse gaat over patronen.
+```
+
+Tools veranderen.
+
+Nieuwe bibliotheken verschijnen.
+
+Nieuwe engines ontstaan.
+
+Maar concepten zoals:
+
+- filtering;
+- joins;
+- aggregaties;
+- transformaties;
+
+blijven altijd bestaan.
+
+Wie deze concepten begrijpt kan vrijwel iedere technologie leren.
+
+---
+
+## Van Analist Naar Data Engineer
+
+Aan het begin van Deel II lag de focus op:
+
+```text
+Data verwerken
+```
+
+Aan het einde van Deel II begrijpen we niet alleen hoe data wordt verwerkt, maar ook hoe moderne systemen dat doen.
+
+Dat vormt de overgang naar:
+
+```text
+Data Engineering
+```
+
+waar niet één analyse centraal staat, maar complete dataplatformen.
+
+---
+
+## Vooruitblik
+
+Nu we weten hoe data wordt verwerkt ontstaat een nieuwe vraag:
+
+```text
+Hoe organiseren organisaties
+hun data op schaal?
+```
+
+Een losse analyse is één ding.
+
+Maar hoe beheer je:
+
+- honderden datasets;
+- duizenden pipelines;
+- meerdere teams;
+- historische data;
+- machine learning workloads?
+
+Dat brengt ons bij:
+
+```text
+Modern Data Engineering
+```
+
+---
+
+## Deel III – Modern Data Engineering
+
+In het volgende deel behandelen we onder andere:
+
+### Storage Formats & Query Engines
+
+---
+
+### Apache Arrow Fundamentals
+
+---
+
+### ETL Pipelines
+
+---
+
+### Incremental Loading
+
+---
+
+### Change Data Capture (CDC)
+
+---
+
+### Partitioning Strategies
+
+---
+
+### Data Lakes
+
+---
+
+### Lakehouse Architectures
+
+---
+
+### Medallion Architecture
+
+---
+
+### Cloud Storage & OneLake
+
+---
+
+### Data Quality Pipelines
+
+---
+
+### Orchestration Patterns
+
+---
+
+### End-to-End Data Engineering Project
+
+---
+
+## Afsluiting
+
+Deel II vormde de brug tussen:
+
+```text
+Python Programmeren
+```
+
+en:
+
+```text
+Professionele Data Verwerking
+```
+
+Je hebt geleerd hoe moderne tools zoals:
+
+```text
+Pandas
+
+Polars
+
+DuckDB
+```
+
+kunnen worden ingezet om datasets efficiënt te transformeren, analyseren en combineren.
+
+Met deze kennis beschik je over de technische basis die nodig is voor moderne Data Engineering, Analytics en Machine Learning.
+
+De volgende stap is het bouwen van systemen die deze data betrouwbaar, schaalbaar en beheersbaar maken.
+
+Dat is precies waar Deel III begint.

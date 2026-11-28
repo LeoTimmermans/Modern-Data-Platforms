@@ -1,0 +1,522 @@
+---
+title: "Bijlage G – Migration Decision Trees"
+subtitle: "Beslisbomen voor modernisering van data-platformen"
+---
+
+## Inleiding
+
+Migraties behoren tot de meest uitdagende activiteiten binnen Data Engineering.
+
+Niet omdat technologie moeilijk is.
+
+Maar omdat organisaties moeten omgaan met:
+
+- bestaande systemen;
+- bestaande gebruikers;
+- bestaande processen;
+- bestaande afhankelijkheden.
+
+Het doel van deze bijlage is om migratiebeslissingen eenvoudiger te maken.
+
+In plaats van direct naar technologie te kijken, helpen de onderstaande beslisbomen om eerst de juiste vragen te stellen.
+
+---
+
+## Het Belangrijkste Uitgangspunt
+
+Een succesvolle migratie begint niet met:
+
+```text
+Welke tool kiezen we?
+```
+
+---
+
+Maar met:
+
+```text
+Welk probleem lossen we op?
+```
+
+---
+
+Veel mislukte migraties ontstaan doordat organisaties technologie als doel zien.
+
+Succesvolle migraties gebruiken technologie als middel.
+
+---
+
+## Beslisboom 1
+## Moeten We Migreren?
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Huidige Oplossing] --> B{Werkt de oplossing?}
+
+B -->|Nee| C[Migratie onderzoeken]
+
+B -->|Ja| D{Performanceproblemen?}
+
+D -->|Nee| E{Kostenproblemen?}
+
+E -->|Nee| F{Schaalbaarheidsproblemen?}
+
+F -->|Nee| G[Migratie mogelijk niet nodig]
+
+F -->|Ja| C
+
+E -->|Ja| C
+
+D -->|Ja| C
+```
+
+---
+
+## Belangrijke Les
+
+Niet iedere omgeving hoeft gemigreerd te worden.
+
+Soms geldt:
+
+```text
+If it works,
+
+don't fix it.
+```
+
+---
+
+## Beslisboom 2
+## CSV Naar Parquet?
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[CSV Dataset] --> B{Wordt deze regelmatig geanalyseerd?}
+
+B -->|Nee| C[CSV behouden]
+
+B -->|Ja| D{Groter dan enkele honderden MB?}
+
+D -->|Nee| E[Parquet overwegen]
+
+D -->|Ja| F[Migratie sterk aanbevolen]
+```
+
+---
+
+## Richtlijn
+
+Vrijwel iedere analytics-workload profiteert van:
+
+```text
+CSV
+
+↓
+
+Parquet
+```
+
+---
+
+Dit is vaak de migratie met:
+
+- de laagste risico's;
+- de hoogste opbrengst.
+
+---
+
+## Beslisboom 3
+## Pandas Naar Polars?
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Pandas Project] --> B{Performanceproblemen?}
+
+B -->|Nee| C[Pandas behouden]
+
+B -->|Ja| D{Datasets groter dan ~1GB?}
+
+D -->|Nee| E[Eerst benchmarken]
+
+D -->|Ja| F[Polars onderzoeken]
+
+F --> G{Veel transformaties?}
+
+G -->|Ja| H[Migratie aanbevolen]
+
+G -->|Nee| I[Business case beoordelen]
+```
+
+---
+
+## Belangrijke Observatie
+
+Migreer niet omdat:
+
+```text
+Polars moderner is
+```
+
+---
+
+Migreer wanneer:
+
+```text
+Polars een probleem oplost
+```
+
+---
+
+## Beslisboom 4
+## SQL Analytics Naar DuckDB?
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Analytics Queries] --> B{Voornamelijk SQL?}
+
+B -->|Nee| C[Polars onderzoeken]
+
+B -->|Ja| D{Veel aggregaties?}
+
+D -->|Nee| E[Huidige oplossing evalueren]
+
+D -->|Ja| F{Parquet beschikbaar?}
+
+F -->|Nee| G[Eerst Parquet]
+
+F -->|Ja| H[DuckDB sterke kandidaat]
+```
+
+---
+
+## Typische Signalementen
+
+DuckDB wordt interessant wanneer:
+
+- dashboards traag worden;
+- veel aggregaties voorkomen;
+- veel joins voorkomen;
+- Parquet wordt gebruikt.
+
+---
+
+## Beslisboom 5
+## ETL Naar Lakehouse?
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[ETL Omgeving] --> B{Meerdere databronnen?}
+
+B -->|Nee| C[Eenvoudige architectuur]
+
+B -->|Ja| D{Veel analytics workloads?}
+
+D -->|Nee| E[Traditionele ETL mogelijk voldoende]
+
+D -->|Ja| F[Lakehouse overwegen]
+```
+
+---
+
+## Richtlijn
+
+Lakehouse-architecturen worden interessant wanneer:
+
+- BI;
+- Analytics;
+- Machine Learning;
+
+binnen dezelfde omgeving moeten samenwerken.
+
+---
+
+## Beslisboom 6
+## Data Lake Nodig?
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Dataplatform] --> B{Historische data bewaren?}
+
+B -->|Nee| C[Mogelijk niet nodig]
+
+B -->|Ja| D{Meerdere bronnen?}
+
+D -->|Nee| E[Kleinere oplossing mogelijk]
+
+D -->|Ja| F[Data Lake aanbevolen]
+```
+
+---
+
+## Beslisboom 7
+## Medallion Architecture Nodig?
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Platform] --> B{Meer dan één team?}
+
+B -->|Nee| C[Eenvoudige lagen mogelijk]
+
+B -->|Ja| D{Datakwaliteit belangrijk?}
+
+D -->|Nee| E[Eenvoudige structuur]
+
+D -->|Ja| F[Bronze Silver Gold]
+```
+
+---
+
+## Wanneer Bronze, Silver En Gold?
+
+Gebruik een Medallion Architecture wanneer:
+
+- governance belangrijk is;
+- meerdere teams samenwerken;
+- machine learning wordt ingezet;
+- herbruikbaarheid belangrijk is.
+
+---
+
+## Beslisboom 8
+## Big Bang Of Gefaseerde Migratie?
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Migratietraject] --> B{Kritische businessprocessen?}
+
+B -->|Nee| C[Gefaseerd migreren]
+
+B -->|Ja| D[Gefaseerd migreren]
+
+C --> E[Strangler Pattern]
+
+D --> E
+```
+
+---
+
+## Opvallend Resultaat
+
+Bijna altijd eindigt de beslisboom hier:
+
+```text
+Gefaseerd migreren
+```
+
+---
+
+Niet:
+
+```text
+Alles tegelijk vervangen
+```
+
+---
+
+## Beslisboom 9
+## Open Architectuur Of Vendor Lock-In?
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Architectuurkeuze] --> B{Moet toekomstige migratie mogelijk blijven?}
+
+B -->|Ja| C[Open Architectuur]
+
+B -->|Nee| D[Vendor-specifieke architectuur mogelijk]
+
+C --> E[Parquet]
+
+C --> F[Apache Arrow]
+
+C --> G[SQL]
+
+C --> H[Open APIs]
+```
+
+---
+
+## Europese Digitale Soevereiniteit
+
+Voor veel organisaties wordt deze vraag steeds belangrijker.
+
+Niet:
+
+```text
+Welke leverancier kiezen we?
+```
+
+---
+
+Maar:
+
+```text
+Kunnen we later nog kiezen?
+```
+
+---
+
+Dat verschil lijkt subtiel.
+
+Maar heeft grote gevolgen voor architectuurbeslissingen.
+
+---
+
+## Beslisboom 10
+## Data-Centric Of Platform-Centric?
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Architectuur] --> B{Staat data centraal?}
+
+B -->|Ja| C[Open Data Platform]
+
+B -->|Nee| D[Herzie Architectuur]
+
+C --> E[Parquet]
+
+E --> F[DuckDB]
+
+E --> G[Polars]
+
+E --> H[Toekomstige Tools]
+```
+
+---
+
+## Modern Migratiepad
+
+De meeste succesvolle organisaties volgen uiteindelijk een route zoals:
+
+```mermaid {preview="true"}
+flowchart LR
+
+A[CSV] --> B[Parquet]
+
+B --> C[Data Lake]
+
+C --> D[Bronze]
+
+D --> E[Silver]
+
+E --> F[Gold]
+
+F --> G[DuckDB]
+
+F --> H[Polars]
+
+G --> I[Analytics]
+
+H --> J[Machine Learning]
+
+I --> K[AI]
+
+J --> K
+```
+
+---
+
+## Het Universele Migratieproces
+
+Ongeacht de gebruikte technologie volgen succesvolle migraties meestal hetzelfde patroon.
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Inventarisatie]
+
+A --> B[Baseline]
+
+B --> C[Pilot]
+
+C --> D[Parallel Run]
+
+D --> E[Validatie]
+
+E --> F[Gefaseerde Uitrol]
+
+F --> G[Optimalisatie]
+
+G --> H[Monitoring]
+```
+
+---
+
+## Migratie Checklist
+
+Controleer altijd:
+
+### Vooraf
+
+- zijn afhankelijkheden bekend?
+- bestaat een baseline?
+- zijn stakeholders betrokken?
+- bestaat een rollback-plan?
+
+---
+
+### Tijdens Migratie
+
+- worden resultaten gevalideerd?
+- draaien oude en nieuwe systemen parallel?
+- worden prestaties gemeten?
+
+---
+
+### Na Migratie
+
+- zijn gebruikers getraind?
+- is documentatie bijgewerkt?
+- wordt monitoring uitgevoerd?
+
+---
+
+## Samenvatting
+
+Deze bijlage bevat de belangrijkste beslisbomen voor moderniseringstrajecten.
+
+De centrale boodschap komt steeds terug:
+
+```text
+Migraties draaien niet om tools.
+
+Migraties draaien om risico's,
+doelstellingen en architectuur.
+```
+
+Succesvolle organisaties migreren meestal volgens hetzelfde patroon:
+
+```text
+Inventariseren
+
+↓
+
+Meten
+
+↓
+
+Pilot
+
+↓
+
+Valideren
+
+↓
+
+Gefaseerd uitrollen
+
+↓
+
+Optimaliseren
+```
+
+Door deze aanpak te combineren met open standaarden zoals Parquet, Apache Arrow en SQL ontstaat een migratiestrategie die niet alleen technisch succesvol is, maar ook toekomstbestendig blijft.

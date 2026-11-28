@@ -1,0 +1,727 @@
+---
+title: "Rijen Filteren"
+---
+
+## Inleiding
+
+Filteren is één van de meest gebruikte operaties in data-analyse, data science en data engineering.
+
+Vrijwel iedere workflow bevat vragen zoals:
+
+- Toon alleen Nederlandse klanten.
+- Selecteer orders boven €1.000.
+- Verwijder lege records.
+- Selecteer transacties uit 2025.
+- Vind uitzonderingen of anomalieën.
+
+Pandas en Polars ondersteunen vergelijkbare filteroperaties, maar Polars biedt daarnaast krachtige expression-based filtering en query-optimalisaties.
+
+## Basis Filtering
+
+### Vergelijkingsoperatoren
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Gelijk aan | `df[df["country"]=="NL"]` | `df.filter(pl.col("country")=="NL")` |
+| Niet gelijk | `df[df["country"]!="NL"]` | `df.filter(pl.col("country")!="NL")` |
+| Groter dan | `df[df["sales"]>100]` | `df.filter(pl.col("sales")>100)` |
+| Groter of gelijk | `>=` | `>=` |
+| Kleiner dan | `<` | `<` |
+| Kleiner of gelijk | `<=` | `<=` |
+
+### Basisvoorbeeld
+
+#### Pandas
+
+```python
+df[
+    df["sales"] > 100
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("sales") > 100
+)
+```
+
+---
+
+## Meerdere Voorwaarden
+
+### AND-operator
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Twee voorwaarden | `(cond1) & (cond2)` | `(cond1) & (cond2)` |
+| Drie voorwaarden | `(a)&(b)&(c)` | `(a)&(b)&(c)` |
+
+#### Pandas
+
+```python
+df[
+    (df["country"] == "NL")
+    &
+    (df["sales"] > 100)
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    (pl.col("country") == "NL")
+    &
+    (pl.col("sales") > 100)
+)
+```
+
+---
+
+### OR-operator
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| OR-filter | `(cond1) \| (cond2)` | `(cond1) \| (cond2)` |
+
+#### Pandas
+
+```python
+df[
+    (df["country"] == "NL")
+    |
+    (df["country"] == "BE")
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    (pl.col("country") == "NL")
+    |
+    (pl.col("country") == "BE")
+)
+```
+
+---
+
+### NOT-operator
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Negatie | `~condition` | `~condition` |
+
+#### Pandas
+
+```python
+df[
+    ~(df["country"] == "NL")
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    ~(pl.col("country") == "NL")
+)
+```
+
+---
+
+## Werken Met Lijsten
+
+### IN-filter
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Lid van lijst | `isin()` | `is_in()` |
+| Niet in lijst | `~isin()` | `~is_in()` |
+
+#### Pandas
+
+```python
+df[
+    df["country"].isin(
+        ["NL", "BE"]
+    )
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("country")
+      .is_in(
+          ["NL", "BE"]
+      )
+)
+```
+
+---
+
+### NOT IN-filter
+
+#### Pandas
+
+```python
+df[
+    ~df["country"].isin(
+        ["NL", "BE"]
+    )
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    ~pl.col("country")
+       .is_in(
+           ["NL", "BE"]
+       )
+)
+```
+
+---
+
+## Null Filtering
+
+### Werken met missende waarden
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Null records | `isna()` | `is_null()` |
+| Niet null | `notna()` | `is_not_null()` |
+| Null verwijderen | `dropna()` | `drop_nulls()` |
+
+#### Pandas
+
+```python
+df[
+    df["sales"].isna()
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("sales")
+      .is_null()
+)
+```
+
+---
+
+### Alleen gevulde waarden
+
+#### Pandas
+
+```python
+df[
+    df["sales"].notna()
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("sales")
+      .is_not_null()
+)
+```
+
+---
+
+## Bereikfilters
+
+### Between
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Waarden tussen grenzen | `between()` | `is_between()` |
+
+#### Pandas
+
+```python
+df[
+    df["sales"]
+      .between(100, 500)
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("sales")
+      .is_between(100, 500)
+)
+```
+
+---
+
+### Datumbereiken
+
+#### Pandas
+
+```python
+df[
+    df["date"]
+      .between(
+          "2025-01-01",
+          "2025-12-31"
+      )
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("date")
+      .is_between(
+          date(2025,1,1),
+          date(2025,12,31)
+      )
+)
+```
+
+---
+
+## String Filtering
+
+### Exacte Match
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Exact vergelijken | `==` | `==` |
+
+#### Pandas
+
+```python
+df[
+    df["name"] == "Jan"
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("name") == "Jan"
+)
+```
+
+---
+
+### Startswith
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Begint met | `str.startswith()` | `str.starts_with()` |
+
+#### Pandas
+
+```python
+df[
+    df["name"]
+      .str.startswith("A")
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("name")
+      .str.starts_with("A")
+)
+```
+
+---
+
+### Endswith
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Eindigt op | `str.endswith()` | `str.ends_with()` |
+
+---
+
+### Bevat Tekst
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| String bevat | `str.contains()` | `str.contains()` |
+
+#### Pandas
+
+```python
+df[
+    df["name"]
+      .str.contains("son")
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("name")
+      .str.contains("son")
+)
+```
+
+---
+
+## Regex Filtering
+
+### Reguliere Expressies
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Regex zoeken | `str.contains(regex)` | `str.contains(regex)` |
+
+#### Pandas
+
+```python
+df[
+    df["email"]
+      .str.contains(
+          "@gmail.com$"
+      )
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("email")
+      .str.contains(
+          "@gmail.com$"
+      )
+)
+```
+
+---
+
+## Datum Filters
+
+### Jaar Filteren
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Jaar selecteren | `dt.year` | `dt.year()` |
+
+#### Pandas
+
+```python
+df[
+    df["date"].dt.year == 2025
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("date")
+      .dt.year() == 2025
+)
+```
+
+---
+
+### Maand Filteren
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Maand selecteren | `dt.month` | `dt.month()` |
+
+---
+
+### Dag Van De Week
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Weekdag | `dt.dayofweek` | `dt.weekday()` |
+
+---
+
+## Numerieke Filters
+
+### Positieve Waarden
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Positief | `> 0` | `> 0` |
+| Negatief | `< 0` | `< 0` |
+| Nul | `== 0` | `== 0` |
+
+---
+
+### Boven Gemiddelde
+
+#### Pandas
+
+```python
+df[
+    df["sales"]
+    >
+    df["sales"].mean()
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    pl.col("sales")
+    >
+    pl.col("sales")
+      .mean()
+)
+```
+
+---
+
+## Duplicaten Filteren
+
+### Dubbele Records
+
+| Taak | Pandas | Polars |
+|--------|--------|--------|
+| Alleen duplicaten | `duplicated()` | `is_duplicated()` |
+| Alleen unieke records | `drop_duplicates()` | `unique()` |
+
+#### Pandas
+
+```python
+df[
+    df.duplicated()
+]
+```
+
+#### Polars
+
+```python
+df.filter(
+    df.is_duplicated()
+)
+```
+
+---
+
+## Geavanceerde Polars Filters
+
+### Expressies Combineren
+
+#### Polars
+
+```python
+df.filter(
+    (
+        pl.col("sales") > 100
+    )
+    &
+    (
+        pl.col("country")
+          .is_in(
+              ["NL","BE"]
+          )
+    )
+    &
+    (
+        pl.col("active")
+    )
+)
+```
+
+---
+
+### Filteren Met Selectors
+#### Polars
+
+Selectors zijn vooral nuttig wanneer je dezelfde bewerking wilt uitvoeren op een dynamische groep kolommen. In combinatie met all_horizontal() kun je controleren of een voorwaarde voor alle geselecteerde kolommen geldt.  
+Onderstaand voorbeeld behoudt alleen de rijen waarvoor alle numerieke kolommen een waarde groter dan 0 bevatten.
+
+```python
+import polars.selectors as cs
+
+df.filter(
+    pl.all_horizontal(
+        cs.numeric() > 0
+    )
+)
+```
+
+---
+
+## Lazy Filtering
+
+### Grote Verschil Tussen Pandas En Polars
+
+| Eigenschap | Pandas | Polars Lazy |
+|------------|---------|---------|
+| Direct uitvoeren | ✅ | ❌ |
+| Query optimalisatie | ❌ | ✅ |
+| Predicate pushdown | ❌ | ✅ |
+| Projection pushdown | ❌ | ✅ |
+
+#### Pandas
+
+```python
+df[
+    df["sales"] > 100
+]
+```
+
+wordt direct uitgevoerd.
+
+#### Polars
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(
+        pl.col("sales") > 100
+    )
+)
+```
+
+wordt nog niet uitgevoerd.
+
+Pas bij:
+
+```python
+.collect()
+```
+
+start de query.
+
+---
+
+## Veelgemaakte Fouten
+
+### Vergeten Haakjes
+
+#### Fout
+
+```python
+df[
+    df["sales"] > 100
+    &
+    df["country"] == "NL"
+]
+```
+
+#### Correct
+
+```python
+df[
+    (df["sales"] > 100)
+    &
+    (df["country"] == "NL")
+]
+```
+
+---
+
+### Python `and` Gebruiken
+
+#### Fout
+
+```python
+cond1 and cond2
+```
+
+#### Correct
+
+```python
+cond1 & cond2
+```
+
+---
+
+### Python `or` Gebruiken
+
+#### Fout
+
+```python
+cond1 or cond2
+```
+
+#### Correct
+
+```python
+cond1 | cond2
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Combineer filters zoveel mogelijk in één expressie.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik bij grote datasets:
+
+```python
+scan_parquet()
+```
+
+in combinatie met:
+
+```python
+filter()
+```
+
+zodat Polars predicate pushdown kan toepassen.
+
+:::
+
+::: {.callout-tip}
+
+Filter zo vroeg mogelijk in je pipeline.
+
+Minder rijen betekent:
+
+- minder geheugenverbruik;
+- minder CPU-gebruik;
+- snellere aggregaties;
+- snellere joins.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd hoe je:
+
+- eenvoudige filters toepast;
+- meerdere voorwaarden combineert;
+- werkt met `AND`, `OR` en `NOT`;
+- lijsten gebruikt via `isin()` en `is_in()`;
+- nullwaarden filtert;
+- string- en regexfilters toepast;
+- datumbereiken selecteert;
+- duplicaten detecteert;
+- lazy filtering gebruikt in Polars.
+
+Het belangrijkste verschil is dat Polars filtering integreert in een expression-engine en lazy query planner, waardoor filters vaak eerder kunnen worden uitgevoerd dan in traditionele Pandas-workflows.
+
+In het volgende hoofdstuk behandelen we **Sorting & Ranking**.

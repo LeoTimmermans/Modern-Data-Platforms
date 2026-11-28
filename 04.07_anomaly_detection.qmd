@@ -1,0 +1,908 @@
+---
+title: "Anomaly Detection"
+subtitle: "Afwijkingen ontdekken voordat problemen ontstaan"
+---
+
+## Inleiding
+
+In de voorgaande hoofdstukken hebben we geleerd hoe we:
+
+- data verkennen;
+- statistieken berekenen;
+- correlaties analyseren;
+- hypotheses toetsen;
+- features bouwen;
+- tijdreeksen analyseren.
+
+Nu richten we ons op een andere belangrijke vraag:
+
+```text
+Welke records wijken af van normaal gedrag?
+```
+
+Voorbeelden:
+
+- een frauduleuze transactie;
+- een defecte sensor;
+- een plotselinge omzetdaling;
+- een ongewoon hoog energieverbruik;
+- een storing in een productieproces;
+- een cybersecurity-incident.
+
+Dergelijke afwijkingen noemen we:
+
+```text
+Anomalies
+```
+
+of:
+
+```text
+Outliers
+```
+
+Anomaly Detection probeert deze automatisch te vinden.
+
+---
+
+## Wat Is Anomaly Detection?
+
+### Definitie
+
+Anomaly Detection is het identificeren van observaties die significant afwijken van normaal gedrag.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+Wat is gemiddeld?
+```
+
+maar:
+
+```text
+Wat is ongewoon?
+```
+
+---
+
+### Workflow
+
+```text
+Data
+
+ ↓
+
+Normaal Gedrag
+
+ ↓
+
+Afwijkingen
+
+ ↓
+
+Actie
+```
+
+---
+
+## Waarom Is Het Belangrijk?
+
+### Financiële Sector
+
+Voorbeelden:
+
+- fraude;
+- witwassen;
+- verdachte betalingen.
+
+---
+
+### Industrie
+
+Voorbeelden:
+
+- machine-uitval;
+- sensordefecten;
+- kwaliteitsproblemen.
+
+---
+
+### IT
+
+Voorbeelden:
+
+- serverstoringen;
+- pieken in CPU-gebruik;
+- ongebruikelijk netwerkverkeer.
+
+---
+
+### Retail
+
+Voorbeelden:
+
+- onverwachte omzetdalingen;
+- voorraadproblemen;
+- afwijkend koopgedrag.
+
+---
+
+## Wat Is Normaal?
+
+### Uitdaging
+
+Voordat een afwijking kan worden gevonden moet eerst worden vastgesteld:
+
+```text
+Wat is normaal gedrag?
+```
+
+---
+
+### Voorbeeld
+
+Dagelijkse omzet:
+
+```text
+1000
+
+1100
+
+1050
+
+1200
+
+950
+```
+
+---
+
+### Plotseling
+
+```text
+15000
+```
+
+---
+
+### Verdacht
+
+Dit gedrag wijkt sterk af.
+
+---
+
+## Soorten Anomalieën
+
+### Point Anomaly
+
+Een individuele observatie wijkt af.
+
+---
+
+#### Voorbeeld
+
+```text
+100
+
+120
+
+130
+
+150
+
+25000
+```
+
+---
+
+### Contextual Anomaly
+
+Normaal in de ene situatie.
+
+Afwijkend in een andere.
+
+---
+
+#### Voorbeeld
+
+```text
+1000 bezoekers
+```
+
+---
+
+Normaal op:
+
+```text
+Black Friday
+```
+
+---
+
+Maar afwijkend op:
+
+```text
+een willekeurige maandag
+```
+
+---
+
+## Collective Anomaly
+
+### Definitie
+
+Een reeks observaties vormt samen de afwijking.
+
+---
+
+#### Voorbeeld
+
+```text
+CPU 90%
+
+CPU 92%
+
+CPU 95%
+
+CPU 97%
+```
+
+---
+
+Individueel niet vreemd.
+
+Samen mogelijk een incident.
+
+---
+
+## Statistische Detectie
+
+### Eenvoudigste Methode
+
+Gebruik statistiek om uitschieters te vinden.
+
+---
+
+### Populaire Technieken
+
+| Methode | Gebruik |
+|------------|------------|
+| Z-Score | eenvoudig |
+| IQR | robuust |
+| Rolling Statistics | tijdreeksen |
+| Machine Learning | complex gedrag |
+
+---
+
+## Z-Score Methode
+
+### Idee
+
+Meet het aantal standaarddeviaties ten opzichte van het gemiddelde.
+
+---
+
+### Formule
+
+```text
+(value - mean)
+/
+std
+```
+
+---
+
+### Interpretatie
+
+| Z-score | Betekenis |
+|------------|------------|
+| 0 | gemiddeld |
+| 1 | licht afwijkend |
+| 2 | opvallend |
+| 3 | sterk afwijkend |
+| > 3 | potentiële anomalie |
+
+---
+
+## Z-Score Met Pandas
+
+### Voorbeeld
+
+```python
+(
+    df["sales"]
+    - df["sales"].mean()
+)
+/
+df["sales"].std()
+```
+
+---
+
+## Z-Score Met Polars
+
+### Voorbeeld
+
+```python
+(
+    (
+        pl.col("sales")
+        -
+        pl.col("sales").mean()
+    )
+    /
+    pl.col("sales").std()
+)
+.alias("z_score")
+```
+
+---
+
+## Detectie
+
+### Mogelijke Regel
+
+```text
+|z_score| > 3
+```
+
+---
+
+### Polars
+
+```python
+df.filter(
+    pl.col("z_score")
+      .abs() > 3
+)
+```
+
+---
+
+## IQR Methode
+
+### Waarom?
+
+Minder gevoelig voor uitschieters dan gemiddelde en standaarddeviatie.
+
+---
+
+### Formule
+
+```text
+IQR = Q3 - Q1
+```
+
+---
+
+### Ondergrens
+
+```text
+Q1 - 1.5 × IQR
+```
+
+---
+
+### Bovengrens
+
+```text
+Q3 + 1.5 × IQR
+```
+
+---
+
+## Polars
+
+### Kwartielen
+
+```python
+q1 = (
+    df.select(
+        pl.col("sales")
+          .quantile(0.25)
+    )
+)
+
+q3 = (
+    df.select(
+        pl.col("sales")
+          .quantile(0.75)
+    )
+)
+```
+
+---
+
+## IQR Voordelen
+
+### Vergelijking
+
+| Eigenschap | Z-Score | IQR |
+|------------|------------|------------|
+| Simpel | ✅ | ✅ |
+| Gevoelig voor outliers | ✅ | ❌ |
+| Scheve distributies | minder geschikt | beter |
+
+---
+
+## Tijdreeks Anomalieën
+
+### Extra Uitdaging
+
+Normaal gedrag verandert vaak door de tijd.
+
+---
+
+### Voorbeeld
+
+```text
+December:
+
+10000 omzet
+```
+
+---
+
+```text
+Juli:
+
+10000 omzet
+```
+
+---
+
+Dezelfde waarde.
+
+Andere betekenis.
+
+---
+
+## Rolling Mean
+
+### Context Creëren
+
+#### Polars
+
+```python
+pl.col("sales")
+  .rolling_mean(
+      30
+  )
+```
+
+---
+
+### Resultaat
+
+Vergelijk observaties met recente historie.
+
+---
+
+## Rolling Standard Deviation
+
+### Variabiliteit
+
+#### Polars
+
+```python
+pl.col("sales")
+  .rolling_std(
+      30
+  )
+```
+
+---
+
+### Gebruik
+
+Dynamische anomaliedetectie.
+
+---
+
+## Afwijking Ten Opzichte Van Trend
+
+### Voorbeeld
+
+```text
+Werkelijke omzet
+```
+
+versus
+
+```text
+Rolling Average
+```
+
+---
+
+### Regel
+
+```text
+Werkelijk > Trend + 3×STD
+```
+
+---
+
+Mogelijke anomalie.
+
+---
+
+## DuckDB Voor Anomalieën
+
+### Grootste Waarden
+
+```sql
+SELECT *
+FROM sales
+ORDER BY sales DESC
+LIMIT 20;
+```
+
+---
+
+### Kleinste Waarden
+
+```sql
+SELECT *
+FROM sales
+ORDER BY sales ASC
+LIMIT 20;
+```
+
+---
+
+## Percentielanalyse
+
+### DuckDB
+
+```sql
+SELECT
+    quantile_cont(
+        sales,
+        0.99
+    )
+FROM sales;
+```
+
+---
+
+### Gebruik
+
+Bepalen van extreme waarden.
+
+---
+
+## Fraudedetectie
+
+### Voorbeeld
+
+Normale transacties:
+
+```text
+10
+
+15
+
+20
+
+25
+```
+
+---
+
+Verdachte transactie:
+
+```text
+5000
+```
+
+---
+
+### Detectiesignalen
+
+- hoog bedrag;
+- ongebruikelijk tijdstip;
+- afwijkende locatie;
+- afwijkende frequentie.
+
+---
+
+## Sensoranalyse
+
+### Voorbeeld
+
+Temperatuursensor:
+
+```text
+21
+
+22
+
+21
+
+23
+```
+
+---
+
+Plotseling:
+
+```text
+80
+```
+
+---
+
+### Mogelijke Oorzaken
+
+- defecte sensor;
+- storing;
+- extreem event.
+
+---
+
+## Machine Learning Methoden
+
+### Meer Geavanceerd
+
+Wanneer eenvoudige statistiek onvoldoende is.
+
+---
+
+### Veelgebruikte Algoritmen
+
+| Algoritme | Gebruik |
+|------------|------------|
+| Isolation Forest | algemeen |
+| DBSCAN | clustering |
+| One-Class SVM | geavanceerd |
+| Autoencoders | deep learning |
+
+---
+
+## Isolation Forest
+
+### Idee
+
+Afwijkende observaties zijn eenvoudiger te isoleren.
+
+---
+
+### Voordelen
+
+| Eigenschap | Isolation Forest |
+|------------|------------|
+| Snel | ✅ |
+| Schaalbaar | ✅ |
+| Populair | ✅ |
+
+---
+
+## Clustering Voor Anomalieën
+
+### Idee
+
+Normale observaties vormen clusters.
+
+---
+
+### Afwijkingen
+
+Liggen ver van alle clusters.
+
+---
+
+#### Voorbeeld
+
+```text
+Klantgroepen
+
+       ••••
+    ••••••••
+
+•
+```
+
+---
+
+De losse punt kan een anomalie zijn.
+
+---
+
+## Anomaly Detection In Machine Learning
+
+### Workflow
+
+```text
+Gold Data
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Anomaly Scores
+
+ ↓
+
+Alerts
+```
+
+---
+
+## Real-Time Detectie
+
+### Moderne Architectuur
+
+```text
+Events
+
+ ↓
+
+Streaming
+
+ ↓
+
+Anomaly Detection
+
+ ↓
+
+Alert
+```
+
+---
+
+### Gebruik
+
+- cybersecurity;
+- financiële transacties;
+- monitoring.
+
+---
+
+## Observability En Anomalieën
+
+### Moderne Data Platforms
+
+Detecteren automatisch:
+
+- volumeveranderingen;
+- ontbrekende data;
+- afwijkende trends;
+- schemawijzigingen.
+
+---
+
+## Anomalieën In Een Lakehouse
+
+### Workflow
+
+```text
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Anomaly Detection
+```
+
+---
+
+## Prestatieoverwegingen
+
+### Grote Datasets
+
+| Techniek | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Z-Score | ✅ | ✅ | ✅ |
+| IQR | ✅ | ✅ | ✅ |
+| Time Series | ✅ | ✅ | ✅ |
+| Grote datasets | beperkt | ✅ | ✅ |
+| SQL-gebaseerde analyse | ❌ | ❌ | ✅ |
+
+---
+
+## Veelgemaakte Fouten
+
+### Iedere Outlier Als Fout Beschouwen
+
+Niet iedere uitschieter is verkeerd.
+
+Sommige bevatten waardevolle informatie.
+
+---
+
+### Context Negeren
+
+Een hoge omzet kan normaal zijn in december.
+
+---
+
+### Geen Tijdscomponent Gebruiken
+
+Veel anomalieën zijn tijdsafhankelijk.
+
+---
+
+### Blind Vertrouwen Op Algoritmen
+
+Domeinkennis blijft essentieel.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Begin met eenvoudige statistische technieken voordat complexe modellen worden ingezet.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Z-Scores voor eerste analyses.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik IQR voor scheef verdeelde data.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik rolling statistieken voor tijdreeksen.
+
+:::
+
+::: {.callout-tip}
+
+Combineer anomaliedetectie met domeinkennis.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor snelle analyse van grote datasets.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor grootschalige feature engineering en realtime pipelines.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat anomalieën zijn;
+- welke soorten anomalieën bestaan;
+- hoe Z-Scores werken;
+- hoe IQR-gebaseerde detectie werkt;
+- hoe tijdreeksanomalieën worden opgespoord;
+- hoe DuckDB en Polars worden ingezet;
+- hoe fraudedetectie en monitoring gebruikmaken van anomaliedetectie;
+- welke machine-learningmethoden beschikbaar zijn.
+
+Anomaly Detection helpt organisaties om afwijkende patronen vroegtijdig te ontdekken. Dit maakt het mogelijk om risico's te beperken, incidenten sneller te detecteren en de betrouwbaarheid van processen te verhogen.
+
+In het volgende hoofdstuk behandelen we **Customer Segmentation**, waarin we klanten groeperen op basis van gedrag, waarde en kenmerken om diepere zakelijke inzichten te verkrijgen.

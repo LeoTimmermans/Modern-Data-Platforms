@@ -1,0 +1,1050 @@
+---
+title: "Benchmarking & Performance Testing"
+subtitle: "Meten voordat je optimaliseert"
+---
+
+## Inleiding
+
+In de voorgaande hoofdstukken hebben we gezien hoe prestaties kunnen worden verbeterd met:
+
+- DuckDB optimalisaties;
+- Lazy Execution;
+- geheugenoptimalisatie;
+- multithreading;
+- partitionering;
+- Parquet.
+
+Maar er bestaat een fundamentele regel binnen Performance Engineering:
+
+```text
+Je kunt niet optimaliseren
+wat je niet meet.
+```
+
+Veel performanceproblemen worden opgelost op basis van aannames:
+
+```text
+Deze query voelt langzaam.
+
+Deze join lijkt duur.
+
+Deze hardware is waarschijnlijk te traag.
+```
+
+In professionele omgevingen wordt echter niet gegokt.
+
+Daar wordt gemeten.
+
+Dit proces noemen we:
+
+```text
+Benchmarking
+```
+
+en
+
+```text
+Performance Testing
+```
+
+---
+
+## Wat Is Benchmarking?
+
+### Definitie
+
+Benchmarking is het systematisch meten en vergelijken van prestaties.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+Sneller maken
+```
+
+---
+
+Maar eerst:
+
+```text
+Begrijpen waar tijd verloren gaat
+```
+
+---
+
+### Daarna
+
+```text
+Optimaliseren
+```
+
+---
+
+## Wat Is Performance Testing?
+
+### Definitie
+
+Performance Testing onderzoekt hoe een systeem zich gedraagt onder verschillende omstandigheden.
+
+---
+
+### Voorbeelden
+
+- grotere datasets;
+- meer gebruikers;
+- meer gelijktijdige queries;
+- minder geheugen;
+- meer CPU-cores.
+
+---
+
+### Vraag
+
+```text
+Hoe presteert het systeem
+onder belasting?
+```
+
+---
+
+## Waarom Meten Belangrijk Is
+
+### Situatie
+
+Query:
+
+```sql
+SELECT
+    country,
+    SUM(sales)
+FROM sales
+GROUP BY country;
+```
+
+---
+
+### Gevoel
+
+```text
+Deze query is langzaam.
+```
+
+---
+
+### Werkelijkheid
+
+Misschien wordt:
+
+```text
+95% van de tijd besteed
+aan het lezen van data
+```
+
+---
+
+Niet aan de query zelf.
+
+---
+
+## De Wet Van Performance Engineering
+
+### Eerst
+
+```text
+Meten
+```
+
+---
+
+### Daarna
+
+```text
+Analyseren
+```
+
+---
+
+### Pas Dan
+
+```text
+Optimaliseren
+```
+
+---
+
+## Wat Moet Je Meten?
+
+### Overzicht
+
+| Metric | Beschrijving |
+|------------|------------|
+| Runtime | totale uitvoeringstijd |
+| CPU Usage | processorbelasting |
+| Memory Usage | geheugengebruik |
+| I/O | gelezen data |
+| Throughput | records per seconde |
+| Latency | reactietijd |
+
+---
+
+## Runtime
+
+### Meest Gebruikte Metric
+
+Voorbeeld:
+
+```text
+Query A:
+
+5 seconden
+```
+
+---
+
+```text
+Query B:
+
+20 seconden
+```
+
+---
+
+### Eerste Vergelijking
+
+Welke is sneller?
+
+---
+
+## CPU Gebruik
+
+### Definitie
+
+Hoeveel processorkracht wordt gebruikt.
+
+---
+
+### Voorbeeld
+
+```text
+20%
+```
+
+---
+
+of:
+
+```text
+95%
+```
+
+---
+
+### Interpretatie
+
+Laag CPU-gebruik kan betekenen:
+
+```text
+I/O bottleneck
+```
+
+---
+
+## Memory Usage
+
+### Waarom Belangrijk?
+
+Sommige optimalisaties verminderen runtime.
+
+Maar verhogen geheugenverbruik.
+
+---
+
+### Voorbeeld
+
+```text
+8 GB
+```
+
+versus
+
+```text
+64 GB
+```
+
+---
+
+### Afweging
+
+Prestaties versus resources.
+
+---
+
+## I/O Metingen
+
+### Wat Meten?
+
+Hoeveel data wordt gelezen.
+
+---
+
+#### Voorbeeld
+
+```text
+2 GB gelezen
+```
+
+---
+
+versus:
+
+```text
+200 GB gelezen
+```
+
+---
+
+### Vaak Belangrijker Dan CPU
+
+---
+
+## Throughput
+
+### Definitie
+
+Aantal verwerkte records per tijdseenheid.
+
+---
+
+#### Voorbeeld
+
+```text
+5 miljoen records/seconde
+```
+
+---
+
+### Gebruik
+
+ETL
+
+Streaming
+
+Analytics
+
+---
+
+## Latency
+
+### Definitie
+
+Reactietijd.
+
+---
+
+#### Voorbeeld
+
+```text
+150 milliseconden
+```
+
+---
+
+### Belangrijk Voor
+
+- API's;
+- dashboards;
+- realtime modellen.
+
+---
+
+## Baseline Metingen
+
+### Altijd Eerst
+
+Voordat optimalisaties worden uitgevoerd.
+
+---
+
+#### Voorbeeld
+
+```text
+Runtime:
+
+120 seconden
+```
+
+---
+
+### Baseline
+
+Wordt later gebruikt voor vergelijking.
+
+---
+
+## Benchmark Workflow
+
+### Proces
+
+```text
+Baseline
+
+ ↓
+
+Optimalisatie
+
+ ↓
+
+Nieuwe Meting
+
+ ↓
+
+Vergelijking
+```
+
+---
+
+## Herhaalbaarheid
+
+### Belangrijk
+
+Benchmarkresultaten moeten reproduceerbaar zijn.
+
+---
+
+### Vermijd
+
+```text
+Vandaag testen
+
+Volgende week vergelijken
+```
+
+---
+
+zonder dezelfde omstandigheden.
+
+---
+
+## Testomstandigheden
+
+### Documenteer
+
+- CPU;
+- geheugen;
+- dataset;
+- DuckDB-versie;
+- Polars-versie.
+
+---
+
+### Anders
+
+Vergelijkingen worden onbetrouwbaar.
+
+---
+
+## Micro Benchmarks
+
+### Kleine Metingen
+
+Bijvoorbeeld:
+
+```python
+group_by()
+```
+
+tegen:
+
+```python
+join()
+```
+
+---
+
+### Doel
+
+Specifieke code vergelijken.
+
+---
+
+## Macro Benchmarks
+
+### Volledige Workflow
+
+Bijvoorbeeld:
+
+```text
+Parquet lezen
+
+ ↓
+
+Transformatie
+
+ ↓
+
+Aggregatie
+```
+
+---
+
+### Praktijkgerichter
+
+---
+
+## Cold Cache
+
+### Eerste Run
+
+Data nog niet in cache.
+
+---
+
+#### Situatie
+
+```text
+Bestanden worden
+van schijf gelezen
+```
+
+---
+
+### Vaak Trager
+
+---
+
+## Warm Cache
+
+### Tweede Run
+
+Bestanden bevinden zich al in geheugen.
+
+---
+
+### Vaak Veel Sneller
+
+---
+
+## Waarom Dit Belangrijk Is
+
+### Voorbeeld
+
+Eerste run:
+
+```text
+20 seconden
+```
+
+---
+
+Tweede run:
+
+```text
+3 seconden
+```
+
+---
+
+Beide cijfers kunnen correct zijn.
+
+---
+
+## Benchmarking Van DuckDB
+
+### EXPLAIN ANALYZE
+
+Gebruik:
+
+```sql
+EXPLAIN ANALYZE
+SELECT
+    country,
+    SUM(sales)
+FROM sales
+GROUP BY country;
+```
+
+---
+
+### Toont
+
+- operators;
+- runtime;
+- verwerking.
+
+---
+
+## DuckDB Profiling
+
+### Query Analyse
+
+Controleer:
+
+```text
+Scan
+
+Filter
+
+Join
+
+Aggregate
+
+Sort
+```
+
+---
+
+### Vind De Bottleneck
+
+---
+
+## Benchmarking Van Polars
+
+### Tijd Meten
+
+```python
+import time
+```
+
+---
+
+#### Voorbeeld
+
+```python
+start = time.time()
+
+...
+
+end = time.time()
+```
+
+---
+
+### Resultaat
+
+Runtime meten.
+
+---
+
+## Lazy Versus Eager
+
+### Goede Benchmark
+
+Vergelijk:
+
+```python
+read_parquet()
+```
+
+---
+
+tegen:
+
+```python
+scan_parquet()
+```
+
+---
+
+### Meet
+
+- runtime;
+- geheugen;
+- CPU.
+
+---
+
+## Partitionering Testen
+
+### Benchmark
+
+Query 1:
+
+```text
+Ongepartitioneerd
+```
+
+---
+
+Query 2:
+
+```text
+Gepartitioneerd
+```
+
+---
+
+### Meet
+
+```text
+Runtime
+
+Geheugen
+
+I/O
+```
+
+---
+
+## Join Benchmarking
+
+### Vergelijk
+
+```sql
+JOIN
+```
+
+---
+
+tegen:
+
+```sql
+JOIN + filters
+```
+
+---
+
+### Resultaat
+
+Objectieve prestatievergelijking.
+
+---
+
+## Load Testing
+
+### Definitie
+
+Steeds meer belasting toevoegen.
+
+---
+
+#### Bijvoorbeeld
+
+```text
+1 miljoen records
+
+10 miljoen records
+
+100 miljoen records
+```
+
+---
+
+### Vraag
+
+Hoe schaalt de oplossing?
+
+---
+
+## Stress Testing
+
+### Extreem Scenario
+
+Wanneer breekt het systeem?
+
+---
+
+#### Voorbeeld
+
+```text
+500 GB Parquet
+```
+
+---
+
+op:
+
+```text
+16 GB RAM
+```
+
+---
+
+### Doel
+
+Limieten vinden.
+
+---
+
+## Scalability Testing
+
+### Onderzoek
+
+Wat gebeurt wanneer data groeit?
+
+---
+
+#### Voorbeeld
+
+| Records | Runtime |
+|------------|------------|
+| 1 miljoen | 1 sec |
+| 10 miljoen | 8 sec |
+| 100 miljoen | 85 sec |
+
+---
+
+### Analyse
+
+Groeit performance acceptabel mee?
+
+---
+
+## Benchmarking Infrastructure
+
+### Lokale Machine
+
+Voordelen:
+
+- eenvoudig;
+- goedkoop.
+
+---
+
+Nadelen:
+
+- wisselende resultaten.
+
+---
+
+## Dedicated Omgeving
+
+### Productiebenadering
+
+Benchmarken op vaste hardware.
+
+---
+
+### Voordeel
+
+Betrouwbaardere resultaten.
+
+---
+
+## DuckDB Versus Pandas
+
+### Voorbeeld Benchmark
+
+Analyse:
+
+```text
+100 miljoen records
+```
+
+---
+
+Meet:
+
+- runtime;
+- geheugen;
+- CPU.
+
+---
+
+Niet:
+
+```text
+Gevoel
+```
+
+---
+
+Maar:
+
+```text
+Getallen
+```
+
+---
+
+## Performance Dashboard
+
+### Grote Omgevingen
+
+Monitor:
+
+- querytijd;
+- CPU;
+- geheugen;
+- I/O;
+- throughput.
+
+---
+
+### Waarom?
+
+Vroegtijdig prestatieproblemen herkennen.
+
+---
+
+## Benchmarking In Een Lakehouse
+
+### Workflow
+
+```text
+Parquet
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Polars
+
+ ↓
+
+Benchmarking
+
+ ↓
+
+Optimalisatie
+```
+
+---
+
+## Benchmark Checklist
+
+### Controleer Altijd
+
+- runtime;
+- geheugen;
+- CPU;
+- I/O;
+- cache-effecten;
+- parallelisme;
+- datasetgrootte.
+
+---
+
+## Veelgemaakte Fouten
+
+### Eén Meting Gebruiken
+
+Resultaten kunnen afwijken.
+
+---
+
+### Geen Baseline Vastleggen
+
+Verbeteringen zijn niet aantoonbaar.
+
+---
+
+### Cold En Warm Cache Verwarren
+
+Leidt tot misleidende conclusies.
+
+---
+
+### Alleen Runtime Meten
+
+Geheugengebruik kan exploderen.
+
+---
+
+### Te Vroeg Optimaliseren
+
+Meet eerst.
+
+---
+
+## Moderne Benchmark Strategie
+
+### Aanbevolen
+
+```text
+Baseline
+
+ ↓
+
+Meten
+
+ ↓
+
+Optimaliseren
+
+ ↓
+
+Meten
+
+ ↓
+
+Vergelijken
+
+ ↓
+
+Documenteren
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Meet eerst voordat je optimaliseert.
+
+:::
+
+::: {.callout-tip}
+
+Documenteer testomstandigheden.
+
+:::
+
+::: {.callout-tip}
+
+Vergelijk altijd met een baseline.
+
+:::
+
+::: {.callout-tip}
+
+Meet zowel runtime als geheugengebruik.
+
+:::
+
+::: {.callout-tip}
+
+Vergelijk cold-cache en warm-cache scenario's.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik EXPLAIN ANALYZE voor DuckDB-workloads.
+
+:::
+
+::: {.callout-tip}
+
+Benchmark met realistische datasets.
+
+:::
+
+::: {.callout-tip}
+
+Optimaliseer op basis van data, niet op basis van aannames.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat benchmarking is;
+- wat performance testing is;
+- welke metrics belangrijk zijn;
+- hoe runtime, CPU, geheugen en I/O worden gemeten;
+- waarom baselines essentieel zijn;
+- wat het verschil is tussen cold en warm cache;
+- hoe load testing, stress testing en scalability testing werken;
+- hoe DuckDB en Polars kunnen worden gebenchmarkt;
+- hoe prestatieverbeteringen objectief kunnen worden aangetoond.
+
+Benchmarking vormt de basis van iedere serieuze performance-optimalisatie. Zonder metingen zijn verbeteringen slechts aannames. Door prestaties systematisch te meten ontstaat inzicht in bottlenecks en wordt duidelijk welke optimalisaties daadwerkelijk waarde opleveren.
+
+In het volgende hoofdstuk behandelen we **Large Scale Analytics Patterns**, waarin we architecturen en ontwerpprincipes bespreken voor datasets van honderden gigabytes tot meerdere terabytes.

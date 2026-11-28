@@ -1,0 +1,881 @@
+---
+title: "Hypothesis Testing"
+subtitle: "Van observaties naar statistisch bewijs"
+---
+
+## Inleiding
+
+In de voorgaande hoofdstukken hebben we geleerd:
+
+- hoe data wordt verkend;
+- hoe statistieken worden berekend;
+- hoe correlaties worden geïnterpreteerd.
+
+Maar er blijft een belangrijke vraag bestaan:
+
+```text
+Is een waargenomen verschil echt?
+```
+
+of
+
+```text
+Is het toeval?
+```
+
+Voorbeelden:
+
+- Heeft marketingcampagne B beter gepresteerd dan campagne A?
+- Geven premium klanten meer uit dan reguliere klanten?
+- Is de gemiddelde omzet dit jaar hoger?
+- Heeft een nieuwe website daadwerkelijk een hogere conversie?
+
+Om dergelijke vragen te beantwoorden gebruiken we:
+
+```text
+Hypothesis Testing
+```
+
+Hypothesetoetsing vormt de basis van:
+
+- A/B Testing;
+- Experimenten;
+- Analytics;
+- Data Science;
+- Machine Learning Evaluatie.
+
+---
+
+## Wat Is Hypothesis Testing?
+
+### Definitie
+
+Hypothesis Testing is een statistische methode om te bepalen of een waargenomen verschil waarschijnlijk echt is of door toeval kan worden verklaard.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+verschillen vinden
+```
+
+maar:
+
+```text
+beoordelen of verschillen
+statistisch betekenisvol zijn
+```
+
+---
+
+## De Basisgedachte
+
+### Voorbeeld
+
+Website A:
+
+```text
+5.0% conversie
+```
+
+---
+
+Website B:
+
+```text
+5.2% conversie
+```
+
+---
+
+### Vraag
+
+Is:
+
+```text
+5.2% > 5.0%
+```
+
+werkelijk beter?
+
+---
+
+Of is het verschil ontstaan door toeval?
+
+---
+
+## Hypothesen
+
+### Nulhypothese (H₀)
+
+De standaardaanname.
+
+---
+
+#### Voorbeeld
+
+```text
+Er is geen verschil.
+```
+
+---
+
+### Alternatieve Hypothese (H₁)
+
+Wat we proberen aan te tonen.
+
+---
+
+#### Voorbeeld
+
+```text
+Er is wel een verschil.
+```
+
+---
+
+### Visueel
+
+```text
+H₀:
+Geen effect
+
+H₁:
+Wel effect
+```
+
+---
+
+## Voorbeeld
+
+### Nieuwe Marketingcampagne
+
+#### H₀
+
+```text
+Nieuwe campagne heeft
+geen effect.
+```
+
+---
+
+#### H₁
+
+```text
+Nieuwe campagne verhoogt
+de omzet.
+```
+
+---
+
+## Significantie
+
+### Wanneer Is Een Verschil Significant?
+
+Wanneer de kans klein genoeg is dat het verschil door toeval ontstaat.
+
+---
+
+### Significance Level
+
+Wordt meestal aangegeven als:
+
+```text
+α
+```
+
+---
+
+### Standaard
+
+```text
+α = 0.05
+```
+
+---
+
+### Interpretatie
+
+```text
+5% kans om ten onrechte
+een effect te zien
+```
+
+---
+
+## P-Value
+
+### Wat Is Een P-Value?
+
+De waarschijnlijkheid dat het waargenomen resultaat ontstaat wanneer:
+
+```text
+H₀ waar is
+```
+
+---
+
+### Lage P-Value
+
+```text
+Sterk bewijs tegen H₀
+```
+
+---
+
+### Hoge P-Value
+
+```text
+We behouden H₀
+```
+
+---
+
+## Interpretatie
+
+| P-waarde | Beslissing |
+|------------|------------|
+| < 0.05 | H₀ verwerpen |
+| ≥ 0.05 | H₀ behouden |
+
+---
+
+### Voorbeeld
+
+```text
+p = 0.01
+```
+
+---
+
+Betekent:
+
+```text
+Resultaat is statistisch significant
+```
+
+---
+
+## Type I Fout
+
+### False Positive
+
+Conclusie:
+
+```text
+Effect bestaat
+```
+
+---
+
+Werkelijkheid:
+
+```text
+Geen effect
+```
+
+---
+
+### Kans
+
+```text
+α = 0.05
+```
+
+---
+
+## Type II Fout
+
+### False Negative
+
+Conclusie:
+
+```text
+Geen effect
+```
+
+---
+
+Werkelijkheid:
+
+```text
+Effect bestaat wel
+```
+
+---
+
+## Overzicht
+
+| Werkelijkheid | Conclusie | Type |
+|--------------|-----------|-----------|
+| Effect | Effect | Correct |
+| Geen Effect | Geen Effect | Correct |
+| Geen Effect | Effect | Type I |
+| Effect | Geen Effect | Type II |
+
+---
+
+## Steekproefgrootte
+
+### Waarom Belangrijk?
+
+Grotere steekproeven leveren betrouwbaardere conclusies.
+
+---
+
+### Voorbeeld
+
+```text
+10 bezoekers
+```
+
+---
+
+versus
+
+```text
+1.000.000 bezoekers
+```
+
+---
+
+### Gevolg
+
+Kleinere steekproeven geven meer onzekerheid.
+
+---
+
+## Confidence Intervals
+
+### Definitie
+
+Een betrouwbaarheidsinterval geeft een bereik waarin een parameter waarschijnlijk ligt.
+
+---
+
+### Voorbeeld
+
+```text
+Gemiddelde omzet
+
+100
+
+95% interval
+
+95 - 105
+```
+
+---
+
+### Interpretatie
+
+Niet:
+
+```text
+exact 100
+```
+
+maar:
+
+```text
+waarschijnlijk tussen
+95 en 105
+```
+
+---
+
+## Eenzijdige En Tweezijdige Tests
+
+### Tweezijdig
+
+#### Vraag
+
+```text
+Is er een verschil?
+```
+
+---
+
+#### Hypothese
+
+```text
+A ≠ B
+```
+
+---
+
+## Eenzijdig
+
+#### Vraag
+
+```text
+Is A groter dan B?
+```
+
+---
+
+#### Hypothese
+
+```text
+A > B
+```
+
+---
+
+## T-Test
+
+### Meest Gebruikte Test
+
+Vergelijkt gemiddelden.
+
+---
+
+### Voorbeeld
+
+Groep A:
+
+```text
+Gemiddelde omzet
+```
+
+---
+
+Groep B:
+
+```text
+Gemiddelde omzet
+```
+
+---
+
+### Vraag
+
+Zijn de gemiddelden verschillend?
+
+---
+
+## A/B Testing
+
+### Klassieke Toepassing
+
+Website A:
+
+```text
+Oude versie
+```
+
+---
+
+Website B:
+
+```text
+Nieuwe versie
+```
+
+---
+
+### Proces
+
+```text
+Verkeer verdelen
+
+ ↓
+
+Meten
+
+ ↓
+
+Hypothesetoets
+
+ ↓
+
+Beslissing
+```
+
+---
+
+## Pandas Voor Voorbereiding
+
+### Gemiddelden
+
+```python
+df.groupby(
+    "group"
+)["conversion"]
+.mean()
+```
+
+---
+
+### Standaarddeviaties
+
+```python
+df.groupby(
+    "group"
+)["conversion"]
+.std()
+```
+
+---
+
+## Polars Voor Analyse
+
+### Gemiddelden
+
+```python
+df.group_by(
+    "group"
+).agg(
+    pl.col("sales")
+      .mean()
+)
+```
+
+---
+
+### Variantie
+
+```python
+df.group_by(
+    "group"
+).agg(
+    pl.col("sales")
+      .var()
+)
+```
+
+---
+
+## DuckDB Voor Experimentele Data
+
+### Gemiddelden
+
+```sql
+SELECT
+    experiment_group,
+    AVG(conversion)
+FROM results
+GROUP BY experiment_group;
+```
+
+---
+
+### Variantie
+
+```sql
+SELECT
+    experiment_group,
+    VARIANCE(conversion)
+FROM results
+GROUP BY experiment_group;
+```
+
+---
+
+## Chi-Square Test
+
+### Categorieën Vergelijken
+
+Veel gebruikt voor:
+
+- enquêtes;
+- segmenten;
+- conversies.
+
+---
+
+### Vraag
+
+```text
+Verschilt conversie
+tussen landen?
+```
+
+---
+
+## ANOVA
+
+### Meer Dan Twee Groepen
+
+T-Test:
+
+```text
+2 groepen
+```
+
+---
+
+ANOVA:
+
+```text
+3+ groepen
+```
+
+---
+
+#### Voorbeeld
+
+```text
+Campagne A
+
+Campagne B
+
+Campagne C
+```
+
+---
+
+## Hypothesis Testing Workflow
+
+### Moderne Analyse
+
+```text
+EDA
+
+ ↓
+
+Statistiek
+
+ ↓
+
+Hypothese
+
+ ↓
+
+Toets
+
+ ↓
+
+Conclusie
+```
+
+---
+
+## Statistical Significance
+
+### Belangrijk
+
+Statistisch significant betekent niet automatisch:
+
+```text
+zakelijk relevant
+```
+
+---
+
+### Voorbeeld
+
+Omzetstijging:
+
+```text
+0.01%
+```
+
+---
+
+Kan significant zijn bij:
+
+```text
+100 miljoen records
+```
+
+---
+
+Maar mogelijk geen zakelijke waarde hebben.
+
+---
+
+## Praktijkvoorbeeld
+
+### Premium Klanten
+
+Vraag:
+
+```text
+Besteden premium klanten
+meer dan standaard klanten?
+```
+
+---
+
+#### H₀
+
+```text
+Geen verschil
+```
+
+---
+
+#### H₁
+
+```text
+Premium klanten geven meer uit
+```
+
+---
+
+#### Analyse
+
+```python
+premium_mean
+
+standard_mean
+```
+
+---
+
+#### Toets
+
+```text
+t-test
+```
+
+---
+
+#### Besluit
+
+```text
+p < 0.05
+
+→ significant
+```
+
+---
+
+## Veelgemaakte Fouten
+
+### P-Value Verkeerd Interpreteren
+
+Een p-waarde betekent niet:
+
+```text
+95% kans dat H₁ waar is
+```
+
+---
+
+## Alleen Naar Significantie Kijken
+
+Controleer ook:
+
+```text
+effectgrootte
+```
+
+---
+
+## Te Kleine Steekproeven
+
+Kunnen echte effecten missen.
+
+---
+
+## Data Snooping
+
+Meerdere hypotheses testen totdat één resultaat significant wordt.
+
+---
+
+## Prestatieoverwegingen
+
+### Grote Datasets
+
+| Analyse | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Groepsanalyse | ✅ | ✅ | ✅ |
+| Aggregaties | ✅ | ✅ | ✅ |
+| Grote experimenten | beperkt | ✅ | ✅ |
+| SQL Analyses | ❌ | ❌ | ✅ |
+
+---
+
+## Moderne Experiment Architectuur
+
+### A/B Testing
+
+```text
+Gold Data
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Hypothesetoetsen
+
+ ↓
+
+Dashboard
+
+ ↓
+
+Business Besluit
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Begin altijd met een duidelijke nulhypothese.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik voldoende grote steekproeven.
+
+:::
+
+::: {.callout-tip}
+
+Rapporteer zowel p-waarden als effectgroottes.
+
+:::
+
+::: {.callout-tip}
+
+Verwar statistische significantie niet met zakelijke relevantie.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor experimentanalyse op grote datasets.
+
+:::
+
+::: {.callout-tip}
+
+Documenteer hypotheses vóór het uitvoeren van analyses.
+
+:::
+
+::: {.callout-tip}
+
+Voer eerst EDA uit voordat hypothesetoetsen worden toegepast.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat hypothesetoetsing is;
+- wat H₀ en H₁ betekenen;
+- hoe p-waarden werken;
+- wat significantie betekent;
+- wat Type I- en Type II-fouten zijn;
+- hoe betrouwbaarheidsintervallen werken;
+- wanneer t-tests, chi-square tests en ANOVA worden gebruikt;
+- waarom effectgrootte belangrijk is;
+- hoe hypothesetoetsing wordt toegepast in analytics en A/B testing.
+
+Hypothesis Testing vormt de brug tussen beschrijvende statistiek en besluitvorming. Het helpt bepalen of waargenomen verschillen werkelijk betekenisvol zijn of slechts het resultaat van toeval.
+
+In het volgende hoofdstuk behandelen we **Feature Engineering**, één van de belangrijkste onderdelen van machine learning en predictive analytics.

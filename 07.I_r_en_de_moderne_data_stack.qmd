@@ -1,0 +1,489 @@
+---
+title: "Bijlage I – R en de Moderne Data Stack"
+subtitle: "De concepten van dit boek in dplyr, dbplyr, arrow en DuckDB"
+---
+
+## Inleiding
+
+Het merendeel van dit boek gebruikt Python.
+
+Maar het boek leert geen Python.
+
+Het leert concepten.
+
+```text
+Columnar opslag
+
+Apache Arrow
+
+Lazy execution
+
+Query-optimalisatie
+
+Open standaarden
+```
+
+Deze concepten zijn taalonafhankelijk.
+
+Deze bijlage is voor lezers die data-analyse of data science van oorsprong in **R** hebben geleerd, bijvoorbeeld binnen statistiek, academisch onderzoek, BI of de Microsoft-wereld rond Power BI en Fabric.
+
+De boodschap van deze bijlage is simpel:
+
+```text
+Alles wat je in dit boek leert
+
+werkt ook in R.
+```
+
+Soms met dezelfde tools.
+
+Soms met R-equivalenten.
+
+Zelden met andere concepten.
+
+---
+
+## De R-Tools Van De Moderne Stack
+
+De belangrijkste R-bouwstenen naast de onderwerpen uit dit boek:
+
+| Pakket | Rol | Vergelijkbaar Met |
+|--------|--------|--------|
+| `dplyr` | data-manipulatie in een consistente grammatiek | Pandas, Polars |
+| `data.table` | snelle in-memory data-manipulatie | Pandas, Polars |
+| `tidyr` | data herstructureren | Polars pivot/unpivot |
+| `stringr` | tekstverwerking | Polars str-operaties |
+| `lubridate` | datum- en tijdverwerking | Polars dt-operaties |
+| `readr` | data inlezen | Pandas read_csv |
+| `arrow` | Parquet en lazy datasets | Polars scan_parquet |
+| `dbplyr` | dplyr vertaald naar SQL | Polars lazy / DuckDB |
+| `duckdb` | analytische SQL-engine | DuckDB (identiek) |
+| `r-polars` | Polars voor R | Polars (identiek) |
+
+---
+
+## Maturiteit
+
+Een eerlijke opmerking vooraf.
+
+Niet elk R-pakket is even volwassen in dit verhaal.
+
+---
+
+### Volwassen En Productieklaar
+
+- **duckdb**: dezelfde engine als in Python, met volledige SQL-ondersteuning en Parquet-integratie.
+- **arrow**: volwassen, met lazy datasets en pushdown naar Parquet.
+- **dplyr / tidyverse**: decennialang het referentiemodel voor leesbare data-manipulatie.
+- **data.table**: extreem snel en stabiel, decennialang de performance-koning van R.
+
+---
+
+### Minder Vergevorderd
+
+- **r-polars**: bestaat en volgt de Polars-filosofie, maar ontwikkelt langzamer dan de Python-versie en kent een kleiner ecosysteem.
+
+Dit betekent niet dat de Polars-concepten niet in R gelden.
+
+Het betekent dat het lazy-verhaal in R vandaag praktisch loopt via **arrow**, **dbplyr** en **duckdb**.
+
+---
+
+## Conceptmapping Van Deel I
+
+De fundamenten uit Deel I gelden onverkort in R:
+
+| Concept | Python | R |
+|--------|--------|--------|
+| DataFrame | Pandas DataFrame, Polars DataFrame | `data.frame`, `tibble` |
+| Kolommen als basis | Series, `pl.Series` | `vector` |
+| Columnar opslag | Parquet | Parquet |
+| In-memory kolomformaat | Apache Arrow | `arrow` |
+| Vectorisatie | NumPy, Polars | `data.table`, `arrow` |
+| Eager execution | Pandas, Polars eager | `dplyr`, `data.table` |
+| Lazy execution | Polars LazyFrame | `arrow` open_dataset, `dbplyr` |
+| Query optimizer | DuckDB, Polars | DuckDB (via R) |
+| ETL | Python scripts | R scripts, `dplyr` pipelines |
+| Lakehouse-stack | Parquet + DuckDB + Polars | Parquet + DuckDB + arrow/dplyr |
+
+---
+
+## Conceptmapping Van Deel II
+
+Elk hoofdstuk van Deel II heeft een R-equivalent:
+
+| Hoofdstuk | Onderwerp | In R |
+|--------|--------|--------|
+| 02.01 | Data Laden | `readr::read_csv()`, `arrow::read_parquet()`, `DBI::dbConnect(duckdb)` |
+| 02.02 | Data Inspecteren | `glimpse()`, `str()`, `summary()`, `skimr` |
+| 02.03 | Kolommen Selecteren | `select()` |
+| 02.04 | Rijen Filteren | `filter()` |
+| 02.05 | Sorteren & Rangordes | `arrange()`, `min_rank()` |
+| 02.06 | Kolommen Maken | `mutate()` |
+| 02.07 | Aggregaties | `summarise()` |
+| 02.08 | Groeperen | `group_by()` |
+| 02.09 | Joins & Relaties | `left_join()`, `inner_join()`, `full_join()` |
+| 02.10 | String Operaties | `stringr` |
+| 02.11 | Datum & Tijd Operaties | `lubridate` |
+| 02.12 | Ontbrekende Data | `is.na()`, `tidyr::drop_na()`, `tidyr::replace_na()` |
+| 02.13 | Data Herstructureren | `tidyr::pivot_longer()`, `tidyr::pivot_wider()` |
+| 02.14 | Window Functies | `lag()`, `lead()`, `row_number()`, `cumsum()` |
+| 02.15 | Lazy API & Performance | `arrow::open_dataset()`, `dbplyr`, `duckdb` |
+
+---
+
+## Deel II-Patronen In R
+
+Een paar centrale patronen uit Deel II, vertaald naar dplyr.
+
+---
+
+### Filteren En Groeperen
+
+Polars:
+
+```python
+(
+    df.filter(
+        pl.col("country") == "NL"
+    )
+    .group_by("customer_id")
+    .agg(
+        pl.col("amount").sum()
+    )
+)
+```
+
+R:
+
+```r
+library(dplyr)
+
+df |>
+    filter(country == "NL") |>
+    group_by(customer_id) |>
+    summarise(total = sum(amount))
+```
+
+De structuur is identiek.
+
+Filter eerst.
+
+Groeperen daarna.
+
+Aggregeren tot slot.
+
+---
+
+### Kolommen Maken
+
+Polars:
+
+```python
+df.with_columns(
+    (pl.col("revenue") - pl.col("cost"))
+      .alias("profit")
+)
+```
+
+R:
+
+```r
+df |>
+    mutate(profit = revenue - cost)
+```
+
+---
+
+### Joins
+
+Polars:
+
+```python
+df.join(
+    customers,
+    on="customer_id",
+    how="left"
+)
+```
+
+R:
+
+```r
+df |>
+    left_join(customers, by = "customer_id")
+```
+
+---
+
+## DuckDB In R
+
+DuckDB heeft een volwaardige R-API.
+
+De engine is exact dezelfde als in Python.
+
+---
+
+### Connectie En Query
+
+```r
+library(DBI)
+library(duckdb)
+
+con <- DBI::dbConnect(duckdb::duckdb())
+
+result <- DBI::dbGetQuery(
+    con,
+    "SELECT
+        customer_id,
+        SUM(amount) AS total
+    FROM read_parquet('data/orders/*.parquet')
+    GROUP BY customer_id"
+)
+```
+
+---
+
+### DuckDB Direct Op Parquet
+
+```r
+result <- DBI::dbGetQuery(
+    con,
+    "SELECT
+        country,
+        SUM(amount) AS revenue
+    FROM 'data/orders.parquet'
+    WHERE year = 2024
+    GROUP BY country"
+)
+```
+
+DuckDB kan Parquet-bestanden rechtstreeks als tabel bevragen, met predicate pushdown en column pruning.
+
+Zie hoofdstuk 5.2 voor de volledige performance-verhaallijn.
+
+---
+
+### Execution Plans Bekijken
+
+```r
+DBI::dbGetQuery(
+    con,
+    "EXPLAIN ANALYZE
+    SELECT
+        customer_id,
+        SUM(amount) AS total
+    FROM orders
+    GROUP BY customer_id"
+)
+```
+
+Identiek aan het verhaal uit Deel V.
+
+---
+
+## Arrow In R
+
+Het arrow-pakket brengt Apache Arrow naar R, inclusief lazy datasets op Parquet.
+
+```r
+library(arrow)
+library(dplyr)
+
+ds <- open_dataset(
+    "data/orders",
+    format = "parquet"
+)
+
+result <- ds |>
+    filter(year == 2024) |>
+    select(customer_id, amount) |>
+    group_by(customer_id) |>
+    summarise(total = sum(amount)) |>
+    collect()
+```
+
+---
+
+### Wat Hier Gebeurt
+
+```text
+open_dataset()      → plan, geen data
+
+filter()            → predicate pushdown naar Parquet
+
+select()            → projection pushdown
+
+collect()           → pas nu wordt data gelezen
+```
+
+Dit is exact het Polars lazy-verhaal uit hoofdstuk 02.15, alleen via arrow in plaats van via Polars.
+
+---
+
+## dbplyr: dplyr Als Query-Taal
+
+Met dbplyr werkt dezelfde dplyr-grammatiek op externe databases.
+
+```r
+library(dbplyr)
+
+orders <- tbl(con, "orders")
+
+orders |>
+    filter(sales > 100) |>
+    group_by(country) |>
+    summarise(total = sum(sales)) |>
+    show_query()
+```
+
+`show_query()` toont de gegenereerde SQL.
+
+Pas bij `collect()` komt data naar R.
+
+Voor analytics op grote datasets is de combinatie dbplyr + DuckDB in R een directe tegenhanger van DuckDB + Polars in Python.
+
+---
+
+## r-polars
+
+r-polars brengt Polars naar R.
+
+```r
+library(polars)
+
+df <- pl$read_csv("orders.csv")
+
+result <- df$
+    filter(pl$col("sales") > 100)$
+    group_by("country")$
+    agg(pl$col("sales")$sum())
+```
+
+De API volgt de Polars-filosofie: expressies, lazy frames en parallelle uitvoering.
+
+---
+
+### Eerlijke Kanttekening
+
+r-polars is minder vergevorderd dan Python-Polars:
+
+- minder complete API;
+- kleiner ecosysteem;
+- tragere release-cyclus.
+
+Voor productiewerk in R is de combinatie dplyr + arrow + DuckDB vandaag de stabielere route naar hetzelfde conceptuele doel.
+
+---
+
+## Vergelijking Op Hoofdlijnen
+
+| Taak | Python In Dit Boek | In R |
+|--------|--------|--------|
+| Interactieve analyse | Pandas | dplyr, data.table |
+| Grote in-memory transformaties | Polars | data.table, arrow |
+| Lazy verwerking op Parquet | Polars LazyFrame | arrow open_dataset |
+| SQL-analyse | DuckDB | duckdb (identieke engine) |
+| SQL vertaald uit code | Polars naar SQL | dbplyr naar SQL |
+| Data herstructureren | Polars pivot | tidyr |
+| Tekst | Polars str | stringr |
+| Datum & tijd | Polars dt | lubridate |
+| Machine Learning | scikit-learn | tidymodels, caret |
+
+---
+
+## Wanneer R Een Goede Keuze Is
+
+- statistische analyse en modellering staan centraal;
+- je team heeft bestaande R-kennis en R-code;
+- je werkt in omgevingen waar R de standaard is, zoals onderzoek, life sciences en overheidsanalytics;
+- je wilt dezelfde open stack benutten (Parquet, Arrow, DuckDB) binnen een vertrouwde taal.
+
+---
+
+## Wanneer Python De Beter Logische Keuze Is
+
+- data engineering en pipeline-automatisering staan centraal;
+- je werkt met het moderne Polars-ecosysteem op volledige kracht;
+- je werkt in platformen waar de Python-integratie het diepst is, zoals Fabric en veel moderne ML-stacken;
+- je wilt één taal van notebook tot productiepipeline.
+
+---
+
+## R In De Microsoft-Wereld
+
+Voor lezers die in Fabric of rond Power BI werken is de R-realiteit een momentopname waard.
+
+- Fabric ondersteunt R in Spark-notebooks via SparkR en sparklyr.
+- SparkR is deprecated in Spark 4.x, de basis van Fabric Runtime 2.0.
+- De ingebouwde R-visuals in Power BI worden afgebouwd in de interactieve rapportage.
+
+De richting is duidelijk: de investering van platformleveranciers verschuift naar Python.
+
+Maar dat verandert niets aan de waarde van R als analysetaal, en niets aan de punt die dit boek wil maken:
+
+```text
+Kies de tool voor de taak.
+
+En baseer architectuur
+op open standaarden.
+```
+
+Wie met R werkt en overstapt op de moderne stack, hoeft daarbij niets op te geven: Parquet, Arrow en DuckDB spreken elke taal.
+
+---
+
+## Veelgemaakte Fouten In R
+
+### De Verkeerde `filter()`
+
+R kent meerdere functies met de naam `filter`.
+
+Zonder `dplyr` geladen werkt de base-versie (`stats::filter`) niet zoals bedoeld.
+
+```r
+library(dplyr)
+```
+
+of expliciet:
+
+```r
+dplyr::filter(df, sales > 100)
+```
+
+---
+
+### `&&` En `||` Op Vectoren
+
+In R zijn `&&` en `||` bedoeld voor enkelvoudige waarden, niet voor hele kolommen.
+
+```r
+# Fout
+filter(sales > 100 && country == "NL")
+
+# Correct
+filter(sales > 100, country == "NL")
+```
+
+---
+
+### `NA` Zien Als Gewone Waarde
+
+In R betekent `NA` letterlijk *not available*.
+
+Vergelijkingen met `NA` geven `NA` terug, niet `FALSE`.
+
+Filter daarom altijd expliciet met `is.na()` of `!is.na()`.
+
+---
+
+## Samenvatting
+
+- De concepten uit dit boek zijn taalonafhankelijk en werken volledig in R.
+- De moderne stack bestaat ook in R: Parquet en Arrow via het arrow-pakket, DuckDB via een volwaardige R-API en dplyr als leesbare manipulatiegrammatiek.
+- Het lazy-verhaal loopt in R praktisch via arrow en dbplyr; r-polars is belovend maar minder volwassen.
+- De rol van R in platformen zoals Fabric en Power BI wordt kleiner, maar de waarde van R-bekenders in de moderne stack blijft groot.
+
+Wie de concepten beheerst, kan in elke taal werken.
+
+Dat is precies waarom dit boek met concepten is begonnen en pas daarna met tools.

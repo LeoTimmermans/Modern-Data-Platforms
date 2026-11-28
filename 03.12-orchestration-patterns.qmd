@@ -1,0 +1,93 @@
+---
+title: "Orchestration Patterns"
+subtitle: "ETL-workflows automatiseren, plannen en beheren"
+---
+ 
+## Inleiding
+ 
+Tot nu toe hebben we gebouwd aan:
+ 
+- ETL Pipelines
+- Incremental Loading
+- CDC
+- Data Lakes
+- Lakehouses
+- Medallion Architectures
+- Data Quality Pipelines
+ 
+Maar er blijft één belangrijk probleem over:
+ 
+```text
+Wie voert al deze stappen uit?
+```
+ 
+Een ETL-pipeline die handmatig gestart moet worden is geen productieplatform.
+ 
+Moderne data-platformen gebruiken daarom:
+ 
+```text
+Orchestration
+```
+ 
+Orchestration bepaalt:
+ 
+- wanneer processen starten;
+- in welke volgorde ze draaien;
+- hoe fouten worden afgehandeld;
+- hoe afhankelijkheden worden bewaakt;
+- hoe monitoring plaatsvindt.
+ 
+---
+ 
+## Wat Is Orchestration?
+ 
+### Definitie
+ 
+Orchestration is het beheren en coördineren van dataworkflows.
+ 
+---
+ 
+### Zonder Orchestration
+ 
+```text
+Engineer
+ 
+ ↓
+ 
+Handmatig script starten
+ 
+ ↓
+ 
+Pipeline draait
+```
+ 
+---
+ 
+### Met Orchestration
+ 
+```text
+Scheduler
+ 
+ ↓
+ 
+Pipeline
+ 
+
+
+
+
+
+
+Ga door met het volgende hoofdstuk
+
+Voeg praktische Airflow-oefeningen toe
+
+Maak een end-to-end projectopdracht
+
+
+Copilot een bericht sturen
+
+
+
+
+Copilot is AI en kan fouten maken.

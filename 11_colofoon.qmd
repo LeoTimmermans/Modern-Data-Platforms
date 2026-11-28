@@ -1,0 +1,47 @@
+---
+title: "Colofoon"
+---
+
+### Over de totstandkoming van dit boek
+
+Dit boek is grotendeels tot stand gekomen met ondersteuning van generatieve AI-technologie.
+
+AI is gebruikt voor:
+
+- het ontwikkelen van hoofdstukstructuren;
+- het genereren van conceptteksten;
+- het uitwerken van voorbeelden;
+- redactionele ondersteuning;
+- het opstellen van samenvattingen;
+- het ontwikkelen van diagrammen en beslisbomen.
+
+De uiteindelijke verantwoordelijkheid voor:
+
+- de inhoud;
+- de selectie van onderwerpen;
+- de technische beoordeling;
+- de juistheid van voorbeelden;
+- de architectuurkeuzes;
+- de eindredactie;
+
+ligt volledig bij de auteur.
+
+### Human-AI Co-creatie
+
+Dit boek is een voorbeeld van moderne kennisontwikkeling waarbij domeinkennis, praktijkervaring en menselijke redactie zijn gecombineerd met de productiviteit van generatieve AI-systemen.
+
+De auteur beschouwt AI als een hulpmiddel voor kenniscreatie en niet als vervanging van vakinhoudelijke expertise.
+
+### Auteur
+
+Leo Timmermans
+
+### Versie
+
+Eerste editie
+
+### Copyright
+
+© Leo Timmermans
+
+Alle rechten voorbehouden.

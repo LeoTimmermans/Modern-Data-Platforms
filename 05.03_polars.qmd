@@ -1,0 +1,1031 @@
+---
+title: "Polars Performance Engineering"
+subtitle: "Lazy Execution, Query Optimization en schaalbare DataFrame-verwerking"
+---
+
+## Inleiding
+
+In het vorige hoofdstuk hebben we gezien hoe DuckDB hoge prestaties behaalt door:
+
+- vectorized execution;
+- query optimization;
+- pushdown-technieken;
+- efficiënt geheugengebruik.
+
+In dit hoofdstuk richten we ons op:
+
+```text
+Polars
+```
+
+Polars behoort momenteel tot de snelste DataFrame-engines binnen het Python-ecosysteem.
+
+Het onderscheidt zich door:
+
+- Apache Arrow;
+- lazy execution;
+- query optimization;
+- multithreading;
+- streaming execution.
+
+Voor veel analytische workloads kan Polars datasets verwerken die aanzienlijk groter zijn dan wat traditioneel haalbaar is met Pandas.
+
+---
+
+## Waarom Is Polars Zo Snel?
+
+### Traditionele Workflow
+
+```text
+CSV
+
+ ↓
+
+Pandas
+
+ ↓
+
+Transformaties
+
+ ↓
+
+Resultaat
+```
+
+---
+
+### Polars Workflow
+
+```text
+Parquet
+
+ ↓
+
+Lazy Query Plan
+
+ ↓
+
+Optimizer
+
+ ↓
+
+Execution
+```
+
+---
+
+### Belangrijk Verschil
+
+Polars denkt eerst na.
+
+Pas daarna wordt uitgevoerd.
+
+---
+
+## Apache Arrow Fundament
+
+### Geheugenmodel
+
+Polars is gebouwd op:
+
+```text
+Apache Arrow
+```
+
+---
+
+### Voordelen
+
+| Eigenschap | Voordeel |
+|------------|------------|
+| Columnar | minder geheugen |
+| Cache-vriendelijk | sneller |
+| Zero-Copy | minder duplicatie |
+| Standaardformaat | interoperabiliteit |
+
+---
+
+## Columnar Verwerking
+
+### Rij-gebaseerd
+
+Traditioneel:
+
+```text
+A B C
+
+A B C
+
+A B C
+```
+
+---
+
+## Kolom-gebaseerd
+
+```text
+A A A
+
+B B B
+
+C C C
+```
+
+---
+
+### Voordeel
+
+Wanneer slechts enkele kolommen nodig zijn:
+
+```text
+Minder data lezen
+```
+
+---
+
+## Eager Versus Lazy
+
+### Eager Execution
+
+Wordt direct uitgevoerd.
+
+---
+
+#### Voorbeeld
+
+```python
+df = pl.read_parquet(
+    "sales.parquet"
+)
+
+df.filter(
+    pl.col("sales") > 100
+)
+```
+
+---
+
+### Resultaat
+
+Iedere stap wordt onmiddellijk uitgevoerd.
+
+---
+
+## Lazy Execution
+
+### Alternatief
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(
+        pl.col("sales") > 100
+    )
+)
+```
+
+---
+
+### Nog Geen Uitvoering
+
+Alleen een plan.
+
+---
+
+## Collect
+
+### Werkelijke Uitvoering
+
+Pas bij:
+
+```python
+.collect()
+```
+
+wordt de query uitgevoerd.
+
+---
+
+#### Voorbeeld
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(
+        pl.col("sales") > 100
+    )
+    .collect()
+)
+```
+
+---
+
+## Waarom Lazy Sneller Is
+
+### Eager
+
+```text
+Stap 1 uitvoeren
+
+ ↓
+
+Stap 2 uitvoeren
+
+ ↓
+
+Stap 3 uitvoeren
+```
+
+---
+
+## Lazy
+
+```text
+Stap 1
+
+Stap 2
+
+Stap 3
+
+ ↓
+
+Optimaliseren
+
+ ↓
+
+Uitvoeren
+```
+
+---
+
+### Resultaat
+
+Minder werk.
+
+---
+
+## Query Optimization
+
+### Wat Doet Polars?
+
+Het optimaliseert automatisch:
+
+- filters;
+- kolomselecties;
+- joins;
+- aggregaties.
+
+---
+
+### Doel
+
+```text
+Minder data
+
+Minder geheugen
+
+Minder CPU
+```
+
+---
+
+## Predicate Pushdown
+
+### Voorbeeld
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(
+        pl.col("year") == 2026
+    )
+)
+```
+
+---
+
+### Zonder Pushdown
+
+```text
+Alles lezen
+
+Daarna filteren
+```
+
+---
+
+### Met Pushdown
+
+```text
+Alleen relevante data lezen
+```
+
+---
+
+## Projection Pushdown
+
+### Voorbeeld
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .select(
+        [
+            "country",
+            "sales"
+        ]
+    )
+)
+```
+
+---
+
+### Resultaat
+
+Alleen de benodigde kolommen worden gelezen.
+
+---
+
+## Scan Versus Read
+
+### Read
+
+```python
+pl.read_parquet(
+    "sales.parquet"
+)
+```
+
+---
+
+Leest direct.
+
+---
+
+## Scan
+
+```python
+pl.scan_parquet(
+    "sales.parquet"
+)
+```
+
+---
+
+Maakt een lazy plan.
+
+---
+
+### Best Practice
+
+Voor grote datasets:
+
+```text
+Altijd scan gebruiken
+```
+
+---
+
+## Query Plan Bekijken
+
+### Explain
+
+```python
+lazy_query.explain()
+```
+
+---
+
+### Toont
+
+- pushdowns;
+- optimalisaties;
+- uitvoeringsplan.
+
+---
+
+## Multithreading
+
+### Moderne CPU's
+
+8, 16 of meer cores.
+
+---
+
+### Polars
+
+Gebruikt automatisch:
+
+```text
+Parallel Processing
+```
+
+---
+
+### Resultaat
+
+Hogere doorvoer.
+
+---
+
+## Waarom Pandas Vaak Langzamer Is
+
+### Pandas
+
+Veel operaties zijn:
+
+```text
+Single-threaded
+```
+
+---
+
+### Polars
+
+Veel operaties zijn:
+
+```text
+Multi-threaded
+```
+
+---
+
+## Chaining
+
+### Aanbevolen Stijl
+
+#### Goede Praktijk
+
+```python
+(
+    pl.scan_parquet(
+        "sales.parquet"
+    )
+    .filter(...)
+    .group_by(...)
+    .agg(...)
+)
+```
+
+---
+
+### Waarom?
+
+Geeft de optimizer maximale vrijheid.
+
+---
+
+## Materialisatie Vermijden
+
+### Slecht
+
+```python
+df1 = ...
+
+df2 = ...
+
+df3 = ...
+```
+
+---
+
+### Probleem
+
+Onnodige tussenresultaten.
+
+---
+
+## Beter
+
+```python
+(
+    pl.scan_parquet(...)
+    .filter(...)
+    .group_by(...)
+)
+```
+
+---
+
+### Eén Geoptimaliseerd Plan
+
+---
+
+## Sorteringen
+
+### Kostbare Operatie
+
+```python
+.sort()
+```
+
+---
+
+### Waarom?
+
+Volledige dataset moet worden herordend.
+
+---
+
+### Gebruik Alleen Indien Nodig
+
+---
+
+## Group By Performance
+
+### Zeer Sterk Punt
+
+Polars is bijzonder efficiënt in:
+
+```python
+group_by()
+```
+
+---
+
+#### Voorbeeld
+
+```python
+(
+    df.group_by(
+        "country"
+    )
+    .agg(
+        pl.col("sales")
+          .sum()
+    )
+)
+```
+
+---
+
+## Window Functions
+
+### Veelgebruikt
+
+Voorbeelden:
+
+```python
+rolling_mean()
+
+rolling_sum()
+
+shift()
+```
+
+---
+
+### Gebruik
+
+- forecasting;
+- feature engineering;
+- analytics.
+
+---
+
+## Rolling Calculations
+
+### Voorbeeld
+
+```python
+(
+    pl.col("sales")
+      .rolling_mean(7)
+)
+```
+
+---
+
+### Efficientie
+
+Polars voert deze berekeningen zeer efficiënt uit.
+
+---
+
+## Streaming Execution
+
+### Wat Is Het?
+
+Niet alles tegelijk in geheugen laden.
+
+---
+
+### Verwerking
+
+```text
+Blok
+
+↓
+
+Blok
+
+↓
+
+Blok
+```
+
+---
+
+### Voordeel
+
+Grotere datasets verwerken.
+
+---
+
+## Streaming Collect
+
+### Voorbeeld
+
+```python
+.collect(
+    streaming=True
+)
+```
+
+---
+
+### Gebruik
+
+Voor datasets die anders niet in geheugen passen.
+
+---
+
+## Memory Efficiency
+
+### Waarom Belangrijk?
+
+Veel datasets passen niet volledig in RAM.
+
+---
+
+### Polars
+
+Probeert:
+
+```text
+Zo weinig mogelijk geheugen
+te gebruiken
+```
+
+---
+
+## Datatypes Optimaliseren
+
+### Voorbeeld
+
+#### Slecht
+
+```python
+Int64
+```
+
+voor kleine getallen.
+
+---
+
+#### Beter
+
+```python
+Int16
+```
+
+of:
+
+```python
+Int32
+```
+
+---
+
+### Resultaat
+
+Lager geheugengebruik.
+
+---
+
+## Categorical Types
+
+### Voor Tekstkolommen
+
+#### Voorbeeld
+
+```python
+country
+```
+
+---
+
+Veel herhalingen.
+
+---
+
+### Gebruik
+
+```python
+Categorical
+```
+
+---
+
+### Voordeel
+
+Minder geheugen.
+
+---
+
+## Join Performance
+
+### Kostbare Operatie
+
+```python
+.join()
+```
+
+---
+
+### Optimalisaties
+
+- filter vóór joins;
+- beperk kolommen;
+- gebruik geschikte sleutels.
+
+---
+
+## Cardinaliteit
+
+### Lage Cardinaliteit
+
+```text
+Region
+
+Country
+```
+
+---
+
+### Hoge Cardinaliteit
+
+```text
+Transaction_ID
+
+Customer_ID
+```
+
+---
+
+### Hogere Cardinaliteit
+
+Vereist meer geheugen.
+
+---
+
+## Polars En Parquet
+
+### Ideale Combinatie
+
+```text
+Parquet
+
++
+
+scan_parquet()
+
++
+
+LazyFrame
+```
+
+---
+
+### Waarom?
+
+Alle optimalisaties blijven beschikbaar.
+
+---
+
+## Polars En DuckDB
+
+### Sterke Combinatie
+
+Typische Workflow:
+
+```text
+Parquet
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Aggregaties
+
+ ↓
+
+Polars
+
+ ↓
+
+Feature Engineering
+```
+
+---
+
+### Verantwoordelijkheden
+
+#### DuckDB
+
+Goed in:
+
+- SQL;
+- aggregaties;
+- querying.
+
+---
+
+#### Polars
+
+Goed in:
+
+- transformaties;
+- feature engineering;
+- pipelines.
+
+---
+
+## Benchmarking
+
+### Meet Altijd
+
+Niet:
+
+```text
+Dit voelt sneller
+```
+
+---
+
+Maar:
+
+```text
+Runtime
+
+Memory
+
+CPU
+```
+
+---
+
+## Prestatie Checklist
+
+### Controleer
+
+- gebruik ik scan_parquet()?
+- gebruik ik lazy execution?
+- gebruik ik collect() pas aan het einde?
+- beperk ik kolommen?
+- filter ik vroeg?
+- sorteer ik alleen indien nodig?
+- gebruik ik Parquet?
+
+---
+
+## Veelgemaakte Fouten
+
+### read_parquet Voor Alles
+
+Verliest lazy optimalisaties.
+
+---
+
+### Te Vroeg collect()
+
+Breekt het queryplan op.
+
+---
+
+### Veel Tijdelijke DataFrames
+
+Onnodig geheugenverbruik.
+
+---
+
+### CSV Als Primaire Input
+
+Minder efficiënt dan Parquet.
+
+---
+
+### Geen Explain Gebruiken
+
+Onbekend wat de optimizer doet.
+
+---
+
+## Moderne Polars Workflow
+
+### Aanbevolen
+
+```text
+Parquet
+
+ ↓
+
+scan_parquet()
+
+ ↓
+
+LazyFrame
+
+ ↓
+
+Pushdown
+
+ ↓
+
+Optimization
+
+ ↓
+
+collect()
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik LazyFrames als standaard voor grote datasets.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik scan_parquet() in plaats van read_parquet() wanneer mogelijk.
+
+:::
+
+::: {.callout-tip}
+
+Laat collect() pas aan het einde plaatsvinden.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Parquet als primaire opslaglaag.
+
+:::
+
+::: {.callout-tip}
+
+Minimaliseer BETWEEN-STAPPEN en tijdelijke DataFrames.
+
+:::
+
+::: {.callout-tip}
+
+Controleer queryplannen via explain().
+
+:::
+
+::: {.callout-tip}
+
+Gebruik streaming execution voor zeer grote datasets.
+
+:::
+
+::: {.callout-tip}
+
+Combineer DuckDB en Polars voor maximale prestaties.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- waarom Polars zo snel is;
+- hoe Apache Arrow prestaties beïnvloedt;
+- wat het verschil is tussen eager en lazy execution;
+- hoe predicate en projection pushdown werken;
+- waarom `scan_parquet()` belangrijk is;
+- hoe query-optimalisatie werkt;
+- hoe multithreading wordt toegepast;
+- hoe streaming execution grote datasets mogelijk maakt;
+- hoe geheugenverbruik kan worden geoptimaliseerd;
+- hoe Polars en DuckDB samen een krachtige analytics-stack vormen.
+
+Polars behaalt zijn prestaties niet alleen door efficiënte code, maar vooral door slimme query-optimalisatie, lazy execution en een modern geheugenmodel. Wanneer deze principes correct worden toegepast kunnen datasets van honderden miljoenen records efficiënt worden verwerkt op relatief eenvoudige hardware.
+
+In het volgende hoofdstuk behandelen we **Memory Optimization**, waarin we dieper ingaan op RAM-gebruik, datatype-optimalisatie, streaming patterns en technieken om datasets te verwerken die groter zijn dan het beschikbare geheugen.

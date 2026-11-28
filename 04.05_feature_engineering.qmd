@@ -1,0 +1,999 @@
+---
+title: "Feature Engineering"
+subtitle: "De brug tussen data en machine learning"
+---
+
+## Inleiding
+
+Veel mensen denken dat de kwaliteit van een machine-learningmodel vooral wordt bepaald door:
+
+-   het algoritme;
+-   de hyperparameters;
+-   de hoeveelheid data.
+
+In de praktijk blijkt vaak dat de grootste prestatiewinst ontstaat door:
+
+``` text
+Feature Engineering
+```
+
+Er bestaat een bekende uitspraak binnen Data Science:
+
+``` text
+Better features beat better algorithms.
+```
+
+Feature Engineering is het proces waarbij ruwe data wordt omgezet naar kenmerken die bruikbaar zijn voor:
+
+-   machine learning;
+-   forecasting;
+-   segmentatie;
+-   aanbevelingssystemen;
+-   anomaly detection.
+
+------------------------------------------------------------------------
+
+## Wat Is Een Feature?
+
+### Definitie
+
+Een feature is een variabele die gebruikt wordt door een model.
+
+------------------------------------------------------------------------
+
+### Voorbeeld
+
+Ruwe data:
+
+| Customer | Birth Date |
+|----------|------------|
+| Jan      | 1985-04-10 |
+
+------------------------------------------------------------------------
+
+### Mogelijke Features
+
+``` text
+Age
+
+Age Group
+
+Generation
+```
+
+------------------------------------------------------------------------
+
+### Waarom?
+
+Modellen leren vaak beter van:
+
+``` text
+Age = 41
+```
+
+dan van:
+
+``` text
+1985-04-10
+```
+
+------------------------------------------------------------------------
+
+## Wat Is Feature Engineering?
+
+### Definitie
+
+Feature Engineering is het creëren, transformeren en selecteren van features.
+
+------------------------------------------------------------------------
+
+### Doel
+
+Van:
+
+``` text
+ruwe data
+```
+
+naar:
+
+``` text
+informatieve variabelen
+```
+
+------------------------------------------------------------------------
+
+### Proces
+
+``` text
+Ruwe Data
+
+ ↓
+
+Features
+
+ ↓
+
+Model
+```
+
+------------------------------------------------------------------------
+
+## Waarom Is Het Belangrijk?
+
+### Voorbeeld
+
+Ruwe dataset:
+
+| Customer | Orders |
+|----------|--------|
+| Jan      | 12     |
+
+------------------------------------------------------------------------
+
+Feature:
+
+``` text
+Orders_Last_12M
+```
+
+------------------------------------------------------------------------
+
+Nog beter:
+
+``` text
+Average_Order_Value
+
+Customer_Lifetime_Value
+
+Purchase_Frequency
+```
+
+------------------------------------------------------------------------
+
+### Resultaat
+
+Betere voorspellingen.
+
+------------------------------------------------------------------------
+
+## Soorten Features
+
+### Overzicht
+
+| Type             | Voorbeeld        |
+|------------------|------------------|
+| Numeriek         | omzet            |
+| Categorisch      | land             |
+| Datum            | orderdatum       |
+| Gedrag           | aantal aankopen  |
+| Aggregaties      | omzet per klant  |
+| Tijdsafhankelijk | rolling averages |
+
+------------------------------------------------------------------------
+
+## Numerieke Features
+
+### Direct Gebruik
+
+#### Voorbeelden
+
+``` text
+sales
+
+profit
+
+cost
+```
+
+------------------------------------------------------------------------
+
+### Normalisatie Mogelijk
+
+Wordt later besproken.
+
+------------------------------------------------------------------------
+
+## Categorische Features
+
+### Voorbeeld
+
+| customer | country |
+|----------|---------|
+| Jan      | NL      |
+| Marie    | BE      |
+
+------------------------------------------------------------------------
+
+Veel modellen kunnen tekst niet direct verwerken.
+
+------------------------------------------------------------------------
+
+## One-Hot Encoding
+
+### Input
+
+``` text
+NL
+
+BE
+
+DE
+```
+
+------------------------------------------------------------------------
+
+### Output
+
+| NL  | BE  | DE  |
+|-----|-----|-----|
+| 1   | 0   | 0   |
+| 0   | 1   | 0   |
+| 0   | 0   | 1   |
+
+------------------------------------------------------------------------
+
+### Pandas
+
+``` python
+pd.get_dummies(
+    df["country"]
+)
+```
+
+------------------------------------------------------------------------
+
+### Polars
+
+``` python
+df.to_dummies(
+    columns=["country"]
+)
+```
+
+------------------------------------------------------------------------
+
+## Datumfeatures
+
+### Waarom?
+
+Datums bevatten veel verborgen informatie.
+
+------------------------------------------------------------------------
+
+### Voorbeeld
+
+``` text
+2026-11-13
+```
+
+------------------------------------------------------------------------
+
+### Mogelijke Features
+
+``` text
+Year
+
+Month
+
+Quarter
+
+DayOfWeek
+
+Weekend
+
+Season
+```
+
+------------------------------------------------------------------------
+
+## Jaar
+
+### Polars
+
+``` python
+pl.col("date")
+  .dt.year()
+```
+
+------------------------------------------------------------------------
+
+### Pandas
+
+``` python
+df["date"].dt.year
+```
+
+------------------------------------------------------------------------
+
+## Maand
+
+### Polars
+
+``` python
+pl.col("date")
+  .dt.month()
+```
+
+------------------------------------------------------------------------
+
+### Pandas
+
+``` python
+df["date"].dt.month
+```
+
+------------------------------------------------------------------------
+
+## Weekdag
+
+### Polars
+
+``` python
+pl.col("date")
+  .dt.weekday()
+```
+
+------------------------------------------------------------------------
+
+### Pandas
+
+``` python
+df["date"].dt.weekday
+```
+
+------------------------------------------------------------------------
+
+## Weekend Feature
+
+### Voorbeeld
+
+``` python
+(
+    pl.col("date")
+      .dt.weekday()
+      .is_in([5,6])
+)
+```
+
+------------------------------------------------------------------------
+
+### Resultaat
+
+``` text
+is_weekend
+```
+
+------------------------------------------------------------------------
+
+## Aggregatie Features
+
+### Doel
+
+Historisch gedrag samenvatten.
+
+------------------------------------------------------------------------
+
+### Voorbeeld
+
+Per klant:
+
+-   totaal omzet;
+-   aantal orders;
+-   gemiddelde orderwaarde.
+
+------------------------------------------------------------------------
+
+### Polars
+
+``` python
+df.group_by(
+    "customer_id"
+)
+.agg(
+    [
+        pl.col("sales")
+          .sum(),
+        pl.col("sales")
+          .mean()
+    ]
+)
+```
+
+------------------------------------------------------------------------
+
+## Customer Lifetime Value
+
+### CLV
+
+Populaire feature.
+
+------------------------------------------------------------------------
+
+#### Formule
+
+``` text
+Totale omzet per klant
+```
+
+------------------------------------------------------------------------
+
+### DuckDB
+
+``` sql
+SELECT
+    customer_id,
+    SUM(sales) AS clv
+FROM orders
+GROUP BY customer_id;
+```
+
+------------------------------------------------------------------------
+
+## Frequency Features
+
+### Aantal Orders
+
+#### DuckDB
+
+``` sql
+SELECT
+    customer_id,
+    COUNT(*) AS orders
+FROM orders
+GROUP BY customer_id;
+```
+
+------------------------------------------------------------------------
+
+### Gebruik
+
+Sterke indicator voor klantgedrag.
+
+------------------------------------------------------------------------
+
+## Recency Features
+
+### Laatste Activiteit
+
+#### Vraag
+
+``` text
+Hoe lang geleden was de laatste aankoop?
+```
+
+------------------------------------------------------------------------
+
+### DuckDB
+
+``` sql
+SELECT
+    customer_id,
+    MAX(order_date)
+FROM orders
+GROUP BY customer_id;
+```
+
+------------------------------------------------------------------------
+
+## RFM Analyse
+
+### Veelgebruikte Marketingtechniek
+
+RFM staat voor:
+
+``` text
+Recency
+
+Frequency
+
+Monetary
+```
+
+------------------------------------------------------------------------
+
+### Features
+
+| Feature   | Betekenis       |
+|-----------|-----------------|
+| Recency   | laatste aankoop |
+| Frequency | aantal aankopen |
+| Monetary  | totale waarde   |
+
+------------------------------------------------------------------------
+
+## Ratio Features
+
+### Voorbeeld
+
+Margepercentage
+
+``` text
+profit / sales
+```
+
+------------------------------------------------------------------------
+
+#### Polars
+
+``` python
+(
+    pl.col("profit")
+    /
+    pl.col("sales")
+    )
+.alias("margin_pct")
+```
+
+------------------------------------------------------------------------
+
+### Waarom?
+
+Ratio's bevatten vaak meer informatie dan absolute waarden.
+
+------------------------------------------------------------------------
+
+## Log Transformaties
+
+### Scheve Verdelingen
+
+Voorbeeld:
+
+``` text
+inkomen
+```
+
+------------------------------------------------------------------------
+
+### Probleem
+
+Zeer scheef verdeeld.
+
+------------------------------------------------------------------------
+
+### Oplossing
+
+``` text
+log(income)
+```
+
+------------------------------------------------------------------------
+
+### Pandas
+
+``` python
+np.log(
+    df["income"]
+)
+```
+
+------------------------------------------------------------------------
+
+### Polars
+
+``` python
+pl.col("income")
+  .log()
+```
+
+------------------------------------------------------------------------
+
+## Binning
+
+### Continue Waarden Omzetten
+
+Voorbeeld:
+
+``` text
+Leeftijd
+```
+
+------------------------------------------------------------------------
+
+Naar:
+
+``` text
+18-25
+
+26-35
+
+36-50
+
+50+
+```
+
+------------------------------------------------------------------------
+
+### Waarom?
+
+Soms eenvoudiger voor modellen.
+
+------------------------------------------------------------------------
+
+## Time-Series Features
+
+### Historische Informatie
+
+Tijdreeksen vereisen speciale features.
+
+------------------------------------------------------------------------
+
+## Lag Features
+
+### Vorige Waarde
+
+#### Polars
+
+``` python
+pl.col("sales")
+  .shift(1)
+```
+
+------------------------------------------------------------------------
+
+### Resultaat
+
+``` text
+sales_lag_1
+```
+
+------------------------------------------------------------------------
+
+## Multiple Lags
+
+### Voorbeeld
+
+``` python
+shift(1)
+
+shift(7)
+
+shift(30)
+```
+
+------------------------------------------------------------------------
+
+### Gebruik
+
+Forecasting.
+
+------------------------------------------------------------------------
+
+## Rolling Features
+
+### Moving Average
+
+#### Polars
+
+``` python
+pl.col("sales")
+  .rolling_mean(*)
+```
+
+------------------------------------------------------------------------
+
+### Resultaat
+
+``` text
+sales_7d_avg
+```
+
+------------------------------------------------------------------------
+
+## Cumulatieve Features
+
+### Running Total
+
+#### Polars
+
+``` python
+pl.col("sales")
+  .cum_sum()
+```
+
+------------------------------------------------------------------------
+
+### Gebruik
+
+Trendanalyse.
+
+------------------------------------------------------------------------
+
+## Interaction Fearures
+
+### Variabelen Combineren
+
+Voorbeeld:
+
+``` text
+price × quantity
+```
+
+------------------------------------------------------------------------
+
+### Waarom?
+
+Sommige relaties ontstaan pas in combinatie.
+
+------------------------------------------------------------------------
+
+## Encoding Methoden
+
+### Overzicht
+
+| Methode            | Gebruik               |
+|--------------------|-----------------------|
+| One-Hot            | weinig categorieën    |
+| Label Encoding     | geordende categorieën |
+| Frequency Encoding | veel categorieën      |
+| Target Encoding    | geavanceerd           |
+
+------------------------------------------------------------------------
+
+## Feature Scaling
+
+### Waarom?
+
+Veel modellen zijn gevoelig voor schaalverschillen.
+
+------------------------------------------------------------------------
+
+#### Voorbeeld
+
+``` text
+inkomen = 100000
+
+leeftijd = 35
+```
+
+------------------------------------------------------------------------
+
+### Probleem
+
+Een feature domineert.
+
+------------------------------------------------------------------------
+
+## Normalisatie
+
+### Min-Max
+
+Waarden:
+
+``` text
+0 tot 1
+```
+
+------------------------------------------------------------------------
+
+## Standaardisatie
+
+### Z-Score
+
+Formule:
+
+``` text
+(value - mean)
+/
+std
+```
+
+------------------------------------------------------------------------
+
+### Resultaat
+
+Gemiddelde:
+
+``` text
+0
+```
+
+------------------------------------------------------------------------
+
+Standaarddeviatie:
+
+``` text
+1
+```
+
+------------------------------------------------------------------------
+
+## Feature Selection
+
+### Niet Iedere Feature Is Nuttig
+
+Meer features betekent niet automatisch betere modellen.
+
+------------------------------------------------------------------------
+
+### Problemen
+
+-   overfitting;
+-   multicollinearity;
+-   langere trainingstijden.
+
+------------------------------------------------------------------------
+
+## Correlation-Based Selection
+
+### Idee
+
+Sterk gecorreleerde features verwijderen.
+
+------------------------------------------------------------------------
+
+### Voorbeeld
+
+``` text
+sales
+
+revenue
+
+turnover
+```
+
+------------------------------------------------------------------------
+
+### Vaak Dubbele Informatie
+
+------------------------------------------------------------------------
+
+## DuckDB Voor Feature Engineering
+
+### Aggregatie
+
+``` sql
+SELECT
+    customer_id,
+    SUM(sales),
+    COUNT(*),
+    AVG(sales)
+FROM orders
+GROUP BY customer_id;
+```
+
+------------------------------------------------------------------------
+
+### Waarom?
+
+Veel features ontstaan uit aggregaties.
+
+------------------------------------------------------------------------
+
+## Polars Voor Feature Engineering
+
+### Moderne Workflow
+
+``` python
+(
+    pl.scan_parquet("gold/orders.parquet")
+)
+```
+
+------------------------------------------------------------------------
+
+### Voordelen
+
+| Eigenschap       | Polars |
+|------------------|--------|
+| Lazy             | ✅     |
+| Window Functions | ✅     |
+| Time Series      | ✅     |
+| Multi-core       | ✅     |
+
+------------------------------------------------------------------------
+
+## Feature Engineering in Een Lakehouse
+
+### Workflow
+
+``` text
+Gold Data
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Feature Store
+
+ ↓
+
+Machine Learning
+```
+
+------------------------------------------------------------------------
+
+## Veelgemaakte Fouten
+
+### Data Leakage
+
+Toekomstige informatie gebruiken tijdens training.
+
+------------------------------------------------------------------------
+
+### Te Veel Features
+
+Meer is niet altijd beter.
+
+------------------------------------------------------------------------
+
+### Geen Domeinkennis Gebruiken
+
+Vaak ontstaan de beste features uit businesskennis.
+
+------------------------------------------------------------------------
+
+### Slechte Datakwaliteit
+
+Features zijn slechts zo goed als de onderliggende data.
+
+------------------------------------------------------------------------
+
+## Prestatieoverwegingen
+
+### Grote Datasets
+
+| Taak                 | Pandas  | Polars | DuckDB |
+|----------------------|---------|--------|--------|
+| Aggregaties          | ✅      | ✅     | ✅     |
+| Window Functions     | ✅      | ✅     | ✅     |
+| Time Series Features | ✅      | ✅     | ✅     |
+| Grote datasets       | beperkt | ✅     | ✅     |
+| SQL Feature Creation | ❌      | ❌     | ✅     |
+
+------------------------------------------------------------------------
+
+## Best Practices
+
+::: callout-tip
+Investeer meer tijd in feature engineering dan in modelkeuze.
+:::
+
+::: callout-tip
+Begin met eenvoudige features voordat complexe features worden gebouwd.
+:::
+
+::: callout-tip
+Gebruik RFM-features voor klantanalyses.
+:::
+
+::: callout-tip
+Gebruik lag- en rolling-features voor tijdreeksen.
+:::
+
+::: callout-tip
+Controleer op data leakage.
+:::
+
+::: callout-tip
+Gebruik DuckDB voor aggregatie-features.
+:::
+
+::: callout-tip
+Gebruik Polars voor schaalbare feature-engineering pipelines.
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+-   wat feature engineering is;
+-   waarom features belangrijker kunnen zijn dan algoritmen;
+-   hoe datumfeatures worden gemaakt;
+-   hoe aggregatiefeatures werken;
+-   wat RFM-analyse is;
+-   hoe lag- en rolling-features worden gebruikt;
+-   hoe encoding werkt;
+-   waarom feature scaling belangrijk is;
+-   hoe feature selection wordt toegepast;
+-   hoe DuckDB en Polars worden ingezet voor feature engineering.
+
+Feature Engineering vormt vaak het verschil tussen een gemiddeld en een uitstekend model. Goede features leggen patronen bloot die anders verborgen zouden blijven en vormen daarmee de kern van moderne analytics en machine learning.
+
+In het volgende hoofdstuk behandelen we **Time Series Analytics**, waarin we trends, seizoenspatronen, forecasting-features en tijdsafhankelijke analyse verder uitwerken

@@ -1,0 +1,927 @@
+---
+title: "Medallion Architecture"
+subtitle: "Van ruwe data naar betrouwbare businessdata"
+---
+
+## Inleiding
+
+Naarmate organisaties meer data verzamelen, ontstaat een belangrijk probleem:
+
+```text
+Welke versie van de data is de juiste?
+```
+
+Veel analytische problemen ontstaan niet door slechte algoritmen, maar doordat:
+
+- ruwe data direct wordt gebruikt;
+- datasets door elkaar heen lopen;
+- validaties ontbreken;
+- definities verschillen tussen teams.
+
+Om dit probleem op te lossen werd de:
+
+```text
+Medallion Architecture
+```
+
+geïntroduceerd.
+
+Deze architectuur wordt onder andere toegepast in:
+
+- Microsoft Fabric
+- Databricks
+- Delta Lake
+- Lakehouse-architecturen
+- Enterprise Data Platforms
+
+Het model verdeelt data in drie lagen:
+
+```text
+Bronze
+ ↓
+Silver
+ ↓
+Gold
+```
+
+---
+
+## Wat Is Medallion Architecture?
+
+### Definitie
+
+Medallion Architecture organiseert data in kwaliteitslagen.
+
+Iedere laag verhoogt:
+
+- betrouwbaarheid;
+- consistentie;
+- bruikbaarheid;
+- businesswaarde.
+
+---
+
+### Overzicht
+
+```text
+Bronnen
+
+ ↓
+
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+
+Analytics
+```
+
+---
+
+### Filosofie
+
+Niet:
+
+```text
+één dataset
+```
+
+maar:
+
+```text
+verschillende stadia
+```
+
+van dezelfde data.
+
+---
+
+## Waarom Medallion?
+
+### Zonder Medallion
+
+```text
+CRM
+
+ ↓
+
+Dashboard
+```
+
+---
+
+### Problemen
+
+- geen historiek;
+- geen kwaliteitscontroles;
+- geen herleidbaarheid;
+- lastig debuggen.
+
+---
+
+### Met Medallion
+
+```text
+CRM
+
+ ↓
+
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+
+Dashboard
+```
+
+---
+
+### Voordelen
+
+| Aspect | Voordeel |
+|------------|------------|
+| Traceerbaarheid | ✅ |
+| Data Quality | ✅ |
+| Herbruikbaarheid | ✅ |
+| Debugbaarheid | ✅ |
+| Schaalbaarheid | ✅ |
+
+---
+
+## Bronze Layer
+
+### Doel
+
+De Bronze Layer bevat:
+
+```text
+ruwe data
+```
+
+---
+
+### Eigenschappen
+
+| Kenmerk | Bronze |
+|------------|------------|
+| Ruw | ✅ |
+| Gevalideerd | ❌ |
+| Getransformeerd | ❌ |
+| Historie | ✅ |
+| Volledig | ✅ |
+
+---
+
+### Voorbeelden
+
+Bronnen:
+
+- CRM
+- ERP
+- API
+- CSV
+- IoT
+
+---
+
+### Structuur
+
+```text
+bronze/
+
+customers/
+
+sales/
+
+products/
+```
+
+---
+
+## Bronze Regels
+
+### Belangrijk Principe
+
+Data wordt niet gewijzigd.
+
+---
+
+#### Correct
+
+```text
+exact bewaren
+```
+
+---
+
+#### Niet Correct
+
+```text
+opschonen
+corrigeren
+transformeren
+```
+
+---
+
+## Waarom Bronze Bewaren?
+
+### Auditing
+
+Later moet je kunnen aantonen:
+
+```text
+Wat ontvingen we werkelijk?
+```
+
+---
+
+### Debugging
+
+Wanneer dashboards fout zijn:
+
+```text
+Bronze controleren
+```
+
+---
+
+### Herverwerking
+
+Nieuwe businessregels:
+
+```text
+Bronze opnieuw verwerken
+```
+
+---
+
+## CDC In Bronze
+
+### Ideale Locatie
+
+CDC-events worden meestal eerst opgeslagen in Bronze.
+
+---
+
+#### Voorbeeld
+
+```text
+INSERT
+
+UPDATE
+
+DELETE
+```
+
+---
+
+### Waarom?
+
+Volledige historie behouden.
+
+---
+
+## Silver Layer
+
+### Doel
+
+Silver bevat:
+
+```text
+opgeschoonde data
+```
+
+---
+
+### Eigenschappen
+
+| Kenmerk | Silver |
+|------------|------------|
+| Gevalideerd | ✅ |
+| Duplicaten verwijderd | ✅ |
+| Datatypes correct | ✅ |
+| Business Rules | beperkt |
+| Historie | vaak ✅ |
+
+---
+
+## Silver Transformaties
+
+### Typische Acties
+
+| Actie | Voorbeeld |
+|---------|---------|
+| Typeconversies | string → date |
+| Null handling | null vervangen |
+| Duplicate removal | unieke records |
+| CDC merge | updates verwerken |
+| Mapping | landcodes standaardiseren |
+
+---
+
+## Silver Met Polars
+
+### Voorbeeld
+
+```python
+(
+    pl.scan_parquet(
+        "bronze/sales.parquet"
+    )
+    .filter(
+        pl.col("sales") > 0
+    )
+    .with_columns(
+        pl.col("sales")
+          .cast(pl.Float64)
+    )
+)
+```
+
+---
+
+## Silver Validaties
+
+### Datakwaliteit
+
+Controleer bijvoorbeeld:
+
+| Controle | Voorbeeld |
+|-----------|-----------|
+| Nullwaarden | customer_id |
+| Datatypes | sales |
+| Duplicaten | order_id |
+| Regels | sales > 0 |
+
+---
+
+## Gold Layer
+
+### Doel
+
+Gold bevat:
+
+```text
+business-ready datasets
+```
+
+---
+
+### Eigenschappen
+
+| Kenmerk | Gold |
+|------------|------------|
+| Geoptimaliseerd voor BI | ✅ |
+| Geoptimaliseerd voor ML | ✅ |
+| Geaggregeerd | vaak ✅ |
+| Business definities | ✅ |
+| Dashboard-ready | ✅ |
+
+---
+
+## Voorbeelden Van Gold Data
+
+### KPI Dataset
+
+| country | revenue |
+|-----------|-----------|
+| NL | 1.200.000 |
+| BE | 980.000 |
+
+---
+
+### Dashboard Dataset
+
+```text
+sales_dashboard
+```
+
+---
+
+### Forecast Dataset
+
+```text
+monthly_sales_forecast
+```
+
+---
+
+## Business Logic In Gold
+
+### Voorbeeld
+
+In Silver:
+
+```text
+sales
+cost
+```
+
+---
+
+### Gold
+
+```text
+gross_profit
+
+margin_pct
+
+customer_segment
+```
+
+---
+
+## Waarom Niet Alles In Gold?
+
+### Probleem
+
+Wanneer alleen Gold bestaat:
+
+```text
+geen herkomst
+geen historie
+geen herverwerking
+```
+
+---
+
+### Daarom
+
+Altijd:
+
+```text
+Bronze
+ ↓
+Silver
+ ↓
+Gold
+```
+
+---
+
+## Dataflow Door Het Lakehouse
+
+### End-to-End
+
+```text
+CRM
+ERP
+API
+
+ ↓
+
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+
+Power BI
+```
+
+---
+
+## Bronze → Silver
+
+### Focus
+
+Data Quality
+
+---
+
+### Activiteiten
+
+- validaties
+- deduplicatie
+- typeconversies
+- merge logic
+
+---
+
+## Silver → Gold
+
+### Focus
+
+Businesswaarde
+
+---
+
+### Activiteiten
+
+- aggregaties
+- KPI's
+- dimensies
+- rapportagetabellen
+
+---
+
+## DuckDB In Silver
+
+### SQL Validaties
+
+```sql
+SELECT
+    COUNT(*)
+FROM silver_sales
+WHERE sales < 0;
+```
+
+---
+
+### Duplicate Detection
+
+```sql
+SELECT
+    order_id,
+    COUNT(*)
+FROM silver_sales
+GROUP BY order_id
+HAVING COUNT(*) > 1;
+```
+
+---
+
+## DuckDB In Gold
+### KPI Berekening
+
+```sql
+SELECT
+    country,
+    SUM(sales)
+FROM silver_sales
+GROUP BY country;
+```
+
+---
+
+## Partitionering Per Laag
+
+### Bronze
+
+Vaak:
+
+```text
+year/month/day
+```
+
+---
+
+### Silver
+
+Vaak:
+
+```text
+year/month
+```
+
+---
+
+### Gold
+
+Vaak:
+
+```text
+business-georiënteerd
+```
+
+zoals:
+
+```text
+country
+region
+segment
+```
+
+---
+
+## Medallion En CDC
+
+### Bronze
+
+CDC-events opslaan.
+---
+
+### Silver
+
+CDC verwerken.
+
+---
+
+### Gold
+
+Actuele status of KPI's publiceren.
+
+---
+
+### Workflow
+
+```text
+CDC
+
+ ↓
+
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+```
+
+---
+
+## Medallion En Incremental Loading
+
+### Combinatie
+
+Nieuwe data:
+
+```text
+Bronze
+```
+
+---
+
+Verwerken:
+
+```text
+Silver
+```
+
+---
+
+Publiceren:
+
+```text
+Gold
+```
+
+---
+
+### Resultaat
+
+Minimale verwerking.
+
+---
+
+## Medallion En Machine Learning
+
+### Bronze
+
+Features nog niet bruikbaar.
+
+---
+
+### Silver  
+Potentiële features.
+
+---
+
+### Gold
+
+Feature Store datasets.
+
+---
+
+## Medallion En Power BI
+
+### Gebruikelijke Situatie
+
+Power BI leest:
+
+```text
+Gold
+```
+
+---
+
+### Waarom Niet Bronze?
+
+Bronze bevat:
+
+- fouten;
+- duplicaten;
+- onvolledige data.
+
+---
+
+## Typische Structuur
+
+### Voorbeeld
+
+```text
+lakehouse/
+
+bronze/
+
+    customers/
+
+    products/
+
+silver/
+
+    customers/
+
+    products/
+
+gold/
+
+    sales_dashboard/
+
+    customer_kpis/
+```
+
+---
+
+## Prestatieoverwegingen
+
+### Waarom Medallion Schaalbaar Is
+
+Iedere laag heeft een duidelijke taak.
+
+| Laag | Doel |
+|---------|---------|
+| Bronze | opslag |
+| Silver | kwaliteit |
+| Gold | consumptie |
+
+---
+
+### Resultaat
+
+Makkelijker:
+
+- schalen;
+- debuggen;
+- beheren.
+
+---
+
+## Veelgemaakte Fouten
+
+### Bronze Wijzigen
+
+Bronze moet immutabel blijven.
+
+---
+
+### Business Logic In Bronze
+
+Niet doen.
+
+Businesslogica hoort thuis in:
+
+```text
+Silver of Gold
+```
+
+---
+
+### Dashboards Op Silver  
+Kan werken.
+
+Maar leidt vaak tot: 
+- dubbele definities;
+- inconsistenties.
+
+---
+
+### Geen Gold Layer
+
+Teams bouwen dan hun eigen berekeningen.
+
+---
+
+## Wanneer Gebruik Je Medallion?
+
+| Situatie | Medallion |
+|------------|------------|
+| Persoonlijk project | optioneel |
+| Team Analytics | aanbevolen |
+| Data Lake | aanbevolen |
+| Lakehouse | standaard |
+| Enterprise Platform | essentieel |
+| Machine Learning Platform | aanbevolen |
+
+---
+
+## Moderne Medallion Stack
+
+### Architectuur
+
+```text
+OneLake / ADLS / S3
+
+ ↓
+
+Parquet
+
+ ↓
+
+Bronze
+
+ ↓ 
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+
+DuckDB
+
+ ↓
+ Polars
+
+ ↓
+
+Power BI
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Bronze bevat altijd de originele brondata.
+
+:::
+
+::: {.callout-tip}
+
+Voer kwaliteitscontroles uit in Silver.
+
+:::
+
+::: {.callout-tip}
+
+Plaats businesslogica uitsluitend in Gold.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Parquet als standaard opslagformaat in alle lagen.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik CDC en Incremental Loading tussen de lagen.
+
+:::
+
+::: {.callout-tip}
+
+Laat dashboards uitsluitend op Gold datasets draaien.
+
+:::
+
+::: {.callout-tip}
+
+Maak iedere laag reproduceerbaar vanuit de vorige laag.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat de Medallion Architecture is;
+- waarom Bronze, Silver en Gold bestaan;
+- welke verantwoordelijkheden iedere laag heeft;
+- hoe CDC door de lagen stroomt;
+- hoe kwaliteitscontroles worden uitgevoerd;
+- hoe businesslogica wordt gescheiden van ruwe data;
+- hoe DuckDB en Polars binnen een Medallion-architectuur worden gebruikt;
+- waarom vrijwel alle moderne Lakehouses dit patroon volgen.
+
+De Medallion Architecture vormt tegenwoordig het meest gebruikte ontwerpprincipe voor Lakehouses omdat het schaalbaarheid, betrouwbaarheid, governance en analytics combineert binnen één consistente architectuur.
+
+In het volgende hoofdstuk behandelen we **Cloud Storage & OneLake**, waarin we Data Lakes op Azure, AWS, Google Cloud en Microsoft Fabric vergelijken.

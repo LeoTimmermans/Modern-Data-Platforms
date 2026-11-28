@@ -1,0 +1,1047 @@
+---
+title: "Bijlage F – Architecture Selection Guide"
+subtitle: "Welke data-architectuur past bij jouw situatie?"
+---
+
+## Inleiding
+
+Een van de moeilijkste beslissingen binnen Data Engineering is niet:
+
+``` text
+Welke tool gebruiken we?
+```
+
+maar:
+
+``` text
+Welke architectuur gebruiken we?
+```
+
+Veel organisaties beginnen met een relatief eenvoudige omgeving:
+
+``` text
+CSV
+
+↓
+
+Excel
+
+↓
+
+Rapportage
+```
+
+Na verloop van tijd ontstaat meer data, meer gebruikers en meer complexiteit.
+
+Nieuwe vragen volgen:
+
+-   Hebben we een database nodig?
+-   Moeten we een Data Lake bouwen?
+-   Is een Lakehouse zinvol?
+-   Wanneer gebruiken we DuckDB?
+-   Hebben we een datawarehouse nodig?
+-   Hoe voorkomen we vendor lock-in?
+
+Deze bijlage helpt bij het beantwoorden van dergelijke vragen.
+
+------------------------------------------------------------------------
+
+## De Eerste Vraag
+
+Voordat technologie wordt gekozen moet eerst worden vastgesteld:
+
+``` text
+Welk probleem lossen we op?
+```
+
+Veel architectuurproblemen ontstaan doordat direct naar tooling wordt gekeken.
+
+------------------------------------------------------------------------
+
+### Verkeerde Vraag
+
+``` text
+Moeten we Snowflake gebruiken?
+```
+
+------------------------------------------------------------------------
+
+### Betere Vraag
+
+``` text
+Wat voor soort data-
+en analyticsproblemen hebben we?
+```
+
+------------------------------------------------------------------------
+
+## Beslisboom 1
+
+## Heb Ik Een Database Nodig?
+
+``` {.mermaid preview="true"}
+flowchart TD
+
+A[Start] --> B{Veel transacties?}
+
+B -->|Ja| C[Relationele Database]
+
+B -->|Nee| D{Vooral Analytics?}
+
+D -->|Ja| E[DuckDB of Lakehouse]
+
+D -->|Nee| F[Eenvoudigere opslag mogelijk]
+```
+
+------------------------------------------------------------------------
+
+## Gebruik Een Database Wanneer
+
+Je veel:
+
+-   inserts;
+-   updates;
+-   deletes;
+-   transacties;
+
+hebt.
+
+------------------------------------------------------------------------
+
+#### Voorbeelden
+
+-   webshop;
+-   ERP;
+-   CRM;
+-   boekhouding.
+
+------------------------------------------------------------------------
+
+## Gebruik Geen Database Wanneer
+
+De workload vooral bestaat uit:
+
+``` text
+Lezen
+
+Analyseren
+
+Rapporteren
+```
+
+------------------------------------------------------------------------
+
+## Beslisboom 2
+
+## Data Lake Nodig?
+
+``` {.mermaid preview="true"}
+flowchart TD
+
+A[Start] --> B{Meer dan één databron?}
+
+B -->|Nee| C[Data Lake mogelijk niet nodig]
+
+B -->|Ja| D{Historische data bewaren?}
+
+D -->|Nee| E[Eenvoudigere architectuur]
+
+D -->|Ja| F[Data Lake aanbevolen]
+```
+
+------------------------------------------------------------------------
+
+## Typische Signalementen
+
+Een Data Lake wordt interessant wanneer:
+
+-   data uit meerdere systemen komt;
+-   historische data belangrijk is;
+-   machine learning wordt gebruikt;
+-   opslag moet worden gecentraliseerd.
+
+------------------------------------------------------------------------
+
+## Data Lake
+
+Typische architectuur:
+
+``` text
+ERP
+
+CRM
+
+API's
+
+Excel
+
+        ↓
+
+      Data Lake
+```
+
+------------------------------------------------------------------------
+
+## Voordelen
+
+-   lage opslagkosten;
+-   flexibiliteit;
+-   schaalbaarheid.
+
+------------------------------------------------------------------------
+
+## Nadelen
+
+-   governance vereist;
+-   kwaliteitscontrole vereist.
+
+------------------------------------------------------------------------
+
+## Beslisboom 3
+
+## Data Lake Of Lakehouse?
+
+``` {.mermaid preview="true"}
+flowchart TD
+
+A[Start] --> B{Alleen opslag nodig?}
+
+B -->|Ja| C[Data Lake]
+
+B -->|Nee| D{Analytics en BI nodig?}
+
+D -->|Ja| E[Lakehouse]
+
+D -->|Nee| C
+```
+
+------------------------------------------------------------------------
+
+## Data Lake
+
+Focus:
+
+``` text
+Opslag
+```
+
+------------------------------------------------------------------------
+
+## Lakehouse
+
+Focus:
+
+``` text
+Opslag
+
++
+
+Analytics
+
++
+
+Machine Learning
+```
+
+------------------------------------------------------------------------
+
+## Moderne Realiteit
+
+Voor de meeste nieuwe projecten is een:
+
+``` text
+Lakehouse
+```
+
+de veiligste keuze.
+
+------------------------------------------------------------------------
+
+## Beslisboom 4
+
+## DuckDB Of Data Warehouse?
+
+``` {.mermaid preview="true"}
+flowchart TD
+
+A[Analytics] --> B{Datasets kleiner dan enkele tientallen TB?}
+
+B -->|Ja| C[DuckDB overwegen]
+
+B -->|Nee| D[Lakehouse of Warehouse]
+
+C --> E{Voornamelijk SQL Analytics?}
+
+E -->|Ja| F[DuckDB sterke kandidaat]
+
+E -->|Nee| G[DuckDB + Polars]
+```
+
+------------------------------------------------------------------------
+
+## DuckDB Is Ideaal Voor
+
+-   lokale analytics;
+-   Parquet;
+-   ETL;
+-   dashboards;
+-   ad-hoc analyses.
+
+------------------------------------------------------------------------
+
+## Data Warehouses Zijn Vaak Logisch Bij
+
+-   zeer grote organisaties;
+-   complexe governance;
+-   honderden gebruikers;
+-   enterprise BI.
+
+------------------------------------------------------------------------
+
+## Beslisboom 5
+
+## Moderne Analytics Architectuur
+
+``` {.mermaid preview="true"}
+flowchart TD
+
+A[Analytics Project] --> B{Parquet Beschikbaar?}
+
+B -->|Nee| C[Migreer eerst naar Parquet]
+
+B -->|Ja| D{SQL Analytics?}
+
+D -->|Ja| E[DuckDB]
+
+D -->|Nee| F[Polars]
+
+E --> G{Machine Learning?}
+
+G -->|Ja| H[DuckDB + Polars]
+
+G -->|Nee| I[DuckDB]
+```
+
+------------------------------------------------------------------------
+
+## Aanbevolen Architectuur
+
+Voor veel organisaties:
+
+``` text
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Machine Learning
+```
+
+------------------------------------------------------------------------
+
+## Beslisboom 6
+
+## Medallion Architecture Nodig?
+
+``` {.mermaid preview="true"}
+flowchart TD
+
+A[Data Platform] --> B{Meerdere bronnen?}
+
+B -->|Nee| C[Eenvoudige architectuur]
+
+B -->|Ja| D{Datakwaliteit belangrijk?}
+
+D -->|Nee| E[Eenvoudige lagen]
+
+D -->|Ja| F[Bronze Silver Gold]
+```
+
+------------------------------------------------------------------------
+
+## Gebruik Bronze/Silver/Gold Wanneer
+
+-   meerdere teams samenwerken;
+-   governance belangrijk is;
+-   machine learning wordt gebruikt;
+-   datasets herbruikbaar moeten zijn.
+
+------------------------------------------------------------------------
+
+## Beslisboom 7
+
+## Open Of Vendor-Specifieke Architectuur?
+
+``` {.mermaid preview="true"}
+flowchart TD
+
+A[Architectuur] --> B{Moet migratie later mogelijk blijven?}
+
+B -->|Ja| C[Open Architectuur]
+
+B -->|Nee| D[Vendor-specifieke Architectuur]
+
+C --> E[Parquet]
+
+C --> F[Arrow]
+
+C --> G[SQL]
+
+C --> H[Open APIs]
+```
+
+------------------------------------------------------------------------
+
+## Europese Digitale Soevereiniteit
+
+Een steeds belangrijkere architectuurvraag is:
+
+``` text
+Hoe houden we controle
+over onze data?
+```
+
+------------------------------------------------------------------------
+
+Steeds meer organisaties willen voorkomen dat:
+
+``` text
+Data
+
+↓
+
+Storage
+
+↓
+
+Analytics
+
+↓
+
+AI
+```
+
+volledig afhankelijk wordt van één leverancier.
+
+------------------------------------------------------------------------
+
+## Data-Centric Architectuur
+
+Moderne architecturen plaatsen data centraal.
+
+------------------------------------------------------------------------
+
+``` text
+Data
+
+↓
+
+Open Opslag
+
+↓
+
+Open Formaten
+
+↓
+
+Verwerkende Tools
+```
+
+------------------------------------------------------------------------
+
+Niet:
+
+``` text
+Platform
+
+↓
+
+Data
+```
+
+------------------------------------------------------------------------
+
+## Waarom Is Dat Belangrijk?
+
+Wanneer data wordt opgeslagen in:
+
+``` text
+Parquet
+```
+
+kan dezelfde dataset worden gebruikt door:
+
+-   DuckDB;
+-   Polars;
+-   Fabric;
+-   Spark;
+-   Databricks;
+-   Snowflake;
+-   toekomstige tools.
+
+------------------------------------------------------------------------
+
+## Open Architectuur Referentiemodel
+
+``` text
+Brondata
+
+↓
+
+Parquet
+
+↓
+
+Data Lake
+
+↓
+
+Bronze
+
+↓
+
+Silver
+
+↓
+
+Gold
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Analytics
+
+↓
+
+Machine Learning
+
+↓
+
+AI
+```
+
+## Referentiearchitecturen
+
+De architectuur die het beste past hangt af van de schaal, complexiteit en volwassenheid van de organisatie.
+
+Onderstaande referentiearchitecturen laten zien hoe een typische omgeving zich ontwikkelt van eenvoudige analytics naar een volledig modern data-platform.
+
+---
+
+## Architectuur 1
+## Lokale Analytics
+
+Geschikt voor:
+
+- individuele analisten;
+- kleine teams;
+- prototypes;
+- datasets tot enkele tientallen GB.
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[CSV / Excel / API] --> B[Parquet]
+B --> C[DuckDB]
+C --> D[Polars]
+D --> E[Analytics]
+```
+
+#### Voordelen
+
+- eenvoudig;
+- lage kosten;
+- weinig beheer.
+
+#### Nadelen
+
+- beperkte samenwerking;
+- minimale governance.
+
+---
+
+## Architectuur 2
+## Moderne Analytics Stack
+
+Geschikt voor:
+
+- data teams;
+- BI;
+- reporting;
+- machine learning.
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[ERP]
+B[CRM]
+C[API's]
+D[Bestanden]
+
+A --> E[Parquet]
+B --> E
+C --> E
+D --> E
+
+E --> F[DuckDB]
+
+F --> G[Polars]
+
+G --> H[Analytics]
+
+G --> I[Machine Learning]
+```
+
+#### Voordelen
+
+- open standaarden;
+- eenvoudige architectuur;
+- uitstekende prestaties.
+
+#### Nadelen
+
+- beperkte governance;
+- minder geschikt voor zeer grote organisaties.
+
+---
+
+## Architectuur 3
+## Lakehouse Architectuur
+
+Geschikt voor:
+
+- middelgrote organisaties;
+- meerdere teams;
+- governance;
+- schaalbare analytics.
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[ERP]
+B[CRM]
+C[E-commerce]
+D[API's]
+
+A --> E[Data Lake]
+B --> E
+C --> E
+D --> E
+
+E --> F[Bronze]
+
+F --> G[Silver]
+
+G --> H[Gold]
+
+H --> I[DuckDB]
+
+H --> J[Polars]
+
+I --> K[Dashboards]
+
+J --> L[Machine Learning]
+```
+
+#### Voordelen
+
+- governance;
+- herbruikbaarheid;
+- schaalbaarheid;
+- duidelijke scheiding van verantwoordelijkheden.
+
+#### Nadelen
+
+- complexer beheer;
+- hogere initiële investering.
+
+---
+
+## Architectuur 4
+## Open Data Platform
+
+Geschikt voor:
+
+- grote organisaties;
+- multi-cloud strategieën;
+- Europese digitale soevereiniteit;
+- lange termijn flexibiliteit.
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Brondata]
+
+A --> B[Open Parquet Storage]
+
+B --> C[Bronze]
+
+C --> D[Silver]
+
+D --> E[Gold]
+
+E --> F[DuckDB]
+
+E --> G[Polars]
+
+E --> H[Spark]
+
+E --> I[Fabric]
+
+E --> J[Toekomstige Tools]
+
+F --> K[Analytics]
+G --> K
+H --> K
+I --> K
+J --> K
+```
+
+#### Belangrijk Principe
+
+De data staat centraal.
+
+Niet het platform.
+
+#### Voordelen
+
+- maximale portabiliteit;
+- minimale vendor lock-in;
+- toekomstbestendig.
+
+---
+
+## Architectuur 5
+## AI-Native Data Platform
+
+Verwachte ontwikkeling voor de komende jaren.
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[Brondata]
+
+A --> B[Parquet]
+
+B --> C[Lakehouse]
+
+C --> D[DuckDB]
+
+C --> E[Polars]
+
+D --> F[Analytics]
+
+E --> G[Feature Engineering]
+
+G --> H[Machine Learning]
+
+H --> I[AI Agents]
+
+I --> J[Copilots]
+
+I --> K[RAG Systems]
+
+I --> L[Decision Support]
+```
+
+#### Kenmerk
+
+Analytics, machine learning en AI vormen één geïntegreerd platform.
+
+#### Verwachte Trends
+
+- AI-assisted analytics;
+- agentic workflows;
+- semantische lagen;
+- geïntegreerde machine learning.
+
+---
+
+## De Aanbevolen Referentiearchitectuur Uit Dit Boek
+
+Wanneer alle hoofdstukken van dit boek worden samengebracht ontstaat uiteindelijk onderstaande architectuur.
+
+```mermaid {preview="true"}
+flowchart TD
+
+A[ERP]
+B[CRM]
+C[API's]
+D[Bestanden]
+E[IoT]
+
+A --> F[Parquet]
+B --> F
+C --> F
+D --> F
+E --> F
+
+F --> G[Data Lake]
+
+G --> H[Bronze]
+
+H --> I[Silver]
+
+I --> J[Gold]
+
+J --> K[DuckDB]
+
+J --> L[Polars]
+
+K --> M[Dashboards]
+
+L --> N[Machine Learning]
+
+M --> O[Business Users]
+
+N --> P[AI & Predictive Analytics]
+```
+
+### Waarom Deze Architectuur?
+
+Deze architectuur combineert:
+
+- open standaarden;
+- schaalbaarheid;
+- hoge prestaties;
+- analytische flexibiliteit;
+- machine learning ondersteuning;
+- toekomstige uitbreidbaarheid.
+
+Daarnaast sluit deze architectuur uitstekend aan op de principes die doorheen dit boek centraal stonden:
+
+```text
+Parquet
+
+↓
+
+Apache Arrow
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Lakehouse Architecturen
+
+↓
+
+Analytics
+
+↓
+
+Machine Learning
+
+↓
+
+AI
+```
+
+Het resultaat is een data-platform dat performant, beheersbaar en toekomstbestendig is, terwijl de organisatie controle houdt over haar data en toekomstige technologiekeuzes.
+
+------------------------------------------------------------------------
+
+## Architectuur Maturiteitsmodel
+
+### Niveau 1
+
+``` text
+Excel
+```
+
+------------------------------------------------------------------------
+
+### Niveau 2
+
+``` text
+CSV + Scripts
+```
+
+------------------------------------------------------------------------
+
+### Niveau 3
+
+``` text
+Database + Rapportages
+```
+
+------------------------------------------------------------------------
+
+### Niveau 4
+
+``` text
+Data Lake
+```
+
+------------------------------------------------------------------------
+
+### Niveau 5
+
+``` text
+Lakehouse
+```
+
+------------------------------------------------------------------------
+
+### Niveau 6
+
+``` text
+Open Data Platform
+```
+
+met:
+
+-   Parquet;
+-   Arrow;
+-   DuckDB;
+-   Polars;
+-   AI-integratie.
+
+------------------------------------------------------------------------
+
+## Algemene Richtlijnen
+
+### Kleine Organisaties
+
+Vaak voldoende:
+
+``` text
+Parquet
+
++
+
+DuckDB
+```
+
+------------------------------------------------------------------------
+
+### Middelgrote Organisaties
+
+Vaak:
+
+``` text
+Parquet
+
++
+
+Lakehouse
+
++
+
+DuckDB
+
++
+
+Polars
+```
+
+------------------------------------------------------------------------
+
+### Grote Organisaties
+
+Vaak:
+
+``` text
+Lakehouse
+
++
+
+Governance
+
++
+
+Medallion Architecture
+
++
+
+Analytics Platform
+```
+
+------------------------------------------------------------------------
+
+## Samenvatting
+
+Gebruik deze vuistregels:
+
+### Operationele Systemen
+
+``` text
+Relationele Database
+```
+
+------------------------------------------------------------------------
+
+### Centrale Opslag
+
+``` text
+Data Lake
+```
+
+------------------------------------------------------------------------
+
+### Analytics Platform
+
+``` text
+Lakehouse
+```
+
+------------------------------------------------------------------------
+
+### SQL Analytics
+
+``` text
+DuckDB
+```
+
+------------------------------------------------------------------------
+
+### DataFrames & Feature Engineering
+
+``` text
+Polars
+```
+
+------------------------------------------------------------------------
+
+### Langetermijn Flexibiliteit
+
+``` text
+Parquet
+
+Arrow
+
+SQL
+
+Open Standaarden
+```
+
+------------------------------------------------------------------------
+
+De belangrijkste architectuurles uit dit boek is misschien wel:
+
+``` text
+Kies niet eerst een platform.
+
+Ontwerp eerst een architectuur.
+
+Kies daarna pas de tools.
+```

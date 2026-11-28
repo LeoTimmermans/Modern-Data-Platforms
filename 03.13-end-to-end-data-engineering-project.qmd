@@ -1,0 +1,878 @@
+---
+title: "End-to-End Data Engineering Project"
+subtitle: "Van brondata tot dashboards met Parquet, DuckDB, Polars en Lakehouses"
+---
+
+## Inleiding
+
+In de voorgaande hoofdstukken hebben we afzonderlijke bouwstenen behandeld:
+
+- Parquet
+- Apache Arrow
+- ETL
+- Incremental Loading
+- CDC
+- Partitionering
+- Data Lakes
+- Lakehouses
+- Medallion Architecture
+- Cloud Storage
+- Data Quality
+- Orchestration
+
+In dit hoofdstuk brengen we al deze onderdelen samen in één volledig Data Engineering Project.
+
+Het doel:
+
+```text
+Operationele data
+
+      ↓
+
+Data Lake
+
+      ↓
+
+Lakehouse
+
+      ↓
+
+Analytics
+
+      ↓
+
+Power BI
+```
+
+---
+
+## Business Case
+
+### Retail Organisatie
+
+Een internationale retailer beschikt over:
+
+| Bron | Beschrijving |
+|------------|------------|
+| CRM | klanten |
+| ERP | orders |
+| Productsysteem | producten |
+| Webshop | online verkopen |
+| Marketing | campagnes |
+
+---
+
+### KPI's
+
+Management wil dagelijks inzicht in:
+
+- omzet;
+- marge;
+- topklanten;
+- productprestaties;
+- omzet per land;
+- omzettrends.
+
+---
+
+## Doelarchitectuur
+
+### Overzicht
+
+```text
+CRM
+ERP
+Webshop
+
+    ↓
+
+   Bronze
+
+    ↓
+
+   Silver
+
+    ↓
+
+    Gold
+
+    ↓
+
+ DuckDB
+
+    ↓
+
+ Power BI
+```
+
+---
+
+## Technologiekeuze
+
+### Stack
+
+| Component | Technologie |
+|------------|------------|
+| Storage | OneLake / ADLS / S3 |
+| Bestandsformaat | Parquet |
+| Query Engine | DuckDB |
+| ETL | Polars |
+| Orchestratie | Airflow / Fabric |
+| Dashboards | Power BI |
+
+---
+
+## Stap 1 - Extract
+
+### Bronnen
+
+```text
+customers.csv
+
+orders.csv
+
+products.csv
+```
+
+---
+
+### Polars
+
+```python
+customers = pl.read_csv(
+    "customers.csv"
+)
+
+orders = pl.read_csv(
+    "orders.csv"
+)
+
+products = pl.read_csv(
+    "products.csv"
+)
+```
+
+---
+
+## Bronze Layer
+
+### Doel
+
+Ruwe data bewaren.
+
+---
+
+### Structuur
+
+```text
+bronze/
+
+customers/
+
+orders/
+
+products/
+```
+
+---
+
+### Opslaan
+
+```python
+customers.write_parquet(
+    "bronze/customers.parquet"
+)
+```
+
+---
+
+### Regels
+
+Niet wijzigen.
+
+Niet opschonen.
+
+Niet valideren.
+
+---
+
+## Stap 2 - Silver Layer
+
+### Doel
+
+Data opschonen.
+
+---
+
+### Activiteiten
+
+| Activiteit | Voorbeeld |
+|------------|------------|
+| Datatypes | string → date |
+| Null handling | verplicht |
+| Duplicaten | verwijderen |
+| Validaties | uitvoeren |
+
+---
+
+## Datatypes Corrigeren
+
+### Polars
+
+```python
+orders = (
+    orders.with_columns(
+        pl.col(
+            "order_date"
+        ).str.strptime(
+            pl.Date
+        )
+    )
+)
+```
+
+---
+
+## Null Values Controleren
+
+### Controle
+
+```python
+orders.null_count()
+```
+
+---
+
+### Regels
+
+```text
+customer_id mag niet null zijn
+
+order_date mag niet null zijn
+```
+
+---
+
+## Duplicaten Verwijderen
+
+### Polars
+
+```python
+orders = (
+    orders.unique(
+        subset=["order_id"]
+    )
+)
+```
+
+---
+
+## Business Rules
+
+### Negatieve Omzet
+
+#### Controle
+
+```python
+orders.filter(
+    pl.col("sales") < 0
+)
+```
+
+---
+
+### Regel
+
+```text
+sales >= 0
+```
+
+---
+
+## Opslaan In Silver
+
+### Output
+
+```python
+orders.write_parquet(
+    "silver/orders.parquet"
+)
+```
+
+---
+
+## Stap 3 - Modelleren
+
+### Relaties
+
+```text
+Customers
+
+ ↓
+
+Orders
+
+ ↓
+
+Products
+```
+
+---
+
+### Join Met Polars
+
+```python
+sales = (
+    orders.join(
+        customers,
+        on="customer_id"
+    )
+)
+```
+
+---
+
+## Verrijkingen
+
+### Marge
+
+```python
+sales = (
+    sales.with_columns(
+        (
+            pl.col("sales")
+            -
+            pl.col("cost")
+        )
+        .alias("margin")
+    )
+)
+```
+
+---
+
+### Jaar
+
+```python
+sales = (
+    sales.with_columns(
+        pl.col("order_date")
+          .dt.year()
+          .alias("year")
+    )
+)
+```
+
+---
+
+## Stap 4 - Gold Layer
+
+### Doel
+
+Business-ready datasets.
+
+---
+
+### KPI Dataset
+
+```text
+country
+
+revenue
+
+margin
+```
+
+---
+
+### Aggregatie
+
+```python
+country_sales = (
+    sales.group_by(
+        "country"
+    )
+    .agg(
+        pl.col("sales")
+          .sum()
+    )
+)
+```
+
+---
+
+## Opslaan In Gold
+
+### Output
+
+```python
+country_sales.write_parquet(
+    "gold/country_sales.parquet"
+)
+```
+
+---
+
+## Partitionering
+
+### Structuur
+
+```text
+gold/
+
+year=2026/
+
+month=01/
+```
+
+---
+
+### Waarom?
+
+Partition pruning.
+
+Minder scans.
+
+Snellere dashboards.
+
+---
+
+## DuckDB Op Gold
+
+### Query
+
+```sql
+SELECT
+    country,
+    SUM(sales)
+FROM read_parquet(
+    'gold/**/*.parquet'
+)
+GROUP BY country;
+```
+
+---
+
+### Voordeel
+Geen database nodig.
+
+Direct query's uitvoeren.
+
+---
+
+## Dashboard Dataset
+
+### Voorbeeld
+
+```sql
+SELECT
+    year,
+    month,
+    country,
+    SUM(sales)
+FROM read_parquet(
+    'gold/**/*.parquet'
+)
+GROUP BY
+    year,
+    month,
+    country;
+```
+
+---
+
+## Incremental Loading
+
+### Dagelijkse Verwerking
+
+Niet alles opnieuw laden.
+
+---
+
+#### Query
+
+```sql
+SELECT *
+FROM orders
+WHERE modified_date >
+      last_watermark
+```
+
+---
+
+## CDC Integreren
+
+### Workflow
+
+```text
+Brondatabase
+
+ ↓
+
+CDC
+
+ ↓
+
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+```
+
+---
+
+### Voordeel
+
+Alleen wijzigingen verwerken.
+
+---
+
+## Data Quality Pipeline
+
+### Verplicht
+
+Iedere pipeline bevat controles.
+
+---
+
+### Controlepunten
+
+| Controle | Voorbeeld |
+|------------|------------|
+| Nulls | customer_id |
+| Datatypes | sales |
+| Duplicaten | order_id |
+| Business Rules | sales >= 0 |
+
+---
+
+## DuckDB Validaties
+
+### Dubbele Orders
+
+```sql
+SELECT
+    order_id,
+    COUNT(*)
+FROM orders
+GROUP BY order_id
+HAVING COUNT(*) > 1;
+```
+
+---
+
+## Monitoring
+
+### KPI's
+
+| KPI | Doel |
+|----------|----------|
+| Runtime | snelheid |
+| Rows Processed | volume |
+| Null Percentage | kwaliteit |
+| Error Rate | betrouwbaarheid |
+
+---
+
+## Orchestration
+
+### DAG
+
+```text
+Extract
+
+ ↓
+
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Quality Checks
+
+ ↓
+
+Gold
+
+ ↓
+
+Refresh Dashboard
+```
+
+---
+
+### Scheduler
+
+Dagelijks:
+
+```text
+02:00
+```
+
+---
+
+## Airflow Workflow
+
+### Voorbeeld
+
+```python
+extract()
+
+transform()
+
+validate()
+
+publish()
+```
+
+---
+
+## Fabric Workflow
+
+### Pipeline
+
+```text
+Bron
+
+ ↓
+
+Lakehouse
+
+ ↓
+
+Notebook
+
+ ↓
+
+Gold
+
+ ↓
+
+Power BI
+```
+
+---
+
+## End-to-End Architectuur
+
+### Volledig Overzicht
+
+```text
+CRM
+
+ERP
+
+API
+
+Webshop
+
+       ↓
+
+     Bronze
+
+       ↓
+
+     Silver
+
+       ↓
+
+ Data Quality
+
+       ↓
+
+      Gold
+
+       ↓
+
+    DuckDB
+
+       ↓
+
+   Power BI
+```
+
+---
+
+## Schaalbaarheid
+
+### Groei
+
+Dezelfde architectuur werkt voor:
+
+| Omvang | Ondersteund |
+|------------|------------|
+| 10 GB | ✅ |
+| 100 GB | ✅ |
+| 1 TB | ✅ |
+| 10 TB | ✅ |
+| 100 TB | ✅ |
+
+---
+
+## Waarom Werkt Dit Model Goed?
+
+### Verantwoordelijkheden
+
+| Laag | Verantwoordelijkheid |
+|------------|------------|
+| Bronze | opslag |
+| Silver | kwaliteit |
+| Gold | businesswaarde |
+| DuckDB | analytics |
+| Polars | ETL |
+| Orchestrator | planning |
+
+---
+
+## Veelgemaakte Fouten
+
+### Direct Op Bronze Rapporteren
+
+Niet doen.
+
+---
+
+### Geen Gold Layer
+
+Leidt tot meerdere definities.
+
+---
+
+### Geen Data Quality
+
+Vertrouwen in dashboards verdwijnt.
+
+---
+
+### Geen Incremental Loading
+
+Onnodige kosten.
+
+---
+
+### Geen Partitionering
+
+Onnodige scans.
+
+---
+
+## Moderne Productiearchitectuur
+
+### Aanbevolen
+
+```text
+OneLake / ADLS / S3
+
+          ↓
+
+       Parquet
+
+          ↓
+
+ Bronze / Silver / Gold
+
+          ↓
+
+        DuckDB
+
+          ↓
+
+        Power BI
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik Parquet als standaard opslagformaat.
+
+:::
+
+::: {.callout-tip}
+
+Volg een Bronze → Silver → Gold architectuur.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Incremental Loading zodra datasets groeien.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik CDC voor operationele systemen.
+
+:::
+
+::: {.callout-tip}
+
+Voer Data Quality controles uit in Silver.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor SQL-gebaseerde analyses.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars voor ETL en feature engineering.
+
+:::
+
+::: {.callout-tip}
+
+Automatiseer alles via een orchestratieplatform.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je alle onderdelen van Deel III gecombineerd tot één complete Data Engineering Architectuur.
+
+Je hebt geleerd:
+
+- hoe data wordt geëxtraheerd;
+- hoe Bronze-, Silver- en Gold-lagen samenwerken;
+- hoe Data Quality wordt geïntegreerd;
+- hoe CDC en Incremental Loading worden toegepast;
+- hoe DuckDB wordt gebruikt voor analytics;
+- hoe Polars wordt gebruikt voor ETL;
+- hoe orchestration workflows automatiseert;
+- hoe moderne Lakehouses worden opgebouwd.
+
+Hiermee is **Deel III - Data Engineering** afgerond.
+
+Je beschikt nu over de volledige moderne architectuur voor het bouwen van schaalbare Data Lakes, Lakehouses, analytics-platformen en BI-oplossingen met:
+
+```text
+Parquet
++
+DuckDB
++
+Polars
++
+Medallion Architecture
++
+Cloud Storage
++
+Data Quality
++
+Orchestration
+```
+
+Deze combinatie vormt tegenwoordig de basis van veel moderne data-platformen binnen Microsoft Fabric, Databricks, Snowflake en cloud-native analytics omgevingen.

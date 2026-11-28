@@ -1,0 +1,437 @@
+---
+title: "Literatuurlijst & Aanbevolen Bronnen"
+subtitle: "Verdiepende documentatie, standaarden en referentiemateriaal"
+---
+
+## Inleiding
+
+Dit boek biedt een praktisch overzicht van moderne data-platformen, Data Engineering, Analytics, Machine Learning en AI.
+
+Technologie ontwikkelt zich echter voortdurend.
+
+Nieuwe versies verschijnen.
+
+Nieuwe functionaliteiten worden toegevoegd.
+
+Nieuwe standaarden ontstaan.
+
+Daarom is het belangrijk om naast dit boek gebruik te maken van officiële documentatie en gezaghebbende bronnen.
+
+Deze literatuurlijst bevat een selectie van de belangrijkste referenties die relevant zijn voor de onderwerpen uit dit boek.
+
+---
+
+## Algemene Data Architectuur
+
+### The Data Warehouse Toolkit
+
+Kimball, R. & Ross, M.
+
+Een van de standaardwerken over datawarehouses en dimensioneel modelleren.
+
+---
+
+### Fundamentals of Data Engineering
+
+Joe Reis & Matt Housley
+
+Een modern overzicht van Data Engineering-principes, architecturen en organisatorische aspecten.
+
+---
+
+### Designing Data-Intensive Applications
+
+Martin Kleppmann
+
+Veel beschouwd als een van de belangrijkste boeken over moderne data-systemen.
+
+Aanbevolen voor:
+
+- architecten;
+- Data Engineers;
+- platformteams.
+
+---
+
+## SQL
+
+### SQL: The Complete Reference
+
+James Groff & Paul Weinberg
+
+Een uitgebreide referentie voor SQL.
+
+---
+
+### PostgreSQL Documentation
+
+Officiële documentatie:
+
+[PostgreSQL Documentation](https://www.postgresql.org/docs/)
+
+---
+
+## Pandas
+
+### Officiële Documentatie
+
+[Pandas Documentation](https://pandas.pydata.org/docs/)
+
+---
+
+### API Reference
+
+[Pandas API Reference](https://pandas.pydata.org/docs/reference/index.html)
+
+---
+
+### User Guide
+
+[Pandas User Guide](https://pandas.pydata.org/docs/user_guide/index.html)
+
+---
+
+### GitHub Repository
+
+[Pandas GitHub Repository](https://github.com/pandas-dev/pandas)
+
+---
+
+## Polars
+
+### Officiële Documentatie
+
+[Polars Documentation](https://docs.pola.rs/)
+
+---
+
+### Python API Reference
+
+[Polars Python API Reference](https://docs.pola.rs/api/python/stable/)
+
+---
+
+### User Guide
+
+[Polars User Guide](https://docs.pola.rs/user-guide/)
+
+---
+
+### GitHub Repository
+
+[Polars GitHub Repository](https://github.com/pola-rs/polars)
+
+---
+
+Polars is gebouwd op de geheugenarchitectuur van Apache Arrow en ondersteunt lazy execution en query-optimalisatie. 
+
+---
+
+### Python Integration
+
+[DuckDB Python Guide](https://duckdb.org/docs/api/python/overview)
+
+---
+
+### GitHub Repository
+
+[DuckDB GitHub Repository](https://github.com/duckdb/duckdb)
+
+---
+
+### Polars Integratie
+
+DuckDB ondersteunt directe integratie met Polars en Apache 
+[DuckDB + Polars Integration](https://duckdb.org/docs/stable/guides/python/polars)
+
+---
+
+## Apache Arrow
+
+### Officiële Website
+
+[Apache Arrow](https://arrow.apache.org/)
+
+---
+
+### Documentatie
+
+[Apache Arrow Documentation](https://arrow.apache.org/docs/)
+
+---
+
+### Formele Specificatie
+
+[Arrow Columnar Format](https://arrow.apache.org/docs/format/Columnar.html)
+
+---
+
+Arrow vormt de basis voor veel moderne analytics-oplossingen en wordt gebruikt door onder andere Polars en DuckDB. 【1-9da6c9】【2-d6e4d7】【3-da070c】
+
+---
+
+## Apache Parquet
+
+### Officiële Website
+
+[Apache Parquet](https://parquet.apache.org/)
+
+---
+
+### Documentatie
+
+[Parquet Documentation](https://parquet.apache.org/docs/)
+
+---
+
+### Formaatbeschrijving
+
+[Parquet Format Specification](https://parquet.apache.org/docs/file-format/)
+
+---
+
+## Apache Spark
+
+### Officiële Website
+
+[Apache Spark](https://spark.apache.org/)
+
+---
+
+### Documentatie
+
+[Spark Documentation](https://spark.apache.org/docs/latest/)
+
+---
+
+### SQL Guide
+
+[Spark SQL Guide](https://spark.apache.org/sql/)
+
+---
+
+## Delta Lake
+
+### Officiële Website
+
+[Delta Lake](https://delta.io/)
+
+---
+
+### Documentatie
+
+[Delta Lake Documentation](https://docs.delta.io/)
+
+---
+
+## Apache Iceberg
+
+### Officiële Website
+
+[Apache Iceberg](https://iceberg.apache.org/)
+
+---
+
+### Documentatie
+
+[Apache Iceberg Documentation](https://iceberg.apache.org/docs/latest/)
+
+---
+
+## Data Lakes & Lakehouses
+
+### Databricks Lakehouse Architecture
+
+[Lakehouse Architecture](https://www.databricks.com/glossary/data-lakehouse)
+
+---
+
+### Microsoft Fabric Documentation
+
+[Microsoft Fabric Documentation](https://learn.microsoft.com/fabric/)
+
+---
+
+## Machine Learning
+
+### Scikit-Learn
+
+[Scikit-Learn](https://scikit-learn.org/)
+
+---
+
+### Documentation
+
+[Scikit-Learn Documentation](https://scikit-learn.org/stable/documentation.html)
+
+---
+
+### XGBoost
+
+[XGBoost](https://xgboost.ai/)
+
+---
+
+### LightGBM
+
+[LightGBM](https://lightgbm.readthedocs.io/)
+
+---
+
+## Artificial Intelligence
+
+### OpenAI
+
+[OpenAI](https://openai.com/)
+
+---
+
+### Anthropic
+
+[Anthropic](https://www.anthropic.com/)
+
+---
+
+### Hugging Face
+
+[Hugging Face](https://huggingface.co/)
+
+---
+
+### LangChain
+
+[LangChain](https://www.langchain.com/)
+
+---
+
+### LlamaIndex
+
+[LlamaIndex](https://www.llamaindex.ai/)
+
+---
+
+## Governance & Architectuur
+
+### DAMA-DMBOK
+
+Data Management Body of Knowledge
+
+Veel gebruikt als referentie voor:
+
+- governance;
+- datamanagement;
+- data quality.
+
+---
+
+### TOGAF
+
+[TOGAF Standard](https://www.opengroup.org/togaf)
+
+---
+
+Veel gebruikt binnen enterprise-architectuur.
+
+---
+
+## Europese Digitale Soevereiniteit
+
+### Gaia-X
+
+[Gaia-X](https://gaia-x.eu/)
+
+---
+
+Europees initiatief gericht op:
+
+- datasoevereiniteit;
+- interoperabiliteit;
+- open ecosystemen.
+
+---
+
+### International Data Spaces (IDS)
+
+[International Data Spaces](https://internationaldataspaces.org/)
+
+---
+
+## Nieuws & Ontwikkelingen
+
+Voor actuele ontwikkelingen zijn de volgende bronnen aan te bevelen:
+
+### DuckDB Blog
+
+[DuckDB Blog](https://duckdb.org/news)
+
+---
+
+### Polars Blog
+
+[Polars Blog](https://pola.rs/posts/)
+
+---
+
+### Apache Arrow Blog
+
+[Apache Arrow Blog](https://arrow.apache.org/blog/)
+
+---
+
+### Databricks Blog
+
+[Databricks Blog](https://www.databricks.com/blog)
+
+---
+
+### Microsoft Fabric Blog
+
+[Microsoft Fabric Blog](https://blog.fabric.microsoft.com/)
+
+---
+
+## Aanbevolen Leerpad
+
+Voor verdere verdieping na dit boek:
+
+```text
+SQL
+    ↓
+Pandas
+    ↓
+Parquet
+    ↓
+Polars
+    ↓
+DuckDB
+    ↓
+Data Lakes
+    ↓
+Lakehouses
+    ↓
+Machine Learning
+    ↓
+AI & Agents
+```
+
+---
+
+## Slotwoord
+
+Dit boek heeft bewust sterk gefocust op open standaarden en open ecosystemen.
+
+Technologie zal blijven veranderen.
+
+Toch is de kans groot dat de volgende concepten ook de komende jaren centraal blijven staan:
+
+- SQL;
+- Apache Arrow;
+- Parquet;
+- Data Lakes;
+- Lakehouses;
+- DuckDB;
+- Polars;
+- Machine Learning;
+- AI.
+
+Door de officiële documentatie van deze projecten te blijven volgen, blijft de inhoud van dit boek ook in de toekomst relevant als fundament voor moderne data-platformen.

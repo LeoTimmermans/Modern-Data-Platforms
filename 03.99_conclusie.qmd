@@ -1,0 +1,475 @@
+---
+title: "Conclusie Van Deel III"
+---
+
+In Deel I hebben we geleerd wat data is.
+
+In Deel II hebben we geleerd hoe data kan worden verwerkt met:
+
+- Pandas;
+- Polars;
+- DuckDB.
+
+Maar daarmee was slechts een deel van het probleem opgelost.
+
+Een organisatie heeft namelijk niet alleen behoefte aan analyses.
+
+Een organisatie heeft behoefte aan:
+
+```text
+Betrouwbare data
+```
+
+en:
+
+```text
+Een schaalbaar platform
+waarop analyses kunnen worden gebouwd.
+```
+
+Dat was precies het doel van Deel III.
+
+---
+
+## Van Analyse Naar Data Platforms
+
+Aan het begin van dit deel werkten we nog vooral met datasets.
+
+Gaandeweg verschoof de focus naar:
+
+```text
+Datasystemen
+```
+
+We hebben geleerd dat succesvolle analytics- en AI-initiatieven niet ontstaan door dashboards of modellen.
+
+Ze ontstaan door goede datafundamenten.
+
+---
+
+## De Evolutie Van Data
+
+Gedurende dit deel hebben we een volledige reis gemaakt:
+
+```text
+Brondata
+
+↓
+
+Data Lake
+
+↓
+
+Opschoning
+
+↓
+
+Validatie
+
+↓
+
+Transformatie
+
+↓
+
+Gold Layer
+
+↓
+
+Analytics
+```
+
+Hiermee hebben we de fundering gelegd onder alles wat later volgt.
+
+---
+
+## Wat Heb Je Geleerd?
+
+Na afronding van Deel III begrijp je hoe moderne organisaties data beheren, structureren en beschikbaar maken.
+
+---
+
+### Data Engineering Fundamenten
+
+Je hebt geleerd:
+
+- wat Data Engineering is;
+- welke rol Data Engineers spelen;
+- hoe data door organisaties stroomt;
+- waarom schaalbaarheid belangrijk is.
+
+---
+
+### Parquet
+
+Je hebt geleerd waarom Parquet tegenwoordig de standaard is voor analytics workloads.
+
+Je begrijpt:
+
+- columnar storage;
+- compressie;
+- partitionering;
+- predicate pushdown.
+
+---
+
+### Data Pipelines
+
+Je hebt geleerd hoe:
+
+```text
+Extract
+
+Transform
+
+Load
+```
+
+evolueerde naar moderne:
+
+```text
+Data Pipelines
+```
+
+met aandacht voor:
+
+- betrouwbaarheid;
+- herhaalbaarheid;
+- schaalbaarheid.
+
+---
+
+### Data Quality
+
+Je hebt geleerd hoe data wordt gecontroleerd op:
+
+- volledigheid;
+- juistheid;
+- consistentie;
+- geldigheid.
+
+Want zonder betrouwbare data bestaat er geen betrouwbare analyse.
+
+---
+
+### Data Lakes
+
+Je begrijpt nu waarom organisaties steeds vaker kiezen voor:
+
+```text
+Data Lakes
+```
+
+als centrale opslaglaag voor ruwe data.
+
+---
+
+### Lakehouses
+
+Je hebt geleerd hoe:
+
+```text
+Data Lake
+
++
+
+Data Warehouse
+```
+
+samenkomen in:
+
+```text
+Lakehouse Architectures
+```
+
+die analytics, BI en machine learning op één platform mogelijk maken.
+
+---
+
+### Medallion Architecture
+
+Een van de belangrijkste concepten uit dit deel.
+
+Je begrijpt nu de rol van:
+
+```text
+Bronze
+
+↓
+
+Silver
+
+↓
+
+Gold
+```
+
+en waarom deze architectuur tegenwoordig de standaard vormt binnen moderne data-platformen.
+
+---
+
+### Data Modeling
+
+Je hebt geleerd hoe data wordt georganiseerd voor:
+
+- rapportages;
+- analytics;
+- machine learning.
+
+---
+
+### DuckDB In Data Engineering
+
+Je hebt geleerd hoe DuckDB niet alleen een query-engine is, maar ook een Data Engineering-tool voor:
+
+- data-validatie;
+- aggregaties;
+- transformaties;
+- Lakehouse-workloads.
+
+---
+
+### Polars Pipelines
+
+Je hebt geleerd hoe Polars kan worden ingezet voor:
+
+- schaalbare transformaties;
+- batchverwerking;
+- featureberekeningen;
+- moderne data pipelines.
+
+---
+
+### Governance En Metadata
+
+Je begrijpt nu waarom succesvolle dataplatformen behoefte hebben aan:
+
+- documentatie;
+- eigenaarschap;
+- metadata;
+- governance.
+
+---
+
+### Data Contracts
+
+Je hebt geleerd hoe teams afspraken kunnen maken over data voordat problemen ontstaan.
+
+Een belangrijk onderdeel van moderne DataOps-praktijken.
+
+---
+
+## De Moderne Data Stack
+
+Gedurende dit deel zijn we steeds teruggekomen op dezelfde moderne architectuur:
+
+```text
+OneLake / ADLS / S3
+
+        ↓
+
+      Parquet
+
+        ↓
+
+ Bronze / Silver / Gold
+
+        ↓
+
+       DuckDB
+
+        ↓
+
+       Polars
+
+        ↓
+
+ Analytics & ML
+```
+
+Dit patroon vormt tegenwoordig de basis van veel moderne data-platformen.
+
+---
+
+## De Belangrijkste Les
+
+Misschien is de belangrijkste les uit Deel III:
+
+```text
+Analytics begint niet bij dashboards.
+
+Machine Learning begint niet bij modellen.
+
+Alles begint bij betrouwbare data.
+```
+
+Wanneer de fundering slecht is, worden ook:
+
+- rapportages;
+- voorspellingen;
+- AI-systemen;
+
+onbetrouwbaar.
+
+Goede Data Engineering voorkomt dat probleem.
+
+---
+
+## Van Ontwikkelaar Naar Data Engineer
+
+Aan het begin van het boek lag de focus op:
+
+```text
+Hoe verwerk ik data?
+```
+
+Na Deel III verschuift die vraag naar:
+
+```text
+Hoe ontwerp ik een platform
+waarop iedereen data kan gebruiken?
+```
+
+Dat markeert de overgang van:
+
+```text
+Data gebruiker
+```
+
+naar:
+
+```text
+Data Engineer
+```
+
+---
+
+## Vooruitblik
+
+Met Deel III beschikken we over een volledig modern datafundament.
+
+Nu ontstaat de volgende vraag:
+
+```text
+Wat kunnen we met deze data?
+```
+
+Dat brengt ons bij:
+
+```text
+Analytics & Data Science
+```
+
+---
+
+## Deel IV – Analytics & Data Science
+
+In het volgende deel gaan we leren hoe organisaties data gebruiken om:
+
+- patronen te ontdekken;
+- afwijkingen te detecteren;
+- aanbevelingen te genereren;
+- voorspellingen te maken;
+- machine-learningmodellen te bouwen.
+
+We behandelen onder andere:
+
+### Exploratory Data Analysis (EDA)
+
+---
+
+### Statistical Foundations
+
+---
+
+### Correlation & Covariance
+
+---
+
+### Hypothesis Testing
+
+---
+
+### Feature Engineering
+
+---
+
+### Time Series Analytics
+
+---
+
+### Anomaly Detection
+
+---
+
+### Segmentatie
+
+---
+
+### Recommendation Systems
+
+---
+
+### Predictive Analytics
+
+---
+
+### Machine Learning Pipelines
+
+---
+
+### Model Evaluation
+
+---
+
+### Feature Stores
+
+---
+
+### End-to-End Data Science Project
+
+---
+
+## Afsluiting
+
+Deel III vormde de brug tussen:
+
+```text
+Data verwerken
+```
+
+en:
+
+```text
+Data benutten.
+```
+
+Je hebt geleerd hoe moderne organisaties data organiseren met:
+
+```text
+Parquet
+
+DuckDB
+
+Polars
+
+Data Lakes
+
+Lakehouses
+
+Medallion Architectures
+```
+
+en hoe deze componenten samen een schaalbaar fundament vormen voor analytics, machine learning en AI.
+
+Met deze fundering zijn we klaar voor de volgende stap:
+
+```text
+Van data naar inzichten.
+
+Van inzichten naar voorspellingen.
+
+Van voorspellingen naar intelligente systemen.
+```
+
+Dat is precies waar Deel IV begint.

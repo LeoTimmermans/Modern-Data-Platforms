@@ -1,0 +1,59 @@
+---
+title: "Apache Arrow"
+---
+
+## Apache Arrow
+
+### Wat is Apache Arrow?
+
+Apache Arrow is een open standaard voor de opslag van data in het geheugen.
+
+Arrow definieert:
+
+- geheugenstructuren;
+- datatypes;
+- kolomrepresentaties.
+
+### Waarom is Arrow ontstaan?
+
+Vroeger moest data voortdurend worden gekopieerd tussen systemen.
+
+Bijvoorbeeld:
+
+```text
+Database
+↓
+Pandas
+↓
+NumPy
+↓
+Visualisatiepakket
+```
+
+Iedere stap kopieerde gegevens.
+
+Dat kostte veel geheugen en CPU-tijd.
+
+### Arrow-oplossing
+
+Arrow creëert één gestandaardiseerd geheugenformaat.
+
+Hierdoor kunnen systemen dezelfde data delen.
+
+```text
+Database
+     ↓
+  Arrow
+     ↓
+Pandas
+Polars
+DuckDB
+Spark
+```
+
+### Voordelen
+
+- minder kopieën;
+- lager geheugenverbruik;
+- hogere snelheid;
+- interoperabiliteit.

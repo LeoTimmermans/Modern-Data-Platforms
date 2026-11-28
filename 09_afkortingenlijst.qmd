@@ -1,0 +1,349 @@
+---
+title: "Afkortingenlijst"
+subtitle: "Veelgebruikte afkortingen binnen Data Engineering, Analytics, Machine Learning en AI"
+---
+
+## Inleiding
+
+Deze afkortingenlijst bevat de meest gebruikte afkortingen die voorkomen in moderne data-platformen.
+
+De lijst is bedoeld als snelle referentie tijdens het lezen van het boek en tijdens dagelijkse werkzaamheden.
+
+De afkortingen zijn gegroepeerd per categorie om het opzoeken eenvoudiger te maken.
+
+---
+
+## A
+
+| Afkorting | Betekenis |
+|------------|------------|
+| AI | Artificial Intelligence |
+| API | Application Programming Interface |
+| AutoML | Automated Machine Learning |
+
+---
+
+## B
+
+| Afkorting | Betekenis |
+|------------|------------|
+| BI | Business Intelligence |
+
+---
+
+## C
+
+| Afkorting | Betekenis |
+|------------|------------|
+| CPU | Central Processing Unit |
+| CRM | Customer Relationship Management |
+| CSV | Comma Separated Values |
+
+---
+
+## D
+
+| Afkorting | Betekenis |
+|------------|------------|
+| DAG | Directed Acyclic Graph |
+| DDL | Data Definition Language |
+| DML | Data Manipulation Language |
+| DTO | Data Transfer Object |
+
+---
+
+## E
+
+| Afkorting | Betekenis |
+|------------|------------|
+| ELT | Extract, Load, Transform |
+| ERP | Enterprise Resource Planning |
+| ETL | Extract, Transform, Load |
+
+---
+
+## F
+
+| Afkorting | Betekenis |
+|------------|------------|
+| FTE | Full-Time Equivalent |
+
+---
+
+## G
+
+| Afkorting | Betekenis |
+|------------|------------|
+| GB | Gigabyte |
+| GPU | Graphics Processing Unit |
+| GPT | Generative Pre-trained Transformer |
+
+---
+
+## H
+
+| Afkorting | Betekenis |
+|------------|------------|
+| HTML | HyperText Markup Language |
+| HTTP | HyperText Transfer Protocol |
+
+---
+
+## I
+
+| Afkorting | Betekenis |
+|------------|------------|
+| IAM | Identity and Access Management |
+| IoT | Internet of Things |
+| IP | Internet Protocol |
+
+---
+
+## J
+
+| Afkorting | Betekenis |
+|------------|------------|
+| JSON | JavaScript Object Notation |
+| JDBC | Java Database Connectivity |
+
+---
+
+## K
+
+| Afkorting | Betekenis |
+|------------|------------|
+| KPI | Key Performance Indicator |
+
+---
+
+## L
+
+| Afkorting | Betekenis |
+|------------|------------|
+| LLM | Large Language Model |
+| ML | Machine Learning |
+| MLOps | Machine Learning Operations |
+
+---
+
+## O
+
+| Afkorting | Betekenis |
+|------------|------------|
+| OLAP | Online Analytical Processing |
+| OLTP | Online Transaction Processing |
+| ORM | Object Relational Mapping |
+
+---
+
+## P
+
+| Afkorting | Betekenis |
+|------------|------------|
+| PDF | Portable Document Format |
+| PII | Personally Identifiable Information |
+| PK | Primary Key |
+| PoC | Proof of Concept |
+
+---
+
+## R
+
+| Afkorting | Betekenis |
+|------------|------------|
+| RAG | Retrieval Augmented Generation |
+| RAM | Random Access Memory |
+| REST | Representational State Transfer |
+
+---
+
+## S
+
+| Afkorting | Betekenis |
+|------------|------------|
+| SaaS | Software as a Service |
+| SDK | Software Development Kit |
+| SLA | Service Level Agreement |
+| SQL | Structured Query Language |
+| SSD | Solid State Drive |
+
+---
+
+## T
+
+| Afkorting | Betekenis |
+|------------|------------|
+| TB | Terabyte |
+| TCP | Transmission Control Protocol |
+| TLS | Transport Layer Security |
+
+---
+
+## U
+
+| Afkorting | Betekenis |
+|------------|------------|
+| UI | User Interface |
+| URI | Uniform Resource Identifier |
+| URL | Uniform Resource Locator |
+| UTF | Unicode Transformation Format |
+
+---
+
+## V
+
+| Afkorting | Betekenis |
+|------------|------------|
+| VM | Virtual Machine |
+| VPN | Virtual Private Network |
+
+---
+
+## W
+
+| Afkorting | Betekenis |
+|------------|------------|
+| WAN | Wide Area Network |
+| XML | Extensible Markup Language |
+
+---
+
+## Veelgebruikte Combinaties
+
+In moderne data-platformen kom je vaak combinaties van afkortingen tegen.
+
+---
+
+### Analytics Stack
+
+```text
+ETL
+
+↓
+
+Parquet
+
+↓
+
+OLAP
+
+↓
+
+BI
+```
+
+---
+
+### Machine Learning Stack
+
+```text
+ETL
+
+↓
+
+Feature Engineering
+
+↓
+
+ML
+
+↓
+
+MLOps
+```
+
+---
+
+### AI Stack
+
+```text
+Data Lake
+
+↓
+
+LLM
+
+↓
+
+RAG
+
+↓
+
+AI Agent
+```
+
+---
+
+### Moderne Open Data Architectuur
+
+```text
+API
+
+↓
+
+Parquet
+
+↓
+
+SQL
+
+↓
+
+BI
+
+↓
+
+ML
+
+↓
+
+AI
+```
+
+---
+
+## Meest Belangrijke Afkortingen Uit Dit Boek
+
+Wanneer je slechts een klein aantal afkortingen onthoudt, zijn dit waarschijnlijk de belangrijkste:
+
+| Afkorting | Betekenis |
+|------------|------------|
+| AI | Artificial Intelligence |
+| API | Application Programming Interface |
+| BI | Business Intelligence |
+| ELT | Extract, Load, Transform |
+| ETL | Extract, Transform, Load |
+| KPI | Key Performance Indicator |
+| LLM | Large Language Model |
+| ML | Machine Learning |
+| OLAP | Online Analytical Processing |
+| OLTP | Online Transaction Processing |
+| RAG | Retrieval Augmented Generation |
+| SQL | Structured Query Language |
+
+---
+
+## Samenvatting
+
+Deze afkortingenlijst bevat de belangrijkste afkortingen die voorkomen binnen:
+
+- Data Engineering;
+- Analytics;
+- Business Intelligence;
+- Machine Learning;
+- Artificial Intelligence;
+- moderne data-platformen.
+
+Gebruik deze lijst als snelle referentie tijdens het ontwerpen, bouwen en beheren van data-oplossingen.
+
+Zoals bij veel technologie geldt:
+
+```text
+Tools veranderen.
+
+Afkortingen veranderen.
+
+Concepten blijven.
+```
+
+Daarom is het belangrijk om niet alleen de afkortingen te kennen, maar vooral de onderliggende concepten te begrijpen.

@@ -1,0 +1,602 @@
+---
+title: "Begrippenlijst"
+subtitle: "Overzicht van veelgebruikte termen binnen moderne data-platformen"
+---
+
+## Inleiding
+
+Deze begrippenlijst bevat de belangrijkste termen die in dit boek zijn gebruikt.
+
+De definities zijn bewust praktisch gehouden en richten zich op de betekenis van de begrippen binnen moderne data-platformen, Data Engineering, Analytics, Machine Learning en AI.
+
+De lijst kan worden gebruikt als:
+
+- naslagwerk;
+- studiemateriaal;
+- referentie tijdens projecten;
+- opfrissing van eerder behandelde concepten.
+
+---
+
+## A
+
+### Aggregatie
+
+Het samenvatten van gegevens door berekeningen uit te voeren zoals:
+
+- SUM
+- AVG
+- COUNT
+- MIN
+- MAX
+
+---
+
+### AI Agent
+
+Een softwaresysteem dat zelfstandig acties kan uitvoeren op basis van doelen, beschikbare data en context.
+
+---
+
+### Analytics
+
+Het proces waarbij data wordt onderzocht om inzichten, trends en patronen te ontdekken.
+
+---
+
+### Apache Arrow
+
+Een open standaard voor de representatie van data in geheugen.
+
+Arrow vormt de basis voor veel moderne data-tools zoals:
+
+- Polars;
+- DuckDB;
+- Pandas 2.x;
+- DataFusion.
+
+---
+
+### Apache Iceberg
+
+Een open table format voor grote Data Lakes dat transacties, schema-evolutie en versiebeheer ondersteunt.
+
+---
+
+### API
+
+Application Programming Interface.
+
+Een mechanisme waarmee systemen gegevens en functionaliteiten uitwisselen.
+
+---
+
+## B
+
+### Batch Processing
+
+Het verwerken van data in grotere hoeveelheden op vooraf bepaalde tijdstippen.
+
+Bijvoorbeeld:
+
+```text
+Iedere nacht om 02:00
+```
+
+---
+
+### Benchmark
+
+Een meetmethode waarmee prestaties van systemen of oplossingen worden vergeleken.
+
+---
+
+### BI
+
+Business Intelligence.
+
+Het verzamelen, transformeren en analyseren van data voor rapportages en besluitvorming.
+
+---
+
+### Bronze Layer
+
+De eerste laag binnen een Medallion Architecture.
+
+Bevat ruwe, onbewerkte brondata.
+
+---
+
+## C
+
+### Columnar Storage
+
+Een opslagmethode waarbij gegevens per kolom worden opgeslagen in plaats van per rij.
+
+Belangrijk voor:
+
+- Parquet;
+- DuckDB;
+- Polars;
+- moderne analytics.
+
+---
+
+### Compute
+
+De verwerkingscapaciteit van een systeem.
+
+Bijvoorbeeld:
+
+- CPU;
+- geheugen;
+- GPU.
+
+---
+
+## D
+
+### Dashboard
+
+Een visuele weergave van KPI's, statistieken en analytische inzichten.
+
+---
+
+### Data Catalog
+
+Een centrale registratie van datasets, metadata en eigenaarschap.
+
+---
+
+### Data Contract
+
+Een formele afspraak tussen producenten en consumenten van data over structuur, kwaliteit en beschikbaarheid.
+
+---
+
+### Data Engineering
+
+Het ontwerpen, bouwen en beheren van systemen voor opslag, verwerking en beschikbaarstelling van data.
+
+---
+
+### DataFrame
+
+Een tabelstructuur met rijen en kolommen.
+
+De fundamentele datastructuur binnen:
+
+- Pandas;
+- Polars;
+- Spark.
+
+---
+
+### Data Lake
+
+Een centrale opslaglocatie voor grote hoeveelheden gestructureerde en ongestructureerde data.
+
+---
+
+### Data Lineage
+
+Inzicht in de herkomst, transformaties en bestemming van data.
+
+---
+
+### Data Mesh
+
+Een architectuurbenadering waarbij dataverantwoordelijkheid wordt verdeeld over meerdere domeinteams.
+
+---
+
+### Data Scientist
+
+Een professional die data gebruikt voor statistische analyse, machine learning en voorspellende modellen.
+
+---
+
+### Data Warehouse
+
+Een centrale omgeving voor rapportages en Business Intelligence.
+
+---
+
+### Delta Lake
+
+Een open opslaglaag bovenop Data Lakes met ondersteuning voor transacties en versiebeheer.
+
+---
+
+### DuckDB
+
+Een embedded analytische SQL-engine geoptimaliseerd voor:
+
+- Parquet;
+- analytics;
+- aggregaties;
+- SQL-workloads.
+
+---
+
+## E
+
+### Eager Execution
+
+Een uitvoeringsmodel waarbij iedere bewerking direct wordt uitgevoerd.
+
+Het traditionele model van Pandas.
+
+---
+
+### ELT
+
+Extract, Load, Transform.
+
+Moderne variant van ETL waarbij data eerst wordt opgeslagen en daarna getransformeerd.
+
+---
+
+### Embedding
+
+Een numerieke representatie van tekst, afbeeldingen of andere data die gebruikt kan worden voor AI-modellen.
+
+---
+
+### ETL
+
+Extract, Transform, Load.
+
+Klassieke data pipeline-architectuur.
+
+---
+
+## F
+
+### Feature
+
+Een variabele die wordt gebruikt als invoer voor een machine-learningmodel.
+
+---
+
+### Feature Engineering
+
+Het proces van het creëren, transformeren en selecteren van features.
+
+---
+
+### Feature Store
+
+Een centrale opslagplaats voor herbruikbare machine-learningfeatures.
+
+---
+
+## G
+
+### Gold Layer
+
+De hoogste laag binnen een Medallion Architecture.
+
+Bevat business-klare datasets voor:
+
+- dashboards;
+- analytics;
+- machine learning.
+
+---
+
+### Governance
+
+Het geheel aan afspraken, processen en verantwoordelijkheden rondom data.
+
+---
+
+## I
+
+### Iceberg
+
+Zie Apache Iceberg.
+
+---
+
+### IoT
+
+Internet of Things.
+
+Apparaten die gegevens verzamelen en uitwisselen via netwerken.
+
+---
+
+## J
+
+### Join
+
+Een techniek om gegevens uit meerdere datasets te combineren.
+
+Veel voorkomende varianten:
+
+- Inner Join;
+- Left Join;
+- Right Join;
+- Full Join.
+
+---
+
+## K
+
+### KPI
+
+Key Performance Indicator.
+
+Een meetbare indicator voor prestaties of succes.
+
+---
+
+## L
+
+### Lakehouse
+
+Een architectuur die de voordelen van:
+
+```text
+Data Lakes
+
++
+
+Data Warehouses
+```
+
+combineert.
+
+---
+
+### Lazy Execution
+
+Een uitvoeringsmodel waarbij bewerkingen eerst worden verzameld en geoptimaliseerd voordat ze uitgevoerd worden.
+
+Belangrijk binnen:
+
+- Polars;
+- DuckDB;
+- Spark.
+
+---
+
+## M
+
+### Machine Learning
+
+Een verzameling technieken waarmee systemen patronen leren herkennen in data.
+
+---
+
+### Medallion Architecture
+
+Een architectuurpatroon met drie lagen:
+
+```text
+Bronze
+
+↓
+
+Silver
+
+↓
+
+Gold
+```
+
+---
+
+### Metadata
+
+Gegevens over gegevens.
+
+Voorbeelden:
+
+- eigenaar;
+- datatype;
+- bron;
+- updatefrequentie.
+
+---
+
+## O
+
+### OLAP
+
+Online Analytical Processing.
+
+Systemen gericht op analytics en rapportages.
+
+---
+
+### OLTP
+
+Online Transaction Processing.
+
+Systemen gericht op transacties en operationele processen.
+
+---
+
+### Open Standard
+
+Een publiek beschikbare standaard die onafhankelijk van één leverancier kan worden gebruikt.
+
+---
+
+## P
+
+### Pandas
+
+De meest gebruikte Python-bibliotheek voor DataFrames en data-analyse.
+
+---
+
+### Parquet
+
+Een open, kolomgebaseerd opslagformaat voor analytics.
+
+---
+
+### Partitionering
+
+Het opsplitsen van data in kleinere logische onderdelen.
+
+Bijvoorbeeld:
+
+```text
+year=2025
+
+year=2026
+```
+
+---
+
+### Polars
+
+Een moderne DataFrame-engine gebouwd op Apache Arrow.
+
+---
+
+### Predicate Pushdown
+
+Een optimalisatietechniek waarbij filters zo vroeg mogelijk worden toegepast.
+
+---
+
+### Projection Pushdown
+
+Een optimalisatietechniek waarbij alleen benodigde kolommen worden gelezen.
+
+---
+
+## Q
+
+### Query Optimizer
+
+Een component die query's analyseert en optimaliseert voordat ze worden uitgevoerd.
+
+---
+
+## R
+
+### RAG
+
+Retrieval Augmented Generation.
+
+Een AI-techniek waarbij een model externe kennis gebruikt tijdens generatie.
+
+---
+
+### Row-Based Storage
+
+Opslag per rij.
+
+Traditionele databases gebruiken vaak deze aanpak.
+
+---
+
+## S
+
+### Schema
+
+De structuur van een dataset.
+
+Bijvoorbeeld:
+
+- kolomnamen;
+- datatypes;
+- relaties.
+
+---
+
+### Semantic Layer
+
+Een abstractielaag die data begrijpelijk maakt voor eindgebruikers en AI-systemen.
+
+---
+
+### Silver Layer
+
+De tweede laag van een Medallion Architecture.
+
+Bevat opgeschoonde en gevalideerde data.
+
+---
+
+### Spark
+
+Apache Spark.
+
+Een gedistribueerd platform voor grootschalige data-verwerking.
+
+---
+
+### SQL
+
+Structured Query Language.
+
+De standaardtaal voor het opvragen en analyseren van data.
+
+---
+
+## T
+
+### Time Series
+
+Een dataset waarbij observaties gekoppeld zijn aan tijd.
+
+---
+
+### Transformation
+
+Een bewerking waarbij data wordt gewijzigd, verrijkt of herstructureerd.
+
+---
+
+## V
+
+### Vectorisatie
+
+Het verwerken van grote hoeveelheden waarden tegelijk in plaats van één voor één.
+
+---
+
+### Vendor Lock-In
+
+Een situatie waarin overstappen naar een ander platform moeilijk wordt door afhankelijkheid van een specifieke leverancier.
+
+---
+
+## W
+
+### Window Function
+
+Een SQL-functie die berekeningen uitvoert over een groep gerelateerde records.
+
+Voorbeelden:
+
+- ROW_NUMBER()
+- RANK()
+- RUNNING TOTAL
+
+---
+
+## Slotopmerking
+
+Hoewel technologie voortdurend verandert, blijven de meeste concepten uit deze begrippenlijst relevant.
+
+Nieuwe tools zullen ontstaan en bestaande tools zullen verdwijnen.
+
+Concepten zoals:
+
+- DataFrames;
+- Parquet;
+- Apache Arrow;
+- Lakehouses;
+- SQL;
+- Machine Learning;
+- Open Standaarden;
+
+vormen echter de fundering waarop moderne data-platformen blijven worden gebouwd.

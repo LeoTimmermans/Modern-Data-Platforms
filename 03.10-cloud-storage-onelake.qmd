@@ -1,0 +1,762 @@
+---
+title: "Cloud Storage & OneLake"
+subtitle: "Schaalbare opslag voor moderne Data Lakes en Lakehouses"
+---
+
+## Inleiding
+
+In de eerste generatie data-platformen werd data vaak opgeslagen op:
+
+- lokale schijven;
+- netwerkschijven;
+- traditionele databaseservers.
+
+Naarmate datasets groeiden naar:
+
+```text
+Terabytes
+Petabytes
+Exabytes
+```
+
+werd deze aanpak steeds minder schaalbaar.
+
+Cloud Storage vormt tegenwoordig de basis voor vrijwel alle moderne:
+
+- Data Lakes;
+- Lakehouses;
+- Analytics Platforms;
+- AI Platforms;
+- Machine Learning Workloads.
+
+Dit hoofdstuk behandelt:
+
+- Amazon S3
+- Azure Data Lake Storage
+- Microsoft OneLake
+- Cloud Storage architecturen
+- DuckDB en Polars integratie
+- Best practices
+
+---
+
+## Wat Is Cloud Storage?
+
+### Definitie
+
+Cloud Storage is opslag die beschikbaar wordt gesteld via een cloudplatform.
+
+In plaats van:
+
+```text
+lokale schijven
+```
+
+wordt data opgeslagen in:
+
+```text
+object storage
+```
+
+---
+
+### Moderne Architectuur
+
+```text
+Data
+
+ ↓
+
+Cloud Storage
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Polars
+
+ ↓
+
+Analytics
+```
+
+---
+
+## Waarom Cloud Storage?
+
+### Traditionele Opslag
+
+```text
+Server
+
+ ↓
+
+Disk
+
+ ↓
+
+Database
+```
+
+---
+
+### Problemen
+
+- beperkte schaal;
+- hardwarebeheer;
+- back-ups;
+- capaciteit.
+
+---
+
+### Cloud Storage
+
+```text
+Vrijwel onbeperkte opslag
+```
+
+zonder eigen hardware.
+
+---
+
+## Object Storage
+
+### Fundament
+
+Alle moderne Data Lakes gebruiken:
+
+```text
+Object Storage
+```
+
+---
+
+### Bekende Platformen
+
+| Platform | Storage |
+|------------|------------|
+| AWS | S3 |
+| Microsoft Azure | ADLS Gen2 |
+| Microsoft Fabric | OneLake |
+| Google Cloud | GCS |
+
+---
+
+## Amazon S3
+
+### Wat Is S3?
+
+Amazon Simple Storage Service.
+
+---
+
+### Eigenschappen
+
+| Eigenschap | S3 |
+|------------|------------|
+| Schaalbaar | ✅ |
+| Duurzaam | ✅ |
+| Goedkoop | ✅ |
+| Analytics Ready | ✅ |
+
+---
+
+### Structuur
+
+```text
+s3://sales-data/
+
+bronze/
+
+silver/
+
+gold/
+```
+
+---
+
+### Veel Gebruikt Voor
+
+- Data Lakes
+- Databricks
+- DuckDB
+- Spark
+- Iceberg
+
+---
+
+## Azure Data Lake Storage
+
+### ADLS Gen2
+
+Microsofts Data Lake-oplossing.
+
+---
+
+### Structuur
+
+```text
+abfss://analytics@
+
+storageaccount.dfs.core.windows.net
+```
+
+---
+
+### Eigenschappen
+
+| Eigenschap | ADLS |
+|------------|------------|
+| Data Lake | ✅ |
+| Fabric Integratie | ✅ |
+| Azure Security | ✅ |
+| Lakehouse Ready | ✅ |
+
+---
+
+## OneLake
+
+### Wat Is OneLake?
+
+OneLake is de centrale opslaglaag van:
+
+```text
+Microsoft Fabric
+```
+
+---
+
+### Filosofie
+
+Microsoft noemt OneLake:
+
+```text
+OneDrive voor data
+```
+
+---
+
+### Architectuur
+
+```text
+Fabric
+
+ ↓
+
+OneLake
+
+ ↓
+
+Alle Workloads
+```
+
+---
+
+## Waarom OneLake?
+
+### Traditioneel
+
+```text
+Data Warehouse
+
+Data Lake
+
+Power BI
+
+Synapse
+
+Losse opslaglagen
+```
+
+---
+
+### OneLake
+
+```text
+Eén opslaglaag
+```
+
+voor alle Fabric-componenten.
+
+---
+
+## OneLake Architectuur
+
+### Overzicht
+
+```text
+Power BI
+
+Data Engineering
+
+Data Science
+
+Data Warehouse
+
+      ↓
+
+    OneLake
+```
+
+---
+
+### Voordeel
+
+Geen:
+
+- duplicatie;
+- verplaatsing;
+- synchronisatie.
+
+---
+
+## Bestandsformaten
+
+### Ondersteunde Formaten
+
+| Formaat | Aanbevolen |
+|------------|------------|
+| CSV | ⚠️ |
+| JSON | ✅ |
+| Parquet | ✅✅ |
+| Delta | ✅✅ |
+| Iceberg | ✅ |
+
+---
+
+### Voor Moderne Analytics
+
+Gebruik:
+
+```text
+Parquet
+```
+
+als standaardformaat.
+
+---
+
+## DuckDB Op Cloud Storage
+
+### Direct Op S3
+
+#### Query
+
+```sql
+SELECT *
+FROM read_parquet(
+    's3://sales-data/*.parquet'
+);
+```
+
+---
+
+### Voordelen
+
+- geen import nodig;
+- directe analyse;
+- schaalbaar.
+
+---
+
+## DuckDB Op ADLS
+
+### Voorbeeld 
+```sql
+SELECT *
+FROM read_parquet(
+    'abfs://sales/*.parquet'
+);
+```
+
+---
+
+### Gebruik
+
+Veel toegepast in:
+
+- Fabric
+- Synapse
+- Azure Analytics
+
+---
+
+## Polars Op Cloud Storage
+
+### Scan Parquet
+
+```python
+pl.scan_parquet(
+    "sales/*.parquet"
+)
+```
+
+---
+
+### Waarom Interessant?
+
+Polars combineert:
+
+- lazy exEcution;
+- partition pruning;
+- pusHdown optimalisaties.
+
+---
+
+## Cloud Storage En Parquet
+
+### Waarom Werkt Dit Goed?
+
+Parquet biedt:
+
+| Eigenschap | Voordeel |
+|------------|------------|
+| Compressie | minder opslag |
+| Metadata | betere query's |
+| Columnar | minder I/O |
+| Pushdown | sneller |
+
+---
+
+## Lakehouse Op Cloud Storage
+
+### Moderne Architectuur
+
+```text
+OneLake / ADLS / S3
+
+ ↓
+
+Parquet
+  ↓
+
+Delta / Iceberg
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Polars
+
+ ↓
+
+Power BI
+```
+
+---
+
+## Security
+
+### Authenticatie
+
+Cloud Storage gebruikt vaak:
+
+- Azure AD
+- IAM
+- Service Principals
+- Managed Identities
+
+---
+
+### Reden
+
+Directe toegang tot opslag moet worden gecontroleerd.
+
+---
+
+## Rollen En Rechten
+
+### Voorbeelden
+
+| Rol | Toegang |
+|----------|----------|
+| Reader | lezen |
+| Contributor | lezen + schrijven |
+| Owner | volledig beheer |
+
+---
+
+## Data Governance
+
+### Waarom Belangrijk?
+
+Cloud Storage wordt vaak gedeeld door:
+
+- analisten;
+- engineers;
+- data scientists;
+- BI teams.
+
+---
+
+### Governance Onderdelen
+
+| Onderdeel | Doel |
+|------------|------------|
+| Security | toegang |
+| Catalog | metadata |
+| Lineage | herkomst |
+| Auditing | controle |
+
+---
+
+## Multi-Region Storage
+
+### Voordeel
+
+Cloudproviders repliceren data over meerdere locaties.
+
+---
+
+### Resultaat
+
+| Eigenschap | Effect |
+|------------|------------|
+| Beschikbaarheid | hoger |
+| herstelbaarheid | hoger |
+| Duurzaamheid | hoger |
+
+---
+
+## Cloudkosten 
+### Storage Kosten
+
+Opslag is meestal goedkoop.
+
+Vaak zijn deze kosten belangrijker:
+
+- scans;
+- netwerkverkeer;
+- compute.
+
+---
+
+### Daarom 
+Optimaliseer:
+
+- Parquet
+- Partitionering
+- DuckDB
+- Polars Lazy
+
+---
+
+## Cloud Storage En Medallion
+
+### Structuur
+
+```text
+bronze/
+
+silver/
+
+gold/
+```
+
+---
+
+### Voorbeeld
+
+```text
+onelake/
+
+bronze/sales/
+
+silver/sales/
+
+gold/dashboard/
+```
+
+----
+## Prestatievergelijking
+
+### Analytics Workloads
+
+| Technologie | Geschikt |
+|------------|------------|
+| CSV | ⚠️ |
+| Parquet | ✅ |
+| DuckDB | ✅✅ |
+| Polars | ✅✅ |
+| OneLake | ✅✅ |
+| ADLS | ✅✅ |
+| S3 | ✅✅ |
+----
+
+## Veelgemaakte Fouten
+
+### CSV Opslaan In Productie
+
+Problemen:
+
+- grotere bestanden;
+- tragere scans;
+- geen schema.
+
+---
+
+### Geen Partitionering
+
+Leidt tot:
+
+```text
+onnodig veel data lezen
+```
+
+---
+
+### Geen Governance
+
+Veroorzaakt:
+
+- onduidelijke definities;
+- compliance problemen;
+- duplicatie.
+
+---
+
+### Data Kopiëren Tussen Systemen
+
+OneLake probeert dit juist te voorkomen.
+
+---
+
+## Moderne Cloud Analytics Stack
+
+### Azure / Fabric
+
+```text
+Onelake
+
+ ↓
+
+Lakehouse
+
+ ↓
+
+DuckDB
+
+ ↓ 
+Polars
+
+ ↓
+
+Power BI
+```
+
+---
+
+### AWS
+
+```text
+S3
+
+ ↓
+
+Iceberg
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Polars
+```
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik object storage als basis van je Data Lake.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Parquet als standaard opslagformaat.
+
+:::
+
+::: {.callout-tip}
+
+Partitioneer datasets op jaar en maand.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik OneLake wanneer je volledig in het Microsoft Fabric-ecosysteem werkt.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor directe analytics op cloudbestanden.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Polars Lazy API voor grootschalige transformaties.
+
+:::
+
+::: {.callout-tip}
+
+Investeer vroeg in governance, security en metadata.
+
+:::
+
+## Wanneer Gebruik Je Welke Oplossing?
+
+| Situatie | Aanbevolen |
+|------------|------------|
+| AWS omgeving | S3 |
+| Azure omgeving | ADLS |
+| Fabric omgeving | OneLake |
+| Analytics | DuckDB |
+| ETL | Polars |
+| Storage | Parquet |
+| Lakehouse | Delta/Iceberg |
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat Cloud Storage is;
+- hoe object storage werkt;
+- Wat S3, ADLS en OneLake zijn;
+- waarom OneLake centraal staat in Microsoft Fabric;
+- hoe DuckDB direct op cloudbestanden werkt;
+- hoe Polars cloudgebaseerde Data Lakes verwerkt;
+- waarom Parquet essentieel blijft;
+- hoe security en governance worden toegepast.
+
+Cloud Storage vormt tegenwoordig de fysieke fundering van vrijwel alle Data Lakes en Lakehouses. In moderne architecturen zien we steeds vaker de combinatie:
+
+```text
+OneLake / ADLS / S3
+
+        +
+
+Parquet
+
+        +
+
+DuckDB
+
+        +
+
+Polars
+```
+
+als basis voor schaalbare analytics-, BI- en AI-platformen.
+
+In het volgende hoofdstuk behandelen we **Data Quality Pipelines**, waarin we technieken bespreken voor validatie, monitoring, observability, data contracts en kwaliteitscontroles binnen moderne data-platformen.

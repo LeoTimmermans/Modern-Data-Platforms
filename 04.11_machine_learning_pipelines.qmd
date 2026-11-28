@@ -1,0 +1,1025 @@
+---
+title: "Machine Learning Pipelines"
+subtitle: "Van ruwe data naar reproduceerbare modellen"
+---
+
+## Inleiding
+
+In de voorgaande hoofdstukken hebben we geleerd hoe we:
+
+- data verkennen;
+- statistische analyses uitvoeren;
+- features ontwerpen;
+- patronen ontdekken;
+- voorspellingen maken.
+
+In de praktijk bestaat Machine Learning echter uit veel meer dan alleen:
+
+```python
+model.fit(X, y)
+```
+
+Een productiewaardig machine-learningsysteem bestaat uit een reeks reproduceerbare stappen:
+
+```text
+Data
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Training
+
+ ↓
+
+Evaluatie
+
+ ↓
+
+Deployment
+
+ ↓
+
+Monitoring
+```
+
+Deze verzameling stappen noemen we een:
+
+```text
+Machine Learning Pipeline
+```
+
+---
+
+## Wat Is Een Machine Learning Pipeline?
+
+### Definitie
+
+Een Machine Learning Pipeline is een geautomatiseerde workflow voor:
+
+- dataverwerking;
+- feature engineering;
+- modeltraining;
+- evaluatie;
+- deployment;
+- monitoring.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+Een model bouwen
+```
+
+maar:
+
+```text
+Een model reproduceerbaar maken
+```
+
+---
+
+## Waarom Pipelines?
+
+### Prototype
+
+Veel projecten starten als:
+
+```python
+notebook.ipynb
+```
+
+---
+
+### Probleem
+
+Na enkele weken ontstaat:
+
+```text
+Onbekende stappen
+
+Handmatige acties
+
+Niet reproduceerbaar
+
+Niet schaalbaar
+```
+
+---
+
+### Oplossing
+
+Een formele pipeline.
+
+---
+
+## Moderne ML Workflow
+
+### Overzicht
+
+```text
+Brondata
+
+ ↓
+
+Gold Dataset
+
+ ↓
+
+Feature Engineering
+
+ ↓
+
+Train/Test Split
+
+ ↓
+
+Model Training
+
+ ↓
+
+Evaluatie
+
+ ↓
+
+Deployment
+
+ ↓
+
+Monitoring
+```
+
+---
+
+## Fase 1: Data Acquisition
+
+### Data Verzamelen
+
+De pipeline start met data.
+
+---
+
+### Bronnen
+
+| Bron | Voorbeelden |
+|------------|------------|
+| Data Lake | Parquet |
+| Database | PostgreSQL |
+| Lakehouse | Delta/Iceberg |
+| API | REST |
+| Streaming | Kafka |
+
+---
+
+### Moderne Architectuur
+
+```text
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+```
+
+---
+
+### Waarom Gold?
+
+Gold bevat:
+
+- gevalideerde data;
+- consistente definities;
+- businesslogica.
+
+---
+
+## Fase 2: Feature Engineering
+
+### Input
+
+Ruwe businessdata.
+
+---
+
+### Output
+
+Machine-learningfeatures.
+
+---
+
+#### Voorbeeld
+
+Ruwe data:
+
+```text
+birth_date
+```
+
+---
+
+Feature:
+
+```text
+age
+```
+
+---
+
+Ruwe data:
+
+```text
+orders
+```
+
+---
+
+Feature:
+
+```text
+average_order_value
+```
+
+---
+
+## DuckDB Voor Features
+
+### Aggregaties
+
+```sql
+SELECT
+    customer_id,
+    COUNT(*) AS orders,
+    AVG(sales) AS avg_sales,
+    SUM(sales) AS revenue
+FROM orders
+GROUP BY customer_id;
+```
+
+---
+
+### Waarom?
+
+Veel features ontstaan uit aggregaties.
+
+---
+
+## Polars Voor Features
+
+### Voorbeeld
+
+```python
+(
+    pl.scan_parquet(
+        "gold/orders.parquet"
+    )
+)
+```
+
+---
+
+### Taken
+
+- transformaties;
+- lags;
+- rolling window;
+- feature scaling.
+
+---
+
+## Fase 1: Train-Test Split
+
+### Waarom?
+
+We moeten meten of een model kan generaliseren.
+
+---
+
+### Verdeling
+
+```text
+Training
+
+80%
+```
+
+---
+
+```text
+Testing
+
+20%
+```
+
+---
+
+## Gevaar
+
+### Trainen Op Alles
+
+Wanneer het model alle data ziet:
+
+```text
+Geen eerlijke evaluatie mogelijk.
+```
+
+---
+
+## Time Series Splits
+
+### Speciale Situatie
+
+Bij tijdreeksen:
+
+Niet:
+
+```text
+Willekeurig
+```
+
+---
+
+Wel:
+
+```text
+Verleden
+
+ ↓
+
+Toekomst
+```
+
+---
+
+## Fase 4: Model Training
+
+### Doel
+
+Patronen leren uit historische data.
+
+---
+
+### Input
+
+```text
+Features (X)
+```
+
+---
+
+### Target
+
+```text
+Y
+```
+
+---
+
+### Voorbeelden
+
+| Vraag | Target |
+|------------|------------|
+| Omzet voorspellen | revenue |
+| Churn voorspellen | churn |
+| Fraude voorspellen | fraud |
+| Storing voorspellen | failure |
+
+---
+
+## Regressiemodellen
+
+### Continue Waarden
+
+Voorbeelden:
+
+```text
+Omzet
+
+Temperatuur
+
+Vraag
+```
+
+---
+
+### Typische Modellen
+
+- Linear Regression
+- Random Forest Regressor
+- Gradient Boosting
+
+---
+
+## Classificatiemodellen
+
+### Klassen
+
+Voorbeelden:
+
+```text
+Ja/Nee
+
+Fraude/Niet Fraude
+
+Churn/Niet Churn
+```
+
+---
+
+### Typische Modellen
+
+- Logistic Regression
+- Random Forest
+- XGBoost
+
+---
+
+## Fase 5: Evaluatie
+
+### Waarom?
+
+Een model dat voorspellingen maakt is nog niet automatisch goed.
+
+---
+
+### Vraag
+
+```text
+Hoe goed is het model?
+```
+
+---
+
+## Regressiemetrics
+
+### Veelgebruikte Metrics
+
+| Metric | Betekenis |
+|------------|------------|
+| MAE | gemiddelde fout |
+| RMSE | grotere fouten zwaarder |
+| R² | verklaarde variantie |
+
+---
+
+## Classificatiemetrics
+
+### Veelgebruikte Metrics
+
+| Metric | Betekenis |
+|------------|------------|
+| Accuracy | juist voorspeld |
+| Precision | kwaliteit positieve voorspellingen |
+| Recall | gevonden positieven |
+| F1 Score | balans precision/recall |
+
+---
+
+## Baseline Vergelijking
+
+### Altijd Nodig
+
+Een model moet beter zijn dan:
+
+```text
+Een simpele voorspelling
+```
+
+---
+
+#### Voorbeeld
+
+Altijd voorspellen:
+
+```text
+Gemiddelde omzet
+```
+
+---
+
+## Fase 6: Hyperparameter Tuning
+
+### Waarom?
+
+Modellen bevatten instellingen.
+
+---
+
+#### Voorbeeld
+
+Random Forest:
+
+```text
+Aantal bomen
+
+Max diepte
+
+Minimum samples
+```
+
+---
+
+### Doel
+
+Beste configuratie vinden.
+
+---
+
+## Fase 7: Deployment
+
+### Wat Is Deployment?
+
+Een getraind model beschikbaar maken.
+
+---
+
+### Voorbeelden
+
+Realtime:
+
+```text
+REST API
+```
+
+---
+
+Batch:
+
+```text
+Dagelijkse voorspellingen
+```
+
+---
+
+Streaming:
+
+```text
+Event Processing
+```
+
+---
+
+### Batch Deployment
+
+### Voorbeeld
+
+Iedere nacht:
+
+```text
+Nieuwe data
+
+ ↓
+
+Model
+
+ ↓
+
+Voorspellingen
+
+ ↓
+
+Dashboard
+```
+
+---
+
+## Realtime Deployment
+
+### Voorbeeld
+
+```text
+Nieuwe aanvraag
+
+ ↓
+
+Model
+
+ ↓
+
+Risicoscore
+```
+
+---
+
+### Gebruik
+
+- kredietbeoordeling;
+- fraude;
+- aanbevelingen.
+
+---
+
+## Prediction Tables
+
+### Lakehouse Patroon
+
+Voorspellingen opslaan als dataset.
+
+---
+
+#### Voorbeeld
+
+| customer_id | churn_probability |
+|------------|------------|
+| 1001 | 0.82 |
+| 1002 | 0.07 |
+
+---
+
+### Vervolgens
+
+Power BI leest deze tabel.
+
+---
+
+## Model Registry
+
+### Waarom?
+
+Na verloop van tijd ontstaan meerdere modellen.
+
+---
+
+#### Voorbeeld
+
+```text
+Model V1
+
+Model V2
+
+Model V3
+```
+
+---
+
+### Registry beheert
+
+- versie;
+- eigenaar;
+- training;
+- metrics.
+
+---
+
+## Monitoring
+
+### Productiemodellen Veranderen
+
+Data verandert.
+
+Gedrag verandert.
+
+Markten veranderen.
+
+---
+
+### Vraag
+
+```text
+Presteert het model nog goed?
+```
+
+---
+
+## Data Drift
+
+### Definitie
+
+De data verandert.
+
+---
+
+#### Training
+
+```text
+Gemiddelde omzet = 100
+```
+
+---
+
+#### Productie
+
+```text
+Gemiddelde omzet = 500
+```
+
+---
+
+### Gevolg
+
+Modelkwaliteit daalt.
+
+---
+
+## Concept Drift
+
+### Nog Complexer
+
+De relatie verandert.
+
+---
+
+#### Voorbeeld
+
+Tijdens training:
+
+```text
+Hoge prijs
+
+→ lage verkoop
+```
+
+---
+
+Later:
+
+```text
+Hoge prijs
+
+→ hoge verkoop
+```
+
+---
+
+## MLOps
+
+### Machine Learning Operations
+
+Vergelijkbaar met DevOps.
+
+---
+
+### Bevat
+
+- versioning;
+- testing;
+- deployment;
+- monitoring;
+- governance.
+
+---
+
+## Machine Learning In Een Lakehouse
+
+### Architectuur
+
+```text
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+ 
+Feature Engineering
+
+ ↓
+
+Training
+
+ ↓
+
+Predictions
+
+ ↓
+
+Dashboard
+```
+
+---
+
+## Pipeline Automation
+
+### Orchestration
+
+Met:
+
+- Airflow;
+- Prefect;
+- Dagster;
+- Fabric Pipelines.
+
+---
+
+### Workflow
+
+```text
+Data Refresh
+
+ ↓
+
+Features
+
+ ↓
+
+Training
+
+ ↓
+
+Evaluatie
+
+ ↓
+
+Deployment
+```
+
+---
+
+## DuckDB In ML Pipelines
+
+### Typische Taken
+
+- aggregaties;
+- featureberekeningen;
+- datasetvoorbereiding.
+
+---
+
+#### Voorbeeld
+
+```sql
+SELECT
+    customer_id,
+    SUM(sales),
+    COUNT(*)
+FROM orders
+GROUP BY customer_id;
+```
+
+---
+
+## Polars In ML Pipelines
+
+### Typische Taken
+
+- feature engineering;
+- lag features;
+- rolling windows;
+- preprocessing.
+
+---
+
+### Waarom?
+
+- snel;
+- schaalbaar;
+- lazy execution.
+
+---
+
+## Moderne ML Architectuur
+
+### Aanbevolen
+
+```text
+Parquet
+
+ ↓
+
+DuckDB
+
+ ↓
+
+Polars
+
+ ↓
+
+Feature Store
+
+ ↓
+
+Training
+
+ ↓
+
+Deployment
+```
+
+---
+
+## Veelgemaakte Fouten
+
+### Training En Productie Verschillen
+
+Features worden anders berekend.
+
+---
+
+### Geen Baseline Gebruiken
+
+Onbekend of het model echt waarde toevoegt.
+
+---
+
+### Geen Monitoring
+
+Prestatieverlies blijft onopgemerkt.
+
+---
+
+### Geen Reproduceerbaarheid
+
+Resultaten kunnen niet opnieuw worden gegenereerd.
+
+---
+
+### Handmatige Stappen
+
+Maakt pipelines kwetsbaar.
+
+---
+
+## Prestatieoverwegingen
+
+### Grote Datasets
+
+| Onderdeel | Pandas | Polars | DuckDB |
+|------------|---------|---------|---------|
+| Aggregaties | ✅ | ✅✅ | ✅ |
+| Feature Engineering | ✅ | ✅✅ | ✅ |
+| Grote datasets | beperkt | ✅ | ✅ |
+| SQL Transformaties | ❌ | ❌ | ✅ |
+| Lazy Execution | ❌ | ✅ | ✅ |
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Beschouw machine learning als een pipeline, niet als een model.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Gold datasets als trainingsbron.
+
+:::
+
+::: {.callout-tip}
+
+Automatiseer feature engineering.
+
+:::
+
+::: {.callout-tip}
+
+Bouw altijd een baseline-model.
+
+:::
+
+::: {.callout-tip}
+
+Meet prestaties met een afzonderlijke testset.
+
+:::
+
+::: {.callout-tip}
+
+Monitor modellen op data drift en concept drift.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik DuckDB voor aggregaties en Polars voor feature engineering.
+
+:::
+
+::: {.callout-tip}
+
+Integreer ML-pipelines in bestaande Data Engineering workflows.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat een Machine Learning Pipeline is;
+- welke fases een pipeline bevat;
+- hoe train-test splits worden toegepast;
+- hoe modeltraining werkt;
+- hoe modellen worden geëvalueerd;
+- hoe deployment plaatsvindt;
+- wat data drift en concept drift zijn;
+- wat MLOps inhoudt;
+- hoe DuckDB en Polars worden ingezet binnen ML-workflows.
+
+Machine Learning Pipelines vormen de brug tussen Data Engineering en Machine Learning. Ze maken het mogelijk om modellen reproduceerbaar, schaalbaar en beheersbaar te ontwikkelen en in productie te brengen.
+
+In het volgende hoofdstuk behandelen we **Model Evaluation**, waarin we dieper ingaan op modelkwaliteit, evaluatiemetrics, validatiestrategieën en het vergelijken van modellen.

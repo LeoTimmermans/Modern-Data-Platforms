@@ -1,0 +1,62 @@
+---
+title: "Vectorisatie"
+---
+
+## Vectorisatie
+
+### Wat is vectorisatie?
+
+Vectorisatie betekent dat een operatie op een volledige kolom tegelijk wordt uitgevoerd.
+
+Niet waarde voor waarde.
+
+### Niet-gevectoriseerd
+
+```python
+result = []
+
+for x in values:
+    result.append(x * 2)
+```
+
+Python voert iedere stap afzonderlijk uit.
+
+### Gevectoriseerd
+
+```python
+df["omzet"] * 2
+```
+
+Nu wordt de operatie in één keer uitgevoerd.
+
+### Waarom sneller?
+
+Python-loops zijn relatief traag.
+
+Moderne bibliotheken laten de berekening uitvoeren in:
+
+- C
+- C++
+- Rust
+
+Dat scheelt enorm.
+
+### Praktijkvoorbeeld
+
+Dataset:
+
+- 10 miljoen rijen
+
+Python-loop:
+
+```text
+6 seconden
+```
+
+Gevectoriseerd:
+
+```text
+0,3 seconden
+```
+
+Dit verschil verklaart een groot deel van de populariteit van Pandas en Polars.

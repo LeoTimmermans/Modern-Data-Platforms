@@ -1,0 +1,865 @@
+---
+title: "Change Data Capture (CDC)"
+subtitle: "Wijzigingen verwerken in plaats van volledige datasets"
+---
+
+## Inleiding
+
+In hoofdstuk 19 hebben we incremental loading behandeld.
+
+De volgende stap in volwassen data-engineeringarchitecturen is:
+
+```text
+Change Data Capture (CDC)
+```
+
+CDC maakt het mogelijk om wijzigingen direct uit een bronsysteem te registreren.
+
+In plaats van periodiek te vragen:
+
+```text
+"Wat is er veranderd?"
+```
+
+registreert CDC:
+
+```text
+"Welk record veranderde precies?"
+```
+
+Hierdoor kunnen systemen:
+
+- sneller reageren;
+- minder data verwerken;
+- minder opslag gebruiken;
+- vrijwel realtime dashboards ondersteunen.
+
+Moderne data-platformen gebruiken CDC voor:
+
+- Data Lakes
+- Lakehouses
+- Event Streaming
+- Replicatie
+- Data Warehouses
+
+---
+
+## Wat Is CDC?
+
+### Definitie
+
+Change Data Capture registreert:
+
+```text
+INSERTS
+UPDATES
+DELETES
+```
+
+op brondata.
+
+---
+
+### Traditionele Benadering
+
+```text
+Database
+
+ ↓
+
+Lees volledige tabel
+
+ ↓
+
+Vergelijk met vorige versie
+
+ ↓
+
+Zoek verschillen
+```
+
+---
+
+### CDC Benadering
+
+```text
+Database
+
+ ↓
+
+Ontvang wijziging
+
+ ↓
+
+Verwerk wijziging
+
+ ↓
+
+Klaar
+```
+
+---
+
+## Waarom CDC?
+
+### Voorbeeld
+
+Tabel:
+
+```text
+customers
+
+100 miljoen records
+```
+
+Dagelijkse wijzigingen:
+
+```text
+10.000 inserts
+5.000 updates
+500 deletes
+```
+
+---
+
+### Full Load
+
+Verwerkt:
+
+```text
+100.000.000 records
+```
+
+---
+
+### CDC
+
+Verwerkt:
+
+```text
+15.500 wijzigingen
+```
+
+---
+
+### Resultaat
+
+| Aspect | Verbetering |
+|------------|------------|
+| CPU | veel lager |
+| Geheugen | lager |
+| Cloudkosten | lager |
+| Latency | lager |
+| Dataversheid | hoger |
+
+---
+
+## CDC Events
+
+### Drie Basistypen
+
+| Event | Betekenis |
+|---------|---------|
+| INSERT | nieuw record |
+| UPDATE | gewijzigd record |
+| DELETE | verwijderd record |
+
+---
+
+### INSERT
+
+#### Oude Situatie
+
+```text
+geen record
+```
+
+---
+
+#### Nieuwe Situatie
+
+```text
+customer_id = 1001
+```
+
+---
+
+#### CDC Event
+
+```json
+{
+  "op": "I",
+  "customer_id": 1001
+}
+```
+
+---
+
+## UPDATE
+
+### Situatie
+
+#### Voor
+
+```text
+sales = 100
+```
+
+---
+
+#### Na
+
+```text
+sales = 150
+```
+
+---
+
+#### CDC Event
+
+```json
+{
+  "op": "U",
+  "old": 100,
+  "new": 150
+}
+```
+
+---
+
+## DELETE
+
+### Situatie
+
+Record wordt verwijderd.
+
+---
+
+#### CDC Event
+
+```json
+{
+  "op": "D",
+  "customer_id": 1001
+}
+```
+
+---
+
+## CDC Architectuur
+
+### Traditioneel
+
+```text
+Database
+
+ ↓
+
+Dagelijkse ETL
+
+ ↓
+
+Warehouse
+```
+
+---
+
+### CDC
+
+```text
+Database
+
+ ↓
+
+CDC
+
+ ↓
+
+Streaming
+
+ ↓
+
+Lakehouse
+
+ ↓
+
+Analytics
+```
+
+---
+
+## Log-Based CDC
+
+### Meest Gebruikte Methode
+
+Moderne databases houden transactielogs bij.
+
+Voorbeelden:
+
+| Database | Log |
+|------------|------------|
+| SQL Server | Transaction Log |
+| PostgreSQL | WAL |
+| Oracle | Redo Log |
+| MySQL | Binlog |
+
+---
+
+### Werking
+
+```text
+UPDATE customer
+
+ ↓
+
+Database Log
+
+ ↓
+
+CDC Engine
+
+ ↓
+
+Pipeline
+```
+
+---
+
+## Trigger-Based CDC
+
+### Alternatief
+
+Database triggers schrijven wijzigingen weg.
+
+#### Voorbeeld
+
+```sql
+CREATE TRIGGER
+AFTER UPDATE
+ON customers
+```
+
+---
+
+### Nadelen
+
+| Aspect | Trigger |
+|-----------|-----------|
+| Eenvoud | ✅ |
+| Schaalbaarheid | ❌ |
+| Performance Impact | hoger |
+
+---
+
+## Timestamp Versus CDC
+
+### Vergelijking
+
+| Eigenschap | Timestamp | CDC |
+|------------|------------|------------|
+| Inserts | ✅ | ✅ |
+| Updates | ✅ | ✅ |
+| Deletes | ❌ | ✅ |
+| Realtime | beperkt | ✅ |
+| Complexiteit | laag | hoger |
+
+---
+
+### Wanneer Timestamp Voldoende Is
+
+Bijvoorbeeld:
+
+```text
+Dagelijkse verkoopdata
+```
+
+---
+
+### Wanneer CDC Nodig Is
+
+Bijvoorbeeld:
+
+```text
+Realtime klantmutaties
+```
+
+---
+
+## CDC In Data Lakes
+
+### Zonder CDC
+
+```text
+Bron
+
+ ↓
+
+Full Load
+
+ ↓
+
+Parquet
+```
+
+---
+
+### Met CDC
+
+```text
+Bron
+
+ ↓
+
+CDC
+
+ ↓
+
+Parquet Delta
+
+ ↓
+
+Lakehouse
+```
+
+---
+
+## CDC In Medallion Architectures
+
+### Bronze
+
+Ontvangt ruwe wijzigingen.
+
+---
+
+#### Voorbeeld
+
+```text
+INSERT
+UPDATE
+DELETE
+```
+
+ongewijzigd opgeslagen.
+
+---
+
+### Silver
+
+Verwerkt wijzigingen.
+
+---
+
+### Gold
+
+Bevat actuele businessdata.
+
+---
+
+```text
+Bronze
+   ↓
+Silver
+   ↓
+Gold
+```
+
+---
+
+## Upserts
+
+### Waarom?
+
+CDC levert vaak updates.
+
+---
+
+#### Bestaand Record
+
+```text
+customer_id=100
+
+sales=100
+```
+
+---
+
+#### Nieuwe CDC Event
+
+```text
+customer_id=100
+
+sales=150
+```
+
+---
+
+### Gewenst Resultaat
+
+```text
+sales=150
+```
+
+---
+
+## SQL MERGE
+
+### Standaardpatroon
+
+```sql
+MERGE INTO target
+USING source
+
+ON target.id = source.id
+
+WHEN MATCHED
+THEN UPDATE
+
+WHEN NOT MATCHED
+THEN INSERT
+```
+
+---
+
+### Gebruik
+
+Veel toegepast in:
+
+- Snowflake
+- SQL Server
+- Databricks
+- Fabric
+- DuckDB workflows
+
+---
+
+## CDC Met DuckDB
+
+### Nieuwe Records
+
+```sql
+SELECT *
+FROM bronze_sales
+WHERE operation = 'I';
+```
+
+---
+
+### Updates
+
+```sql
+SELECT *
+FROM bronze_sales
+WHERE operation = 'U';
+```
+
+---
+
+### Deletes
+
+```sql
+SELECT *
+FROM bronze_sales
+WHERE operation = 'D';
+```
+
+---
+
+## CDC Met Polars
+
+### CDC Bestand Inlezen
+
+```python
+cdc = pl.scan_parquet(
+    "cdc_events.parquet"
+)
+```
+
+---
+
+### Alleen Inserts
+
+```python
+cdc.filter(
+    pl.col("operation") == "I"
+)
+```
+
+---
+
+### Alleen Updates
+
+```python
+cdc.filter(
+    pl.col("operation") == "U"
+)
+```
+
+---
+
+## Soft Deletes
+
+### Alternatief Voor Verwijderen
+
+In plaats van:
+
+```text
+record verwijderen
+```
+
+wordt:
+
+```text
+is_deleted = true
+```
+
+opgeslagen.
+
+---
+
+### Voordelen
+
+- historie behouden;
+- audits mogelijk;
+- herstel mogelijk.
+
+---
+
+## Slowly Changing Dimensions
+
+### Relatie Met CDC
+
+CDC vertelt:
+
+```text
+wat veranderde
+```
+
+---
+
+SCD beschrijft:
+
+```text
+hoe historie wordt bewaard
+```
+
+---
+
+### SCD Type 1
+
+Oude waarde overschrijven.
+
+---
+
+### SCD Type 2
+
+Historie bewaren.
+
+#### Voorbeeld
+
+| customer | country | valid_from | valid_to |
+|-----------|-----------|-----------|-----------|
+| Jan | NL | 2025 | 2026 |
+| Jan | BE | 2026 | null |
+
+---
+
+## CDC En Event Streaming
+
+### Architectuur
+
+```text
+Database
+
+ ↓
+
+CDC
+
+ ↓
+
+Kafka
+
+ ↓
+
+Consumers
+
+ ↓
+
+Lakehouse
+```
+
+---
+
+### Voordelen
+
+- realtime verwerking;
+- schaalbaar;
+- losgekoppelde systemen.
+
+---
+
+## CDC En Lakehouses
+
+### Moderne Architectuur
+
+```text
+Operational DB
+
+ ↓
+
+CDC
+
+ ↓
+
+Bronze
+
+ ↓
+
+Silver
+
+ ↓
+
+Gold
+
+ ↓
+
+Power BI
+```
+
+---
+
+## Prestatievergelijking
+
+### Wijzigingen Verwerken
+
+| Methode | Full Load | Incremental | CDC |
+|------------|------------|------------|------------|
+| Inserts | ✅ | ✅ | ✅ |
+| Updates | ✅ | ✅ | ✅ |
+| Deletes | ❌ | ❌ | ✅ |
+| Realtime | ❌ | ❌ | ✅ |
+| Schaalbaarheid | beperkt | goed | uitstekend |
+
+---
+
+## Moderne CDC Stack
+
+### Rollen
+
+| Component | Verantwoordelijkheid |
+|------------|------------|
+| Database Logs | wijzigingen registreren |
+| CDC Engine | wijzigingen uitlezen |
+| Kafka/Event Hub | transport |
+| Parquet | opslag |
+| DuckDB | analytics |
+| Polars | transformaties |
+
+---
+
+## Veelgemaakte Fouten
+
+### CDC Verwarren Met Backups
+
+CDC is:
+
+```text
+geen backup
+```
+
+CDC registreert veranderingen.
+
+---
+
+### Deletes Vergeten
+
+Veel implementaties verwerken:
+
+```text
+INSERT
+UPDATE
+```
+
+maar vergeten:
+
+```text
+DELETE
+```
+
+---
+
+### CDC Zonder Historie
+
+Daardoor gaan audits verloren.
+
+---
+
+### Full Loads Blijven Draaien
+
+Ondanks beschikbare CDC-functionaliteit.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Gebruik CDC voor datasets die regelmatig wijzigen.
+
+:::
+
+::: {.callout-tip}
+
+Bewaar ruwe CDC-events altijd in Bronze.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik MERGE- of UPSERT-logica in Silver.
+
+:::
+
+::: {.callout-tip}
+
+Overweeg soft deletes voor auditdoeleinden.
+
+:::
+
+::: {.callout-tip}
+
+Combineer CDC met SCD Type 2 wanneer historische analyses belangrijk zijn.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik CDC als basis voor realtime dashboards en data-producten.
+
+:::
+
+## Wanneer Gebruik Je CDC?
+
+| Situatie | CDC |
+|------------|------------|
+| Dagelijkse batch | optioneel |
+| Grote operationele databases | ✅ |
+| Realtime analytics | ✅ |
+| Lakehouse | ✅ |
+| Event streaming | ✅ |
+| Audit requirements | ✅ |
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat Change Data Capture is;
+- waarom CDC bestaat;
+- hoe inserts, updates en deletes worden verwerkt;
+- hoe log-based CDC werkt;
+- hoe CDC verschilt van incremental loading;
+- hoe CDC samenwerkt met Lakehouses;
+- hoe UPSERT- en MERGE-processen werken;
+- hoe SCD's aansluiten op CDC;
+- hoe realtime data-platformen worden gebouwd.
+
+CDC vormt tegenwoordig één van de belangrijkste bouwstenen van moderne data-engineeringarchitecturen omdat het efficiënte, schaalbare en bijna realtime dataverwerking mogelijk maakt.

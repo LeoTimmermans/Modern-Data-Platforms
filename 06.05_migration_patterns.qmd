@@ -1,0 +1,972 @@
+---
+title: "Migration Patterns & Anti-Patterns"
+subtitle: "Waarom sommige migraties slagen en andere mislukken"
+---
+
+## Inleiding
+
+Technologie migreren is meestal niet het moeilijkste onderdeel van een moderniseringstraject.
+
+De echte uitdaging ligt vaak in:
+
+- planning;
+- organisatie;
+- governance;
+- verwachtingen;
+- verandermanagement.
+
+Veel migraties mislukken niet omdat:
+
+```text
+DuckDB niet werkt
+```
+
+of omdat:
+
+```text
+Polars te ingewikkeld is
+```
+
+---
+
+Ze mislukken omdat:
+
+```text
+De migratiestrategie
+verkeerd was.
+```
+
+Dit hoofdstuk behandelt de meest voorkomende:
+
+- Migration Patterns;
+- Migration Anti-Patterns;
+- succesfactoren;
+- valkuilen.
+
+Gebaseerd op lessen die steeds opnieuw terugkomen bij modernisering van data-platformen.
+
+---
+
+## Wat Is Een Migration Pattern?
+
+### Definitie
+
+Een Migration Pattern is een bewezen aanpak die migratierisico's verlaagt.
+
+---
+
+### Doel
+
+Niet:
+
+```text
+Zo snel mogelijk migreren
+```
+
+---
+
+Maar:
+
+```text
+Zo veilig mogelijk migreren
+```
+
+---
+
+## Wat Is Een Anti-Pattern?
+
+### Definitie
+
+Een Anti-Pattern is een aanpak die aantrekkelijk lijkt, maar in de praktijk vaak problemen veroorzaakt.
+
+---
+
+### Kenmerk
+
+Makkelijk om te bedenken.
+
+Duur om te herstellen.
+
+---
+
+## De Eerste Regel Van Migraties
+
+### Belangrijk
+
+Voordat iets wordt vervangen:
+
+```text
+Begrijp eerst
+wat er al bestaat.
+```
+
+---
+
+Veel organisaties slaan deze stap over.
+
+---
+
+### Gevolg
+
+Afhankelijkheden worden vergeten.
+
+Rapportages vallen uit.
+
+Dashboards breken.
+
+---
+
+## Pattern 1 - Inventory First
+
+### Altijd Beginnen Met Inventarisatie
+
+Documenteer:
+
+- databronnen;
+- pipelines;
+- dashboards;
+- rapportages;
+- gebruikers;
+- afhankelijkheden.
+
+---
+
+### Waarom?
+
+Je kunt niet migreren wat je niet kent.
+
+---
+
+## Goede Vragen
+
+### Stel Altijd
+
+```text
+Waar komt de data vandaan?
+```
+
+---
+
+```text
+Wie gebruikt deze dataset?
+```
+
+---
+
+```text
+Welke rapporten zijn afhankelijk?
+```
+
+---
+
+```text
+Wanneer draait deze pipeline?
+```
+
+---
+
+## Anti-Pattern 1 - Unknown Dependencies
+
+### Symptoom
+
+Migratie lijkt succesvol.
+
+---
+
+Een week later:
+
+```text
+Dashboard werkt niet meer
+```
+
+---
+
+### Oorzaak
+
+Verborgen afhankelijkheden.
+
+---
+
+### Les
+
+Inventariseer eerst.
+
+---
+
+## Pattern 2 - Strangler Fig Pattern
+
+### Concept
+
+Nieuwe architectuur wordt naast de oude gebouwd.
+
+---
+
+#### Oude Situatie
+
+```text
+Legacy Pipeline
+```
+
+---
+
+#### Nieuwe Situatie
+
+```text
+Legacy
+
++
+
+Nieuwe Pipeline
+```
+
+---
+
+### Stap Voor Stap
+
+Steeds meer functionaliteit verhuist.
+
+---
+
+### Voordeel
+
+Laag risico.
+
+---
+
+## Waarom Dit Werkt
+
+Gebruikers kunnen:
+
+- vergelijken;
+- valideren;
+- vertrouwen opbouwen.
+
+---
+
+### Geen Grote Sprong
+
+Maar gecontroleerde groei.
+
+---
+
+## Anti-Pattern 2 - Big Bang Migration
+
+### Verleiding
+
+```text
+We zetten alles
+in één weekend over.
+```
+
+---
+
+### Probleem
+
+Wanneer iets fout gaat:
+
+```text
+Alles ligt stil.
+```
+
+---
+
+### Gevolg
+
+Hoge risico's.
+
+Hoge stress.
+
+Hoge kosten.
+
+---
+
+## Grote Regel
+
+### Mensen Overschatsen Vaak
+
+Wat in:
+
+```text
+1 maand
+```
+
+kan worden gebouwd.
+
+---
+
+En onderschatten vaak:
+
+```text
+Testen
+
+Validatie
+
+Acceptatie
+```
+
+---
+
+## Pattern 3 - Parallel Run
+
+### Concept
+
+Oude en nieuwe systemen draaien tijdelijk tegelijk.
+
+---
+
+#### Resultaat
+
+```text
+Oude Output
+
+=
+
+Nieuwe Output
+```
+
+---
+
+### Pas Daarna
+
+Nieuwe omgeving activeren.
+
+---
+
+## Voordeel
+
+Vergelijking mogelijk.
+
+---
+
+Problemen worden vroeg ontdekt.
+
+---
+
+## Anti-Pattern 3 - Geen Validatie
+
+### Situatie
+
+Nieuwe pipeline draait.
+
+---
+
+Niemand vergelijkt resultaten.
+
+---
+
+### Gevolg
+
+Verschillen blijven maanden onopgemerkt.
+
+---
+
+## Pattern 4 - Start With Storage
+
+### Vaak Slimste Eerste Stap
+
+Niet:
+
+```text
+Pipelines vervangen
+```
+
+---
+
+Maar:
+
+```text
+Opslag verbeteren
+```
+
+---
+
+Bijvoorbeeld:
+
+```text
+CSV
+
+↓
+
+Parquet
+```
+
+---
+
+### Waarom?
+
+Grote winst.
+
+Laag risico.
+
+---
+
+## Pattern 5 - Migrate The Pain
+
+### Eerste Kandidaten
+
+Migreer eerst:
+
+- trage processen;
+- dure processen;
+- foutgevoelige processen.
+
+---
+
+Niet:
+
+```text
+De makkelijkste processen
+```
+
+---
+
+Maar:
+
+```text
+De meest waardevolle
+```
+
+---
+
+## Pattern 6 - Domain Driven Migration
+
+### Verdeel Op Domeinen
+
+Bijvoorbeeld:
+
+```text
+Finance
+```
+
+---
+
+```text
+Sales
+```
+
+---
+
+```text
+Operations
+```
+
+---
+
+### Voordeel
+
+Kleinere projecten.
+
+Minder complexiteit.
+
+---
+
+## Anti-Pattern 4 - Technology First
+
+### Foutieve Redenering
+
+```text
+DuckDB is snel.
+
+Dus gebruiken we DuckDB.
+```
+
+---
+
+Of:
+
+```text
+Polars is populair.
+
+Dus migreren we naar Polars.
+```
+
+---
+
+### Probleem
+
+Technologie wordt doel.
+
+---
+
+Niet oplossing.
+
+---
+
+## Correcte Vraag
+
+```text
+Welk probleem lossen we op?
+```
+
+---
+
+Niet:
+
+```text
+Welke tool willen we gebruiken?
+```
+
+---
+
+## Pattern 7 - Benchmark First
+
+### Meet Altijd
+
+Voor migratie:
+
+```text
+Runtime
+
+Geheugen
+
+Kosten
+
+Storage
+```
+
+---
+
+### Daarna
+
+Zelfde metingen opnieuw uitvoeren.
+
+---
+
+## Waarom?
+
+Objectieve evaluatie.
+
+---
+
+## Anti-Pattern 5 - Geen Baseline
+
+### Probleem
+
+Na migratie weet niemand:
+
+```text
+Zijn we eigenlijk verbeterd?
+```
+
+---
+
+Omdat niets gemeten werd.
+
+---
+
+## Pattern 8 - Keep SQL Knowledge
+
+### Goede Migraties
+
+Behouden bestaande kennis.
+
+---
+
+#### Voorbeeld
+
+```text
+SQL Server
+
+↓
+
+DuckDB
+```
+
+---
+
+SQL blijft grotendeels hetzelfde.
+
+---
+
+### Resultaat
+
+Minder trainingskosten.
+
+---
+
+## Pattern 9 - Open Standards First
+
+### Architectuurprincipe
+
+Baseer migraties waar mogelijk op:
+
+- Parquet;
+- Arrow;
+- SQL;
+- Iceberg;
+- OpenAPI.
+
+---
+
+### Waarom?
+
+Toekomstige migraties worden eenvoudiger.
+
+---
+
+## Europese Digitale Soevereiniteit
+
+### Toenemende Prioriteit
+
+Veel organisaties kijken tegenwoordig verder dan prestaties alleen.
+
+---
+
+Ook belangrijk:
+
+```text
+Kunnen we later nog weg?
+```
+
+---
+
+```text
+Blijft onze data bruikbaar?
+```
+
+---
+
+```text
+Wie controleert het ecosysteem?
+```
+
+---
+
+## Waarom Open Formaten Belangrijk Zijn
+
+Data opgeslagen in:
+
+```text
+Parquet
+```
+
+kan worden gebruikt door:
+
+- DuckDB;
+- Polars;
+- Fabric;
+- Spark;
+- Databricks;
+- Snowflake.
+
+---
+
+### Resultaat
+
+Meer vrijheid.
+
+---
+
+Minder afhankelijkheid van één leverancier.
+
+---
+
+## Anti-Pattern 6 - Vendor Lock-In Versterken
+
+### Situatie
+
+Migratie vervangt:
+
+```text
+Vendor A
+```
+
+---
+
+Door:
+
+```text
+Vendor B
+```
+
+---
+
+Maar afhankelijkheid blijft bestaan.
+
+---
+
+### Geen Modernisering
+
+Alleen verschuiving.
+
+---
+
+## Pattern 10 - Data Ownership First
+
+### Belangrijk Principe
+
+Architecturen moeten garanderen:
+
+```text
+Data blijft eigendom
+van de organisatie
+```
+
+---
+
+Niet van het platform.
+
+---
+
+## Pattern 11 - Incremental Success
+
+### Creëer Kleine Successen
+
+Voorbeeld:
+
+```text
+CSV
+
+↓
+
+Parquet
+```
+
+---
+
+of:
+
+```text
+Pandas
+
+↓
+
+Polars
+```
+
+---
+
+### Resultaat
+
+Zichtbare vooruitgang.
+
+Meer draagvlak.
+
+---
+
+## Anti-Pattern 7 - Alles Herschrijven
+
+### Veelvoorkomende Fout
+
+Migratie gebruiken om:
+
+```text
+Alles opnieuw te bouwen.
+```
+
+---
+
+### Gevolg
+
+Project explodeert in omvang.
+
+---
+
+## Regel
+
+Migratie ≠ Herontwerp.
+
+---
+
+## Soms Eerst Migreren
+
+Daarna optimaliseren.
+
+---
+
+## Pattern 12 - Governance Meenemen
+
+### Veel Vergeten
+
+Migraties gaan niet alleen over techniek.
+
+---
+
+Ook over:
+
+- eigenaarschap;
+- documentatie;
+- monitoring;
+- kwaliteitscontrole.
+
+---
+
+## Zonder Governance
+
+Nieuwe omgeving veroudert snel.
+
+---
+
+## Risicoanalyse
+
+### Altijd Uitvoeren
+
+Voor iedere workload.
+
+---
+
+Documenteer:
+
+- impact;
+- afhankelijkheden;
+- rollback-scenario's;
+- eigenaarschap.
+
+---
+
+## Rollback Strategie
+
+### Stel Altijd De Vraag
+
+```text
+Wat doen we
+wanneer de migratie mislukt?
+```
+
+---
+
+### Goede Organisaties
+
+Hebben vooraf een antwoord.
+
+---
+
+## Moderne Migratie Filosofie
+
+### Oude Wereld
+
+```text
+Alles vervangen
+```
+
+---
+
+### Nieuwe Wereld
+
+```text
+Stapsgewijs verbeteren
+```
+
+---
+
+### Resultaat
+
+Minder risico.
+
+Meer succes.
+
+---
+
+## Migratie Checklist
+
+### Controleer
+
+- is alles geïnventariseerd?
+- bestaat een baseline?
+- zijn afhankelijkheden bekend?
+- is een rollback-plan aanwezig?
+- worden resultaten gevalideerd?
+- zijn open standaarden gebruikt?
+- is governance geregeld?
+
+---
+
+## Veelgemaakte Fouten
+
+### Big Bang Migratie
+
+Te veel risico.
+
+---
+
+### Geen Inventarisatie
+
+Verborgen afhankelijkheden.
+
+---
+
+### Geen Benchmarking
+
+Geen objectieve evaluatie.
+
+---
+
+### Technologie Centraal Stellen
+
+Verkeerde focus.
+
+---
+
+### Governance Negeren
+
+Toekomstige problemen.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Migreer stap voor stap.
+
+:::
+
+::: {.callout-tip}
+
+Begin altijd met een inventarisatie.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik het Strangler Fig Pattern waar mogelijk.
+
+:::
+
+::: {.callout-tip}
+
+Voer oude en nieuwe systemen tijdelijk parallel uit.
+
+:::
+
+::: {.callout-tip}
+
+Benchmark voor en na iedere migratie.
+
+:::
+
+::: {.callout-tip}
+
+Baseer architecturen op open standaarden.
+
+:::
+
+::: {.callout-tip}
+
+Beschouw data als eigendom van de organisatie.
+
+:::
+
+::: {.callout-tip}
+
+Ontwerp migraties voor flexibiliteit, niet voor afhankelijkheid.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat Migration Patterns zijn;
+- wat Anti-Patterns zijn;
+- waarom inventarisatie essentieel is;
+- hoe het Strangler Fig Pattern werkt;
+- waarom Big Bang Migraties vaak mislukken;
+- waarom validatie cruciaal is;
+- hoe open standaarden migraties vereenvoudigen;
+- waarom datasoevereiniteit steeds belangrijker wordt;
+- hoe succesvolle migraties risico's beheersen.
+
+Succesvolle migraties draaien zelden om technologie alleen. Ze draaien om strategie, planning, validatie en verandervermogen. Organisaties die migreren via kleine, gecontroleerde stappen bereiken meestal betere resultaten dan organisaties die alles tegelijk proberen te vervangen.
+
+In het volgende hoofdstuk brengen we alle concepten uit Deel VI samen in een volledig **End-to-End Migration Project**, waarin een traditioneel data-landschap wordt gemoderniseerd naar een open, schaalbare en toekomstbestendige data-architectuur.

@@ -1,0 +1,1000 @@
+---
+title: "Migrating From SQL Databases To DuckDB"
+subtitle: "Analytische workloads moderniseren zonder bestaande databases te vervangen"
+---
+
+## Inleiding
+
+Veel organisaties vertrouwen al jarenlang op relationele databases zoals:
+
+- SQL Server;
+- PostgreSQL;
+- MySQL;
+- Oracle.
+
+Deze systemen vormen vaak het hart van operationele processen.
+
+Ze beheren:
+
+- klanten;
+- orders;
+- facturen;
+- producten;
+- transacties.
+
+Wanneer organisaties kennismaken met DuckDB ontstaat daarom vaak de vraag:
+
+```text
+Moeten we onze database vervangen?
+```
+
+In de meeste gevallen is het antwoord:
+
+```text
+Nee.
+```
+
+DuckDB is meestal geen vervanging voor operationele databases.
+
+DuckDB is een aanvulling op bestaande architecturen.
+
+Het is vooral ontworpen voor:
+
+```text
+Analytics
+```
+
+en niet voor:
+
+```text
+Transaction Processing
+```
+
+Dit hoofdstuk onderzoekt hoe organisaties analytische workloads kunnen moderniseren zonder bestaande databases volledig af te bouwen.
+
+---
+
+## Het Grootste Misverstand Over DuckDB
+
+Veel mensen vergelijken DuckDB direct met:
+
+```text
+SQL Server
+
+PostgreSQL
+
+MySQL
+```
+
+---
+
+Dat is slechts gedeeltelijk correct.
+
+DuckDB is ontworpen voor een andere categorie problemen.
+
+---
+
+## OLTP versus OLAP
+
+### OLTP
+
+Online Transaction Processing.
+
+---
+
+Voorbeelden:
+
+- webshop;
+- ERP;
+- CRM;
+- boekhoudsysteem.
+
+---
+
+Typische query:
+
+```sql
+SELECT *
+FROM orders
+WHERE order_id = 12345;
+```
+
+---
+
+### Eigenschappen
+
+- veel kleine transacties;
+- veel gebruikers;
+- real-time updates;
+- inserts en updates.
+
+---
+
+## OLAP
+
+Online Analytical Processing.
+
+---
+
+Voorbeelden:
+
+- dashboards;
+- rapportages;
+- forecasting;
+- data science.
+
+---
+
+Typische query:
+
+```sql
+SELECT
+    country,
+    SUM(revenue)
+FROM sales
+GROUP BY country;
+```
+
+---
+
+### Eigenschappen
+
+- grote scans;
+- aggregaties;
+- joins;
+- analytics.
+
+---
+
+## Waar Past DuckDB?
+
+DuckDB is ontworpen voor:
+
+```text
+OLAP
+```
+
+---
+
+Niet voor:
+
+```text
+OLTP
+```
+
+---
+
+Daarom moet een migratie meestal worden gezien als:
+
+```text
+Analytics moderniseren
+```
+
+en niet als:
+
+```text
+Database vervangen
+```
+
+---
+
+## Traditionele Architectuur
+
+Veel organisaties werken ongeveer als volgt:
+
+```text
+SQL Server
+
+↓
+
+ETL
+
+↓
+
+Data Warehouse
+
+↓
+
+Dashboards
+```
+
+---
+
+Deze architectuur werkt.
+
+Maar brengt vaak kosten en complexiteit met zich mee.
+
+---
+
+## Moderne Architectuur
+
+Steeds vaker zien we:
+
+```text
+SQL Database
+
+↓
+
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Analytics
+```
+
+---
+
+### Resultaat
+
+Minder componenten.
+
+Minder complexiteit.
+
+Meer flexibiliteit.
+
+---
+
+## Waarom Migreren?
+
+### Prestatieproblemen
+
+Veel analytische query's zijn niet ontworpen voor transactionele databases.
+
+---
+
+#### Voorbeeld
+
+```sql
+SELECT
+    customer_id,
+    SUM(revenue)
+FROM sales
+GROUP BY customer_id;
+```
+
+---
+
+Op honderden miljoenen records wordt dit zwaar.
+
+---
+
+## Kosten
+
+Licenties.
+
+Compute.
+
+Opslag.
+
+Onderhoud.
+
+---
+
+Voor analytische workloads kunnen deze kosten aanzienlijk oplopen.
+
+---
+
+## Complexe ETL-Landschappen
+
+Veel organisaties hebben:
+
+```text
+Database
+
+↓
+
+ETL
+
+↓
+
+Data Warehouse
+
+↓
+
+Datamarts
+
+↓
+
+Dashboards
+```
+
+---
+
+De vraag ontstaat:
+
+```text
+Kan dit eenvoudiger?
+```
+
+---
+
+## Eerste Migratiestap
+
+### Exporteer Naar Parquet
+
+Vaak de veiligste eerste stap.
+
+---
+
+Niet:
+
+```text
+SQL Server verwijderen
+```
+
+---
+
+Wel:
+
+```text
+Data exporteren
+naar Parquet
+```
+
+---
+
+## Waarom Parquet?
+
+Parquet biedt:
+
+- compressie;
+- columnar storage;
+- partitionering;
+- interoperabiliteit.
+
+---
+
+### Resultaat
+
+Analytics kan buiten de database plaatsvinden.
+
+---
+
+## Database Blijft Bestaan
+
+Belangrijk principe:
+
+```text
+Brondatabase behouden
+```
+
+---
+
+DuckDB wordt toegevoegd voor:
+
+```text
+Analyse
+```
+
+---
+
+Niet voor operationele transacties.
+
+---
+
+## Analytics Uit De Database Halen
+
+### Traditioneel
+
+```text
+Dashboard
+
+↓
+
+Database
+```
+
+---
+
+Iedere gebruiker belast dezelfde database.
+
+---
+
+## Moderne Situatie
+
+```text
+Database
+
+↓
+
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Dashboard
+```
+
+---
+
+### Resultaat
+
+Minder druk op operationele systemen.
+
+---
+
+## DuckDB Direct Op Parquet
+
+### Voorbeeld
+
+```sql
+SELECT
+    country,
+    SUM(revenue)
+FROM read_parquet(
+    'sales.parquet'
+)
+GROUP BY country;
+```
+
+---
+
+### Geen Database Nodig
+
+DuckDB leest direct uit bestanden.
+
+---
+
+## SQL Kennis Blijft Waardevol
+
+Goed nieuws.
+
+Een migratie naar DuckDB betekent niet:
+
+```text
+SQL opnieuw leren
+```
+
+---
+
+Integendeel.
+
+---
+
+De meeste bestaande kennis blijft bruikbaar.
+
+---
+
+#### Voorbeeld
+
+```sql
+SELECT
+```
+
+---
+
+```sql
+GROUP BY
+```
+
+---
+
+```sql
+JOIN
+```
+
+---
+
+werken grotendeels hetzelfde.
+
+---
+
+## Historische Data Migreren
+
+### Populair Patroon
+
+Operationele data blijft in:
+
+```text
+SQL Server
+```
+
+---
+
+Historische data verhuist naar:
+
+```text
+Parquet
+```
+
+---
+
+### Voordeel
+
+Goedkoper.
+
+Sneller.
+
+Schaalbaarder.
+
+---
+
+## Data Lake Strategie
+
+### Moderne Architectuur
+
+```text
+SQL Server
+
+↓
+
+Parquet
+
+↓
+
+Data Lake
+
+↓
+
+DuckDB
+```
+
+---
+
+### Resultaat
+
+Analytics wordt losgekoppeld van operationele systemen.
+
+---
+
+## DuckDB Naast PostgreSQL
+
+### Veelvoorkomend Scenario
+
+PostgreSQL blijft verantwoordelijk voor:
+
+- transacties;
+- applicaties;
+- updates.
+
+---
+
+DuckDB verzorgt:
+
+- analytics;
+- aggregaties;
+- reporting.
+
+---
+
+### Hybride Architectuur
+
+Vaak ideaal.
+
+---
+
+## DuckDB Naast SQL Server
+
+Zelfde gedachte.
+
+---
+
+SQL Server beheert:
+
+```text
+Operationele processen
+```
+
+---
+
+DuckDB verwerkt:
+
+```text
+Analytische workloads
+```
+
+---
+
+## Wanneer Niet Migreren?
+
+### Transactiesystemen
+
+Voorbeelden:
+
+- webshop;
+- ERP;
+- CRM.
+
+---
+
+Deze blijven meestal in een traditionele database.
+
+---
+
+## Veel Schrijfbewerkingen
+
+Wanneer workloads bestaan uit:
+
+```text
+INSERT
+
+UPDATE
+
+DELETE
+```
+
+---
+
+is DuckDB meestal niet de primaire oplossing.
+
+---
+
+## Wanneer Wel Migreren?
+
+### Analytics
+
+- dashboards;
+- forecasting;
+- data science;
+- machine learning;
+- BI.
+
+---
+
+### Grote Historische Datasets
+
+Bijvoorbeeld:
+
+```text
+100 GB
+
+500 GB
+
+10 TB
+```
+
+---
+
+### Data Lakes
+
+DuckDB sluit hier uitstekend op aan.
+
+---
+
+## SQL Data Warehouse Migraties
+
+### Oude Situatie
+
+```text
+Database
+
+↓
+
+Data Warehouse
+
+↓
+
+Dashboard
+```
+
+---
+
+### Nieuwe Situatie
+
+```text
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Dashboard
+```
+
+---
+
+### Potentiële Voordelen
+
+- minder infrastructuur;
+- minder beheer;
+- meer flexibiliteit.
+
+---
+
+## DuckDB En Polars
+
+### Moderne Combinatie
+
+Architectuur:
+
+```text
+Parquet
+
+↓
+
+DuckDB
+
+↓
+
+Polars
+
+↓
+
+Machine Learning
+```
+
+---
+
+### Verdeling
+
+DuckDB:
+
+- SQL;
+- joins;
+- aggregaties.
+
+---
+
+Polars:
+
+- feature engineering;
+- pipelines;
+- transformaties.
+
+---
+
+## Open Standaarden
+
+### Strategisch Belangrijk
+
+DuckDB gebruikt:
+
+- SQL;
+- Parquet;
+- Arrow.
+
+---
+
+Allemaal open standaarden.
+
+---
+
+### Gevolg
+
+Migreren blijft eenvoudiger.
+
+---
+
+## Vendor Lock-In Verminderen
+
+Bij klassieke oplossingen zien we vaak:
+
+```text
+Data
+
+↓
+
+Database
+
+↓
+
+Analytics
+```
+
+binnen één leverancier.
+
+---
+
+DuckDB stimuleert een andere aanpak:
+
+```text
+Open Data
+
+↓
+
+Open Formaten
+
+↓
+
+Open Tools
+```
+
+---
+
+## Europese Soevereiniteit
+
+Voor Europese organisaties wordt dit een steeds belangrijker thema.
+
+---
+
+Wanneer data wordt opgeslagen als:
+
+```text
+Parquet
+```
+
+en verwerkt met:
+
+```text
+DuckDB
+
+Polars
+
+Arrow
+```
+
+blijft de organisatie vrijer in toekomstige keuzes.
+
+---
+
+### Belangrijk
+
+Niet:
+
+```text
+Welke leverancier gebruiken we?
+```
+
+---
+
+Maar:
+
+```text
+Kunnen we later nog wisselen?
+```
+
+---
+
+Deze vraag wordt steeds strategischer.
+
+---
+
+## Migratiestrategie
+
+### Aanbevolen Volgorde
+
+#### Stap 1
+
+```text
+Benchmark huidige situatie
+```
+
+---
+
+#### Stap 2
+
+```text
+Exporteer naar Parquet
+```
+
+---
+
+#### Stap 3
+
+```text
+Analyseer met DuckDB
+```
+
+---
+
+#### Stap 4
+
+```text
+Valideer resultaten
+```
+
+---
+
+#### Stap 5
+
+```text
+Migreer dashboards
+```
+
+---
+
+#### Stap 6
+
+```text
+Breid stapsgewijs uit
+```
+
+---
+
+## Veelgemaakte Fouten
+
+### Database Vervangen Zonder Noodzaak
+
+Vaak niet nodig.
+
+---
+
+### OLTP En OLAP Verwarren
+
+Leidt tot verkeerde keuzes.
+
+---
+
+### Geen Benchmarking
+
+Geen objectieve evaluatie.
+
+---
+
+### Alles Tegelijk Migreren
+
+Risicovol.
+
+---
+
+### Operationele Workloads Verwaarlozen
+
+De bronomgeving blijft belangrijk.
+
+---
+
+## Best Practices
+
+::: {.callout-tip}
+
+Zie DuckDB als aanvulling op bestaande databases.
+
+:::
+
+::: {.callout-tip}
+
+Migreer analytische workloads eerst.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik Parquet als tussenlaag.
+
+:::
+
+::: {.callout-tip}
+
+Benchmark vóór iedere migratiestap.
+
+:::
+
+::: {.callout-tip}
+
+Maak gebruik van bestaande SQL-kennis.
+
+:::
+
+::: {.callout-tip}
+
+Werk gefaseerd.
+
+:::
+
+::: {.callout-tip}
+
+Gebruik open standaarden om toekomstige migraties eenvoudiger te maken.
+
+:::
+
+::: {.callout-tip}
+
+Ontwerp architecturen die keuzevrijheid behouden.
+
+:::
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- waarom DuckDB geen traditionele OLTP-database is;
+- wat het verschil is tussen OLTP en OLAP;
+- wanneer migratie zinvol is;
+- wanneer bestaande databases behouden moeten blijven;
+- hoe Parquet als migratielaag kan worden gebruikt;
+- hoe DuckDB naast SQL Server en PostgreSQL kan functioneren;
+- hoe open standaarden vendor lock-in verminderen;
+- waarom datasoevereiniteit een steeds belangrijkere rol speelt.
+
+De overstap naar DuckDB betekent meestal niet het vervangen van bestaande databases. Het betekent het moderniseren van analytische workloads door gebruik te maken van open standaarden, Parquet-bestanden en een flexibelere analytics-architectuur.
+
+In het volgende hoofdstuk behandelen we **Migrating From CSV To Parquet**, waarin we onderzoeken waarom deze migratie vaak de grootste directe winst oplevert op het gebied van prestaties, opslag en schaalbaarheid.
