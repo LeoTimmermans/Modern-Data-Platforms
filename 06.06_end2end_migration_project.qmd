@@ -88,6 +88,13 @@ flowchart TD
     C["SSIS"] --> D[("Data Warehouse")]
     D[("Data Warehouse")] --> E["Excel"]
     E["Excel"] --> F[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class F io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,D storage
+
 ```
 
 ---
@@ -264,6 +271,9 @@ Storage:
 ```{mermaid}
 flowchart TD
     A["2 TB"] --> B["620 GB"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -302,6 +312,11 @@ Data Lake
 flowchart TD
     A[/"Brondata"/] --> B[("Parquet")]
     B[("Parquet")] --> C[("Data Lake")]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C storage
+
 ```
 
 ---
@@ -318,6 +333,9 @@ Alle data wordt centraal opgeslagen.
 flowchart TD
     A[("Bronze")] --> B[("Silver")]
     B[("Silver")] --> C[("Gold")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---
@@ -395,6 +413,11 @@ Worden losgekoppeld van SQL Server.
 ```{mermaid}
 flowchart TD
     A[/"Dashboard"/] --> B["SQL Server"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+
 ```
 
 ---
@@ -405,6 +428,13 @@ flowchart TD
 flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C[/"Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -512,6 +542,13 @@ flowchart TD
     B[("Bronze")] --> C[("Silver")]
     C[("Silver")] --> D[("Gold")]
     D[("Gold")] --> E["Analytics"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C,D storage
+
 ```
 
 ---
@@ -560,6 +597,13 @@ Data Scientists maken eigen kopieën.
 flowchart TD
     A[("Gold Layer")] --> B("Feature Engineering")
     B("Feature Engineering") --> C["Feature Store"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class B actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -592,6 +636,9 @@ Meer consistentie.
 ```{mermaid}
 flowchart TD
     A[("CSV")] --> B[("Parquet")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -601,6 +648,9 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A[("Warehouse")] --> B[("Lakehouse")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -610,6 +660,9 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A["SQL Server"] --> B["DuckDB"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -619,6 +672,9 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A["Pandas"] --> B["Polars"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -746,6 +802,13 @@ flowchart TD
     I["Polars"] --> J["Analytics"]
     I["Polars"] --> K["Machine Learning"]
     I["Polars"] --> L[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class L io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,H,I,J,K proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class E,F,G storage
+
 ```
 
 ---

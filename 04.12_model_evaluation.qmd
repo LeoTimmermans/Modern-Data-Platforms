@@ -12,6 +12,9 @@ flowchart TD
     A["Data"] --> B["Features"]
     B["Features"] --> C["Training"]
     C["Training"] --> D["Voorspellingen"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 Maar er blijft één cruciale vraag:
@@ -122,6 +125,9 @@ flowchart TD
     B["Train"] --> C["Model"]
     C["Model"] --> D["Test"]
     D["Test"] --> E["Metrics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E proc
+
 ```
 
 ---
@@ -831,6 +837,9 @@ Tijdreeksen mogen niet willekeurig worden verdeeld.
 ```{mermaid}
 flowchart TD
     A["Verleden"] --> B["Toekomst"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -906,6 +915,11 @@ flowchart TD
     B["Training"] --> C["Evaluatie"]
     C["Evaluatie"] --> D["Vergelijking"]
     D["Vergelijking"] --> E["Deployment"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class A actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E proc
+
 ```
 
 ---
@@ -968,6 +982,11 @@ flowchart TD
     C["Model"] --> D["Predictions"]
     D["Predictions"] --> E["Evaluation"]
     E["Evaluation"] --> F["Deployment"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---

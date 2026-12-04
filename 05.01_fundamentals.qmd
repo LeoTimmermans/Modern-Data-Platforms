@@ -225,6 +225,9 @@ flowchart TD
     A["Minder data lezen"] --> B["Efficiënte opslag"]
     B["Efficiënte opslag"] --> C["Efficiënte algoritmen"]
     C["Efficiënte algoritmen"] --> D["Snellere hardware"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ------------------------------------------------------------------------
@@ -278,6 +281,9 @@ Minder I/O.
 ```{mermaid}
 flowchart TD
     A["Lees Alles"] --> B["Filter Later"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ------------------------------------------------------------------------
@@ -287,6 +293,9 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A["Filter"] --> B["Lees Alleen Nodige Data"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ------------------------------------------------------------------------
@@ -425,6 +434,9 @@ DuckDB gebruikt:
 flowchart TD
     A["Record"] --> B["Record"]
     B["Record"] --> C["Record"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ------------------------------------------------------------------------
@@ -435,6 +447,9 @@ flowchart TD
 flowchart TD
     A["Batch"] --> B["Batch"]
     B["Batch"] --> C["Batch"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ------------------------------------------------------------------------
@@ -851,6 +866,11 @@ flowchart TD
     B["Partitionering"] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars"]
     D["Polars"] --> E["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ------------------------------------------------------------------------

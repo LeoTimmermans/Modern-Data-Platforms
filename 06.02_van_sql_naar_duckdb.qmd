@@ -187,6 +187,13 @@ flowchart TD
     A["SQL Server"] --> B["ETL"]
     B["ETL"] --> C[("Data Warehouse")]
     C[("Data Warehouse")] --> D[/"Dashboards"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class D io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class C storage
+
 ```
 
 ---
@@ -206,6 +213,11 @@ flowchart TD
     A[("SQL Database")] --> B[("Parquet")]
     B[("Parquet")] --> C["DuckDB"]
     C["DuckDB"] --> D["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -270,6 +282,13 @@ flowchart TD
     B["ETL"] --> C[("Data Warehouse")]
     C[("Data Warehouse")] --> D["Datamarts"]
     D["Datamarts"] --> E[/"Dashboards"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,C storage
+
 ```
 
 ---
@@ -353,6 +372,11 @@ Niet voor operationele transacties.
 ```{mermaid}
 flowchart TD
     A[/"Dashboard"/] --> B[("Database")]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -368,6 +392,13 @@ flowchart TD
     A[("Database")] --> B[("Parquet")]
     B[("Parquet")] --> C["DuckDB"]
     C["DuckDB"] --> D[/"Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class D io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -483,6 +514,11 @@ flowchart TD
     A["SQL Server"] --> B[("Parquet")]
     B[("Parquet")] --> C[("Data Lake")]
     C[("Data Lake")] --> D["DuckDB"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C storage
+
 ```
 
 ---
@@ -615,6 +651,11 @@ DuckDB sluit hier uitstekend op aan.
 flowchart TD
     A[("Database")] --> B[("Data Warehouse")]
     B[("Data Warehouse")] --> C[/"Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C io
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -625,6 +666,13 @@ flowchart TD
 flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C[/"Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -648,6 +696,11 @@ flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -700,6 +753,11 @@ Bij klassieke oplossingen zien we vaak:
 flowchart TD
     A["Data"] --> B[("Database")]
     B[("Database")] --> C["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 binnen één leverancier.
@@ -712,6 +770,9 @@ DuckDB stimuleert een andere aanpak:
 flowchart TD
     A["Open Data"] --> B["Open Formaten"]
     B["Open Formaten"] --> C["Open Tools"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---

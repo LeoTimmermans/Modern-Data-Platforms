@@ -119,6 +119,11 @@ Machine-learningfeatures
 ```{mermaid}
 flowchart TD
     A("Team A") --> B["Berekening CLV"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class A actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+
 ```
 
 ---
@@ -126,6 +131,11 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A("Team B") --> B["Berekening CLV"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class A actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+
 ```
 
 ---
@@ -133,6 +143,11 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A("Team C") --> B["Berekening CLV"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class A actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+
 ```
 
 ---
@@ -148,6 +163,9 @@ Drie verschillende implementaties.
 ```{mermaid}
 flowchart TD
     A["Feature Store"] --> B["CLV"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -214,6 +232,11 @@ flowchart TD
     B("Feature Engineering") --> C["Feature Store"]
     C["Feature Store"] --> D["Training"]
     D["Training"] --> E["Predictions"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class B actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D,E proc
+
 ```
 
 ---
@@ -469,6 +492,11 @@ flowchart TD
     C["Aggregaties"] --> D["Polars"]
     D["Polars"] --> E["Features"]
     E["Features"] --> F["Feature Store"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -540,6 +568,9 @@ Workflow:
 flowchart TD
     A["Data Refresh"] --> B["Features Berekenen"]
     B["Features Berekenen"] --> C["Feature Store Updaten"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -562,6 +593,9 @@ Gebruik:
 flowchart TD
     A["Events"] --> B["Feature Updates"]
     B["Feature Updates"] --> C["Realtime Predictions"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -585,6 +619,13 @@ flowchart TD
     C[("Gold")] --> D("Feature Engineering")
     D("Feature Engineering") --> E["Feature Store"]
     E["Feature Store"] --> F["Machine Learning"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class D actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---
@@ -680,6 +721,11 @@ flowchart TD
     C[("Gold")] --> D["Feature Store"]
     D["Feature Store"] --> E["Training"]
     E["Training"] --> F["Predictions"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---

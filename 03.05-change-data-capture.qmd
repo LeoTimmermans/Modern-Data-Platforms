@@ -67,6 +67,11 @@ flowchart TD
     A[("Database")] --> B["Lees volledige tabel"]
     B["Lees volledige tabel"] --> C["Vergelijk met vorige versie"]
     C["Vergelijk met vorige versie"] --> D["Zoek verschillen"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -78,6 +83,13 @@ flowchart TD
     A[("Database")] --> B["Ontvang wijziging"]
     B["Ontvang wijziging"] --> C["Verwerk wijziging"]
     C["Verwerk wijziging"] --> D(["Klaar"])
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef startend fill:#dcfce7,stroke:#22c55e,color:#14532d
+class D startend
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -236,6 +248,11 @@ Record wordt verwijderd.
 flowchart TD
     A[("Database")] --> B["Dagelijkse ETL"]
     B["Dagelijkse ETL"] --> C[("Warehouse")]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,C storage
+
 ```
 
 ---
@@ -248,6 +265,11 @@ flowchart TD
     B["CDC"] --> C["Streaming"]
     C["Streaming"] --> D[("Lakehouse")]
     D[("Lakehouse")] --> E["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,D storage
+
 ```
 
 ---
@@ -276,6 +298,11 @@ flowchart TD
     A["UPDATE customer"] --> B[("Database Log")]
     B[("Database Log")] --> C["CDC Engine"]
     C["CDC Engine"] --> D["Pipeline"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -348,6 +375,13 @@ Realtime klantmutaties
 flowchart TD
     A[/"Bron"/] --> B["Full Load"]
     B["Full Load"] --> C[("Parquet")]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class C storage
+
 ```
 
 ---
@@ -359,6 +393,13 @@ flowchart TD
     A[/"Bron"/] --> B["CDC"]
     B["CDC"] --> C[("Parquet Delta")]
     C[("Parquet Delta")] --> D[("Lakehouse")]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class C,D storage
+
 ```
 
 ---
@@ -399,6 +440,9 @@ Bevat actuele businessdata.
 flowchart TD
     A[("Bronze")] --> B[("Silver")]
     B[("Silver")] --> C[("Gold")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---
@@ -611,6 +655,11 @@ flowchart TD
     B["CDC"] --> C[("Kafka")]
     C[("Kafka")] --> D["Consumers"]
     D["Consumers"] --> E[("Lakehouse")]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,C,E storage
+
 ```
 
 ---
@@ -634,6 +683,13 @@ flowchart TD
     C[("Bronze")] --> D[("Silver")]
     D[("Silver")] --> E[("Gold")]
     E[("Gold")] --> F[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class F io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class C,D,E storage
+
 ```
 
 ---

@@ -22,6 +22,9 @@ flowchart TD
     A["Minder data lezen"] --> B["Slimmere opslag"]
     B["Slimmere opslag"] --> C["Efficiëntere query's"]
     C["Efficiëntere query's"] --> D["Betere architectuur"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ---
@@ -145,6 +148,13 @@ flowchart TD
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F["Analytics & ML"]
     F["Analytics & ML"] --> G[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class G io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 Dit is geen toevallige combinatie.

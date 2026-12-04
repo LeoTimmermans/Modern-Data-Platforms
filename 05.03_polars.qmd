@@ -41,6 +41,13 @@ flowchart TD
     A[("CSV")] --> B["Pandas"]
     B["Pandas"] --> C["Transformaties"]
     C["Transformaties"] --> D[/"Resultaat"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class D io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -52,6 +59,11 @@ flowchart TD
     A[("Parquet")] --> B["Lazy Query Plan"]
     B["Lazy Query Plan"] --> C["Optimizer"]
     C["Optimizer"] --> D["Execution"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -214,6 +226,9 @@ wordt de query uitgevoerd.
 flowchart TD
     A["Stap 1 uitvoeren"] --> B["Stap 2 uitvoeren"]
     B["Stap 2 uitvoeren"] --> C["Stap 3 uitvoeren"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -226,6 +241,9 @@ flowchart TD
     B["Stap 2"] --> D["Optimaliseren"]
     C["Stap 3"] --> D["Optimaliseren"]
     D["Optimaliseren"] --> E["Uitvoeren"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,D,B,C,E proc
+
 ```
 
 ---
@@ -592,6 +610,9 @@ Niet alles tegelijk in geheugen laden.
 flowchart TD
     A["Blok"] --> B["Blok"]
     B["Blok"] --> C["Blok"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -785,6 +806,13 @@ flowchart TD
     B["DuckDB"] --> C["Aggregaties"]
     C["Aggregaties"] --> D["Polars"]
     D["Polars"] --> E("Feature Engineering")
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class E actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -892,6 +920,11 @@ flowchart TD
     C["LazyFrame"] --> D["Pushdown"]
     D["Pushdown"] --> E["Optimization"]
     E["Optimization"] --> F["collect()"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---

@@ -118,6 +118,9 @@ Moderne platformen zijn steeds vaker opgebouwd als aparte lagen.
 flowchart TD
     A["Opslag"] --> B["Tabel-formaat"]
     B["Tabel-formaat"] --> C["Compute Engines"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -169,6 +172,9 @@ Daarmee verdwijnt het klassieke probleem van data-uitwisseling:
 flowchart TD
     A["Converteren"] --> B["Kopiëren"]
     B["Kopiëren"] --> C["Wachten"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 Data stroomt in plaats daarvan direct tussen systemen.

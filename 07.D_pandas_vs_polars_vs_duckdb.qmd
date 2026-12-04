@@ -415,6 +415,11 @@ Polars
 ```{mermaid}
 flowchart TD
     A[("CSV")] --> B["Pandas"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -424,6 +429,11 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A[("Parquet")] --> B["Polars"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -433,6 +443,11 @@ of:
 ```{mermaid}
 flowchart TD
     A[("Parquet")] --> B["DuckDB"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -444,6 +459,11 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A[("Parquet")] --> B["DuckDB"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -453,6 +473,11 @@ of:
 ```{mermaid}
 flowchart TD
     A[("Parquet")] --> B["Polars"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -465,6 +490,11 @@ flowchart TD
 flowchart TD
     A[("CSV")] --> B["Pandas"]
     B["Pandas"] --> C["Analyse"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -475,6 +505,11 @@ flowchart TD
 flowchart TD
     A[("Parquet")] --> B["Polars"]
     B["Polars"] --> C["Features"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -485,6 +520,11 @@ flowchart TD
 flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -498,6 +538,11 @@ flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -614,6 +659,13 @@ C --> I{Veel feature engineering?}
 I -->|Ja| J[DuckDB + Polars]
 
 I -->|Nee| K[DuckDB]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D,F,I decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,E,G,H,J,K proc
+classDef startend fill:#dcfce7,stroke:#22c55e,color:#14532d
+class A startend
+
 ```
 
 ---
@@ -700,6 +752,11 @@ flowchart TD
     E["SQL + Analytics"] --> G["Modern Analytics Platform"]
     F["DuckDB"] --> H[("Parquet + DuckDB + Polars")]
     G["Modern Analytics Platform"] --> H[("Parquet + DuckDB + Polars")]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E,F,G proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class H storage
+
 ```
 
 Voor veel organisaties vormt deze laatste combinatie tegenwoordig de meest flexibele, schaalbare en toekomstbestendige keuze.

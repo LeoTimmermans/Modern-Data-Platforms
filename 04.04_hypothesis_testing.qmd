@@ -484,6 +484,9 @@ flowchart TD
     A["Verkeer verdelen"] --> B["Meten"]
     B["Meten"] --> C["Hypothesetoets"]
     C["Hypothesetoets"] --> D["Beslissing"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ---
@@ -629,6 +632,9 @@ flowchart TD
     B["Statistiek"] --> C["Hypothese"]
     C["Hypothese"] --> D["Toets"]
     D["Toets"] --> E["Conclusie"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E proc
+
 ```
 
 ---
@@ -781,6 +787,13 @@ flowchart TD
     B["DuckDB"] --> C["Hypothesetoetsen"]
     C["Hypothesetoetsen"] --> D[/"Dashboard"/]
     D[/"Dashboard"/] --> E["Business Besluit"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class D io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---

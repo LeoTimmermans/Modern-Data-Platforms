@@ -224,6 +224,11 @@ flowchart TD
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F["Analytics"]
     F["Analytics"] --> G["Machine Learning"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E,F,G proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 Deze architectuur combineert:

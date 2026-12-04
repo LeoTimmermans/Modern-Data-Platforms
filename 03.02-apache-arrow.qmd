@@ -57,6 +57,11 @@ flowchart TD
     A[("Database")] --> |copy| B["Pandas"]
     B["Pandas"] --> |copy| C["NumPy"]
     C["NumPy"] --> |copy| D["Machine Learning"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 Iedere stap: copy.
@@ -71,6 +76,11 @@ flowchart TD
     B["Apache Arrow"] --> C["DuckDB"]
     B["Apache Arrow"] --> D["Polars"]
     B["Apache Arrow"] --> E["Spark"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 Data kan veel efficiënter worden gedeeld.
@@ -398,6 +408,11 @@ flowchart TD
     A[("Database")] --> |copy| B["Pandas"]
     B["Pandas"] --> |copy| C["NumPy"]
     C["NumPy"] --> |copy| D["ML Framework"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -410,6 +425,11 @@ flowchart TD
     B["Apache Arrow"] --> C["Polars"]
     B["Apache Arrow"] --> D["DuckDB"]
     B["Apache Arrow"] --> E["PyArrow"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -484,6 +504,11 @@ flowchart TD
     A[("Parquet")] --> B["Arrow"]
     B["Arrow"] --> C["DuckDB"]
     B["Arrow"] --> D["Polars"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -508,6 +533,11 @@ pl.read_parquet(
 flowchart TD
     A[("Parquet")] --> B["Arrow"]
     B["Arrow"] --> C["Polars"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -536,6 +566,11 @@ GROUP BY country;
 flowchart TD
     A[("Parquet")] --> B["Arrow"]
     B["Arrow"] --> C["DuckDB"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -605,6 +640,11 @@ Essentieel voor:
 flowchart TD
     A[("CSV")] --> B["Pandas"]
     B["Pandas"] --> C["Excel"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -617,6 +657,13 @@ flowchart TD
     B["Arrow"] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars"]
     D["Polars"] --> E[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---

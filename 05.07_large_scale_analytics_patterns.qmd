@@ -204,6 +204,9 @@ Data verplaatsen is duur.
 ```{mermaid}
 flowchart TD
     A["10 TB downloaden"] --> B["Analyse uitvoeren"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -213,6 +216,11 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A["Query uitvoeren"] --> B[/"Resultaat terugsturen"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class B io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A proc
+
 ```
 
 ---
@@ -225,6 +233,13 @@ flowchart TD
 flowchart TD
     A[/"Bronnen"/] --> B[("Data Lake")]
     B[("Data Lake")] --> C["Analytics"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -281,6 +296,9 @@ Lakehouse
 flowchart TD
     A[("Bronze")] --> B[("Silver")]
     B[("Silver")] --> C[("Gold")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---
@@ -418,6 +436,9 @@ Snellere dashboards.
 ```{mermaid}
 flowchart TD
     A["Fact Table"] --> B["Dimension Tables"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -429,6 +450,9 @@ flowchart TD
     A["Sales"] --> B["Customer"]
     A["Sales"] --> C["Product"]
     A["Sales"] --> D["Date"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ---
@@ -848,6 +872,11 @@ Grote organisaties.
 flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Aggregatie"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -869,6 +898,13 @@ flowchart TD
 flowchart TD
     A[("Parquet")] --> B["LazyFrames"]
     B["LazyFrames"] --> C("Feature Engineering")
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class C actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -893,6 +929,11 @@ flowchart TD
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F["Analytics"]
     F["Analytics"] --> G["Machine Learning"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E,F,G proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---

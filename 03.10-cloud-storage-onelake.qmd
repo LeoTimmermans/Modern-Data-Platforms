@@ -68,6 +68,9 @@ flowchart TD
     B["Cloud Storage"] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars"]
     D["Polars"] --> E["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E proc
+
 ```
 
 ---
@@ -80,6 +83,11 @@ flowchart TD
 flowchart TD
     A["Server"] --> B["Disk"]
     B["Disk"] --> C[("Database")]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class C storage
+
 ```
 
 ---
@@ -226,6 +234,11 @@ OneDrive voor data
 flowchart TD
     A["Fabric"] --> B[("OneLake")]
     B[("OneLake")] --> C["Alle Workloads"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -268,6 +281,15 @@ flowchart TD
     B("Data Engineering") --> E[("OneLake")]
     C["Data Science"] --> E[("OneLake")]
     D[("Data Warehouse")] --> E[("OneLake")]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class B actor
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class E,D storage
+
 ```
 
 ---
@@ -401,6 +423,13 @@ flowchart TD
     C[("Delta / Iceberg")] --> D["DuckDB"]
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class F io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---
@@ -591,6 +620,13 @@ flowchart TD
     B[("Lakehouse")] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars"]
     D["Polars"] --> E[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -602,6 +638,11 @@ flowchart TD
     A[("S3")] --> B[("Iceberg")]
     B[("Iceberg")] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---

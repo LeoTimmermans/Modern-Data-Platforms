@@ -63,6 +63,11 @@ Hij bepaalt niet zelf hoe elke stap moet, maar zorgt ervoor dat:
 flowchart TD
     A("Engineer") --> B["Handmatig script starten"]
     B["Handmatig script starten"] --> C["Pipeline draait"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class A actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+
 ```
 
 Zonder orchestration:
@@ -80,6 +85,9 @@ Zonder orchestration:
 flowchart TD
     A["Scheduler"] --> B["Pipeline"]
     B["Pipeline"] --> C["Monitoring & Alerts"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 Met orchestration:
@@ -123,6 +131,11 @@ flowchart LR
     B["Transform"] --> C["Load"]
     C["Load"] --> D["Data Quality Checks"]
     D["Data Quality Checks"] --> E[/"Dashboard refresh"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 De orchestrator leest deze grafiek en bepaalt zelf wat parallel kan en wat sequentieel moet.
@@ -264,6 +277,9 @@ flowchart TD
     A["02:00: Extract"] --> B["02:05: Transform"]
     B["02:05: Transform"] --> C["Load"]
     C["Load"] --> D["Quality Checks"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 Geschikt voor:
@@ -282,6 +298,11 @@ Taken starten niet op de klok, maar op een gebeurtenis.
 flowchart TD
     A[("Bestand geplaatst")] --> B["Trigger pipeline"]
     B["Trigger pipeline"] --> C["Verwerk nieuwe data"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 Voorbeelden:

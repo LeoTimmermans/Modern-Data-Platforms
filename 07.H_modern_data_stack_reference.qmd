@@ -48,6 +48,11 @@ D --> E[Analytics]
 E --> F[Machine Learning]
 
 F --> G[AI & Besluitvorming]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E,F,G proc
+
 ```
 
 ---
@@ -92,6 +97,15 @@ M --> O[/"Dashboards"/]
 N --> P[Machine Learning]
 
 P --> Q[AI Solutions]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class N actor
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C,O io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,E,K,L,M,P,Q proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class D,F,G,H,I,J storage
+
 ```
 
 ---
@@ -170,6 +184,11 @@ flowchart TD
 A[/"Bronnen"/]
 
 A --> B[("Data Lake")]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -203,6 +222,9 @@ flowchart LR
 A[("Bronze")] --> B[("Silver")]
 
 B --> C[("Gold")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---
@@ -312,6 +334,11 @@ A --> C[Polars]
 B --> D[Analytics]
 
 C --> E[Machine Learning]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -366,6 +393,13 @@ B --> C[Training]
 C --> D[Model]
 
 D --> E[Voorspellingen]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class B actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -400,6 +434,11 @@ C --> D[AI Agents]
 D --> E[Copilots]
 
 D --> F[Decision Support]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -453,6 +492,9 @@ Data-Centric
 flowchart TD
     A["Platform"] --> B["Opslag"]
     B["Opslag"] --> C["Data"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -463,6 +505,9 @@ flowchart TD
 flowchart TD
     A["Data"] --> B["Open Opslag"]
     B["Open Opslag"] --> C["Verwerkende Tools"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -496,6 +541,9 @@ flowchart TD
     A["Data"] --> B["Vendor"]
     B["Vendor"] --> C["Analytics"]
     C["Analytics"] --> D["AI"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ---
@@ -507,6 +555,9 @@ flowchart TD
     A["Data"] --> B["Open Formaten"]
     B["Open Formaten"] --> C["Open Ecosysteem"]
     C["Open Ecosysteem"] --> D["Verwerkende Tools"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ---
@@ -540,6 +591,11 @@ flowchart TD
     G["Polars"] --> H["Analytics"]
     H["Analytics"] --> I["Machine Learning"]
     I["Machine Learning"] --> J["AI"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class F,G,H,I,J proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C,D,E storage
+
 ```
 
 ---
@@ -657,6 +713,15 @@ J --> K[Machine Learning]
 I --> L[Business Users]
 
 K --> M[AI Solutions]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class J actor
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class G,H,I,K,L,M proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C,D,E,F storage
+
 ```
 
 ---
@@ -678,6 +743,11 @@ flowchart TD
     E["Polars"] --> F["Analytics"]
     F["Analytics"] --> G["Machine Learning"]
     G["Machine Learning"] --> H["AI"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,D,E,F,G,H proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C storage
+
 ```
 
 Met daaronder één overkoepelend principe:

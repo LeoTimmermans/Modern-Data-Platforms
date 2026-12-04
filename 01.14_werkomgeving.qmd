@@ -239,6 +239,13 @@ B -->|Nee| F{ML-experimenten met GPU nodig?}
 F -->|Ja| G[Google Colab]
 
 F -->|Nee| H[JupyterLab of notebook in de IDE]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,C,F decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E,G,H proc
+classDef startend fill:#dcfce7,stroke:#22c55e,color:#14532d
+class A startend
+
 ```
 
 ---

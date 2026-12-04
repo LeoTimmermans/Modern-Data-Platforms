@@ -68,6 +68,9 @@ flowchart TD
     B["EDA"] --> C["Statistiek"]
     C["Statistiek"] --> D["Machine Learning"]
     D["Machine Learning"] --> E["Resultaten"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E proc
+
 ```
 
 ---
@@ -807,6 +810,11 @@ flowchart TD
     A[("Gold Dataset")] --> B["DuckDB"]
     B["DuckDB"] --> C["EDA"]
     C["EDA"] --> D["Modellering"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -903,6 +911,13 @@ flowchart TD
     B["DuckDB"] --> C["EDA"]
     C["EDA"] --> D("Feature Engineering")
     D("Feature Engineering") --> E["Machine Learning"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class D actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---

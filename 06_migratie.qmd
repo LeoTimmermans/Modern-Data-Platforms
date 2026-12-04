@@ -191,6 +191,9 @@ Bijvoorbeeld:
 ```{mermaid}
 flowchart TD
     A[("CSV")] --> B[("Parquet")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -200,6 +203,9 @@ Daarna:
 ```{mermaid}
 flowchart TD
     A["Pandas"] --> B["Polars"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -209,6 +215,9 @@ Daarna:
 ```{mermaid}
 flowchart TD
     A[("Traditioneel Data Warehouse")] --> B[("Lakehouse")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -393,6 +402,11 @@ flowchart TD
     A["Opslag"] --> B[("Database")]
     B[("Database")] --> C["Analytics"]
     C["Analytics"] --> D["AI"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 binnen één platform.

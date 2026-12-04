@@ -74,6 +74,11 @@ flowchart TD
     C["Validaties"] --> D["Kwaliteitscontroles"]
     D["Kwaliteitscontroles"] --> E["Opslag"]
     E["Opslag"] --> F["Analytics"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E,F proc
+
 ```
 
 ---
@@ -86,6 +91,9 @@ flowchart TD
 flowchart TD
     A[("Bronze")] --> B[("Silver")]
     B[("Silver")] --> C[("Gold")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---
@@ -627,6 +635,13 @@ flowchart TD
     B["ETL"] --> C["Monitoring"]
     C["Monitoring"] --> D["Alerts"]
     D["Alerts"] --> E("Engineer")
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class E actor
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+
 ```
 
 ---
@@ -770,6 +785,13 @@ flowchart TD
     D[("Silver")] --> E["Business Rules"]
     E["Business Rules"] --> F[("Gold")]
     F[("Gold")] --> G[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A,G io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,D,F storage
+
 ```
 
 ---

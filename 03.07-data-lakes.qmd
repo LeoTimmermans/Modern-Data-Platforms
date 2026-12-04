@@ -60,6 +60,13 @@ Een Data Lake kan bevatten:
 flowchart TD
     A[/"Bronnen"/] --> B[("Data Lake")]
     B[("Data Lake")] --> C["Analytics"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -73,6 +80,9 @@ Vroeger:
 ```{mermaid}
 flowchart TD
     A[("Database")] --> B[("Data Warehouse")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -131,6 +141,13 @@ flowchart TD
     E[("Data Lake")] --> F["DuckDB"]
     F["DuckDB"] --> G["Polars"]
     G["Polars"] --> H[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C,H io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,D,F,G proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class E storage
+
 ```
 
 ---
@@ -304,6 +321,9 @@ Business-ready datasets.
 flowchart TD
     A[("Bronze")] --> B[("Silver")]
     B[("Silver")] --> C[("Gold")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---
@@ -534,6 +554,13 @@ flowchart TD
     B[("Bronze")] --> C[("Silver")]
     C[("Silver")] --> D[("Gold")]
     D[("Gold")] --> E[/"Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C,D storage
+
 ```
 ----
 
@@ -578,6 +605,13 @@ flowchart TD
     B[("Parquet")] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars"]
     D["Polars"] --> E[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---

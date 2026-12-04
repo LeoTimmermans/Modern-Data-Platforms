@@ -393,6 +393,9 @@ flowchart TD
     A["Baseline"] --> B["Optimalisatie"]
     B["Optimalisatie"] --> C["Nieuwe Meting"]
     C["Nieuwe Meting"] --> D["Vergelijking"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ---
@@ -471,6 +474,11 @@ Bijvoorbeeld:
 flowchart TD
     A[("Parquet lezen")] --> B["Transformatie"]
     B["Transformatie"] --> C["Aggregatie"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -874,6 +882,11 @@ flowchart TD
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Benchmarking"]
     D["Benchmarking"] --> E["Optimalisatie"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -935,6 +948,9 @@ flowchart TD
     C["Optimaliseren"] --> D["Meten"]
     D["Meten"] --> E["Vergelijken"]
     E["Vergelijken"] --> F["Documenteren"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E,F proc
+
 ```
 
 ---

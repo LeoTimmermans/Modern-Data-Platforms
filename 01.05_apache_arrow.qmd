@@ -25,6 +25,13 @@ flowchart TD
     A[("Database")] --> B["Pandas"]
     B["Pandas"] --> C["NumPy"]
     C["NumPy"] --> D[/"Visualisatiepakket"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class D io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 Iedere stap kopieerde gegevens.
@@ -44,6 +51,11 @@ flowchart TD
     B["Arrow"] --> D["Polars"]
     B["Arrow"] --> E["DuckDB"]
     B["Arrow"] --> F["Spark"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ### Voordelen

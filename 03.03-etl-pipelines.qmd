@@ -33,6 +33,13 @@ flowchart TD
     B[("Parquet")] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars"]
     D["Polars"] --> E[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A,E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ## Wat Is Een ETL Pipeline?
@@ -57,6 +64,11 @@ flowchart TD
     B["Extract"] --> C["Transform"]
     C["Transform"] --> D["Load"]
     D["Load"] --> E["Analytics"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E proc
+
 ```
 
 ---
@@ -444,6 +456,11 @@ CSV
 flowchart TD
     A[("CSV")] --> B["Pandas"]
     B["Pandas"] --> C[("CSV")]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,C storage
+
 ```
 
 ---
@@ -455,6 +472,11 @@ flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D[("Parquet")]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,D storage
+
 ```
 
 ---
@@ -478,6 +500,13 @@ flowchart TD
     B["Extract"] --> C["Transform"]
     C["Transform"] --> D[("Parquet")]
     D[("Parquet")] --> E[/"Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class D storage
+
 ```
 
 ---
@@ -500,6 +529,11 @@ Geschikt voor:
 flowchart TD
     A[("Kafka")] --> B["Transform"]
     B["Transform"] --> C["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -583,6 +617,9 @@ sales = (
 flowchart TD
     A[("Bronze")] --> B[("Silver")]
     B[("Silver")] --> C[("Gold")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---

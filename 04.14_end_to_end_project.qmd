@@ -73,6 +73,13 @@ flowchart TD
     G["Feature Store"] --> H["Machine Learning"]
     H["Machine Learning"] --> I["Predictions"]
     I["Predictions"] --> J[/"Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class J io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,G,H,I proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class D,E,F storage
+
 ```
 
 ---
@@ -447,6 +454,9 @@ Test
 ```{mermaid}
 flowchart TD
     A["Verleden"] --> B["Toekomst"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -569,6 +579,11 @@ flowchart TD
     A["Sensor Event"] --> B("Feature Engineering")
     B("Feature Engineering") --> C["Model"]
     C["Model"] --> D["Risicoscore"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class B actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D proc
+
 ```
 
 ---
@@ -670,6 +685,13 @@ Management ziet:
 flowchart TD
     A["Predictions"] --> B[("Gold Tables")]
     B[("Gold Tables")] --> C[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -691,6 +713,15 @@ flowchart TD
     I["Machine Learning"] --> J["Evaluation"]
     J["Evaluation"] --> K["Predictions"]
     K["Predictions"] --> L[/"Power BI"/]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class G actor
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class L io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,H,I,J,K proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class D,E,F storage
+
 ```
 
 ---
@@ -723,6 +754,13 @@ flowchart TD
     E["Polars"] --> F["Feature Store"]
     F["Feature Store"] --> G["Machine Learning"]
     G["Machine Learning"] --> H[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class H io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E,F,G proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---

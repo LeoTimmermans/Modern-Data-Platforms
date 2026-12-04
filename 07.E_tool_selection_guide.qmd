@@ -87,6 +87,13 @@ C --> I{Veel feature engineering?}
 I -->|Ja| J[DuckDB + Polars]
 
 I -->|Nee| K[DuckDB]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D,F,I decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,E,G,H,J,K proc
+classDef startend fill:#dcfce7,stroke:#22c55e,color:#14532d
+class A startend
+
 ```
 
 ---
@@ -153,6 +160,13 @@ B -->|Nee| D{Moet een mens het bestand kunnen lezen?}
 D -->|Ja| E[("CSV")]
 
 D -->|Nee| F[("Parquet")]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class C,E,F storage
+
 ```
 
 ---
@@ -218,6 +232,13 @@ G --> I{Feature engineering nodig?}
 I -->|Ja| J[DuckDB + Polars]
 
 I -->|Nee| K[DuckDB]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D,F,I decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,E,G,H,J,K proc
+classDef startend fill:#dcfce7,stroke:#22c55e,color:#14532d
+class A startend
+
 ```
 
 ---
@@ -269,6 +290,11 @@ F --> G{Feature engineering of ETL?}
 G -->|Ja| H[Migratie aanbevolen]
 
 G -->|Nee| I[Business case onderzoeken]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D,G decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,E,F,H,I proc
+
 ```
 
 ---
@@ -310,6 +336,13 @@ C --> F{Parquet aanwezig?}
 F -->|Ja| G[DuckDB sterk aanbevolen]
 
 F -->|Nee| H[("Parquet overwegen")]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D,F decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,E,G proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class H storage
+
 ```
 
 ---
@@ -320,6 +353,11 @@ F -->|Nee| H[("Parquet overwegen")]
 flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -339,6 +377,15 @@ B -->|Ja| D{Historische data bewaren?}
 D -->|Nee| E[Eenvoudigere architectuur mogelijk]
 
 D -->|Ja| F[("Data Lake aanbevolen")]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class E proc
+classDef startend fill:#dcfce7,stroke:#22c55e,color:#14532d
+class A startend
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class C,F storage
+
 ```
 
 ---
@@ -369,6 +416,13 @@ B -->|Nee| D{Analytics & BI nodig?}
 D -->|Ja| E[("Lakehouse")]
 
 D -->|Nee| C
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D decision
+classDef startend fill:#dcfce7,stroke:#22c55e,color:#14532d
+class A startend
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class C,E storage
+
 ```
 
 ---
@@ -414,6 +468,13 @@ C --> F[Arrow]
 C --> G[SQL]
 
 C --> H[DuckDB / Polars]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D,F,G,H proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class E storage
+
 ```
 
 ---
@@ -463,6 +524,13 @@ flowchart TD
     G["DuckDB"] --> H["Polars"]
     H["Polars"] --> I["Analytics"]
     I["Analytics"] --> J["Machine Learning"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class G,H,I,J proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C,D,E,F storage
+
 ```
 
 ---

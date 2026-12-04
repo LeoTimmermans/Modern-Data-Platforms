@@ -385,6 +385,9 @@ Bijvoorbeeld:
 ```{mermaid}
 flowchart TD
     A[("CSV")] --> B[("Parquet")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -564,6 +567,9 @@ Behouden bestaande kennis.
 ```{mermaid}
 flowchart TD
     A["SQL Server"] --> B["DuckDB"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -711,6 +717,9 @@ Voorbeeld:
 ```{mermaid}
 flowchart TD
     A[("CSV")] --> B[("Parquet")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -720,6 +729,9 @@ of:
 ```{mermaid}
 flowchart TD
     A["Pandas"] --> B["Polars"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---

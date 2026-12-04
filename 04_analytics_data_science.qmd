@@ -54,6 +54,13 @@ flowchart TD
     C["Betrouwbare Datasets"] --> D["Analytics"]
     D["Analytics"] --> E["Machine Learning"]
     E["Machine Learning"] --> F["Business Value"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class B actor
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D,E,F proc
+
 ```
 
 Deel III richtte zich op:
@@ -132,6 +139,11 @@ flowchart TD
     C[("Bronze / Silver / Gold")] --> D["DuckDB"]
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F["Analytics & AI"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 Waar Deel III eindigde bij de Gold Layer, begint Deel IV juist daar.
@@ -234,6 +246,11 @@ flowchart TD
     C("Feature Engineering") --> D["Machine Learning"]
     D["Machine Learning"] --> E["Evaluatie"]
     E["Evaluatie"] --> F["Deployment"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class C actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,D,E,F proc
+
 ```
 
 Deze structuur vormt ook de opbouw van dit deel.

@@ -11,6 +11,9 @@ De meeste beginners bouwen ETL-processen volgens het volgende patroon:
 flowchart TD
     A["Lees alles"] --> B["Verwerk alles"]
     B["Verwerk alles"] --> C["Schrijf alles weg"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 Dat werkt prima voor:
@@ -79,6 +82,11 @@ flowchart TD
     A[/"Bron"/] --> B["100 miljoen records"]
     B["100 miljoen records"] --> C["Transform"]
     C["Transform"] --> D["Opslaan"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+
 ```
 
 ---
@@ -90,6 +98,11 @@ flowchart TD
     A[/"Bron"/] --> B["20.000 gewijzigde records"]
     B["20.000 gewijzigde records"] --> C["Transform"]
     C["Transform"] --> D["Opslaan"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+
 ```
 
 ---
@@ -330,6 +343,9 @@ nieuwe dataset
 flowchart TD
     A["Snapshot A"] --> B["Vergelijk"]
     B["Vergelijk"] --> C["Snapshot B"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -509,6 +525,13 @@ flowchart TD
     C["Transform"] --> D["Validate"]
     D["Validate"] --> E[("Parquet")]
     E[("Parquet")] --> F[/"Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A,F io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class E storage
+
 ```
 
 ---
@@ -539,6 +562,9 @@ Geaggregeerde businessdata.
 flowchart TD
     A[("Bronze")] --> B[("Silver")]
     B[("Silver")] --> C[("Gold")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 alleen voor gewijzigde records.

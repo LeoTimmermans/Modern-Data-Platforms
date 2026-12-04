@@ -404,6 +404,11 @@ flowchart TD
     F[("Data Lakes")] --> G[("Lakehouses")]
     G[("Lakehouses")] --> H["Machine Learning"]
     H["Machine Learning"] --> I["AI & Agents"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,D,E,H,I proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class C,F,G storage
+
 ```
 
 ---

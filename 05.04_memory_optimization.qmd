@@ -611,6 +611,9 @@ Maar:
 flowchart TD
     A["Batch"] --> B["Batch"]
     B["Batch"] --> C["Batch"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -647,6 +650,9 @@ Verwerk data in stukken.
 flowchart TD
     A["1 miljoen records"] --> B["1 miljoen records"]
     B["1 miljoen records"] --> C["1 miljoen records"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -844,6 +850,11 @@ flowchart TD
     B["DuckDB"] --> C["Aggregaties"]
     C["Aggregaties"] --> D["Polars Lazy"]
     D["Polars Lazy"] --> E["Features"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -864,6 +875,11 @@ flowchart TD
     B["Partitionering"] --> C["Pushdown"]
     C["Pushdown"] --> D["Streaming"]
     D["Streaming"] --> E["Lazy Execution"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -925,6 +941,11 @@ flowchart TD
     C["DuckDB"] --> D["Polars Lazy"]
     D["Polars Lazy"] --> E["Streaming"]
     E["Streaming"] --> F["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---

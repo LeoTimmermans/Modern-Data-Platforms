@@ -389,6 +389,9 @@ Bij streaming hoeft niet alle data tegelijk in geheugen aanwezig te zijn.
 ```{mermaid}
 flowchart TD
     A["Lees volledige dataset"] --> B["Verwerk dataset"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -399,6 +402,9 @@ flowchart TD
 flowchart TD
     A["Chunk 1"] --> B["Chunk 2"]
     B["Chunk 2"] --> C["Chunk 3"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -602,6 +608,11 @@ flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---

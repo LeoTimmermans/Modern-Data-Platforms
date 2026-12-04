@@ -352,6 +352,11 @@ flowchart TD
     A("Gebruikers") --> B["Gedrag"]
     B["Gedrag"] --> C["Vergelijkbaarheid"]
     C["Vergelijkbaarheid"] --> D["Aanbevelingen"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class A actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+
 ```
 
 ---
@@ -369,6 +374,9 @@ flowchart TD
     A["Objecten"] --> B["Gebruikspatronen"]
     B["Gebruikspatronen"] --> C["Gelijkenis"]
     C["Gelijkenis"] --> D["Aanbevelingen"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ---
@@ -592,6 +600,13 @@ flowchart TD
     C["Segmentatie"] --> D["Similarity Scores"]
     D["Similarity Scores"] --> E["Ranking"]
     E["Ranking"] --> F["Aanbevelingen"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class B actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -660,6 +675,11 @@ flowchart TD
     C[("Gold")] --> D["Features"]
     D["Features"] --> E["Recommendation Engine"]
     E["Recommendation Engine"] --> F["Applicatie"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---

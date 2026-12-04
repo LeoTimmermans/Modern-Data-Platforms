@@ -221,6 +221,11 @@ flowchart TD
     A["ETL"] --> B[("Parquet")]
     B[("Parquet")] --> C["OLAP"]
     C["OLAP"] --> D["BI"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -232,6 +237,11 @@ flowchart TD
     A["ETL"] --> B("Feature Engineering")
     B("Feature Engineering") --> C["ML"]
     C["ML"] --> D["MLOps"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class B actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D proc
+
 ```
 
 ---
@@ -243,6 +253,11 @@ flowchart TD
     A[("Data Lake")] --> B["LLM"]
     B["LLM"] --> C["RAG"]
     C["RAG"] --> D["AI Agent"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -256,6 +271,13 @@ flowchart TD
     C["SQL"] --> D["BI"]
     D["BI"] --> E["ML"]
     E["ML"] --> F["AI"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---

@@ -824,6 +824,11 @@ flowchart TD
     B["Kalender Features"] --> C["Lag Features"]
     C["Lag Features"] --> D["Rolling Features"]
     D["Rolling Features"] --> E["Forecasting Model"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -838,6 +843,11 @@ flowchart TD
     B[("Silver")] --> C[("Gold")]
     C[("Gold")] --> D["DuckDB"]
     D["DuckDB"] --> E["Forecasting"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---

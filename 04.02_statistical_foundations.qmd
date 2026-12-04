@@ -802,6 +802,11 @@ flowchart TD
     A[("Gold Dataset")] --> B["EDA"]
     B["EDA"] --> C["Statistiek"]
     C["Statistiek"] --> D["Modellering"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---

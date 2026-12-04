@@ -336,6 +336,9 @@ Een eerste moderniseringsstap is vaak:
 ```{mermaid}
 flowchart TD
     A[("CSV")] --> B[("Parquet")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -353,6 +356,9 @@ In werkelijkheid levert vaak deze stap de meeste winst:
 ```{mermaid}
 flowchart TD
     A[("CSV")] --> B[("Parquet")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -362,6 +368,9 @@ Daarna:
 ```{mermaid}
 flowchart TD
     A["Pandas"] --> B["Polars"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -428,6 +437,9 @@ Vaak:
 flowchart TD
     A["Stap"] --> B["Stap"]
     B["Stap"] --> C["Stap"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -440,6 +452,9 @@ Vaak:
 flowchart TD
     A["Volledig plan"] --> B["Optimaliseren"]
     B["Optimaliseren"] --> C["Uitvoeren"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -515,6 +530,11 @@ flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -553,6 +573,9 @@ Gebruik:
 flowchart TD
     A["Benchmark"] --> B["Migratie"]
     B["Migratie"] --> C["Benchmark"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -562,6 +585,9 @@ Nooit:
 ```{mermaid}
 flowchart TD
     A["Migreren"] --> B["Hopen op winst"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---

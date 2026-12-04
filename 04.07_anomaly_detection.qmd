@@ -76,6 +76,9 @@ flowchart TD
     A["Data"] --> B["Normaal Gedrag"]
     B["Normaal Gedrag"] --> C["Afwijkingen"]
     C["Afwijkingen"] --> D["Actie"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ---
@@ -713,6 +716,13 @@ flowchart TD
     A[("Gold Data")] --> B("Feature Engineering")
     B("Feature Engineering") --> C["Anomaly Scores"]
     C["Anomaly Scores"] --> D["Alerts"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class B actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -726,6 +736,9 @@ flowchart TD
     A["Events"] --> B["Streaming"]
     B["Streaming"] --> C["Anomaly Detection"]
     C["Anomaly Detection"] --> D["Alert"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ---
@@ -761,6 +774,11 @@ flowchart TD
     B[("Silver")] --> C[("Gold")]
     C[("Gold")] --> D["DuckDB"]
     D["DuckDB"] --> E["Anomaly Detection"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---

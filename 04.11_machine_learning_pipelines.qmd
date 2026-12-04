@@ -28,6 +28,11 @@ flowchart TD
     C["Training"] --> D["Evaluatie"]
     D["Evaluatie"] --> E["Deployment"]
     E["Deployment"] --> F["Monitoring"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class B actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D,E,F proc
+
 ```
 
 Deze verzameling stappen noemen we een:
@@ -116,6 +121,15 @@ flowchart TD
     E["Model Training"] --> F["Evaluatie"]
     F["Evaluatie"] --> G["Deployment"]
     G["Deployment"] --> H["Monitoring"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class C actor
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E,F,G,H proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -146,6 +160,9 @@ De pipeline start met data.
 flowchart TD
     A[("Bronze")] --> B[("Silver")]
     B[("Silver")] --> C[("Gold")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---
@@ -310,6 +327,9 @@ Wel:
 ```{mermaid}
 flowchart TD
     A["Verleden"] --> B["Toekomst"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -533,6 +553,11 @@ flowchart TD
     A["Nieuwe data"] --> B["Model"]
     B["Model"] --> C["Voorspellingen"]
     C["Voorspellingen"] --> D[/"Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class D io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -545,6 +570,9 @@ flowchart TD
 flowchart TD
     A["Nieuwe aanvraag"] --> B["Model"]
     B["Model"] --> C["Risicoscore"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -719,6 +747,15 @@ flowchart TD
     D("Feature Engineering") --> E["Training"]
     E["Training"] --> F["Predictions"]
     F["Predictions"] --> G[/"Dashboard"/]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class D actor
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class G io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---
@@ -744,6 +781,9 @@ flowchart TD
     B["Features"] --> C["Training"]
     C["Training"] --> D["Evaluatie"]
     D["Evaluatie"] --> E["Deployment"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E proc
+
 ```
 
 ---
@@ -801,6 +841,11 @@ flowchart TD
     C["Polars"] --> D["Feature Store"]
     D["Feature Store"] --> E["Training"]
     E["Training"] --> F["Deployment"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---

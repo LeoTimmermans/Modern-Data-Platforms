@@ -770,6 +770,11 @@ flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -852,6 +857,11 @@ flowchart TD
     C["SQL Analytics"] --> E["Open Data Architecturen"]
     D["DuckDB"] --> F[("Parquet + DuckDB + Polars")]
     E["Open Data Architecturen"] --> F[("Parquet + DuckDB + Polars")]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class F storage
+
 ```
 
 Samen vormen DuckDB en Polars momenteel een van de krachtigste combinaties voor moderne analytics, Data Engineering en machine learning workloads.

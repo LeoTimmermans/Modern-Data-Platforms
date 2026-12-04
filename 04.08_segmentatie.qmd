@@ -389,6 +389,9 @@ flowchart TD
     A["Start clusters"] --> B["Records toewijzen"]
     B["Records toewijzen"] --> C["Clusters herberekenen"]
     C["Clusters herberekenen"] --> D["Herhalen"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ---
@@ -687,6 +690,13 @@ flowchart TD
     C("Feature Engineering") --> D["Segmentatie"]
     D["Segmentatie"] --> E["Interpretatie"]
     E["Interpretatie"] --> F["Business Actie"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class C actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -728,6 +738,11 @@ flowchart TD
     C["Feature Set"] --> D["Polars"]
     D["Polars"] --> E["Clustering"]
     E["Clustering"] --> F["Segmenten"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---

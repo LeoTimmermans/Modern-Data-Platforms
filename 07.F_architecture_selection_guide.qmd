@@ -23,6 +23,13 @@ Veel organisaties beginnen met een relatief eenvoudige omgeving:
 flowchart TD
     A[("CSV")] --> B["Excel"]
     B["Excel"] --> C[/"Rapportage"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 Na verloop van tijd ontstaat meer data, meer gebruikers en meer complexiteit.
@@ -166,6 +173,13 @@ flowchart TD
     B["CRM"] --> E[("Data Lake")]
     C[/"API's"/] --> E[("Data Lake")]
     D["Excel"] --> E[("Data Lake")]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class E storage
+
 ```
 
 ------------------------------------------------------------------------
@@ -321,6 +335,11 @@ flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ------------------------------------------------------------------------
@@ -396,6 +415,9 @@ flowchart TD
     A["Data"] --> B["Storage"]
     B["Storage"] --> C["Analytics"]
     C["Analytics"] --> D["AI"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 volledig afhankelijk wordt van één leverancier.
@@ -413,6 +435,9 @@ flowchart TD
     A["Data"] --> B["Open Opslag"]
     B["Open Opslag"] --> C["Open Formaten"]
     C["Open Formaten"] --> D["Verwerkende Tools"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ------------------------------------------------------------------------
@@ -422,6 +447,9 @@ Niet:
 ```{mermaid}
 flowchart TD
     A["Platform"] --> B["Data"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ------------------------------------------------------------------------
@@ -460,6 +488,13 @@ flowchart TD
     H["Polars"] --> I["Analytics"]
     I["Analytics"] --> J["Machine Learning"]
     J["Machine Learning"] --> K["AI"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class G,H,I,J,K proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C,D,E,F storage
+
 ```
 
 ## Referentiearchitecturen
@@ -487,6 +522,11 @@ A[("CSV / Excel / API")] --> B[("Parquet")]
 B --> C[DuckDB]
 C --> D[Polars]
 D --> E[Analytics]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 #### Voordelen
@@ -532,6 +572,13 @@ F --> G[Polars]
 G --> H[Analytics]
 
 G --> I[Machine Learning]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,F,G,H,I proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class D,E storage
+
 ```
 
 #### Voordelen
@@ -583,6 +630,13 @@ H --> J[Polars]
 I --> K[/"Dashboards"/]
 
 J --> L[Machine Learning]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class D,K io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,I,J,L proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class E,F,G,H storage
+
 ```
 
 #### Voordelen
@@ -637,6 +691,13 @@ G --> K
 H --> K
 I --> K
 J --> K
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class F,G,H,I,J,K proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C,D,E storage
+
 ```
 
 #### Belangrijk Principe
@@ -684,6 +745,15 @@ I --> J[Copilots]
 I --> K[RAG Systems]
 
 I --> L[Decision Support]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class G actor
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E,F,H,I,J,K,L proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C storage
+
 ```
 
 #### Kenmerk
@@ -737,6 +807,13 @@ L --> N[Machine Learning]
 M --> O[Business Users]
 
 N --> P[AI & Predictive Analytics]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C,M io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,E,K,L,N,O,P proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class D,F,G,H,I,J storage
+
 ```
 
 ### Waarom Deze Architectuur?
@@ -761,6 +838,11 @@ flowchart TD
     E[("Lakehouse Architecturen")] --> F["Analytics"]
     F["Analytics"] --> G["Machine Learning"]
     G["Machine Learning"] --> H["AI"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,F,G,H proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,E storage
+
 ```
 
 Het resultaat is een data-platform dat performant, beheersbaar en toekomstbestendig is, terwijl de organisatie controle houdt over haar data en toekomstige technologiekeuzes.

@@ -812,6 +812,11 @@ flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -884,6 +889,9 @@ flowchart TD
     C["Grotere datasets"] --> E["SQL Analytics"]
     D["Polars"] --> F["DuckDB"]
     E["SQL Analytics"] --> F["DuckDB"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E,F proc
+
 ```
 
 Hoewel er overlap bestaat, vormt Polars tegenwoordig voor veel organisaties de natuurlijke opvolger van Pandas voor moderne data processing.

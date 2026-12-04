@@ -208,6 +208,9 @@ flowchart TD
     B["Gebruik efficiënte opslag"] --> C["Gebruik efficiënte algoritmen"]
     C["Gebruik efficiënte algoritmen"] --> D["Gebruik parallelisme"]
     D["Gebruik parallelisme"] --> E["Optimaliseer hardware"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E proc
+
 ```
 
 ---
@@ -476,6 +479,11 @@ In de eerste vier delen hebben we een volledig modern data-platform opgebouwd:
 flowchart TD
     A("Data Engineering") --> B["Analytics"]
     B["Analytics"] --> C["Machine Learning"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class A actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+
 ```
 
 In Deel V voegen we een nieuwe dimensie toe:

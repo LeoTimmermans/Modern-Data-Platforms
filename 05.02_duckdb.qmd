@@ -28,6 +28,9 @@ Het verschil:
 ```{mermaid}
 flowchart TD
     A["Query's schrijven"] --> B["Query's begrijpen"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 Performance Engineering begint bij inzicht in hoe een query wordt uitgevoerd.
@@ -63,6 +66,9 @@ flowchart TD
     C["Binder"] --> D["Optimizer"]
     D["Optimizer"] --> E["Execution Plan"]
     E["Execution Plan"] --> F["Uitvoering"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E,F proc
+
 ```
 
 Het plan is de sleutel tot performance-analyse.
@@ -183,6 +189,9 @@ WHERE order_date >= '2024-01-01'
 flowchart TD
     A["Alle rijen lezen"] --> B["Filteren"]
     B["Filteren"] --> C["Kolommen selecteren"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -192,6 +201,9 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A["Alleen gefilterde rijen lezen"] --> B["Alleen benodigde kolommen lezen"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 DuckDB doet dit automatisch.
@@ -790,6 +802,9 @@ Voor iedere productiequery:
 flowchart TD
     A["Meet eerst"] --> B["Optimaliseer de grootste bottleneck"]
     B["Optimaliseer de grootste bottleneck"] --> C["Meet opnieuw"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 Performance Engineering is een iteratie, geen eenmalige handeling.

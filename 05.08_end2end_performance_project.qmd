@@ -121,6 +121,13 @@ flowchart TD
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F["Analytics"]
     F["Analytics"] --> G[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A,G io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -221,6 +228,9 @@ Storage:
 ```{mermaid}
 flowchart TD
     A["20 TB"] --> B["6 TB"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -345,6 +355,11 @@ ETL-tool leest:
 flowchart TD
     A[("CSV")] --> B["Python"]
     B["Python"] --> C["Pandas"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -355,6 +370,11 @@ flowchart TD
 flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Aggregaties"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -699,6 +719,9 @@ Na iedere optimalisatie.
 ```{mermaid}
 flowchart TD
     A["240 minuten"] --> B["5 minuten"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---
@@ -754,6 +777,13 @@ flowchart TD
     G["Aggregations"] --> H["Feature Store"]
     H["Feature Store"] --> I["Analytics & ML"]
     I["Analytics & ML"] --> J[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class J io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,E,F,G,H,I proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,D storage
+
 ```
 
 ---
@@ -783,6 +813,9 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A["20 TB"] --> B["6 TB"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ---

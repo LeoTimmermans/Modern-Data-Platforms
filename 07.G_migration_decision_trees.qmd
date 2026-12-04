@@ -69,6 +69,11 @@ F -->|Ja| C
 E -->|Ja| C
 
 D -->|Ja| C
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D,E,F decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,G proc
+
 ```
 
 ---
@@ -102,6 +107,13 @@ B -->|Ja| D{Groter dan enkele honderden MB?}
 D -->|Nee| E[("Parquet overwegen")]
 
 D -->|Ja| F[Migratie sterk aanbevolen]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,C,E storage
+
 ```
 
 ---
@@ -113,6 +125,9 @@ Vrijwel iedere analytics-workload profiteert van:
 ```{mermaid}
 flowchart TD
     A[("CSV")] --> B[("Parquet")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B storage
+
 ```
 
 ---
@@ -145,6 +160,11 @@ F --> G{Veel transformaties?}
 G -->|Ja| H[Migratie aanbevolen]
 
 G -->|Nee| I[Business case beoordelen]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D,G decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,E,F,H,I proc
+
 ```
 
 ---
@@ -186,6 +206,13 @@ D -->|Ja| F{Parquet beschikbaar?}
 F -->|Nee| G[("Eerst Parquet")]
 
 F -->|Ja| H[DuckDB sterke kandidaat]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D,F decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,E,H proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class G storage
+
 ```
 
 ---
@@ -216,6 +243,13 @@ B -->|Ja| D{Veel analytics workloads?}
 D -->|Nee| E[Traditionele ETL mogelijk voldoende]
 
 D -->|Ja| F[("Lakehouse overwegen")]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class F storage
+
 ```
 
 ---
@@ -247,6 +281,13 @@ B -->|Ja| D{Meerdere bronnen?}
 D -->|Nee| E[Kleinere oplossing mogelijk]
 
 D -->|Ja| F[("Data Lake aanbevolen")]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class F storage
+
 ```
 
 ---
@@ -266,6 +307,13 @@ B -->|Ja| D{Datakwaliteit belangrijk?}
 D -->|Nee| E[Eenvoudige structuur]
 
 D -->|Ja| F[("Bronze Silver Gold")]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B,D decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class F storage
+
 ```
 
 ---
@@ -296,6 +344,11 @@ B -->|Ja| D[Gefaseerd migreren]
 C --> E[Strangler Pattern]
 
 D --> E
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D,E proc
+
 ```
 
 ---
@@ -337,6 +390,15 @@ C --> F[Apache Arrow]
 C --> G[SQL]
 
 C --> H[/"Open APIs"/]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B decision
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class H io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D,F,G proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class E storage
+
 ```
 
 ---
@@ -386,6 +448,13 @@ E --> F[DuckDB]
 E --> G[Polars]
 
 E --> H[Toekomstige Tools]
+classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
+class B decision
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D,F,G,H proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class E storage
+
 ```
 
 ---
@@ -418,6 +487,11 @@ H --> J[Machine Learning]
 I --> K[AI]
 
 J --> K
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class G,H,I,J,K proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C,D,E,F storage
+
 ```
 
 ---
@@ -444,6 +518,9 @@ E --> F[Gefaseerde Uitrol]
 F --> G[Optimalisatie]
 
 G --> H[Monitoring]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E,F,G,H proc
+
 ```
 
 ---
@@ -499,6 +576,9 @@ flowchart TD
     C["Pilot"] --> D["Valideren"]
     D["Valideren"] --> E["Gefaseerd uitrollen"]
     E["Gefaseerd uitrollen"] --> F["Optimaliseren"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E,F proc
+
 ```
 
 Door deze aanpak te combineren met open standaarden zoals Parquet, Apache Arrow en SQL ontstaat een migratiestrategie die niet alleen technisch succesvol is, maar ook toekomstbestendig blijft.

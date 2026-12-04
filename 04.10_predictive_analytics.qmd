@@ -73,6 +73,9 @@ flowchart TD
     A["Descriptive Analytics"] --> B["Diagnostic Analytics"]
     B["Diagnostic Analytics"] --> C["Predictive Analytics"]
     C["Predictive Analytics"] --> D["Prescriptive Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ------------------------------------------------------------------------
@@ -196,6 +199,11 @@ flowchart TD
     B["EDA"] --> C("Feature Engineering")
     C("Feature Engineering") --> D["Model"]
     D["Model"] --> E["Voorspelling"]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class C actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,D,E proc
+
 ```
 
 ------------------------------------------------------------------------
@@ -475,6 +483,9 @@ Maar:
 ```{mermaid}
 flowchart TD
     A["Verleden"] --> B["Toekomst"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B proc
+
 ```
 
 ------------------------------------------------------------------------
@@ -672,6 +683,15 @@ flowchart TD
     C("Feature Engineering") --> D["Model Training"]
     D["Model Training"] --> E["Voorspellingen"]
     E["Voorspellingen"] --> F[/"Dashboard"/]
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class C actor
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class F io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ------------------------------------------------------------------------
@@ -687,6 +707,11 @@ flowchart TD
     C[("Gold")] --> D["Features"]
     D["Features"] --> E["Machine Learning"]
     E["Machine Learning"] --> F["Predictions"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ------------------------------------------------------------------------

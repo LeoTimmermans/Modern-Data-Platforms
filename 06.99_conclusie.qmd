@@ -121,6 +121,11 @@ flowchart TD
     A["ELT"] --> B[("Data Lakes")]
     B[("Data Lakes")] --> C[("Lakehouses")]
     C[("Lakehouses")] --> D["Medallion Architecturen"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C storage
+
 ```
 
 waardoor oplossingen eenvoudiger schaalbaar en beter beheersbaar worden.
@@ -292,6 +297,9 @@ flowchart TD
     A["Data"] --> B["Open Opslag"]
     B["Open Opslag"] --> C["Open Formaten"]
     C["Open Formaten"] --> D["Open Ecosystemen"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 centraal staan.

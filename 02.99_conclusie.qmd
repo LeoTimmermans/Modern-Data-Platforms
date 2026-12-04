@@ -29,6 +29,9 @@ flowchart TD
     B["Transformeren"] --> C["Combineren"]
     C["Combineren"] --> D["Aggregeren"]
     D["Aggregeren"] --> E["Interpreteren"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E proc
+
 ```
 
 Gedurende dit deel hebben we geleerd hoe moderne tools dit proces ondersteunen.
@@ -231,6 +234,11 @@ flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 Of:
@@ -239,6 +247,13 @@ Of:
 flowchart TD
     A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 Of:
@@ -247,6 +262,13 @@ Of:
 flowchart TD
     A[("Parquet")] --> B["Polars"]
     B["Polars"] --> C("Feature Engineering")
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class C actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 Elke tool heeft zijn eigen sterke punten.
@@ -285,6 +307,11 @@ flowchart TD
     B["Pandas"] --> C["Polars"]
     C["Polars"] --> D["DuckDB"]
     D["DuckDB"] --> E[("Parquet")]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class E storage
+
 ```
 
 Deze combinatie vormt tegenwoordig een van de krachtigste en meest toegankelijke analytics-stacks.

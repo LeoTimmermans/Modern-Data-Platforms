@@ -52,4 +52,11 @@ flowchart TD
     B["Opschonen"] --> C["Verrijken"]
     C["Verrijken"] --> D[("Parquet")]
     D[("Parquet")] --> E[/"Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,D storage
+
 ```

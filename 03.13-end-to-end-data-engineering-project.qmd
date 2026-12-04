@@ -30,6 +30,13 @@ flowchart TD
     B[("Data Lake")] --> C[("Lakehouse")]
     C[("Lakehouse")] --> D["Analytics"]
     D["Analytics"] --> E[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C storage
+
 ```
 
 ---
@@ -76,6 +83,13 @@ flowchart TD
     E[("Silver")] --> F[("Gold")]
     F[("Gold")] --> G["DuckDB"]
     G["DuckDB"] --> H[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class H io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,G proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class D,E,F storage
+
 ```
 
 ---
@@ -282,6 +296,9 @@ orders.write_parquet(
 flowchart TD
     A["Customers"] --> B["Orders"]
     B["Orders"] --> C["Products"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -477,6 +494,11 @@ flowchart TD
     B["CDC"] --> C[("Bronze")]
     C[("Bronze")] --> D[("Silver")]
     D[("Silver")] --> E[("Gold")]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,C,D,E storage
+
 ```
 
 ---
@@ -545,6 +567,13 @@ flowchart TD
     C[("Silver")] --> D["Quality Checks"]
     D["Quality Checks"] --> E[("Gold")]
     E[("Gold")] --> F[/"Refresh Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class F io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C,E storage
+
 ```
 
 ---
@@ -585,6 +614,13 @@ flowchart TD
     B[("Lakehouse")] --> C["Notebook"]
     C["Notebook"] --> D[("Gold")]
     D[("Gold")] --> E[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A,E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,D storage
+
 ```
 
 ---
@@ -604,6 +640,13 @@ flowchart TD
     G["Data Quality"] --> H[("Gold")]
     H[("Gold")] --> I["DuckDB"]
     I["DuckDB"] --> J[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class C,J io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,D,G,I proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class E,F,H storage
+
 ```
 
 ---
@@ -681,6 +724,13 @@ flowchart TD
     B[("Parquet")] --> C[("Bronze / Silver / Gold")]
     C[("Bronze / Silver / Gold")] --> D["DuckDB"]
     D["DuckDB"] --> E[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---

@@ -69,6 +69,9 @@ Parallel Processing betekent dat meerdere taken tegelijkertijd worden uitgevoerd
 flowchart TD
     A["Taak A"] --> B["Taak B"]
     B["Taak B"] --> C["Taak C"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -80,6 +83,11 @@ flowchart TD
     A["Taak A"] --> D[/"Resultaat"/]
     B["Taak B"] --> D[/"Resultaat"/]
     C["Taak C"] --> D[/"Resultaat"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class D io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C proc
+
 ```
 
 ---
@@ -106,6 +114,9 @@ flowchart TD
     A["Applicatie"] --> C["Thread 2"]
     A["Applicatie"] --> D["Thread 3"]
     A["Applicatie"] --> E["Thread 4"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D,E proc
+
 ```
 
 ---
@@ -683,6 +694,11 @@ flowchart TD
     A[("Parquet")] --> B["Polars"]
     B["Polars"] --> C["Features"]
     C["Features"] --> D["Model"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -756,6 +772,11 @@ flowchart TD
     C["Aggregaties"] --> D["Polars"]
     D["Polars"] --> E["Features"]
     E["Features"] --> F["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -857,6 +878,11 @@ flowchart TD
     C["DuckDB"] --> D["Polars Lazy"]
     D["Polars Lazy"] --> E["Multithreading"]
     E["Multithreading"] --> F["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C,D,E,F proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---

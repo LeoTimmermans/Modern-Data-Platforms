@@ -82,6 +82,13 @@ flowchart TD
     A[/"Bronnen"/] --> B["ETL"]
     B["ETL"] --> C[("Warehouse")]
     C[("Warehouse")] --> D[/"Rapportage"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A,D io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class C storage
+
 ```
 
 ---
@@ -102,6 +109,13 @@ Machine learning workflows zijn lastig.
 flowchart TD
     A[/"Bronnen"/] --> B[("Data Lake")]
     B[("Data Lake")] --> C["Analytics"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -125,6 +139,13 @@ flowchart TD
     B[("Lakehouse")] --> C["Analytics"]
     C["Analytics"] --> D["Machine Learning"]
     D["Machine Learning"] --> E["BI"]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class A io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class C,D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -243,6 +264,13 @@ flowchart TD
     A[("Parquet")] --> B["Metadata"]
     B["Metadata"] --> C["SQL Engine"]
     C["SQL Engine"] --> D("Gebruiker")
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class D actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class B,C proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A storage
+
 ```
 
 ---
@@ -430,6 +458,11 @@ flowchart TD
     A["Cloud Storage"] --> B[("Delta Lake")]
     B[("Delta Lake")] --> C["Databricks"]
     C["Databricks"] --> D["Analytics"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B storage
+
 ```
 
 ---
@@ -492,6 +525,9 @@ DuckDB kan direct op lakehouse-bestanden werken.
 flowchart TD
     A[("Bronze")] --> B[("Silver")]
     B[("Silver")] --> C[("Gold")]
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---
@@ -547,6 +583,13 @@ flowchart TD
     B[("Bronze")] --> C[("Silver")]
     C[("Silver")] --> D[("Gold")]
     D[("Gold")] --> E[/"Dashboard"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class E io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class B,C,D storage
+
 ```
 
 ---
@@ -570,6 +613,13 @@ flowchart TD
     C[("Delta / Iceberg")] --> D["DuckDB"]
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F[/"Power BI"/]
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+class F io
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class D,E proc
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+class A,B,C storage
+
 ```
 
 ---

@@ -35,6 +35,9 @@ flowchart TD
     A["DataFrames"] --> B["Execution Engines"]
     B["Execution Engines"] --> C["Data Pipelines"]
     C["Data Pipelines"] --> D["Data Platforms"]
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,B,C,D proc
+
 ```
 
 ---
@@ -334,6 +337,11 @@ flowchart TD
     B("Data Engineering") --> C["Analytics"]
     C["Analytics"] --> D["Machine Learning"]
     D["Machine Learning"] --> E("Performance Engineering")
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+class B,E actor
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+class A,C,D proc
+
 ```
 
 De volgende stap is om deze fundamenten in de praktijk te brengen met Pandas, Polars en DuckDB.
