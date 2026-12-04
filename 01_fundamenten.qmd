@@ -94,25 +94,25 @@ In dit deel bouwen we stap voor stap begrip op van moderne data-verwerking.
 
 We beginnen met:
 
-- DataFrames;
-- Series;
-- rijen versus kolommen.
+- [DataFrames](01.01_dataframe.qmd);
+- [Series](01.02_Series.qmd);
+- [rijen versus kolommen](01.03_rijen_vs_kolommen.qmd).
 
 Vervolgens onderzoeken we:
 
-- columnar storage;
-- Apache Arrow;
-- vectorisatie;
-- eager execution;
-- lazy execution;
-- query optimizers.
+- [columnar storage](01.04_columnar_storage.qmd);
+- [Apache Arrow](01.05_apache_arrow.qmd);
+- [vectorisatie](01.06_vectorisatie.qmd);
+- [eager execution](01.07_eager_execution.qmd);
+- [lazy execution](01.08_lazy_execution.qmd);
+- [query optimizers](01.09_query_optimizers.qmd).
 
 Daarna plaatsen we deze concepten in een bredere context en kijken we naar:
 
-- ETL-processen;
-- Data Warehouses;
-- Data Lakes;
-- Lakehouse-architecturen.
+- [ETL-processen](01.10_etl.qmd);
+- [Data Warehouses](01.11_data_warehouses.qmd);
+- [Data Lakes](01.12_data_lakes.qmd);
+- [Lakehouse-architecturen](01.13_lakehouse_architectuur.qmd).
 
 ---
 

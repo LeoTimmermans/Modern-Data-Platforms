@@ -371,57 +371,19 @@ Modern Data Engineering
 
 In het volgende deel behandelen we onder andere:
 
-### Storage Formats & Query Engines
-
----
-
-### Apache Arrow Fundamentals
-
----
-
-### ETL Pipelines
-
----
-
-### Incremental Loading
-
----
-
-### Change Data Capture (CDC)
-
----
-
-### Partitioning Strategies
-
----
-
-### Data Lakes
-
----
-
-### Lakehouse Architectures
-
----
-
-### Medallion Architecture
-
----
-
-### Cloud Storage & OneLake
-
----
-
-### Data Quality Pipelines
-
----
-
-### Orchestration Patterns
-
----
-
-### End-to-End Data Engineering Project
-
----
+- [Storage Formats & Query Engines](03.01-cvs-vs-parquet-vs-duckdb.qmd)
+- [Apache Arrow Fundamentals](03.02-apache-arrow.qmd)
+- [ETL Pipelines](03.03-etl-pipelines.qmd)
+- [Incremental Loading](03.04-incremental-loading.qmd)
+- [Change Data Capture (CDC)](03.05-change-data-capture.qmd)
+- [Partitioning Strategies](03.06-partitioning-strategies.qmd)
+- [Data Lakes](03.07-data-lakes.qmd)
+- [Lakehouse Architectures](03.08-lakehouse-architectures.qmd)
+- [Medallion Architecture](03.09-medallion-architecture.qmd)
+- [Cloud Storage & OneLake](03.10-cloud-storage-onelake.qmd)
+- [Data Quality Pipelines](03.11-data-quality-pipelines.qmd)
+- [Orchestration Patterns](03.12-orchestration-patterns.qmd)
+- [End-to-End Data Engineering Project](03.13-end-to-end-data-engineering-project.qmd)
 
 ## Afsluiting
 

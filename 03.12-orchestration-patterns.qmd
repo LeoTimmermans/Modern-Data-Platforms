@@ -7,13 +7,13 @@ subtitle: "ETL-workflows automatiseren, plannen en beheren"
 
 Tot nu toe hebben we gebouwd aan:
 
-- ETL Pipelines
-- Incremental Loading
-- CDC
-- Data Lakes
-- Lakehouses
-- Medallion Architectures
-- Data Quality Pipelines
+- [ETL Pipelines](03.03-etl-pipelines.qmd)
+- [Incremental Loading](03.04-incremental-loading.qmd)
+- [CDC](03.05-change-data-capture.qmd)
+- [Data Lakes](03.07-data-lakes.qmd)
+- [Lakehouses](03.08-lakehouse-architectures.qmd)
+- [Medallion Architectures](03.09-medallion-architecture.qmd)
+- [Data Quality Pipelines](03.11-data-quality-pipelines.qmd)
 
 Maar er blijft één belangrijk probleem over:
 

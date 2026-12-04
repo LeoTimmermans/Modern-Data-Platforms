@@ -302,65 +302,21 @@ en leren we hoe deze technologieën worden gebruikt voor:
 
 In het volgende deel behandelen we onder andere:
 
-### Data Laden
-
----
-
-### Data Inspecteren
-
----
-
-### Kolommen Selecteren
-
----
-
-### Rijen Filteren
-
----
-
-### Sorteren & Rangordes
-
----
-
-### Kolommen Maken
-
----
-
-### Aggregaties
-
----
-
-### Groeperen
-
----
-
-### Joins & Relaties
-
----
-
-### String Operaties
-
----
-
-### Datum & Tijd Operaties
-
----
-
-### Ontbrekende Data & Null-waarden
-
----
-
-### Data Herstructureren
-
----
-
-### Window Functies
-
----
-
-### Lazy API & Performance Engineering
-
----
+- [Data Laden](02.01-loading-data.qmd)
+- [Data Inspecteren](02.02-inspecting-data.qmd)
+- [Kolommen Selecteren](02.03-selecting-columns.qmd)
+- [Rijen Filteren](02.04-filtering-rows.qmd)
+- [Sorteren & Rangordes](02.05-sorting-and-ranking.qmd)
+- [Kolommen Maken](02.06-creating-columns.qmd)
+- [Aggregaties](02.07-aggregaties.qmd)
+- [Groeperen](02.08-groeperen.qmd)
+- [Joins & Relaties](02.09-joins-en-relaties.qmd)
+- [String Operaties](02.10-string-operaties.qmd)
+- [Datum & Tijd Operaties](02.11-datum-tijd-operaties.qmd)
+- [Ontbrekende Data & Null-waarden](02.12-ontbrekende-data-en-null-waarden.qmd)
+- [Data Herstructureren](02.13-data-herstructureren.qmd)
+- [Window Functies](02.14-window-functies.qmd)
+- [Lazy API & Performance Engineering](02.15-lazy-api-en-performance.qmd)
 
 ## Afsluiting
 

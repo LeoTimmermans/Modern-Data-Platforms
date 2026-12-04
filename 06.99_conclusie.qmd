@@ -14,10 +14,10 @@ Daarna leerden we werken met:
 
 Vervolgens bouwden we complete oplossingen voor:
 
-- Data Engineering;
-- Analytics;
-- Machine Learning;
-- Performance Engineering.
+- [Data Engineering](03_data_engineering.qmd);
+- [Analytics](04_analytics_data_science.qmd);
+- [Machine Learning](04.11_machine_learning_pipelines.qmd);
+- [Performance Engineering](05_performance.qmd).
 
 Aan het einde van Deel V beschikten we over een duidelijk beeld van hoe moderne data-platformen eruitzien.
 

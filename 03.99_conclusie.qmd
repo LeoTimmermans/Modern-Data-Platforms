@@ -335,61 +335,20 @@ In het volgende deel gaan we leren hoe organisaties data gebruiken om:
 
 We behandelen onder andere:
 
-### Exploratory Data Analysis (EDA)
-
----
-
-### Statistical Foundations
-
----
-
-### Correlation & Covariance
-
----
-
-### Hypothesis Testing
-
----
-
-### Feature Engineering
-
----
-
-### Time Series Analytics
-
----
-
-### Anomaly Detection
-
----
-
-### Segmentatie
-
----
-
-### Recommendation Systems
-
----
-
-### Predictive Analytics
-
----
-
-### Machine Learning Pipelines
-
----
-
-### Model Evaluation
-
----
-
-### Feature Stores
-
----
-
-### End-to-End Data Science Project
-
----
+- [Exploratory Data Analysis (EDA)](04.01_EDA.qmd)
+- [Statistical Foundations](04.02_statistical_foundations.qmd)
+- [Correlation & Covariance](04.03_correlation_covariance.qmd)
+- [Hypothesis Testing](04.04_hypothesis_testing.qmd)
+- [Feature Engineering](04.05_feature_engineering.qmd)
+- [Time Series Analytics](04.06_time_series.qmd)
+- [Anomaly Detection](04.07_anomaly_detection.qmd)
+- [Segmentatie](04.08_segmentatie.qmd)
+- [Recommendation Systems](04.09_recommandation_systems.qmd)
+- [Predictive Analytics](04.10_predictive_analytics.qmd)
+- [Machine Learning Pipelines](04.11_machine_learning_pipelines.qmd)
+- [Model Evaluation](04.12_model_evaluation.qmd)
+- [Feature Stores](04.13_feature_stores.qmd)
+- [End-to-End Data Science Project](04.14_end_to_end_project.qmd)
 
 ## Afsluiting
 

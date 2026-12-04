@@ -280,47 +280,13 @@ roept nieuwe vragen op.
 
 In het volgende deel behandelen we onder andere:
 
-### Migrating From Pandas To Polars
-
-Strategieën, verschillen en migratiepatronen.
-
----
-
-### Migrating From SQL Databases To DuckDB
-
-SQL-workloads moderniseren.
-
----
-
-### Migrating From CSV To Parquet
-
-Opslag optimaliseren.
-
----
-
-### Modernizing Data Pipelines
-
-Van traditionele ETL naar moderne Lakehouse-architecturen.
-
----
-
-### Migration Patterns & Anti-Patterns
-
-Lessen uit praktijkimplementaties.
-
----
-
-### End-to-End Migration Project
-
-Een volledige transformatie van een traditionele analytics-omgeving naar een moderne DuckDB- en Polars-stack.
-
----
-
-### The Future of Data Platforms
-
-Open standaarden, Apache Arrow, AI-native platformen, datasoevereiniteit en de toekomst van moderne data-platformen.
-
----
+- [Migrating From Pandas To Polars](06.01_van_pandas_naar_polars.qmd) — Strategieën, verschillen en migratiepatronen.
+- [Migrating From SQL Databases To DuckDB](06.02_van_sql_naar_duckdb.qmd) — SQL-workloads moderniseren.
+- [Migrating From CSV To Parquet](06.03_van_csv_naar_parquet.qmd) — Opslag optimaliseren.
+- [Modernizing Data Pipelines](06.04_modernizing_data_pipelines.qmd) — Van traditionele ETL naar moderne Lakehouse-architecturen.
+- [Migration Patterns & Anti-Patterns](06.05_migration_patterns.qmd) — Lessen uit praktijkimplementaties.
+- [End-to-End Migration Project](06.06_end2end_migration_project.qmd) — Een volledige transformatie van een traditionele analytics-omgeving naar een moderne DuckDB- en Polars-stack.
+- [The Future of Data Platforms](06.07_the_future_of_data_platforms.qmd) — Open standaarden, Apache Arrow, AI-native platformen, datasoevereiniteit en de toekomst van moderne data-platformen.
 
 ## Afsluiting
 

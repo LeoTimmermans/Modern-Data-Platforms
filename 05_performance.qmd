@@ -14,19 +14,19 @@ In Deel II hebben we Pandas, Polars en DuckDB uitgebreid behandeld.
 In Deel III hebben we schaalbare Data Engineering-oplossingen gebouwd met:
 
 - Parquet;
-- Data Lakes;
-- Lakehouses;
-- Medallion Architectures;
-- Data Quality;
-- Orchestration.
+- [Data Lakes](03.07-data-lakes.qmd);
+- [Lakehouses](03.08-lakehouse-architectures.qmd);
+- [Medallion Architectures](03.09-medallion-architecture.qmd);
+- [Data Quality](03.11-data-quality-pipelines.qmd);
+- [Orchestration](03.12-orchestration-patterns.qmd).
 
 In Deel IV hebben we deze data gebruikt voor:
 
-- Analytics;
-- Feature Engineering;
-- Predictive Analytics;
-- Machine Learning;
-- Feature Stores.
+- [Analytics](04_analytics_data_science.qmd);
+- [Feature Engineering](04.05_feature_engineering.qmd);
+- [Predictive Analytics](04.10_predictive_analytics.qmd);
+- [Machine Learning](04.11_machine_learning_pipelines.qmd);
+- [Feature Stores](04.13_feature_stores.qmd).
 
 Aan het einde van Deel IV beschikken we over moderne data-oplossingen die functioneel correct zijn.
 

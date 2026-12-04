@@ -86,14 +86,14 @@ vormen het vertrekpunt.
 
 Van daaruit bouwen we stapsgewijs verder naar:
 
-- Data Processing;
-- Data Engineering;
-- Analytics;
-- Machine Learning;
-- Performance Engineering;
-- Architectuur;
-- Modernisering;
-- Migraties.
+- [Data Processing](02_modern_data_processing_pandas_polars_duckdb.qmd);
+- [Data Engineering](03_data_engineering.qmd);
+- [Analytics](04_analytics_data_science.qmd);
+- [Machine Learning](04.11_machine_learning_pipelines.qmd);
+- [Performance Engineering](05_performance.qmd);
+- [Architectuur](07.F_architecture_selection_guide.qmd);
+- [Modernisering](06.04_modernizing_data_pipelines.qmd);
+- [Migraties](06_migratie.qmd).
 
 ---
 

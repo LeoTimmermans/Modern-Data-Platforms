@@ -18,17 +18,17 @@ Daarna leerden we werken met:
 Vervolgens hebben we complete data-platformen ontworpen met:
 
 - Parquet;
-- Data Lakes;
-- Lakehouses;
-- Medallion Architectures;
-- Data Pipelines.
+- [Data Lakes](03.07-data-lakes.qmd);
+- [Lakehouses](03.08-lakehouse-architectures.qmd);
+- [Medallion Architectures](03.09-medallion-architecture.qmd);
+- [Data Pipelines](03.03-etl-pipelines.qmd).
 
 Daarna hebben we deze fundamenten gebruikt voor:
 
-- Analytics;
+- [Analytics](04_analytics_data_science.qmd);
 - Data Science;
-- Machine Learning;
-- Feature Engineering.
+- [Machine Learning](04.11_machine_learning_pipelines.qmd);
+- [Feature Engineering](04.05_feature_engineering.qmd).
 
 Tot slot hebben we geleerd hoe deze oplossingen kunnen worden geoptimaliseerd voor:
 

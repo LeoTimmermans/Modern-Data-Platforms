@@ -9,23 +9,23 @@ In Deel I hebben we de fundamenten gelegd van werken met data.
 
 In Deel II hebben we geleerd hoe Pandas en Polars kunnen worden gebruikt voor:
 
-- data laden;
+- [data laden](02.01-loading-data.qmd);
 - data transformeren;
-- aggregaties;
-- joins;
-- window functions;
-- performance-optimalisaties.
+- [aggregaties](02.07-aggregaties.qmd);
+- [joins](02.09-joins-en-relaties.qmd);
+- [window functions](02.14-window-functies.qmd);
+- [performance-optimalisaties](02.15-lazy-api-en-performance.qmd).
 
 In Deel III hebben we vervolgens een moderne data-engineeringarchitectuur opgebouwd met:
 
 - Parquet;
 - DuckDB;
 - Polars;
-- Data Lakes;
-- Lakehouses;
-- Medallion Architectures;
-- Data Quality;
-- Orchestration.
+- [Data Lakes](03.07-data-lakes.qmd);
+- [Lakehouses](03.08-lakehouse-architectures.qmd);
+- [Medallion Architectures](03.09-medallion-architecture.qmd);
+- [Data Quality](03.11-data-quality-pipelines.qmd);
+- [Orchestration](03.12-orchestration-patterns.qmd).
 
 Aan het einde van Deel III beschikken we over iets zeer waardevols:
 
@@ -244,89 +244,20 @@ Deze structuur vormt ook de opbouw van dit deel.
 
 In dit deel behandelen we:
 
-### Exploratory Data Analysis (EDA)
-
-De eerste analyse van een dataset.
-
----
-
-### Statistical Foundations
-
-Gemiddelden, variantie, distributies en onzekerheid.
-
----
-
-### Correlation & Covariance
-
-Relaties tussen variabelen.
-
----
-
-### Hypothesis Testing
-
-Van aannames naar statistisch bewijs.
-
----
-
-### Feature Engineering
-
-De belangrijkste stap binnen machine learning.
-
----
-
-### Time Series Analytics
-
-Trend-, seizoen- en tijdsafhankelijke analyses.
-
----
-
-### Anomaly Detection
-
-Afwijkingen automatisch detecteren.
-
----
-
-### Segmentatie
-
-Groeperen van gegevens.
-
----
-
-### Recommendation Systems
-
-Aanbevelingssystemen bouwen.
-
----
-
-### Predictive Analytics
-
-Voorspellingen maken op basis van historische data.
-
----
-
-### Machine Learning Pipelines
-
-Van features naar modellen.
-
----
-
-### Model Evaluation
-
-Modelkwaliteit meten en vergelijken.
-
----
-
-### Feature Stores
-
-Features beheren binnen moderne ML-platformen.
-
----
-
-### End-to-End Data Science Project
-
-Een volledig project waarin alle concepten samenkomen.
-
----
+- [Exploratory Data Analysis (EDA)](04.01_EDA.qmd) — De eerste analyse van een dataset.
+- [Statistical Foundations](04.02_statistical_foundations.qmd) — Gemiddelden, variantie, distributies en onzekerheid.
+- [Correlation & Covariance](04.03_correlation_covariance.qmd) — Relaties tussen variabelen.
+- [Hypothesis Testing](04.04_hypothesis_testing.qmd) — Van aannames naar statistisch bewijs.
+- [Feature Engineering](04.05_feature_engineering.qmd) — De belangrijkste stap binnen machine learning.
+- [Time Series Analytics](04.06_time_series.qmd) — Trend-, seizoen- en tijdsafhankelijke analyses.
+- [Anomaly Detection](04.07_anomaly_detection.qmd) — Afwijkingen automatisch detecteren.
+- [Segmentatie](04.08_segmentatie.qmd) — Groeperen van gegevens.
+- [Recommendation Systems](04.09_recommandation_systems.qmd) — Aanbevelingssystemen bouwen.
+- [Predictive Analytics](04.10_predictive_analytics.qmd) — Voorspellingen maken op basis van historische data.
+- [Machine Learning Pipelines](04.11_machine_learning_pipelines.qmd) — Van features naar modellen.
+- [Model Evaluation](04.12_model_evaluation.qmd) — Modelkwaliteit meten en vergelijken.
+- [Feature Stores](04.13_feature_stores.qmd) — Features beheren binnen moderne ML-platformen.
+- [End-to-End Data Science Project](04.14_end_to_end_project.qmd) — Een volledig project waarin alle concepten samenkomen.
 
 ## Doel Van Deel IV
 
