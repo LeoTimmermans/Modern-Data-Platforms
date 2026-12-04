@@ -7,6 +7,7 @@ libs/
 *_files/
 *.tex
 *.quarto_ipynb
+*.pdf
 
 # Python
 .venv/
