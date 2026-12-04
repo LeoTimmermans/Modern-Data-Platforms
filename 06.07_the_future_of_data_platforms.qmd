@@ -114,16 +114,10 @@ Open table formats combineren beide werelden op open opslag.
 
 Moderne platformen zijn steeds vaker opgebouwd als aparte lagen.
 
-```text
-Opslag
-
-↓
-
-Tabel-formaat
-
-↓
-
-Compute Engines
+```{mermaid}
+flowchart TD
+    A["Opslag"] --> B["Tabel-formaat"]
+    B["Tabel-formaat"] --> C["Compute Engines"]
 ```
 
 ---
@@ -171,16 +165,10 @@ Steeds meer engines nemen Arrow rechtstreeks op als geheugenformaat.
 
 Daarmee verdwijnt het klassieke probleem van data-uitwisseling:
 
-```text
-Converteren
-
-↓
-
-Kopiëren
-
-↓
-
-Wachten
+```{mermaid}
+flowchart TD
+    A["Converteren"] --> B["Kopiëren"]
+    B["Kopiëren"] --> C["Wachten"]
 ```
 
 Data stroomt in plaats daarvan direct tussen systemen.

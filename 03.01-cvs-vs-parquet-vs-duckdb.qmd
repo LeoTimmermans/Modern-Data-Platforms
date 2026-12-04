@@ -17,24 +17,19 @@ Moderne data-platformen bestaan uit meerdere lagen.
 
 Vroeger zag een typische workflow er zo uit:
 
-``` text
-CSV
- ↓
-Pandas
- ↓
-Excel
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Pandas"]
+    B["Pandas"] --> C["Excel"]
 ```
 
 Tegenwoordig zien we steeds vaker:
 
-``` text
-Parquet
- ↓
-DuckDB
- ↓
-Polars
- ↓
-Power BI / Machine Learning
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Power BI / Machine Learning"]
 ```
 
 In dit hoofdstuk onderzoeken we waarom deze verschuiving plaatsvindt.
@@ -481,12 +476,10 @@ Parquet
 
 ### Moderne Workflow
 
-``` text
-Parquet
-     ↓
-DuckDB
-     ↓
-Polars
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
 ```
 
 ------------------------------------------------------------------------
@@ -524,40 +517,32 @@ GROUP BY country
 
 ### Traditioneel
 
-``` text
-CSV
- ↓
-Pandas
- ↓
-Excel
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Pandas"]
+    B["Pandas"] --> C["Excel"]
 ```
 
 ------------------------------------------------------------------------
 
 ### Modern
 
-``` text
-Parquet
- ↓
-DuckDB
- ↓
-Polars
- ↓
-Power BI
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Power BI"]
 ```
 
 ------------------------------------------------------------------------
 
 ### Lakehouse
 
-``` text
-Parquet
-     ↓
-DuckDB
-     ↓
-Polars
-     ↓
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Machine Learning"]
 ```
 
 ------------------------------------------------------------------------

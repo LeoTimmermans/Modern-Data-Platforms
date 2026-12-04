@@ -17,20 +17,11 @@ Een belangrijke les uit dit deel is dat performanceproblemen zelden worden opgel
 
 Veel grotere winst wordt gerealiseerd door:
 
-```text
-Minder data lezen
-
-↓
-
-Slimmere opslag
-
-↓
-
-Efficiëntere query's
-
-↓
-
-Betere architectuur
+```{mermaid}
+flowchart TD
+    A["Minder data lezen"] --> B["Slimmere opslag"]
+    B["Slimmere opslag"] --> C["Efficiëntere query's"]
+    C["Efficiëntere query's"] --> D["Betere architectuur"]
 ```
 
 ---
@@ -146,32 +137,14 @@ Na afronding van Deel V begrijp je:
 
 Doorheen dit boek zijn we steeds opnieuw teruggekomen op dezelfde architectuur:
 
-```text
-OneLake / ADLS / S3
-
-          ↓
-
-       Parquet
-
-          ↓
-
- Bronze / Silver / Gold
-
-          ↓
-
-        DuckDB
-
-          ↓
-
-        Polars
-
-          ↓
-
- Analytics & ML
-
-          ↓
-
-      Power BI
+```{mermaid}
+flowchart TD
+    A["OneLake / ADLS / S3"] --> B["Parquet"]
+    B["Parquet"] --> C["Bronze / Silver / Gold"]
+    C["Bronze / Silver / Gold"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Polars"]
+    E["Polars"] --> F["Analytics & ML"]
+    F["Analytics & ML"] --> G["Power BI"]
 ```
 
 Dit is geen toevallige combinatie.

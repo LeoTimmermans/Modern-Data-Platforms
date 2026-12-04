@@ -7,20 +7,11 @@ subtitle: "Meten of een model werkelijk waarde toevoegt"
 
 In het vorige hoofdstuk hebben we geleerd hoe een Machine Learning Pipeline wordt opgebouwd:
 
-```text
-Data
-
- ↓
-
-Features
-
- ↓
-
-Training
-
- ↓
-
-Voorspellingen
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Features"]
+    B["Features"] --> C["Training"]
+    C["Training"] --> D["Voorspellingen"]
 ```
 
 Maar er blijft één cruciale vraag:
@@ -125,24 +116,12 @@ Model bewijst kwaliteit
 
 ### Workflow
 
-```text
-Dataset
-
- ↓
-
-Train
-
- ↓
-
-Model
-
- ↓
-
-Test
-
- ↓
-
-Metrics
+```{mermaid}
+flowchart TD
+    A["Dataset"] --> B["Train"]
+    B["Train"] --> C["Model"]
+    C["Model"] --> D["Test"]
+    D["Test"] --> E["Metrics"]
 ```
 
 ---
@@ -849,12 +828,9 @@ Tijdreeksen mogen niet willekeurig worden verdeeld.
 
 #### Correct
 
-```text
-Verleden
-
- ↓
-
-Toekomst
+```{mermaid}
+flowchart TD
+    A["Verleden"] --> B["Toekomst"]
 ```
 
 ---
@@ -924,24 +900,12 @@ Lift:
 
 ### Moderne Architectuur
 
-```text
-Feature Engineering
-
- ↓
-
-Training
-
- ↓
-
-Evaluatie
-
- ↓
-
-Vergelijking
-
- ↓
-
-Deployment
+```{mermaid}
+flowchart TD
+    A["Feature Engineering"] --> B["Training"]
+    B["Training"] --> C["Evaluatie"]
+    C["Evaluatie"] --> D["Vergelijking"]
+    D["Vergelijking"] --> E["Deployment"]
 ```
 
 ---
@@ -997,28 +961,13 @@ Snel evalueren van grote datasets.
 
 ### Architectuur
 
-```text
-Gold Data
-
- ↓
-
-Features
-
- ↓
-
-Model
-
- ↓
-
-Predictions
-
- ↓
-
-Evaluation
-
- ↓
-
-Deployment
+```{mermaid}
+flowchart TD
+    A["Gold Data"] --> B["Features"]
+    B["Features"] --> C["Model"]
+    C["Model"] --> D["Predictions"]
+    D["Predictions"] --> E["Evaluation"]
+    E["Evaluation"] --> F["Deployment"]
 ```
 
 ---

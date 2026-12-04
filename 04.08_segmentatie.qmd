@@ -384,20 +384,11 @@ Cluster B
 
 ### Proces
 
-```text
-Start clusters
-
- ↓
-
-Records toewijzen
-
- ↓
-
-Clusters herberekenen
-
- ↓
-
-Herhalen
+```{mermaid}
+flowchart TD
+    A["Start clusters"] --> B["Records toewijzen"]
+    B["Records toewijzen"] --> C["Clusters herberekenen"]
+    C["Clusters herberekenen"] --> D["Herhalen"]
 ```
 
 ---
@@ -689,28 +680,13 @@ Voorbereiding van analysefeatures.
 
 ### Moderne Aanpak
 
-```text
-Gold Dataset
-
- ↓
-
-EDA
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Segmentatie
-
- ↓
-
-Interpretatie
-
- ↓
-
-Business Actie
+```{mermaid}
+flowchart TD
+    A["Gold Dataset"] --> B["EDA"]
+    B["EDA"] --> C["Feature Engineering"]
+    C["Feature Engineering"] --> D["Segmentatie"]
+    D["Segmentatie"] --> E["Interpretatie"]
+    E["Interpretatie"] --> F["Business Actie"]
 ```
 
 ---
@@ -745,28 +721,13 @@ Zelf patronen vinden
 
 ### Architectuur
 
-```text
-Gold Data
-
- ↓
-
-DuckDB
-
- ↓
-
-Feature Set
-
- ↓
-
-Polars
-
- ↓
-
-Clustering
-
- ↓
-
-Segmenten
+```{mermaid}
+flowchart TD
+    A["Gold Data"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Feature Set"]
+    C["Feature Set"] --> D["Polars"]
+    D["Polars"] --> E["Clustering"]
+    E["Clustering"] --> F["Segmenten"]
 ```
 
 ---

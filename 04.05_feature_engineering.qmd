@@ -105,16 +105,10 @@ informatieve variabelen
 
 ### Proces
 
-``` text
-Ruwe Data
-
- ↓
-
-Features
-
- ↓
-
-Model
+```{mermaid}
+flowchart TD
+    A["Ruwe Data"] --> B["Features"]
+    B["Features"] --> C["Model"]
 ```
 
 ------------------------------------------------------------------------
@@ -887,24 +881,12 @@ Veel features ontstaan uit aggregaties.
 
 ### Workflow
 
-``` text
-Gold Data
-
- ↓
-
-DuckDB
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Feature Store
-
- ↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Gold Data"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Feature Engineering"]
+    C["Feature Engineering"] --> D["Feature Store"]
+    D["Feature Store"] --> E["Machine Learning"]
 ```
 
 ------------------------------------------------------------------------

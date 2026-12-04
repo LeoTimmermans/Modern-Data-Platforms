@@ -412,36 +412,27 @@ Polars
 
 ### Traditioneel
 
-```text
-CSV
-
-↓
-
-Pandas
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Pandas"]
 ```
 
 ---
 
 ### Modern
 
-```text
-Parquet
-
-↓
-
-Polars
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Polars"]
 ```
 
 ---
 
 of:
 
-```text
-Parquet
-
-↓
-
-DuckDB
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
 ```
 
 ---
@@ -450,24 +441,18 @@ DuckDB
 
 ### Beste Combinaties
 
-```text
-Parquet
-
-↓
-
-DuckDB
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
 ```
 
 ---
 
 of:
 
-```text
-Parquet
-
-↓
-
-Polars
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Polars"]
 ```
 
 ---
@@ -476,48 +461,30 @@ Polars
 
 ### Pandas
 
-```text
-CSV
-
-↓
-
-Pandas
-
-↓
-
-Analyse
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Pandas"]
+    B["Pandas"] --> C["Analyse"]
 ```
 
 ---
 
 ### Polars
 
-```text
-Parquet
-
-↓
-
-Polars
-
-↓
-
-Features
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Polars"]
+    B["Polars"] --> C["Features"]
 ```
 
 ---
 
 ### DuckDB
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Analytics"]
 ```
 
 ---
@@ -526,20 +493,11 @@ Analytics
 
 Steeds vaker zien we:
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Machine Learning"]
 ```
 
 ---
@@ -634,7 +592,7 @@ In plaats van use cases.
 
 ## Beslisschema
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Start] --> B{Werk je vooral met SQL?}
@@ -728,33 +686,20 @@ De juiste keuze hangt af van:
 
 Als vuistregel geldt:
 
-```text
-Klein + eenvoudig
-
-↓
-
-Pandas
-
-
-Groot + Python
-
-↓
-
-Polars
-
-
-SQL + Analytics
-
-↓
-
-DuckDB
-
-
-Modern Analytics Platform
-
-↓
-
-Parquet + DuckDB + Polars
+```{mermaid}
+flowchart TD
+    A["Klein + eenvoudig"] --> B["Pandas"]
+    A["Klein + eenvoudig"] --> C["Groot + Python"]
+    B["Pandas"] --> D["Polars"]
+    B["Pandas"] --> E["SQL + Analytics"]
+    C["Groot + Python"] --> D["Polars"]
+    C["Groot + Python"] --> E["SQL + Analytics"]
+    D["Polars"] --> F["DuckDB"]
+    D["Polars"] --> G["Modern Analytics Platform"]
+    E["SQL + Analytics"] --> F["DuckDB"]
+    E["SQL + Analytics"] --> G["Modern Analytics Platform"]
+    F["DuckDB"] --> H["Parquet + DuckDB + Polars"]
+    G["Modern Analytics Platform"] --> H["Parquet + DuckDB + Polars"]
 ```
 
 Voor veel organisaties vormt deze laatste combinatie tegenwoordig de meest flexibele, schaalbare en toekomstbestendige keuze.

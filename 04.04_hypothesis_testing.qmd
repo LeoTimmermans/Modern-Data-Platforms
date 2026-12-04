@@ -479,20 +479,11 @@ Nieuwe versie
 
 ### Proces
 
-```text
-Verkeer verdelen
-
- ↓
-
-Meten
-
- ↓
-
-Hypothesetoets
-
- ↓
-
-Beslissing
+```{mermaid}
+flowchart TD
+    A["Verkeer verdelen"] --> B["Meten"]
+    B["Meten"] --> C["Hypothesetoets"]
+    C["Hypothesetoets"] --> D["Beslissing"]
 ```
 
 ---
@@ -632,24 +623,12 @@ Campagne C
 
 ### Moderne Analyse
 
-```text
-EDA
-
- ↓
-
-Statistiek
-
- ↓
-
-Hypothese
-
- ↓
-
-Toets
-
- ↓
-
-Conclusie
+```{mermaid}
+flowchart TD
+    A["EDA"] --> B["Statistiek"]
+    B["Statistiek"] --> C["Hypothese"]
+    C["Hypothese"] --> D["Toets"]
+    D["Toets"] --> E["Conclusie"]
 ```
 
 ---
@@ -796,24 +775,12 @@ Meerdere hypotheses testen totdat één resultaat significant wordt.
 
 ### A/B Testing
 
-```text
-Gold Data
-
- ↓
-
-DuckDB
-
- ↓
-
-Hypothesetoetsen
-
- ↓
-
-Dashboard
-
- ↓
-
-Business Besluit
+```{mermaid}
+flowchart TD
+    A["Gold Data"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Hypothesetoetsen"]
+    C["Hypothesetoetsen"] --> D["Dashboard"]
+    D["Dashboard"] --> E["Business Besluit"]
 ```
 
 ---

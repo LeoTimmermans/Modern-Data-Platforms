@@ -223,7 +223,7 @@ Dit boek is zelf in Quarto geschreven.
 
 ## Beslisboom
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Start] --> B{Grote of gevoelige bedrijfsdata?}

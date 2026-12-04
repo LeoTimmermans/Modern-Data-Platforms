@@ -607,16 +607,10 @@ Niet alles in geheugen laden.
 
 Maar:
 
-```text
-Batch
-
-↓
-
-Batch
-
-↓
-
-Batch
+```{mermaid}
+flowchart TD
+    A["Batch"] --> B["Batch"]
+    B["Batch"] --> C["Batch"]
 ```
 
 ---
@@ -649,16 +643,10 @@ Verwerk data in stukken.
 
 #### Voorbeeld
 
-```text
-1 miljoen records
-
-↓
-
-1 miljoen records
-
-↓
-
-1 miljoen records
+```{mermaid}
+flowchart TD
+    A["1 miljoen records"] --> B["1 miljoen records"]
+    B["1 miljoen records"] --> C["1 miljoen records"]
 ```
 
 ---
@@ -850,24 +838,12 @@ Optimaliseer je blind.
 
 ### Moderne Strategie
 
-```text
-Parquet
-
- ↓
-
-DuckDB
-
- ↓
-
-Aggregaties
-
- ↓
-
-Polars Lazy
-
- ↓
-
-Features
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Aggregaties"]
+    C["Aggregaties"] --> D["Polars Lazy"]
+    D["Polars Lazy"] --> E["Features"]
 ```
 
 ---
@@ -882,24 +858,12 @@ Minimaal geheugenverbruik.
 
 ### Aanpak
 
-```text
-Parquet
-
- ↓
-
-Partitionering
-
- ↓
-
-Pushdown
-
- ↓
-
-Streaming
-
- ↓
-
-Lazy Execution
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Partitionering"]
+    B["Partitionering"] --> C["Pushdown"]
+    C["Pushdown"] --> D["Streaming"]
+    D["Streaming"] --> E["Lazy Execution"]
 ```
 
 ---
@@ -954,28 +918,13 @@ Meer data laden dan nodig.
 
 ### Aanbevolen
 
-```text
-Parquet
-
- ↓
-
-Partitionering
-
- ↓
-
-DuckDB
-
- ↓
-
-Polars Lazy
-
- ↓
-
-Streaming
-
- ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Partitionering"]
+    B["Partitionering"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Polars Lazy"]
+    D["Polars Lazy"] --> E["Streaming"]
+    E["Streaming"] --> F["Analytics"]
 ```
 
 ---

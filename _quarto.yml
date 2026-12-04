@@ -61,6 +61,7 @@ book:
       - 03.11-data-quality-pipelines.qmd
       - 03.12-orchestration-patterns.qmd
       - 03.13-end-to-end-data-engineering-project.qmd
+      - 03.99_conclusie.qmd
     - part: "Deel IV - Analytics & Data Science met Pandas, Polars en DuckDB"
       chapters:
       - 04_analytics_data_science.qmd

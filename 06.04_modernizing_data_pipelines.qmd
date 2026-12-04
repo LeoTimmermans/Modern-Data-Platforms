@@ -57,60 +57,33 @@ Een data pipeline verplaatst en transformeert data van bron naar eindbestemming.
 
 ### Eenvoudig Voorbeeld
 
-```text
-CSV
-
-↓
-
-Opschonen
-
-↓
-
-Database
-
-↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Opschonen"]
+    B["Opschonen"] --> C["Database"]
+    C["Database"] --> D["Dashboard"]
 ```
 
 ---
 
 ### Moderne Voorbeelden
 
-```text
-ERP
-
-↓
-
-Data Lake
-
-↓
-
-Gold Layer
-
-↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["ERP"] --> B["Data Lake"]
+    B["Data Lake"] --> C["Gold Layer"]
+    C["Gold Layer"] --> D["Power BI"]
 ```
 
 ---
 
 of:
 
-```text
-API
-
-↓
-
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["API"] --> B["Parquet"]
+    B["Parquet"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Machine Learning"]
 ```
 
 ---
@@ -121,28 +94,13 @@ Machine Learning
 
 Veel organisaties hebben pipelines die er ongeveer zo uitzien:
 
-```text
-Database
-
-↓
-
-CSV Export
-
-↓
-
-Script
-
-↓
-
-Nieuwe Database
-
-↓
-
-Data Warehouse
-
-↓
-
-Excel
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["CSV Export"]
+    B["CSV Export"] --> C["Script"]
+    C["Script"] --> D["Nieuwe Database"]
+    D["Nieuwe Database"] --> E["Data Warehouse"]
+    E["Data Warehouse"] --> F["Excel"]
 ```
 
 ---
@@ -184,32 +142,20 @@ Een van de grootste verschuivingen in moderne data-platformen.
 
 ### Proces
 
-```text
-Extract
-
-↓
-
-Transform
-
-↓
-
-Load
+```{mermaid}
+flowchart TD
+    A["Extract"] --> B["Transform"]
+    B["Transform"] --> C["Load"]
 ```
 
 ---
 
 ### Voorbeeld
 
-```text
-Database
-
-↓
-
-Transformatie
-
-↓
-
-Data Warehouse
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["Transformatie"]
+    B["Transformatie"] --> C["Data Warehouse"]
 ```
 
 ---
@@ -222,32 +168,20 @@ Alle transformaties gebeuren vóór opslag.
 
 ### Proces
 
-```text
-Extract
-
-↓
-
-Load
-
-↓
-
-Transform
+```{mermaid}
+flowchart TD
+    A["Extract"] --> B["Load"]
+    B["Load"] --> C["Transform"]
 ```
 
 ---
 
 ### Voorbeeld
 
-```text
-Brondata
-
-↓
-
-Data Lake
-
-↓
-
-Transformaties
+```{mermaid}
+flowchart TD
+    A["Brondata"] --> B["Data Lake"]
+    B["Data Lake"] --> C["Transformaties"]
 ```
 
 ---
@@ -288,32 +222,20 @@ Flexibiliteit belangrijk
 
 ### Oude Situatie
 
-```text
-Bron
-
-↓
-
-ETL
-
-↓
-
-Warehouse
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["ETL"]
+    B["ETL"] --> C["Warehouse"]
 ```
 
 ---
 
 ### Nieuwe Situatie
 
-```text
-Bron
-
-↓
-
-Data Lake
-
-↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["Data Lake"]
+    B["Data Lake"] --> C["Analytics"]
 ```
 
 ---
@@ -360,16 +282,10 @@ samen.
 
 ### Moderne Standaard
 
-```text
-Bronze
-
-↓
-
-Silver
-
-↓
-
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---
@@ -607,16 +523,10 @@ Geen traditionele database nodig.
 
 #### Workflow
 
-```text
-Parquet
-
-↓
-
-Polars
-
-↓
-
-Features
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Polars"]
+    B["Polars"] --> C["Features"]
 ```
 
 ---
@@ -725,24 +635,12 @@ Pipelines bestaan uit meerdere stappen.
 
 #### Workflow
 
-```text
-Brondata
-
-↓
-
-Validatie
-
-↓
-
-Transformatie
-
-↓
-
-Opslag
-
-↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["Brondata"] --> B["Validatie"]
+    B["Validatie"] --> C["Transformatie"]
+    C["Transformatie"] --> D["Opslag"]
+    D["Opslag"] --> E["Dashboard"]
 ```
 
 ---
@@ -929,40 +827,16 @@ Minder afhankelijkheid.
 
 ### Aanbevolen Situatie
 
-```text
-Bronnen
-
-↓
-
-Parquet
-
-↓
-
-Bronze
-
-↓
-
-Silver
-
-↓
-
-Gold
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Analytics
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Bronnen"] --> B["Parquet"]
+    B["Parquet"] --> C["Bronze"]
+    C["Bronze"] --> D["Silver"]
+    D["Silver"] --> E["Gold"]
+    E["Gold"] --> F["DuckDB"]
+    F["DuckDB"] --> G["Polars"]
+    G["Polars"] --> H["Analytics"]
+    H["Analytics"] --> I["Machine Learning"]
 ```
 
 ---

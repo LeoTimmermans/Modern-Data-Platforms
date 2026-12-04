@@ -27,16 +27,12 @@ Voorbeelden:
 
 In moderne architecturen zien we steeds vaker:
 
-```text
-Bronnen
-   ↓
-Parquet
-   ↓
-DuckDB
-   ↓
-Polars
-   ↓
-Power BI
+```{mermaid}
+flowchart TD
+    A["Bronnen"] --> B["Parquet"]
+    B["Parquet"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Polars"]
+    D["Polars"] --> E["Power BI"]
 ```
 
 ## Wat Is Een ETL Pipeline?
@@ -55,23 +51,12 @@ Een ETL-pipeline bestaat uit drie fasen:
 
 ### Overzicht
 
-```text
-Bron
-  ↓
-
-Extract
-
-  ↓
-
-Transform
-
-  ↓
-
-Load
-
-  ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["Extract"]
+    B["Extract"] --> C["Transform"]
+    C["Transform"] --> D["Load"]
+    D["Load"] --> E["Analytics"]
 ```
 
 ---
@@ -455,26 +440,21 @@ CSV
 
 ### Traditioneel
 
-```text
-CSV
- ↓
-Pandas
- ↓
-CSV
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Pandas"]
+    B["Pandas"] --> C["CSV"]
 ```
 
 ---
 
 ### Modern
 
-```text
-Parquet
- ↓
-DuckDB
- ↓
-Polars
- ↓
-Parquet
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Parquet"]
 ```
 
 ---
@@ -492,19 +472,12 @@ Dagelijks
 
 #### Workflow
 
-```text
-ERP
- ↓
-Extract
-
- ↓
-Transform
-
- ↓
-Parquet
-
- ↓
-Dashboard
+```{mermaid}
+flowchart TD
+    A["ERP"] --> B["Extract"]
+    B["Extract"] --> C["Transform"]
+    C["Transform"] --> D["Parquet"]
+    D["Parquet"] --> E["Dashboard"]
 ```
 
 ---
@@ -523,16 +496,10 @@ Geschikt voor:
 
 ### Continue Verwerking
 
-```text
-Kafka
-
- ↓
-
-Transform
-
- ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Kafka"] --> B["Transform"]
+    B["Transform"] --> C["Analytics"]
 ```
 
 ---
@@ -612,12 +579,10 @@ sales = (
 
 ### Moderne Medallion Pipeline
 
-```text
-Bronze
- ↓
-Silver
- ↓
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---

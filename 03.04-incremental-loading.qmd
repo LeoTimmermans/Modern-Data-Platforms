@@ -7,12 +7,10 @@ subtitle: "Alleen verwerken wat veranderd is"
 
 De meeste beginners bouwen ETL-processen volgens het volgende patroon:
 
-```text
-Lees alles
-↓
-Verwerk alles
-↓
-Schrijf alles weg
+```{mermaid}
+flowchart TD
+    A["Lees alles"] --> B["Verwerk alles"]
+    B["Verwerk alles"] --> C["Schrijf alles weg"]
 ```
 
 Dat werkt prima voor:
@@ -76,28 +74,22 @@ elke dag opnieuw te verwerken, wordt alleen verwerkt wat is veranderd.
 
 ### Full Load
 
-```text
-Bron
-  ↓
-100 miljoen records
-  ↓
-Transform
-  ↓
-Opslaan
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["100 miljoen records"]
+    B["100 miljoen records"] --> C["Transform"]
+    C["Transform"] --> D["Opslaan"]
 ```
 
 ---
 
 ### Incremental
 
-```text
-Bron
-  ↓
-20.000 gewijzigde records
-  ↓
-Transform
-  ↓
-Opslaan
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["20.000 gewijzigde records"]
+    B["20.000 gewijzigde records"] --> C["Transform"]
+    C["Transform"] --> D["Opslaan"]
 ```
 
 ---
@@ -334,12 +326,10 @@ nieuwe dataset
 
 ### Proces
 
-```text
-Snapshot A
-         ↓
-Vergelijk
-         ↓
-Snapshot B
+```{mermaid}
+flowchart TD
+    A["Snapshot A"] --> B["Vergelijk"]
+    B["Vergelijk"] --> C["Snapshot B"]
 ```
 
 ---
@@ -512,28 +502,13 @@ Vaak opgeslagen in:
 
 ### Architectuur
 
-```text
-Bron
-
- ↓
-
-Incremental Query
-
- ↓
-
-Transform
-
- ↓
-
-Validate
-
- ↓
-
-Parquet
-
- ↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["Incremental Query"]
+    B["Incremental Query"] --> C["Transform"]
+    C["Transform"] --> D["Validate"]
+    D["Validate"] --> E["Parquet"]
+    E["Parquet"] --> F["Dashboard"]
 ```
 
 ---
@@ -560,12 +535,10 @@ Geaggregeerde businessdata.
 
 ### Incremental Flow
 
-```text
-Bronze
-  ↓
-Silver
-  ↓
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 alleen voor gewijzigde records.

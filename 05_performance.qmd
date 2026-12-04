@@ -202,24 +202,12 @@ en niet uit meer hardware.
 
 ### Prioriteiten
 
-```text
-Lees minder data
-
-↓
-
-Gebruik efficiënte opslag
-
-↓
-
-Gebruik efficiënte algoritmen
-
-↓
-
-Gebruik parallelisme
-
-↓
-
-Optimaliseer hardware
+```{mermaid}
+flowchart TD
+    A["Lees minder data"] --> B["Gebruik efficiënte opslag"]
+    B["Gebruik efficiënte opslag"] --> C["Gebruik efficiënte algoritmen"]
+    C["Gebruik efficiënte algoritmen"] --> D["Gebruik parallelisme"]
+    D["Gebruik parallelisme"] --> E["Optimaliseer hardware"]
 ```
 
 ---
@@ -484,16 +472,10 @@ Dat is precies het verschil tussen een oplossing die werkt in een notebook en ee
 
 In de eerste vier delen hebben we een volledig modern data-platform opgebouwd:
 
-```text
-Data Engineering
-
-↓
-
-Analytics
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Data Engineering"] --> B["Analytics"]
+    B["Analytics"] --> C["Machine Learning"]
 ```
 
 In Deel V voegen we een nieuwe dimensie toe:

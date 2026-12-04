@@ -347,20 +347,11 @@ Zoek vergelijkbare gebruikers.
 
 ---
 
-```text
-Gebruikers
-
- ↓
-
-Gedrag
-
- ↓
-
-Vergelijkbaarheid
-
- ↓
-
-Aanbevelingen
+```{mermaid}
+flowchart TD
+    A["Gebruikers"] --> B["Gedrag"]
+    B["Gedrag"] --> C["Vergelijkbaarheid"]
+    C["Vergelijkbaarheid"] --> D["Aanbevelingen"]
 ```
 
 ---
@@ -373,20 +364,11 @@ Zoek vergelijkbare objecten.
 
 ---
 
-```text
-Objecten
-
- ↓
-
-Gebruikspatronen
-
- ↓
-
-Gelijkenis
-
- ↓
-
-Aanbevelingen
+```{mermaid}
+flowchart TD
+    A["Objecten"] --> B["Gebruikspatronen"]
+    B["Gebruikspatronen"] --> C["Gelijkenis"]
+    C["Gelijkenis"] --> D["Aanbevelingen"]
 ```
 
 ---
@@ -603,28 +585,13 @@ Kunnen totaal verschillende patronen tonen.
 
 ### Moderne Workflow
 
-```text
-Gold Data
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Segmentatie
-
- ↓
-
-Similarity Scores
-
- ↓
-
-Ranking
-
- ↓
-
-Aanbevelingen
+```{mermaid}
+flowchart TD
+    A["Gold Data"] --> B["Feature Engineering"]
+    B["Feature Engineering"] --> C["Segmentatie"]
+    C["Segmentatie"] --> D["Similarity Scores"]
+    D["Similarity Scores"] --> E["Ranking"]
+    E["Ranking"] --> F["Aanbevelingen"]
 ```
 
 ---
@@ -686,28 +653,13 @@ GROUP BY item_id;
 
 ### Architectuur
 
-```text
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
-
- ↓
-
-Features
-
- ↓
-
-Recommendation Engine
-
- ↓
-
-Applicatie
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
+    C["Gold"] --> D["Features"]
+    D["Features"] --> E["Recommendation Engine"]
+    E["Recommendation Engine"] --> F["Applicatie"]
 ```
 
 ---

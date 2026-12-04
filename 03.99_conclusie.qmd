@@ -51,32 +51,14 @@ Ze ontstaan door goede datafundamenten.
 
 Gedurende dit deel hebben we een volledige reis gemaakt:
 
-```text
-Brondata
-
-↓
-
-Data Lake
-
-↓
-
-Opschoning
-
-↓
-
-Validatie
-
-↓
-
-Transformatie
-
-↓
-
-Gold Layer
-
-↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Brondata"] --> B["Data Lake"]
+    B["Data Lake"] --> C["Opschoning"]
+    C["Opschoning"] --> D["Validatie"]
+    D["Validatie"] --> E["Transformatie"]
+    E["Transformatie"] --> F["Gold Layer"]
+    F["Gold Layer"] --> G["Analytics"]
 ```
 
 Hiermee hebben we de fundering gelegd onder alles wat later volgt.
@@ -192,16 +174,10 @@ Een van de belangrijkste concepten uit dit deel.
 
 Je begrijpt nu de rol van:
 
-```text
-Bronze
-
-↓
-
-Silver
-
-↓
-
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 en waarom deze architectuur tegenwoordig de standaard vormt binnen moderne data-platformen.
@@ -263,28 +239,13 @@ Een belangrijk onderdeel van moderne DataOps-praktijken.
 
 Gedurende dit deel zijn we steeds teruggekomen op dezelfde moderne architectuur:
 
-```text
-OneLake / ADLS / S3
-
-        ↓
-
-      Parquet
-
-        ↓
-
- Bronze / Silver / Gold
-
-        ↓
-
-       DuckDB
-
-        ↓
-
-       Polars
-
-        ↓
-
- Analytics & ML
+```{mermaid}
+flowchart TD
+    A["OneLake / ADLS / S3"] --> B["Parquet"]
+    B["Parquet"] --> C["Bronze / Silver / Gold"]
+    C["Bronze / Silver / Gold"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Polars"]
+    E["Polars"] --> F["Analytics & ML"]
 ```
 
 Dit patroon vormt tegenwoordig de basis van veel moderne data-platformen.

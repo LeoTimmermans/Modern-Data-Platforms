@@ -52,36 +52,25 @@ Daardoor kunnen verschillende tools dezelfde data gebruiken zonder voortdurende 
 
 ### Zonder Arrow
 
-```text
-Database
-    ↓
-Pandas
-    ↓
-NumPy
-    ↓
-Machine Learning
-
-Iedere stap:
-copy
-copy
-copy
+```{mermaid}
+flowchart TD
+    A["Database"] --> |copy| B["Pandas"]
+    B["Pandas"] --> |copy| C["NumPy"]
+    C["NumPy"] --> |copy| D["Machine Learning"]
 ```
+
+Iedere stap: copy.
 
 ---
 
 ### Met Arrow
 
-```text
-Database
-      ↓
-
-Apache Arrow
-
-      ↓
-
-DuckDB
-Polars
-Spark
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["Apache Arrow"]
+    B["Apache Arrow"] --> C["DuckDB"]
+    B["Apache Arrow"] --> D["Polars"]
+    B["Apache Arrow"] --> E["Spark"]
 ```
 
 Data kan veel efficiënter worden gedeeld.
@@ -404,34 +393,23 @@ automatisch.
 
 ### Traditionele Wereld
 
-```text
-Database
-   ↓ copy
-
-Pandas
-   ↓ copy
-
-NumPy
-   ↓ copy
-
-ML Framework
+```{mermaid}
+flowchart TD
+    A["Database"] --> |copy| B["Pandas"]
+    B["Pandas"] --> |copy| C["NumPy"]
+    C["NumPy"] --> |copy| D["ML Framework"]
 ```
 
 ---
 
 ### Arrow Wereld
 
-```text
-Database
-      ↓
-
- Apache Arrow
-
-      ↓
-
-Polars
-DuckDB
-PyArrow
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["Apache Arrow"]
+    B["Apache Arrow"] --> C["Polars"]
+    B["Apache Arrow"] --> D["DuckDB"]
+    B["Apache Arrow"] --> E["PyArrow"]
 ```
 
 ---
@@ -501,17 +479,11 @@ Opslag in geheugen.
 
 ### Workflow
 
-```text
-Parquet
-
-      ↓
-
-Arrow
-
-      ↓
-
-DuckDB
-Polars
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Arrow"]
+    B["Arrow"] --> C["DuckDB"]
+    B["Arrow"] --> D["Polars"]
 ```
 
 ---
@@ -532,12 +504,10 @@ pl.read_parquet(
 
 ### Intern
 
-```text
-Parquet
- ↓
-Arrow
- ↓
-Polars
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Arrow"]
+    B["Arrow"] --> C["Polars"]
 ```
 
 ---
@@ -562,12 +532,10 @@ GROUP BY country;
 
 ### Intern
 
-```text
-Parquet
- ↓
-Arrow
- ↓
-DuckDB
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Arrow"]
+    B["Arrow"] --> C["DuckDB"]
 ```
 
 ---
@@ -633,28 +601,22 @@ Essentieel voor:
 
 ### Traditioneel
 
-```text
-CSV
- ↓
-Pandas
- ↓
-Excel
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Pandas"]
+    B["Pandas"] --> C["Excel"]
 ```
 
 ---
 
 ### Modern
 
-```text
-Parquet
- ↓
-Arrow
- ↓
-DuckDB
- ↓
-Polars
- ↓
-Power BI
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Arrow"]
+    B["Arrow"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Polars"]
+    D["Polars"] --> E["Power BI"]
 ```
 
 ---

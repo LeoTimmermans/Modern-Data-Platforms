@@ -36,40 +36,22 @@ Voor veel analytische workloads kan Polars datasets verwerken die aanzienlijk gr
 
 ### Traditionele Workflow
 
-```text
-CSV
-
- ↓
-
-Pandas
-
- ↓
-
-Transformaties
-
- ↓
-
-Resultaat
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Pandas"]
+    B["Pandas"] --> C["Transformaties"]
+    C["Transformaties"] --> D["Resultaat"]
 ```
 
 ---
 
 ### Polars Workflow
 
-```text
-Parquet
-
- ↓
-
-Lazy Query Plan
-
- ↓
-
-Optimizer
-
- ↓
-
-Execution
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Lazy Query Plan"]
+    B["Lazy Query Plan"] --> C["Optimizer"]
+    C["Optimizer"] --> D["Execution"]
 ```
 
 ---
@@ -228,36 +210,22 @@ wordt de query uitgevoerd.
 
 ### Eager
 
-```text
-Stap 1 uitvoeren
-
- ↓
-
-Stap 2 uitvoeren
-
- ↓
-
-Stap 3 uitvoeren
+```{mermaid}
+flowchart TD
+    A["Stap 1 uitvoeren"] --> B["Stap 2 uitvoeren"]
+    B["Stap 2 uitvoeren"] --> C["Stap 3 uitvoeren"]
 ```
 
 ---
 
 ## Lazy
 
-```text
-Stap 1
-
-Stap 2
-
-Stap 3
-
- ↓
-
-Optimaliseren
-
- ↓
-
-Uitvoeren
+```{mermaid}
+flowchart TD
+    A["Stap 1"] --> D["Optimaliseren"]
+    B["Stap 2"] --> D["Optimaliseren"]
+    C["Stap 3"] --> D["Optimaliseren"]
+    D["Optimaliseren"] --> E["Uitvoeren"]
 ```
 
 ---
@@ -620,16 +588,10 @@ Niet alles tegelijk in geheugen laden.
 
 ### Verwerking
 
-```text
-Blok
-
-↓
-
-Blok
-
-↓
-
-Blok
+```{mermaid}
+flowchart TD
+    A["Blok"] --> B["Blok"]
+    B["Blok"] --> C["Blok"]
 ```
 
 ---
@@ -817,24 +779,12 @@ Alle optimalisaties blijven beschikbaar.
 
 Typische Workflow:
 
-```text
-Parquet
-
- ↓
-
-DuckDB
-
- ↓
-
-Aggregaties
-
- ↓
-
-Polars
-
- ↓
-
-Feature Engineering
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Aggregaties"]
+    C["Aggregaties"] --> D["Polars"]
+    D["Polars"] --> E["Feature Engineering"]
 ```
 
 ---
@@ -935,28 +885,13 @@ Onbekend wat de optimizer doet.
 
 ### Aanbevolen
 
-```text
-Parquet
-
- ↓
-
-scan_parquet()
-
- ↓
-
-LazyFrame
-
- ↓
-
-Pushdown
-
- ↓
-
-Optimization
-
- ↓
-
-collect()
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["scan_parquet()"]
+    B["scan_parquet()"] --> C["LazyFrame"]
+    C["LazyFrame"] --> D["Pushdown"]
+    D["Pushdown"] --> E["Optimization"]
+    E["Optimization"] --> F["collect()"]
 ```
 
 ---

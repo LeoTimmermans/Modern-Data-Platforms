@@ -220,20 +220,11 @@ Data over het netwerk lezen is doorgaans veel trager dan lokaal geheugen.
 
 ### Prioriteiten
 
-``` text
-Minder data lezen
-
-↓
-
-Efficiënte opslag
-
-↓
-
-Efficiënte algoritmen
-
-↓
-
-Snellere hardware
+```{mermaid}
+flowchart TD
+    A["Minder data lezen"] --> B["Efficiënte opslag"]
+    B["Efficiënte opslag"] --> C["Efficiënte algoritmen"]
+    C["Efficiënte algoritmen"] --> D["Snellere hardware"]
 ```
 
 ------------------------------------------------------------------------
@@ -284,24 +275,18 @@ Minder I/O.
 
 ### Slecht
 
-``` text
-Lees Alles
-
-↓
-
-Filter Later
+```{mermaid}
+flowchart TD
+    A["Lees Alles"] --> B["Filter Later"]
 ```
 
 ------------------------------------------------------------------------
 
 ### Goed
 
-``` text
-Filter
-
-↓
-
-Lees Alleen Nodige Data
+```{mermaid}
+flowchart TD
+    A["Filter"] --> B["Lees Alleen Nodige Data"]
 ```
 
 ------------------------------------------------------------------------
@@ -436,32 +421,20 @@ DuckDB gebruikt:
 
 ### Klassieke Verwerking
 
-``` text
-Record
-
-↓
-
-Record
-
-↓
-
-Record
+```{mermaid}
+flowchart TD
+    A["Record"] --> B["Record"]
+    B["Record"] --> C["Record"]
 ```
 
 ------------------------------------------------------------------------
 
 ## Vectorized Verwerking
 
-``` text
-Batch
-
-↓
-
-Batch
-
-↓
-
-Batch
+```{mermaid}
+flowchart TD
+    A["Batch"] --> B["Batch"]
+    B["Batch"] --> C["Batch"]
 ```
 
 ------------------------------------------------------------------------
@@ -872,24 +845,12 @@ Memory
 
 ### Architectuur
 
-``` text
-Parquet
-
- ↓
-
-Partitionering
-
- ↓
-
-DuckDB
-
- ↓
-
-Polars
-
- ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Partitionering"]
+    B["Partitionering"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Polars"]
+    D["Polars"] --> E["Analytics"]
 ```
 
 ------------------------------------------------------------------------

@@ -188,36 +188,27 @@ Succesvolle organisaties moderniseren meestal stap voor stap.
 
 Bijvoorbeeld:
 
-```text
-CSV
-
-↓
-
-Parquet
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Parquet"]
 ```
 
 ---
 
 Daarna:
 
-```text
-Pandas
-
-↓
-
-Polars
+```{mermaid}
+flowchart TD
+    A["Pandas"] --> B["Polars"]
 ```
 
 ---
 
 Daarna:
 
-```text
-Traditioneel Data Warehouse
-
-↓
-
-Lakehouse
+```{mermaid}
+flowchart TD
+    A["Traditioneel Data Warehouse"] --> B["Lakehouse"]
 ```
 
 ---
@@ -397,20 +388,11 @@ Traditioneel werd vaak gedacht in termen van één leverancier.
 
 Bijvoorbeeld:
 
-```text
-Opslag
-
-↓
-
-Database
-
-↓
-
-Analytics
-
-↓
-
-AI
+```{mermaid}
+flowchart TD
+    A["Opslag"] --> B["Database"]
+    B["Database"] --> C["Analytics"]
+    C["Analytics"] --> D["AI"]
 ```
 
 binnen één platform.

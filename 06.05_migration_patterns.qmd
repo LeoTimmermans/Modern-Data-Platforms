@@ -382,12 +382,9 @@ Opslag verbeteren
 
 Bijvoorbeeld:
 
-```text
-CSV
-
-↓
-
-Parquet
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Parquet"]
 ```
 
 ---
@@ -564,12 +561,9 @@ Behouden bestaande kennis.
 
 #### Voorbeeld
 
-```text
-SQL Server
-
-↓
-
-DuckDB
+```{mermaid}
+flowchart TD
+    A["SQL Server"] --> B["DuckDB"]
 ```
 
 ---
@@ -714,24 +708,18 @@ Niet van het platform.
 
 Voorbeeld:
 
-```text
-CSV
-
-↓
-
-Parquet
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Parquet"]
 ```
 
 ---
 
 of:
 
-```text
-Pandas
-
-↓
-
-Polars
+```{mermaid}
+flowchart TD
+    A["Pandas"] --> B["Polars"]
 ```
 
 ---

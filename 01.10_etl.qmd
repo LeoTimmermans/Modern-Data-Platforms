@@ -46,14 +46,10 @@ Bijvoorbeeld:
 
 ### ETL-voorbeeld
 
-```text
-CSV-bestand
-      ↓
-Opschonen
-      ↓
-Verrijken
-      ↓
-Parquet
-      ↓
-Dashboard
+```{mermaid}
+flowchart TD
+    A["CSV-bestand"] --> B["Opschonen"]
+    B["Opschonen"] --> C["Verrijken"]
+    C["Verrijken"] --> D["Parquet"]
+    D["Parquet"] --> E["Dashboard"]
 ```

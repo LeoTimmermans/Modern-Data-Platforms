@@ -182,20 +182,11 @@ Database vervangen
 
 Veel organisaties werken ongeveer als volgt:
 
-```text
-SQL Server
-
-↓
-
-ETL
-
-↓
-
-Data Warehouse
-
-↓
-
-Dashboards
+```{mermaid}
+flowchart TD
+    A["SQL Server"] --> B["ETL"]
+    B["ETL"] --> C["Data Warehouse"]
+    C["Data Warehouse"] --> D["Dashboards"]
 ```
 
 ---
@@ -210,20 +201,11 @@ Maar brengt vaak kosten en complexiteit met zich mee.
 
 Steeds vaker zien we:
 
-```text
-SQL Database
-
-↓
-
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["SQL Database"] --> B["Parquet"]
+    B["Parquet"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Analytics"]
 ```
 
 ---
@@ -282,24 +264,12 @@ Voor analytische workloads kunnen deze kosten aanzienlijk oplopen.
 
 Veel organisaties hebben:
 
-```text
-Database
-
-↓
-
-ETL
-
-↓
-
-Data Warehouse
-
-↓
-
-Datamarts
-
-↓
-
-Dashboards
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["ETL"]
+    B["ETL"] --> C["Data Warehouse"]
+    C["Data Warehouse"] --> D["Datamarts"]
+    D["Datamarts"] --> E["Dashboards"]
 ```
 
 ---
@@ -380,12 +350,9 @@ Niet voor operationele transacties.
 
 ### Traditioneel
 
-```text
-Dashboard
-
-↓
-
-Database
+```{mermaid}
+flowchart TD
+    A["Dashboard"] --> B["Database"]
 ```
 
 ---
@@ -396,20 +363,11 @@ Iedere gebruiker belast dezelfde database.
 
 ## Moderne Situatie
 
-```text
-Database
-
-↓
-
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["Parquet"]
+    B["Parquet"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Dashboard"]
 ```
 
 ---
@@ -520,20 +478,11 @@ Schaalbaarder.
 
 ### Moderne Architectuur
 
-```text
-SQL Server
-
-↓
-
-Parquet
-
-↓
-
-Data Lake
-
-↓
-
-DuckDB
+```{mermaid}
+flowchart TD
+    A["SQL Server"] --> B["Parquet"]
+    B["Parquet"] --> C["Data Lake"]
+    C["Data Lake"] --> D["DuckDB"]
 ```
 
 ---
@@ -662,32 +611,20 @@ DuckDB sluit hier uitstekend op aan.
 
 ### Oude Situatie
 
-```text
-Database
-
-↓
-
-Data Warehouse
-
-↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["Data Warehouse"]
+    B["Data Warehouse"] --> C["Dashboard"]
 ```
 
 ---
 
 ### Nieuwe Situatie
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Dashboard"]
 ```
 
 ---
@@ -706,20 +643,11 @@ Dashboard
 
 Architectuur:
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Machine Learning"]
 ```
 
 ---
@@ -768,16 +696,10 @@ Migreren blijft eenvoudiger.
 
 Bij klassieke oplossingen zien we vaak:
 
-```text
-Data
-
-↓
-
-Database
-
-↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Database"]
+    B["Database"] --> C["Analytics"]
 ```
 
 binnen één leverancier.
@@ -786,16 +708,10 @@ binnen één leverancier.
 
 DuckDB stimuleert een andere aanpak:
 
-```text
-Open Data
-
-↓
-
-Open Formaten
-
-↓
-
-Open Tools
+```{mermaid}
+flowchart TD
+    A["Open Data"] --> B["Open Formaten"]
+    B["Open Formaten"] --> C["Open Tools"]
 ```
 
 ---

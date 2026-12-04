@@ -807,20 +807,11 @@ na iedere stap.
 
 Een veelgebruikte architectuur:
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Machine Learning"]
 ```
 
 ---
@@ -883,24 +874,16 @@ Deze cheatsheet bevat de belangrijkste Polars-operaties voor:
 
 Als algemene richtlijn geldt:
 
-```text
-Kleine datasets
-
-↓
-
-Pandas
-
-Grotere datasets
-
-↓
-
-Polars
-
-SQL Analytics
-
-↓
-
-DuckDB
+```{mermaid}
+flowchart TD
+    A["Kleine datasets"] --> B["Pandas"]
+    A["Kleine datasets"] --> C["Grotere datasets"]
+    B["Pandas"] --> D["Polars"]
+    B["Pandas"] --> E["SQL Analytics"]
+    C["Grotere datasets"] --> D["Polars"]
+    C["Grotere datasets"] --> E["SQL Analytics"]
+    D["Polars"] --> F["DuckDB"]
+    E["SQL Analytics"] --> F["DuckDB"]
 ```
 
 Hoewel er overlap bestaat, vormt Polars tegenwoordig voor veel organisaties de natuurlijke opvolger van Pandas voor moderne data processing.

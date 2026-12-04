@@ -36,12 +36,10 @@ Deze architectuur wordt onder andere toegepast in:
 
 Het model verdeelt data in drie lagen:
 
-```text
-Bronze
- ↓
-Silver
- ↓
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---
@@ -63,24 +61,12 @@ Iedere laag verhoogt:
 
 ### Overzicht
 
-```text
-Bronnen
-
- ↓
-
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
-
- ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Bronnen"] --> B["Bronze"]
+    B["Bronze"] --> C["Silver"]
+    C["Silver"] --> D["Gold"]
+    D["Gold"] --> E["Analytics"]
 ```
 
 ---
@@ -107,12 +93,9 @@ van dezelfde data.
 
 ### Zonder Medallion
 
-```text
-CRM
-
- ↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["CRM"] --> B["Dashboard"]
 ```
 
 ---
@@ -128,24 +111,12 @@ Dashboard
 
 ### Met Medallion
 
-```text
-CRM
-
- ↓
-
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
-
- ↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["CRM"] --> B["Bronze"]
+    B["Bronze"] --> C["Silver"]
+    C["Silver"] --> D["Gold"]
+    D["Gold"] --> E["Dashboard"]
 ```
 
 ---
@@ -464,12 +435,10 @@ geen herverwerking
 
 Altijd:
 
-```text
-Bronze
- ↓
-Silver
- ↓
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---
@@ -478,26 +447,14 @@ Gold
 
 ### End-to-End
 
-```text
-CRM
-ERP
-API
-
- ↓
-
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
-
- ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["CRM"] --> D["Bronze"]
+    B["ERP"] --> D["Bronze"]
+    C["API"] --> D["Bronze"]
+    D["Bronze"] --> E["Silver"]
+    E["Silver"] --> F["Gold"]
+    F["Gold"] --> G["Power BI"]
 ```
 
 ---
@@ -636,20 +593,11 @@ Actuele status of KPI's publiceren.
 
 ### Workflow
 
-```text
-CDC
-
- ↓
-
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
+```{mermaid}
+flowchart TD
+    A["CDC"] --> B["Bronze"]
+    B["Bronze"] --> C["Silver"]
+    C["Silver"] --> D["Gold"]
 ```
 
 ---
@@ -833,34 +781,15 @@ Teams bouwen dan hun eigen berekeningen.
 
 ### Architectuur
 
-```text
-OneLake / ADLS / S3
-
- ↓
-
-Parquet
-
- ↓
-
-Bronze
-
- ↓ 
-Silver
-
- ↓
-
-Gold
-
- ↓
-
-DuckDB
-
- ↓
- Polars
-
- ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["OneLake / ADLS / S3"] --> B["Parquet"]
+    B["Parquet"] --> C["Bronze"]
+    C["Bronze"] --> D["Silver"]
+    D["Silver"] --> E["Gold"]
+    E["Gold"] --> F["DuckDB"]
+    F["DuckDB"] --> G["Polars"]
+    G["Polars"] --> H["Power BI"]
 ```
 
 ---

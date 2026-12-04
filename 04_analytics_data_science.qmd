@@ -47,28 +47,13 @@ Daar begint Analytics en Data Science.
 
 Moderne data-platformen bestaan doorgaans uit meerdere lagen.
 
-```text
-Brondata
-
-    ↓
-
-Data Engineering
-
-    ↓
-
-Betrouwbare Datasets
-
-    ↓
-
-Analytics
-
-    ↓
-
-Machine Learning
-
-    ↓
-
-Business Value
+```{mermaid}
+flowchart TD
+    A["Brondata"] --> B["Data Engineering"]
+    B["Data Engineering"] --> C["Betrouwbare Datasets"]
+    C["Betrouwbare Datasets"] --> D["Analytics"]
+    D["Analytics"] --> E["Machine Learning"]
+    E["Machine Learning"] --> F["Business Value"]
 ```
 
 Deel III richtte zich op:
@@ -140,28 +125,13 @@ Voorspellen wat er gaat gebeuren
 
 In moderne organisaties zien we steeds vaker de volgende architectuur:
 
-```text
-OneLake / ADLS / S3
-
-        ↓
-
-      Parquet
-
-        ↓
-
-Bronze / Silver / Gold
-
-        ↓
-
-      DuckDB
-
-        ↓
-
-      Polars
-
-        ↓
-
-Analytics & AI
+```{mermaid}
+flowchart TD
+    A["OneLake / ADLS / S3"] --> B["Parquet"]
+    B["Parquet"] --> C["Bronze / Silver / Gold"]
+    C["Bronze / Silver / Gold"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Polars"]
+    E["Polars"] --> F["Analytics & AI"]
 ```
 
 Waar Deel III eindigde bij de Gold Layer, begint Deel IV juist daar.
@@ -257,28 +227,13 @@ voordat we naar machine learning gaan.
 
 De typische workflow van een data scientist ziet er als volgt uit:
 
-```text
-Exploratory Data Analysis
-
-        ↓
-
-Statistiek
-
-        ↓
-
-Feature Engineering
-
-        ↓
-
-Machine Learning
-
-        ↓
-
-Evaluatie
-
-        ↓
-
-Deployment
+```{mermaid}
+flowchart TD
+    A["Exploratory Data Analysis"] --> B["Statistiek"]
+    B["Statistiek"] --> C["Feature Engineering"]
+    C["Feature Engineering"] --> D["Machine Learning"]
+    D["Machine Learning"] --> E["Evaluatie"]
+    E["Evaluatie"] --> F["Deployment"]
 ```
 
 Deze structuur vormt ook de opbouw van dit deel.

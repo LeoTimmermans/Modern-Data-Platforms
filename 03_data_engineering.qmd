@@ -160,42 +160,21 @@ De afgelopen jaren heeft Data Engineering een ingrijpende transformatie doorgema
 
 Traditioneel zag een datasysteem er vaak uit als:
 
-```text
-Brondata
-
-↓
-
-ETL
-
-↓
-
-Data Warehouse
-
-↓
-
-Rapportages
+```{mermaid}
+flowchart TD
+    A["Brondata"] --> B["ETL"]
+    B["ETL"] --> C["Data Warehouse"]
+    C["Data Warehouse"] --> D["Rapportages"]
 ```
 
 Tegenwoordig zien we steeds vaker:
 
-```text
-Brondata
-
-↓
-
-Data Lake
-
-↓
-
-Lakehouse
-
-↓
-
-Analytics
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Brondata"] --> B["Data Lake"]
+    B["Data Lake"] --> C["Lakehouse"]
+    C["Lakehouse"] --> D["Analytics"]
+    D["Analytics"] --> E["Machine Learning"]
 ```
 
 ---
@@ -306,16 +285,10 @@ voor analyses?
 
 Een centraal concept in dit deel is:
 
-```text
-Bronze
-
-↓
-
-Silver
-
-↓
-
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---
@@ -377,24 +350,12 @@ Data-pipelines bestaan vaak uit vele stappen.
 
 Bijvoorbeeld:
 
-```text
-Data laden
-
-↓
-
-Valideren
-
-↓
-
-Opschonen
-
-↓
-
-Transformeren
-
-↓
-
-Opslaan
+```{mermaid}
+flowchart TD
+    A["Data laden"] --> B["Valideren"]
+    B["Valideren"] --> C["Opschonen"]
+    C["Opschonen"] --> D["Transformeren"]
+    D["Transformeren"] --> E["Opslaan"]
 ```
 
 Deze processen moeten automatisch verlopen.

@@ -765,20 +765,11 @@ Begrijp altijd:
 
 Typische architectuur:
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Machine Learning"]
 ```
 
 ---
@@ -851,24 +842,16 @@ Deze cheatsheet bevat de belangrijkste DuckDB-patronen voor:
 
 Als algemene richtlijn geldt:
 
-```text
-Python DataFrames
-
-↓
-
-Pandas of Polars
-
-SQL Analytics
-
-↓
-
-DuckDB
-
-Open Data Architecturen
-
-↓
-
-Parquet + DuckDB + Polars
+```{mermaid}
+flowchart TD
+    A["Python DataFrames"] --> B["Pandas of Polars"]
+    A["Python DataFrames"] --> C["SQL Analytics"]
+    B["Pandas of Polars"] --> D["DuckDB"]
+    B["Pandas of Polars"] --> E["Open Data Architecturen"]
+    C["SQL Analytics"] --> D["DuckDB"]
+    C["SQL Analytics"] --> E["Open Data Architecturen"]
+    D["DuckDB"] --> F["Parquet + DuckDB + Polars"]
+    E["Open Data Architecturen"] --> F["Parquet + DuckDB + Polars"]
 ```
 
 Samen vormen DuckDB en Polars momenteel een van de krachtigste combinaties voor moderne analytics, Data Engineering en machine learning workloads.

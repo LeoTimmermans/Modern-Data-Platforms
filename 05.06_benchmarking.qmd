@@ -388,20 +388,11 @@ Wordt later gebruikt voor vergelijking.
 
 ### Proces
 
-```text
-Baseline
-
- ↓
-
-Optimalisatie
-
- ↓
-
-Nieuwe Meting
-
- ↓
-
-Vergelijking
+```{mermaid}
+flowchart TD
+    A["Baseline"] --> B["Optimalisatie"]
+    B["Optimalisatie"] --> C["Nieuwe Meting"]
+    C["Nieuwe Meting"] --> D["Vergelijking"]
 ```
 
 ---
@@ -476,16 +467,10 @@ Specifieke code vergelijken.
 
 Bijvoorbeeld:
 
-```text
-Parquet lezen
-
- ↓
-
-Transformatie
-
- ↓
-
-Aggregatie
+```{mermaid}
+flowchart TD
+    A["Parquet lezen"] --> B["Transformatie"]
+    B["Transformatie"] --> C["Aggregatie"]
 ```
 
 ---
@@ -883,24 +868,12 @@ Vroegtijdig prestatieproblemen herkennen.
 
 ### Workflow
 
-```text
-Parquet
-
- ↓
-
-DuckDB
-
- ↓
-
-Polars
-
- ↓
-
-Benchmarking
-
- ↓
-
-Optimalisatie
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Benchmarking"]
+    D["Benchmarking"] --> E["Optimalisatie"]
 ```
 
 ---
@@ -955,28 +928,13 @@ Meet eerst.
 
 ### Aanbevolen
 
-```text
-Baseline
-
- ↓
-
-Meten
-
- ↓
-
-Optimaliseren
-
- ↓
-
-Meten
-
- ↓
-
-Vergelijken
-
- ↓
-
-Documenteren
+```{mermaid}
+flowchart TD
+    A["Baseline"] --> B["Meten"]
+    B["Meten"] --> C["Optimaliseren"]
+    C["Optimaliseren"] --> D["Meten"]
+    D["Meten"] --> E["Vergelijken"]
+    E["Vergelijken"] --> F["Documenteren"]
 ```
 
 ---

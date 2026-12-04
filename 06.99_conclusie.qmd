@@ -116,20 +116,11 @@ Door de overstap naar Parquet ontstaan voordelen op het gebied van:
 
 Je hebt geleerd hoe traditionele ETL-processen kunnen evolueren naar:
 
-```text
-ELT
-
-↓
-
-Data Lakes
-
-↓
-
-Lakehouses
-
-↓
-
-Medallion Architecturen
+```{mermaid}
+flowchart TD
+    A["ELT"] --> B["Data Lakes"]
+    B["Data Lakes"] --> C["Lakehouses"]
+    C["Lakehouses"] --> D["Medallion Architecturen"]
 ```
 
 waardoor oplossingen eenvoudiger schaalbaar en beter beheersbaar worden.
@@ -296,20 +287,11 @@ Data-Centric Architecturen
 
 waarbij:
 
-```text
-Data
-
-↓
-
-Open Opslag
-
-↓
-
-Open Formaten
-
-↓
-
-Open Ecosystemen
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Open Opslag"]
+    B["Open Opslag"] --> C["Open Formaten"]
+    C["Open Formaten"] --> D["Open Ecosystemen"]
 ```
 
 centraal staan.

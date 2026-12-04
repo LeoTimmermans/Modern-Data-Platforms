@@ -116,32 +116,23 @@ Machine-learningfeatures
 
 ### Zonder Feature Store
 
-```text
-Team A
-
- ↓
-
-Berekening CLV
+```{mermaid}
+flowchart TD
+    A["Team A"] --> B["Berekening CLV"]
 ```
 
 ---
 
-```text
-Team B
-
- ↓
-
-Berekening CLV
+```{mermaid}
+flowchart TD
+    A["Team B"] --> B["Berekening CLV"]
 ```
 
 ---
 
-```text
-Team C
-
- ↓
-
-Berekening CLV
+```{mermaid}
+flowchart TD
+    A["Team C"] --> B["Berekening CLV"]
 ```
 
 ---
@@ -154,12 +145,9 @@ Drie verschillende implementaties.
 
 ## Met Feature Store
 
-```text
-Feature Store
-
- ↓
-
-CLV
+```{mermaid}
+flowchart TD
+    A["Feature Store"] --> B["CLV"]
 ```
 
 ---
@@ -220,24 +208,12 @@ Average Order Value
 
 ### Overzicht
 
-```text
-Data
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Feature Store
-
- ↓
-
-Training
-
- ↓
-
-Predictions
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Feature Engineering"]
+    B["Feature Engineering"] --> C["Feature Store"]
+    C["Feature Store"] --> D["Training"]
+    D["Training"] --> E["Predictions"]
 ```
 
 ---
@@ -486,28 +462,13 @@ Error Rate
 
 ### Workflow
 
-```text
-Gold Data
-
- ↓
-
-DuckDB
-
- ↓
-
-Aggregaties
-
- ↓
-
-Polars
-
- ↓
-
-Features
-
- ↓
-
-Feature Store
+```{mermaid}
+flowchart TD
+    A["Gold Data"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Aggregaties"]
+    C["Aggregaties"] --> D["Polars"]
+    D["Polars"] --> E["Features"]
+    E["Features"] --> F["Feature Store"]
 ```
 
 ---
@@ -575,16 +536,10 @@ Nieuwe feature.
 
 Workflow:
 
-```text
-Data Refresh
-
- ↓
-
-Features Berekenen
-
- ↓
-
-Feature Store Updaten
+```{mermaid}
+flowchart TD
+    A["Data Refresh"] --> B["Features Berekenen"]
+    B["Features Berekenen"] --> C["Feature Store Updaten"]
 ```
 
 ---
@@ -603,16 +558,10 @@ Feature Store Updaten
 
 Gebruik:
 
-```text
-Events
-
- ↓
-
-Feature Updates
-
- ↓
-
-Realtime Predictions
+```{mermaid}
+flowchart TD
+    A["Events"] --> B["Feature Updates"]
+    B["Feature Updates"] --> C["Realtime Predictions"]
 ```
 
 ---
@@ -629,28 +578,13 @@ Realtime Predictions
 
 ### Overzicht
 
-```text
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Feature Store
-
- ↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
+    C["Gold"] --> D["Feature Engineering"]
+    D["Feature Engineering"] --> E["Feature Store"]
+    E["Feature Store"] --> F["Machine Learning"]
 ```
 
 ---
@@ -739,28 +673,13 @@ Modellen verouderen.
 
 ### Moderne Architectuur
 
-```text
-OneLake / ADLS / S3
-
- ↓
-
-Parquet
-
- ↓
-
-Gold
-
- ↓
-
-Feature Store
-
- ↓
-
-Training
-
- ↓
-
-Predictions
+```{mermaid}
+flowchart TD
+    A["OneLake / ADLS / S3"] --> B["Parquet"]
+    B["Parquet"] --> C["Gold"]
+    C["Gold"] --> D["Feature Store"]
+    D["Feature Store"] --> E["Training"]
+    E["Training"] --> F["Predictions"]
 ```
 
 ---

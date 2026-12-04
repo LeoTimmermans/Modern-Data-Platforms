@@ -56,16 +56,10 @@ Een Data Lake kan bevatten:
 
 ### Vereenvoudigd Model
 
-```text
-Bronnen
-
- ↓
-
-Data Lake
-
- ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Bronnen"] --> B["Data Lake"]
+    B["Data Lake"] --> C["Analytics"]
 ```
 
 ---
@@ -76,12 +70,9 @@ Analytics
 
 Vroeger:
 
-```text
-Database
-
- ↓
-
-Data Warehouse
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["Data Warehouse"]
 ```
 
 ---
@@ -131,30 +122,15 @@ Later gebruiken
 
 ### Modern Platform
 
-```text
-ERP
-
-CRM
-
-API
-
-IoT
-
- ↓
-
-Data Lake
-
- ↓
-
-DuckDB
-
- ↓
-
-Polars
-
- ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["ERP"] --> E["Data Lake"]
+    B["CRM"] --> E["Data Lake"]
+    C["API"] --> E["Data Lake"]
+    D["IoT"] --> E["Data Lake"]
+    E["Data Lake"] --> F["DuckDB"]
+    F["DuckDB"] --> G["Polars"]
+    G["Polars"] --> H["Power BI"]
 ```
 
 ---
@@ -324,16 +300,10 @@ Business-ready datasets.
 
 ### Moderne Structuur
 
-```text
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---
@@ -558,24 +528,12 @@ Herkomst van data.
 
 ### Voorbeeld
 
-```text
-CRM
-
- ↓
-
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
-
- ↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["CRM"] --> B["Bronze"]
+    B["Bronze"] --> C["Silver"]
+    C["Silver"] --> D["Gold"]
+    D["Gold"] --> E["Dashboard"]
 ```
 ----
 
@@ -614,24 +572,12 @@ Governance
 ## Modern Analytics Stack
 
 ### Architectuur
-```text
-ADLS / S3
-
- ↓
-
-Parquet
-
- ↓
-
- DuckDB
-
- ↓
-
-Polars
-
- ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["ADLS / S3"] --> B["Parquet"]
+    B["Parquet"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Polars"]
+    D["Polars"] --> E["Power BI"]
 ```
 
 ---

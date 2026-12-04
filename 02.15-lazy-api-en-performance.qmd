@@ -386,22 +386,19 @@ Bij streaming hoeft niet alle data tegelijk in geheugen aanwezig te zijn.
 
 #### Traditioneel
 
-```text
-Lees volledige dataset
-↓
-Verwerk dataset
+```{mermaid}
+flowchart TD
+    A["Lees volledige dataset"] --> B["Verwerk dataset"]
 ```
 
 ---
 
 #### Streaming
 
-```text
-Chunk 1
-↓
-Chunk 2
-↓
-Chunk 3
+```{mermaid}
+flowchart TD
+    A["Chunk 1"] --> B["Chunk 2"]
+    B["Chunk 2"] --> C["Chunk 3"]
 ```
 
 ---
@@ -600,14 +597,11 @@ Geeft inzicht in:
 
 Steeds vaker zie je:
 
-```text
-Parquet
-    ↓
-DuckDB
-    ↓
-Polars
-    ↓
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Machine Learning"]
 ```
 
 ---

@@ -20,14 +20,11 @@ Vroeger moest data voortdurend worden gekopieerd tussen systemen.
 
 Bijvoorbeeld:
 
-```text
-Database
-↓
-Pandas
-↓
-NumPy
-↓
-Visualisatiepakket
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["Pandas"]
+    B["Pandas"] --> C["NumPy"]
+    C["NumPy"] --> D["Visualisatiepakket"]
 ```
 
 Iedere stap kopieerde gegevens.
@@ -40,15 +37,13 @@ Arrow creëert één gestandaardiseerd geheugenformaat.
 
 Hierdoor kunnen systemen dezelfde data delen.
 
-```text
-Database
-     ↓
-  Arrow
-     ↓
-Pandas
-Polars
-DuckDB
-Spark
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["Arrow"]
+    B["Arrow"] --> C["Pandas"]
+    B["Arrow"] --> D["Polars"]
+    B["Arrow"] --> E["DuckDB"]
+    B["Arrow"] --> F["Spark"]
 ```
 
 ### Voordelen

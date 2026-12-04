@@ -2,11 +2,11 @@
 title: "Orchestration Patterns"
 subtitle: "ETL-workflows automatiseren, plannen en beheren"
 ---
- 
+
 ## Inleiding
- 
+
 Tot nu toe hebben we gebouwd aan:
- 
+
 - ETL Pipelines
 - Incremental Loading
 - CDC
@@ -14,80 +14,418 @@ Tot nu toe hebben we gebouwd aan:
 - Lakehouses
 - Medallion Architectures
 - Data Quality Pipelines
- 
+
 Maar er blijft één belangrijk probleem over:
- 
+
 ```text
 Wie voert al deze stappen uit?
 ```
- 
+
 Een ETL-pipeline die handmatig gestart moet worden is geen productieplatform.
- 
+
 Moderne data-platformen gebruiken daarom:
- 
+
 ```text
 Orchestration
 ```
- 
+
 Orchestration bepaalt:
- 
+
 - wanneer processen starten;
 - in welke volgorde ze draaien;
 - hoe fouten worden afgehandeld;
 - hoe afhankelijkheden worden bewaakt;
 - hoe monitoring plaatsvindt.
- 
+
 ---
- 
+
 ## Wat Is Orchestration?
- 
+
 ### Definitie
- 
+
 Orchestration is het beheren en coördineren van dataworkflows.
- 
+
+Een orchestrator is de "dirigent" van je data-platform.
+
+Hij bepaalt niet zelf hoe elke stap moet, maar zorgt ervoor dat:
+
+- elke stap op het juiste moment start;
+- stappen in de juiste volgorde draaien;
+- fouten worden gedetecteerd en herhaald;
+- afhankelijkheden worden gerespecteerd;
+- de status zichtbaar is voor het team.
+
 ---
- 
+
 ### Zonder Orchestration
- 
-```text
-Engineer
- 
- ↓
- 
-Handmatig script starten
- 
- ↓
- 
-Pipeline draait
+
+```{mermaid}
+flowchart TD
+    A["Engineer"] --> B["Handmatig script starten"]
+    B["Handmatig script starten"] --> C["Pipeline draait"]
 ```
- 
+
+Zonder orchestration:
+
+- start iemand elke taak handmatig;
+- vergeet iemand regelmatig een stap;
+- ontdek je fouten pas als gebruikers klagen;
+- weet niemand welke taak wanneer draaide.
+
 ---
- 
+
 ### Met Orchestration
- 
+
+```{mermaid}
+flowchart TD
+    A["Scheduler"] --> B["Pipeline"]
+    B["Pipeline"] --> C["Monitoring & Alerts"]
+```
+
+Met orchestration:
+
+- starten taken automatisch op schema;
+- draaien taken altijd in de juiste volgorde;
+- worden fouten automatisch herhaald;
+- ontvangt het team een alert bij problemen.
+
+---
+
+## Populaire Orchestration Tools
+
+| Tool | Kenmerk | Typisch Gebruik |
+|----------|----------|----------|
+| Apache Airflow | De standaard; groot ecosysteem | Batch pipelines op schema |
+| Prefect | Python-first, moderne API | Python-centrische teams |
+| Dagster | Asset-gericht, sterk getypeerd | Data platforms met duidelijke "assets" |
+| Microsoft Fabric Data Factory | Volledig beheerd, low-code | Microsoft-omgevingen |
+| dbt + orchestrator | Transformaties + scheduling | Analytics Engineering |
+
+De concepten achter al deze tools zijn grotendeels hetzelfde.
+
+Dit hoofdstuk gebruikt daarom generieke patronen, met Airflow als veelgebruikt voorbeeld.
+
+---
+
+## Kernconcepten
+
+### DAG
+
+Een workflow wordt gemodelleerd als een **DAG**: Directed Acyclic Graph.
+
+- Directed: elke stap heeft een richting.
+- Acyclic: er zijn geen lussen.
+- Graph: taken en hun afhankelijkheden.
+
+```{mermaid}
+flowchart LR
+    A["Extract"] --> B["Transform"]
+    B["Transform"] --> C["Load"]
+    C["Load"] --> D["Data Quality Checks"]
+    D["Data Quality Checks"] --> E["Dashboard refresh"]
+```
+
+De orchestrator leest deze grafiek en bepaalt zelf wat parallel kan en wat sequentieel moet.
+
+---
+
+### Scheduling
+
+Taken starten op basis van een schema.
+
+Veelgebruikte patronen:
+
+| Schema | Betekenis |
+|----------|----------|
+| Dagelijks om 02:00 | Nachtelijke batch |
+| Ieder uur | Regelmatige verversing |
+| Iedere 15 minuten | Near-realtime |
+| Wekelijks op maandag | Rapportage-cyclus |
+
+In code wordt dit meestal uitgedrukt met cron-syntax:
+
+```python
+# Airflow: dagelijkse run om 02:00
+schedule = "0 2 * * *"
+```
+
+---
+
+### Afhankelijkheden
+
+Taken wachten op elkaar.
+
 ```text
-Scheduler
- 
- ↓
- 
-Pipeline
- 
+Load klantendimensie
+moet klaar zijn
+voordat de verkoopfact
+wordt opgebouwd
+```
 
+De orchestrator bewaakt deze afhankelijkheden.
 
+Loopt een taak fout, dan starten afhankelijke taken niet.
 
+---
 
+### Retries
 
+Fouten zijn normaal in data pipelines.
 
-Ga door met het volgende hoofdstuk
+Netwerkpauzes, tijdelijke database-locks en rate limits zijn geen uitzondering maar routine.
 
-Voeg praktische Airflow-oefeningen toe
+Daarom configureert een orchestrator automatisch herhalen:
 
-Maak een end-to-end projectopdracht
+```python
+retries = 3
+retry_delay = timedelta(minutes=5)
+```
 
+Pas als alle herhalingen mislukken, markeert de orchestrator de taak als gefaald en alert hij.
 
-Copilot een bericht sturen
+---
 
+### Idempotentie
 
+Een taak is **idempotent** als je hem veilig opnieuw kunt draaien zonder dubbele data te creëren.
 
+Dit is hét sleutelbegrip in orchestration.
 
-Copilot is AI en kan fouten maken.
+Voorbeelden:
+
+- overschrijf een partij in plaats van toe te voegen;
+- gebruik `INSERT OVERWRITE` of upserts;
+- baseer verwerking op een watermark (zie het hoofdstuk Incremental Loading).
+
+Zonder idempotentie is een retry gevaarlijk: je krijgt dubbele records.
+
+Met idempotentie wordt herhalen juist de normaalste manier van herstel.
+
+::: {.callout-tip}
+
+Ontwerp iedere taak alsof hij vandaag twee keer draait.
+
+:::
+
+---
+
+## Voorbeeld: Een Airflow DAG
+
+```python
+from datetime import datetime, timedelta
+from airflow import DAG
+from airflow.operators.python import PythonOperator
+
+def extract():
+    ...
+
+def transform():
+    ...
+
+def load():
+    ...
+
+with DAG(
+    dag_id="daily_sales",
+    schedule="0 2 * * *",
+    start_date=datetime(2026, 1, 1),
+    catchup=False,
+    retries=3,
+    retry_delay=timedelta(minutes=5),
+) as dag:
+
+    t1 = PythonOperator(task_id="extract", python_callable=extract)
+    t2 = PythonOperator(task_id="transform", python_callable=transform)
+    t3 = PythonOperator(task_id="load", python_callable=load)
+
+    t1 >> t2 >> t3
+```
+
+Belangrijk:
+
+- `schedule` bepaalt wanneer de DAG start;
+- `retries` en `retry_delay` regelen automatisch herstel;
+- `t1 >> t2 >> t3` drukt de afhankelijkheden uit.
+
+In Microsoft Fabric Data Factory of Prefect ziet dezelfde workflow er anders uit, maar de concepten blijven identiek.
+
+---
+
+## Orchestration Patterns
+
+### Batch Scheduling
+
+Het klassieke patroon.
+
+Elke nacht (of elk uur) draait de volledige pipeline.
+
+```{mermaid}
+flowchart TD
+    A["02:00: Extract"] --> B["02:05: Transform"]
+    B["02:05: Transform"] --> C["Load"]
+    C["Load"] --> D["Quality Checks"]
+```
+
+Geschikt voor:
+
+- rapportage;
+- dashboards;
+- training van modellen.
+
+---
+
+### Event-driven Verwerking
+
+Taken starten niet op de klok, maar op een gebeurtenis.
+
+```{mermaid}
+flowchart TD
+    A["Bestand geplaatst"] --> B["Trigger pipeline"]
+    B["Trigger pipeline"] --> C["Verwerk nieuwe data"]
+```
+
+Voorbeelden:
+
+- een bestand verschijnt in OneLake of S3;
+- een CDC-event komt binnen via Kafka;
+- een bericht wordt gepubliceerd op een queue.
+
+Dit patroon zie je vaak terug in combinatie met CDC (zie het hoofdstuk Change Data Capture).
+
+---
+
+### Incrementele Runs
+
+Grote pipelines draaien niet elke nacht over de volledige historie.
+
+Zij verwerken alleen nieuwe of gewijzigde data.
+
+De orchestrator houdt bij:
+
+- welke run wanneer draaide;
+- welk watermark de vorige run achterliet.
+
+Dit patroon is behandeld in het hoofdstuk Incremental Loading.
+
+---
+
+### Backfills
+
+Soms moet je historie opnieuw verwerken:
+
+- een bug is gefixt;
+- een transformatie is gewijzigd;
+- een nieuwe kolom is toegevoegd.
+
+Een orchestrator kan periodes in het verleden opnieuw draaien.
+
+```text
+Re-run van 2026-01-01
+tot en met 2026-01-31
+```
+
+Dit werkt alleen goed als taken idempotent zijn.
+
+---
+
+## Monitoring En Alerting
+
+Orchestration zonder monitoring is half werk.
+
+Een productieplatform bewaakt:
+
+- draaide elke taak?;
+- hoe lang duurde elke taak?;
+- is de data actueel?;
+- zijn de Data Quality checks geslaagd?
+
+| Signaal | Betekenis |
+|----------|----------|
+| Taak faalt na retries | Technisch probleem |
+| Taak draait veel langer dan normaal | Performance- of volumeprobleem |
+| Data is ouder dan verwacht | Pipeline is stilgevallen |
+| Quality check faalt | Data-inhoudsprobleem |
+
+::: {.callout-tip}
+
+Koppel orchestration-alerts aan de Data Quality Pipelines uit het vorige hoofdstuk.
+
+Zo alert je niet alleen op "draait het", maar ook op "klopt het".
+
+:::
+
+---
+
+## Best Practices
+
+### Houd taken klein
+
+- Eén taak doet één ding.
+- Kleine taken zijn makkelijker te herhalen.
+- Fouten zijn makkelijker te lokaliseren.
+
+---
+
+### Maak taken idempotent
+
+Zoals hierboven: herhaald draaien mag nooit dubbele data opleveren.
+
+---
+
+### Log rijk
+
+Elke taak logt:
+
+- welke data is verwerkt;
+- hoeveel records;
+- hoe lang het duurde.
+
+Dit maakt debugging en monitoring mogelijk.
+
+---
+
+### Versiebeheer
+
+DAG-definities horen in Git.
+
+Zo is elke wijziging aan de workflow traceerbaar en terugdraaibaar.
+
+---
+
+### Sluit aan op Data Quality
+
+Laat quality checks deel uitmaken van de DAG.
+
+Kwaliteitsproblemen stoppen de pipeline vóór de Gold-laag, niet erna.
+
+---
+
+## Wanneer Is Orchestration Essentieel?
+
+| Situatie | Orchestration |
+|------------|------------|
+| Eenmalig script | niet nodig |
+| Persoonlijke analyse | beperkt |
+| Regelmatige pipeline | aanbevolen |
+| Team Analytics | essentieel |
+| Productieplatform | cruciaal |
+| Machine Learning pipelines | cruciaal |
+
+---
+
+## Samenvatting
+
+In dit hoofdstuk heb je geleerd:
+
+- wat orchestration is en waarom het onmisbaar is;
+- hoe workflows worden gemodelleerd als DAG;
+- hoe scheduling, afhankelijkheden en retries werken;
+- waarom idempotentie de sleutel is tot betrouwbaar herstel;
+- welke tools er zijn: Airflow, Prefect, Dagster en Fabric Data Factory;
+- welke patronen bestaan: batch, event-driven, incrementeel en backfills;
+- hoe monitoring en alerting aan pipelines worden gekoppeld;
+- welke best practices productie-pipelines robuust maken.
+
+Orchestration is de stap van "code die werkt" naar "een platform dat draait". Zonder orchestration is een data-platform een verzameling losse scripts; met orchestration wordt het een betrouwbaar, geautomatiseerd systeem.
+
+In het volgende hoofdstuk brengen we alles samen in een **End-to-End Data Engineering Project**.

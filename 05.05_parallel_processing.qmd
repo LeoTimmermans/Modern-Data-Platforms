@@ -65,32 +65,21 @@ Parallel Processing betekent dat meerdere taken tegelijkertijd worden uitgevoerd
 
 ### Sequentiële Verwerking
 
-```text
-Taak A
-
-↓
-
-Taak B
-
-↓
-
-Taak C
+```{mermaid}
+flowchart TD
+    A["Taak A"] --> B["Taak B"]
+    B["Taak B"] --> C["Taak C"]
 ```
 
 ---
 
 ### Parallelle Verwerking
 
-```text
-Taak A
-
-Taak B
-
-Taak C
-
-↓
-
-Resultaat
+```{mermaid}
+flowchart TD
+    A["Taak A"] --> D["Resultaat"]
+    B["Taak B"] --> D["Resultaat"]
+    C["Taak C"] --> D["Resultaat"]
 ```
 
 ---
@@ -111,18 +100,12 @@ Multithreading betekent dat één proces meerdere threads gebruikt.
 
 ### Proces
 
-```text
-Applicatie
-
- ↓
-
-Thread 1
-
-Thread 2
-
-Thread 3
-
-Thread 4
+```{mermaid}
+flowchart TD
+    A["Applicatie"] --> B["Thread 1"]
+    A["Applicatie"] --> C["Thread 2"]
+    A["Applicatie"] --> D["Thread 3"]
+    A["Applicatie"] --> E["Thread 4"]
 ```
 
 ---
@@ -695,20 +678,11 @@ Lokale parallelle verwerking van clouddata.
 
 ### Typische Workflow
 
-```text
-Parquet
-
- ↓
-
-Polars
-
- ↓
-
-Features
-
- ↓
-
-Model
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Polars"]
+    B["Polars"] --> C["Features"]
+    C["Features"] --> D["Model"]
 ```
 
 ---
@@ -775,28 +749,13 @@ Meer threads bieden beperkte voordelen.
 
 ### Moderne Architectuur
 
-```text
-Parquet
-
- ↓
-
-DuckDB
-
- ↓
-
-Aggregaties
-
- ↓
-
-Polars
-
- ↓
-
-Features
-
- ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Aggregaties"]
+    C["Aggregaties"] --> D["Polars"]
+    D["Polars"] --> E["Features"]
+    E["Features"] --> F["Analytics"]
 ```
 
 ---
@@ -891,28 +850,13 @@ Optimalisaties worden niet gemeten.
 
 ### Aanbevolen
 
-```text
-Parquet
-
- ↓
-
-Partitionering
-
- ↓
-
-DuckDB
-
- ↓
-
-Polars Lazy
-
- ↓
-
-Multithreading
-
- ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Partitionering"]
+    B["Partitionering"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Polars Lazy"]
+    D["Polars Lazy"] --> E["Multithreading"]
+    E["Multithreading"] --> F["Analytics"]
 ```
 
 ---

@@ -68,20 +68,11 @@ Wat gaat waarschijnlijk gebeuren?
 
 ### Evolutie Van Analytics
 
-``` text
-Descriptive Analytics
-
- ↓
-
-Diagnostic Analytics
-
- ↓
-
-Predictive Analytics
-
- ↓
-
-Prescriptive Analytics
+```{mermaid}
+flowchart TD
+    A["Descriptive Analytics"] --> B["Diagnostic Analytics"]
+    B["Diagnostic Analytics"] --> C["Predictive Analytics"]
+    C["Predictive Analytics"] --> D["Prescriptive Analytics"]
 ```
 
 ------------------------------------------------------------------------
@@ -199,24 +190,12 @@ Welke actie verhoogt omzet?
 
 ### Overzicht
 
-``` text
-Historische Data
-
- ↓
-
-EDA
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Model
-
- ↓
-
-Voorspelling
+```{mermaid}
+flowchart TD
+    A["Historische Data"] --> B["EDA"]
+    B["EDA"] --> C["Feature Engineering"]
+    C["Feature Engineering"] --> D["Model"]
+    D["Model"] --> E["Voorspelling"]
 ```
 
 ------------------------------------------------------------------------
@@ -493,12 +472,9 @@ willekeurige verdeling
 
 Maar:
 
-``` text
-Verleden
-
-↓
-
-Toekomst
+```{mermaid}
+flowchart TD
+    A["Verleden"] --> B["Toekomst"]
 ```
 
 ------------------------------------------------------------------------
@@ -689,28 +665,13 @@ Veel modellen gebruiken geaggregeerde features.
 
 ### Moderne Workflow
 
-``` text
-Gold Data
-
- ↓
-
-DuckDB
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Model Training
-
- ↓
-
-Voorspellingen
-
- ↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["Gold Data"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Feature Engineering"]
+    C["Feature Engineering"] --> D["Model Training"]
+    D["Model Training"] --> E["Voorspellingen"]
+    E["Voorspellingen"] --> F["Dashboard"]
 ```
 
 ------------------------------------------------------------------------
@@ -719,28 +680,13 @@ Dashboard
 
 ### Architectuur
 
-``` text
-Bronze
-
- ↓
-
-Silver
-
- ↓
- 
-Gold
-
- ↓
-
-Features
-
- ↓
-
-Machine Learning
-
- ↓
-
-Predictions
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
+    C["Gold"] --> D["Features"]
+    D["Features"] --> E["Machine Learning"]
+    E["Machine Learning"] --> F["Predictions"]
 ```
 
 ------------------------------------------------------------------------

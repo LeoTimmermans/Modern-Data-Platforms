@@ -62,24 +62,12 @@ object storage
 
 ### Moderne Architectuur
 
-```text
-Data
-
- ↓
-
-Cloud Storage
-
- ↓
-
-DuckDB
-
- ↓
-
-Polars
-
- ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Cloud Storage"]
+    B["Cloud Storage"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Polars"]
+    D["Polars"] --> E["Analytics"]
 ```
 
 ---
@@ -88,16 +76,10 @@ Analytics
 
 ### Traditionele Opslag
 
-```text
-Server
-
- ↓
-
-Disk
-
- ↓
-
-Database
+```{mermaid}
+flowchart TD
+    A["Server"] --> B["Disk"]
+    B["Disk"] --> C["Database"]
 ```
 
 ---
@@ -240,16 +222,10 @@ OneDrive voor data
 
 ### Architectuur
 
-```text
-Fabric
-
- ↓
-
-OneLake
-
- ↓
-
-Alle Workloads
+```{mermaid}
+flowchart TD
+    A["Fabric"] --> B["OneLake"]
+    B["OneLake"] --> C["Alle Workloads"]
 ```
 
 ---
@@ -286,18 +262,12 @@ voor alle Fabric-componenten.
 
 ### Overzicht
 
-```text
-Power BI
-
-Data Engineering
-
-Data Science
-
-Data Warehouse
-
-      ↓
-
-    OneLake
+```{mermaid}
+flowchart TD
+    A["Power BI"] --> E["OneLake"]
+    B["Data Engineering"] --> E["OneLake"]
+    C["Data Science"] --> E["OneLake"]
+    D["Data Warehouse"] --> E["OneLake"]
 ```
 
 ---
@@ -424,27 +394,13 @@ Parquet biedt:
 
 ### Moderne Architectuur
 
-```text
-OneLake / ADLS / S3
-
- ↓
-
-Parquet
-  ↓
-
-Delta / Iceberg
-
- ↓
-
-DuckDB
-
- ↓
-
-Polars
-
- ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["OneLake / ADLS / S3"] --> B["Parquet"]
+    B["Parquet"] --> C["Delta / Iceberg"]
+    C["Delta / Iceberg"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Polars"]
+    E["Polars"] --> F["Power BI"]
 ```
 
 ---
@@ -629,43 +585,23 @@ OneLake probeert dit juist te voorkomen.
 
 ### Azure / Fabric
 
-```text
-Onelake
-
- ↓
-
-Lakehouse
-
- ↓
-
-DuckDB
-
- ↓ 
-Polars
-
- ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["Onelake"] --> B["Lakehouse"]
+    B["Lakehouse"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Polars"]
+    D["Polars"] --> E["Power BI"]
 ```
 
 ---
 
 ### AWS
 
-```text
-S3
-
- ↓
-
-Iceberg
-
- ↓
-
-DuckDB
-
- ↓
-
-Polars
+```{mermaid}
+flowchart TD
+    A["S3"] --> B["Iceberg"]
+    B["Iceberg"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Polars"]
 ```
 
 ---

@@ -21,28 +21,13 @@ model.fit(X, y)
 
 Een productiewaardig machine-learningsysteem bestaat uit een reeks reproduceerbare stappen:
 
-```text
-Data
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Training
-
- ↓
-
-Evaluatie
-
- ↓
-
-Deployment
-
- ↓
-
-Monitoring
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Feature Engineering"]
+    B["Feature Engineering"] --> C["Training"]
+    C["Training"] --> D["Evaluatie"]
+    D["Evaluatie"] --> E["Deployment"]
+    E["Deployment"] --> F["Monitoring"]
 ```
 
 Deze verzameling stappen noemen we een:
@@ -122,36 +107,15 @@ Een formele pipeline.
 
 ### Overzicht
 
-```text
-Brondata
-
- ↓
-
-Gold Dataset
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Train/Test Split
-
- ↓
-
-Model Training
-
- ↓
-
-Evaluatie
-
- ↓
-
-Deployment
-
- ↓
-
-Monitoring
+```{mermaid}
+flowchart TD
+    A["Brondata"] --> B["Gold Dataset"]
+    B["Gold Dataset"] --> C["Feature Engineering"]
+    C["Feature Engineering"] --> D["Train/Test Split"]
+    D["Train/Test Split"] --> E["Model Training"]
+    E["Model Training"] --> F["Evaluatie"]
+    F["Evaluatie"] --> G["Deployment"]
+    G["Deployment"] --> H["Monitoring"]
 ```
 
 ---
@@ -178,16 +142,10 @@ De pipeline start met data.
 
 ### Moderne Architectuur
 
-```text
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---
@@ -349,12 +307,9 @@ Willekeurig
 
 Wel:
 
-```text
-Verleden
-
- ↓
-
-Toekomst
+```{mermaid}
+flowchart TD
+    A["Verleden"] --> B["Toekomst"]
 ```
 
 ---
@@ -573,20 +528,11 @@ Event Processing
 
 Iedere nacht:
 
-```text
-Nieuwe data
-
- ↓
-
-Model
-
- ↓
-
-Voorspellingen
-
- ↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["Nieuwe data"] --> B["Model"]
+    B["Model"] --> C["Voorspellingen"]
+    C["Voorspellingen"] --> D["Dashboard"]
 ```
 
 ---
@@ -595,16 +541,10 @@ Dashboard
 
 ### Voorbeeld
 
-```text
-Nieuwe aanvraag
-
- ↓
-
-Model
-
- ↓
-
-Risicoscore
+```{mermaid}
+flowchart TD
+    A["Nieuwe aanvraag"] --> B["Model"]
+    B["Model"] --> C["Risicoscore"]
 ```
 
 ---
@@ -771,32 +711,14 @@ Vergelijkbaar met DevOps.
 
 ### Architectuur
 
-```text
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
-
- ↓
- 
-Feature Engineering
-
- ↓
-
-Training
-
- ↓
-
-Predictions
-
- ↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
+    C["Gold"] --> D["Feature Engineering"]
+    D["Feature Engineering"] --> E["Training"]
+    E["Training"] --> F["Predictions"]
+    F["Predictions"] --> G["Dashboard"]
 ```
 
 ---
@@ -816,24 +738,12 @@ Met:
 
 ### Workflow
 
-```text
-Data Refresh
-
- ↓
-
-Features
-
- ↓
-
-Training
-
- ↓
-
-Evaluatie
-
- ↓
-
-Deployment
+```{mermaid}
+flowchart TD
+    A["Data Refresh"] --> B["Features"]
+    B["Features"] --> C["Training"]
+    C["Training"] --> D["Evaluatie"]
+    D["Evaluatie"] --> E["Deployment"]
 ```
 
 ---
@@ -884,28 +794,13 @@ GROUP BY customer_id;
 
 ### Aanbevolen
 
-```text
-Parquet
-
- ↓
-
-DuckDB
-
- ↓
-
-Polars
-
- ↓
-
-Feature Store
-
- ↓
-
-Training
-
- ↓
-
-Deployment
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Feature Store"]
+    D["Feature Store"] --> E["Training"]
+    E["Training"] --> F["Deployment"]
 ```
 
 ---

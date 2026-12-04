@@ -25,12 +25,9 @@ In dit hoofdstuk leren we hoe DuckDB denkt.
 
 Het verschil:
 
-```text
-Query's schrijven
-
-↓
-
-Query's begrijpen
+```{mermaid}
+flowchart TD
+    A["Query's schrijven"] --> B["Query's begrijpen"]
 ```
 
 Performance Engineering begint bij inzicht in hoe een query wordt uitgevoerd.
@@ -59,28 +56,13 @@ Elke query in DuckDB wordt eerst vertaald naar een query plan.
 
 Het plan beschrijft hoe de query wordt uitgevoerd.
 
-```text
-SQL
-
-↓
-
-Parser
-
-↓
-
-Binder
-
-↓
-
-Optimizer
-
-↓
-
-Execution Plan
-
-↓
-
-Uitvoering
+```{mermaid}
+flowchart TD
+    A["SQL"] --> B["Parser"]
+    B["Parser"] --> C["Binder"]
+    C["Binder"] --> D["Optimizer"]
+    D["Optimizer"] --> E["Execution Plan"]
+    E["Execution Plan"] --> F["Uitvoering"]
 ```
 
 Het plan is de sleutel tot performance-analyse.
@@ -197,28 +179,19 @@ WHERE order_date >= '2024-01-01'
 
 ### Zonder Optimalisatie
 
-```text
-Alle rijen lezen
-
-↓
-
-Filteren
-
-↓
-
-Kolommen selecteren
+```{mermaid}
+flowchart TD
+    A["Alle rijen lezen"] --> B["Filteren"]
+    B["Filteren"] --> C["Kolommen selecteren"]
 ```
 
 ---
 
 ### Met Optimalisatie
 
-```text
-Alleen gefilterde rijen lezen
-
-↓
-
-Alleen benodigde kolommen lezen
+```{mermaid}
+flowchart TD
+    A["Alleen gefilterde rijen lezen"] --> B["Alleen benodigde kolommen lezen"]
 ```
 
 DuckDB doet dit automatisch.
@@ -813,16 +786,10 @@ Voor iedere productiequery:
 
 ## Best Practices
 
-```text
-Meet eerst
-
-↓
-
-Optimaliseer de grootste bottleneck
-
-↓
-
-Meet opnieuw
+```{mermaid}
+flowchart TD
+    A["Meet eerst"] --> B["Optimaliseer de grootste bottleneck"]
+    B["Optimaliseer de grootste bottleneck"] --> C["Meet opnieuw"]
 ```
 
 Performance Engineering is een iteratie, geen eenmalige handeling.

@@ -7,12 +7,9 @@ subtitle: "De eenvoudigste migratie met vaak de grootste impact"
 
 Van alle moderniseringstrajecten die in dit deel worden besproken, levert één migratie vaak de snelste en meest directe voordelen op:
 
-```text
-CSV
-
-↓
-
-Parquet
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Parquet"]
 ```
 
 Veel organisaties investeren maanden in:
@@ -420,12 +417,9 @@ Columnar Data
 
 #### Ideale Combinatie
 
-```text
-Parquet
-
-↓
-
-DuckDB
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
 ```
 
 ---
@@ -452,16 +446,10 @@ Parquet sluit direct aan op deze architectuur.
 
 #### Workflow
 
-```text
-Parquet
-
-↓
-
-scan_parquet()
-
-↓
-
-Lazy Execution
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["scan_parquet()"]
+    B["scan_parquet()"] --> C["Lazy Execution"]
 ```
 
 ---
@@ -624,36 +612,21 @@ Snellere filtering.
 
 ### Oude Situatie
 
-```text
-CSV
-
-↓
-
-ETL
-
-↓
-
-Database
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["ETL"]
+    B["ETL"] --> C["Database"]
 ```
 
 ---
 
 ### Nieuwe Situatie
 
-```text
-CSV
-
-↓
-
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Parquet"]
+    B["Parquet"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Analytics"]
 ```
 
 ---

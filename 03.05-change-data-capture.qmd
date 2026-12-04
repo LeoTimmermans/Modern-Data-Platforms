@@ -62,40 +62,22 @@ op brondata.
 
 ### Traditionele Benadering
 
-```text
-Database
-
- ↓
-
-Lees volledige tabel
-
- ↓
-
-Vergelijk met vorige versie
-
- ↓
-
-Zoek verschillen
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["Lees volledige tabel"]
+    B["Lees volledige tabel"] --> C["Vergelijk met vorige versie"]
+    C["Vergelijk met vorige versie"] --> D["Zoek verschillen"]
 ```
 
 ---
 
 ### CDC Benadering
 
-```text
-Database
-
- ↓
-
-Ontvang wijziging
-
- ↓
-
-Verwerk wijziging
-
- ↓
-
-Klaar
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["Ontvang wijziging"]
+    B["Ontvang wijziging"] --> C["Verwerk wijziging"]
+    C["Verwerk wijziging"] --> D["Klaar"]
 ```
 
 ---
@@ -250,40 +232,22 @@ Record wordt verwijderd.
 
 ### Traditioneel
 
-```text
-Database
-
- ↓
-
-Dagelijkse ETL
-
- ↓
-
-Warehouse
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["Dagelijkse ETL"]
+    B["Dagelijkse ETL"] --> C["Warehouse"]
 ```
 
 ---
 
 ### CDC
 
-```text
-Database
-
- ↓
-
-CDC
-
- ↓
-
-Streaming
-
- ↓
-
-Lakehouse
-
- ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["CDC"]
+    B["CDC"] --> C["Streaming"]
+    C["Streaming"] --> D["Lakehouse"]
+    D["Lakehouse"] --> E["Analytics"]
 ```
 
 ---
@@ -307,20 +271,11 @@ Voorbeelden:
 
 ### Werking
 
-```text
-UPDATE customer
-
- ↓
-
-Database Log
-
- ↓
-
-CDC Engine
-
- ↓
-
-Pipeline
+```{mermaid}
+flowchart TD
+    A["UPDATE customer"] --> B["Database Log"]
+    B["Database Log"] --> C["CDC Engine"]
+    C["CDC Engine"] --> D["Pipeline"]
 ```
 
 ---
@@ -389,36 +344,21 @@ Realtime klantmutaties
 
 ### Zonder CDC
 
-```text
-Bron
-
- ↓
-
-Full Load
-
- ↓
-
-Parquet
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["Full Load"]
+    B["Full Load"] --> C["Parquet"]
 ```
 
 ---
 
 ### Met CDC
 
-```text
-Bron
-
- ↓
-
-CDC
-
- ↓
-
-Parquet Delta
-
- ↓
-
-Lakehouse
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["CDC"]
+    B["CDC"] --> C["Parquet Delta"]
+    C["Parquet Delta"] --> D["Lakehouse"]
 ```
 
 ---
@@ -455,12 +395,10 @@ Bevat actuele businessdata.
 
 ---
 
-```text
-Bronze
-   ↓
-Silver
-   ↓
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---
@@ -667,24 +605,12 @@ Historie bewaren.
 
 ### Architectuur
 
-```text
-Database
-
- ↓
-
-CDC
-
- ↓
-
-Kafka
-
- ↓
-
-Consumers
-
- ↓
-
-Lakehouse
+```{mermaid}
+flowchart TD
+    A["Database"] --> B["CDC"]
+    B["CDC"] --> C["Kafka"]
+    C["Kafka"] --> D["Consumers"]
+    D["Consumers"] --> E["Lakehouse"]
 ```
 
 ---
@@ -701,28 +627,13 @@ Lakehouse
 
 ### Moderne Architectuur
 
-```text
-Operational DB
-
- ↓
-
-CDC
-
- ↓
-
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
-
- ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["Operational DB"] --> B["CDC"]
+    B["CDC"] --> C["Bronze"]
+    C["Bronze"] --> D["Silver"]
+    D["Silver"] --> E["Gold"]
+    E["Gold"] --> F["Power BI"]
 ```
 
 ---

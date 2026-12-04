@@ -62,40 +62,17 @@ Storingen voorspellen voordat ze optreden.
 
 ### Overzicht
 
-```text
-Machines
-
-Sensoren
-
-Onderhoud
-
-        ↓
-
-      Bronze
-
-        ↓
-
-      Silver
-
-        ↓
-
-       Gold
-
-        ↓
-
- Feature Store
-
-        ↓
-
- Machine Learning
-
-        ↓
-
- Predictions
-
-        ↓
-
- Dashboard
+```{mermaid}
+flowchart TD
+    A["Machines"] --> D["Bronze"]
+    B["Sensoren"] --> D["Bronze"]
+    C["Onderhoud"] --> D["Bronze"]
+    D["Bronze"] --> E["Silver"]
+    E["Silver"] --> F["Gold"]
+    F["Gold"] --> G["Feature Store"]
+    G["Feature Store"] --> H["Machine Learning"]
+    H["Machine Learning"] --> I["Predictions"]
+    I["Predictions"] --> J["Dashboard"]
 ```
 
 ---
@@ -467,12 +444,9 @@ Test
 
 ### Tijdreeksvariant
 
-```text
-Verleden
-
-↓
-
-Toekomst
+```{mermaid}
+flowchart TD
+    A["Verleden"] --> B["Toekomst"]
 ```
 
 ---
@@ -590,20 +564,11 @@ Gradient Boost
 
 Nieuwe sensordata:
 
-```text
-Sensor Event
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Model
-
- ↓
- 
-Risicoscore
+```{mermaid}
+flowchart TD
+    A["Sensor Event"] --> B["Feature Engineering"]
+    B["Feature Engineering"] --> C["Model"]
+    C["Model"] --> D["Risicoscore"]
 ```
 
 ---
@@ -701,16 +666,10 @@ Management ziet:
 
 ### Datastroom
 
-```text
-Predictions
-
- ↓
-
-Gold Tables
-
- ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["Predictions"] --> B["Gold Tables"]
+    B["Gold Tables"] --> C["Power BI"]
 ```
 
 ---
@@ -719,48 +678,19 @@ Power BI
 
 ### Volledig Overzicht
 
-```text
-Machines
-
-Sensor Data
-
-Maintenance
-
-        ↓
-
-      Bronze
-
-        ↓
-
-      Silver
-
-        ↓
-
-       Gold
-
-        ↓
-
-Feature Engineering
-
-        ↓
-
-Feature Store
-
-        ↓
-
-Machine Learning
-
-        ↓
-
-Evaluation
-
-        ↓
-
-Predictions
-
-        ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["Machines"] --> D["Bronze"]
+    B["Sensor Data"] --> D["Bronze"]
+    C["Maintenance"] --> D["Bronze"]
+    D["Bronze"] --> E["Silver"]
+    E["Silver"] --> F["Gold"]
+    F["Gold"] --> G["Feature Engineering"]
+    G["Feature Engineering"] --> H["Feature Store"]
+    H["Feature Store"] --> I["Machine Learning"]
+    I["Machine Learning"] --> J["Evaluation"]
+    J["Evaluation"] --> K["Predictions"]
+    K["Predictions"] --> L["Power BI"]
 ```
 
 ---
@@ -784,36 +714,15 @@ Power BI
 
 ### Overzicht
 
-```text
-OneLake / ADLS
-
-        ↓
-
-      Parquet
-
-        ↓
-        
- Bronze / Silver / Gold
-
-        ↓
-
-      DuckDB
-
-        ↓
-
-      Polars
-
-        ↓
-
- Feature Store
-
-        ↓
-
- Machine Learning
-
-        ↓
-
-    Power BI
+```{mermaid}
+flowchart TD
+    A["OneLake / ADLS"] --> B["Parquet"]
+    B["Parquet"] --> C["Bronze / Silver / Gold"]
+    C["Bronze / Silver / Gold"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Polars"]
+    E["Polars"] --> F["Feature Store"]
+    F["Feature Store"] --> G["Machine Learning"]
+    G["Machine Learning"] --> H["Power BI"]
 ```
 
 ---

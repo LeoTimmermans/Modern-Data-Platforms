@@ -374,16 +374,10 @@ Een verzameling technieken waarmee systemen patronen leren herkennen in data.
 
 Een architectuurpatroon met drie lagen:
 
-```text
-Bronze
-
-↓
-
-Silver
-
-↓
-
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---

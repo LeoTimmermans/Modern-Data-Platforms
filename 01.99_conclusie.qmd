@@ -30,20 +30,11 @@ Maar gedurende dit deel hebben we ontdekt dat achter deze eenvoud een complete t
 
 Wat begint als een eenvoudige tabel groeit uiteindelijk uit tot:
 
-```text
-DataFrames
-
-↓
-
-Execution Engines
-
-↓
-
-Data Pipelines
-
-↓
-
-Data Platforms
+```{mermaid}
+flowchart TD
+    A["DataFrames"] --> B["Execution Engines"]
+    B["Execution Engines"] --> C["Data Pipelines"]
+    C["Data Pipelines"] --> D["Data Platforms"]
 ```
 
 ---
@@ -381,24 +372,12 @@ Met deze kennis ben je niet alleen in staat om tools te gebruiken, maar begrijp 
 
 Dat vormt een stevig fundament voor alles wat volgt:
 
-```text
-Data Processing
-
-↓
-
-Data Engineering
-
-↓
-
-Analytics
-
-↓
-
-Machine Learning
-
-↓
-
-Performance Engineering
+```{mermaid}
+flowchart TD
+    A["Data Processing"] --> B["Data Engineering"]
+    B["Data Engineering"] --> C["Analytics"]
+    C["Analytics"] --> D["Machine Learning"]
+    D["Machine Learning"] --> E["Performance Engineering"]
 ```
 
 De volgende stap is om deze fundamenten in de praktijk te brengen met Pandas, Polars en DuckDB.

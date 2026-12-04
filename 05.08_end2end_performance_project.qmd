@@ -113,32 +113,14 @@ Power BI Refresh:
 
 ### Gewenste Situatie
 
-```text
-Brondata
-
- ↓
-
-Parquet
-
- ↓
-
-Partitionering
-
- ↓
-
-DuckDB
-
- ↓
-
-Polars
-
- ↓
-
-Analytics
-
- ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["Brondata"] --> B["Parquet"]
+    B["Parquet"] --> C["Partitionering"]
+    C["Partitionering"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Polars"]
+    E["Polars"] --> F["Analytics"]
+    F["Analytics"] --> G["Power BI"]
 ```
 
 ---
@@ -236,12 +218,9 @@ Parquet
 
 Storage:
 
-```text
-20 TB
-
-↓
-
-6 TB
+```{mermaid}
+flowchart TD
+    A["20 TB"] --> B["6 TB"]
 ```
 
 ---
@@ -362,32 +341,20 @@ Snellere scans.
 
 ETL-tool leest:
 
-```text
-CSV
-
-↓
-
-Python
-
-↓
-
-Pandas
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Python"]
+    B["Python"] --> C["Pandas"]
 ```
 
 ---
 
 ### Nieuwe Situatie
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Aggregaties
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Aggregaties"]
 ```
 
 ---
@@ -729,12 +696,9 @@ Na iedere optimalisatie.
 
 ### ETL
 
-```text
-240 minuten
-
-↓
-
-5 minuten
+```{mermaid}
+flowchart TD
+    A["240 minuten"] --> B["5 minuten"]
 ```
 
 ---
@@ -779,44 +743,17 @@ Na iedere optimalisatie.
 
 ### Volledig Ontwerp
 
-```text
-OneLake / ADLS / S3
-
-          ↓
-
-       Parquet
-
-          ↓
-
-      Partitioning
-
-          ↓
-
- Bronze / Silver / Gold
-
-          ↓
-
-        DuckDB
-
-          ↓
-
-        Polars
-
-          ↓
-
- Aggregations
-
-          ↓
-
- Feature Store
-
-          ↓
-
- Analytics & ML
-
-          ↓
-
-      Power BI
+```{mermaid}
+flowchart TD
+    A["OneLake / ADLS / S3"] --> B["Parquet"]
+    B["Parquet"] --> C["Partitioning"]
+    C["Partitioning"] --> D["Bronze / Silver / Gold"]
+    D["Bronze / Silver / Gold"] --> E["DuckDB"]
+    E["DuckDB"] --> F["Polars"]
+    F["Polars"] --> G["Aggregations"]
+    G["Aggregations"] --> H["Feature Store"]
+    H["Feature Store"] --> I["Analytics & ML"]
+    I["Analytics & ML"] --> J["Power BI"]
 ```
 
 ---
@@ -843,12 +780,9 @@ OneLake / ADLS / S3
 
 ### Cloud Storage
 
-```text
-20 TB
-
-↓
-
-6 TB
+```{mermaid}
+flowchart TD
+    A["20 TB"] --> B["6 TB"]
 ```
 
 ---

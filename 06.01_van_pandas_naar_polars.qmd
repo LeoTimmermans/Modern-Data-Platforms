@@ -333,12 +333,9 @@ pd.read_csv()
 
 Een eerste moderniseringsstap is vaak:
 
-```text
-CSV
-
-↓
-
-Parquet
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Parquet"]
 ```
 
 ---
@@ -353,24 +350,18 @@ Veel teams verwachten dat Polars de grootste verbetering geeft.
 
 In werkelijkheid levert vaak deze stap de meeste winst:
 
-```text
-CSV
-
-↓
-
-Parquet
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Parquet"]
 ```
 
 ---
 
 Daarna:
 
-```text
-Pandas
-
-↓
-
-Polars
+```{mermaid}
+flowchart TD
+    A["Pandas"] --> B["Polars"]
 ```
 
 ---
@@ -433,16 +424,10 @@ De grootste verandering zit in denken.
 
 Vaak:
 
-```text
-Stap
-
-↓
-
-Stap
-
-↓
-
-Stap
+```{mermaid}
+flowchart TD
+    A["Stap"] --> B["Stap"]
+    B["Stap"] --> C["Stap"]
 ```
 
 ---
@@ -451,16 +436,10 @@ Stap
 
 Vaak:
 
-```text
-Volledig plan
-
-↓
-
-Optimaliseren
-
-↓
-
-Uitvoeren
+```{mermaid}
+flowchart TD
+    A["Volledig plan"] --> B["Optimaliseren"]
+    B["Optimaliseren"] --> C["Uitvoeren"]
 ```
 
 ---
@@ -531,20 +510,11 @@ Steeds populairder.
 
 Architectuur:
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Machine Learning"]
 ```
 
 ---
@@ -579,28 +549,19 @@ Altijd eerst meten.
 
 Gebruik:
 
-```text
-Benchmark
-
-↓
-
-Migratie
-
-↓
-
-Benchmark
+```{mermaid}
+flowchart TD
+    A["Benchmark"] --> B["Migratie"]
+    B["Migratie"] --> C["Benchmark"]
 ```
 
 ---
 
 Nooit:
 
-```text
-Migreren
-
-↓
-
-Hopen op winst
+```{mermaid}
+flowchart TD
+    A["Migreren"] --> B["Hopen op winst"]
 ```
 
 ---

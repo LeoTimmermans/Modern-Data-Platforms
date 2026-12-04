@@ -81,28 +81,13 @@ per jaar
 
 ### Overzicht
 
-```text
-SQL Server
-
-↓
-
-CSV Exports
-
-↓
-
-SSIS
-
-↓
-
-Data Warehouse
-
-↓
-
-Excel
-
-↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["SQL Server"] --> B["CSV Exports"]
+    B["CSV Exports"] --> C["SSIS"]
+    C["SSIS"] --> D["Data Warehouse"]
+    D["Data Warehouse"] --> E["Excel"]
+    E["Excel"] --> F["Power BI"]
 ```
 
 ---
@@ -276,12 +261,9 @@ Eerste conversie:
 
 Storage:
 
-```text
-2 TB
-
-↓
-
-620 GB
+```{mermaid}
+flowchart TD
+    A["2 TB"] --> B["620 GB"]
 ```
 
 ---
@@ -316,16 +298,10 @@ Data Lake
 
 ## Structuur
 
-```text
-Brondata
-
-↓
-
-Parquet
-
-↓
-
-Data Lake
+```{mermaid}
+flowchart TD
+    A["Brondata"] --> B["Parquet"]
+    B["Parquet"] --> C["Data Lake"]
 ```
 
 ---
@@ -338,16 +314,10 @@ Alle data wordt centraal opgeslagen.
 
 ### Nieuwe Structuur
 
-```text
-Bronze
-
-↓
-
-Silver
-
-↓
-
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---
@@ -422,28 +392,19 @@ Worden losgekoppeld van SQL Server.
 
 #### Oude Situatie
 
-```text
-Dashboard
-
-↓
-
-SQL Server
+```{mermaid}
+flowchart TD
+    A["Dashboard"] --> B["SQL Server"]
 ```
 
 ---
 
 #### Nieuwe Situatie
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Dashboard
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Dashboard"]
 ```
 
 ---
@@ -545,24 +506,12 @@ Georkestreerde pipelines.
 
 #### Workflow
 
-```text
-Bron
-
-↓
-
-Bronze
-
-↓
-
-Silver
-
-↓
-
-Gold
-
-↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["Bronze"]
+    B["Bronze"] --> C["Silver"]
+    C["Silver"] --> D["Gold"]
+    D["Gold"] --> E["Analytics"]
 ```
 
 ---
@@ -607,16 +556,10 @@ Data Scientists maken eigen kopieën.
 
 ### Nieuwe Situatie
 
-```text
-Gold Layer
-
-↓
-
-Feature Engineering
-
-↓
-
-Feature Store
+```{mermaid}
+flowchart TD
+    A["Gold Layer"] --> B["Feature Engineering"]
+    B["Feature Engineering"] --> C["Feature Store"]
 ```
 
 ---
@@ -646,48 +589,36 @@ Meer consistentie.
 
 ### Opslag
 
-```text
-CSV
-
-↓
-
-Parquet
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Parquet"]
 ```
 
 ---
 
 ### Architectuur
 
-```text
-Warehouse
-
-↓
-
-Lakehouse
+```{mermaid}
+flowchart TD
+    A["Warehouse"] --> B["Lakehouse"]
 ```
 
 ---
 
 ### Analytics
 
-```text
-SQL Server
-
-↓
-
-DuckDB
+```{mermaid}
+flowchart TD
+    A["SQL Server"] --> B["DuckDB"]
 ```
 
 ---
 
 ### Python
 
-```text
-Pandas
-
-↓
-
-Polars
+```{mermaid}
+flowchart TD
+    A["Pandas"] --> B["Polars"]
 ```
 
 ---
@@ -802,42 +733,19 @@ Niet van het platform.
 
 ### Nieuwe Situatie
 
-```text
-ERP
-
-CRM
-
-Webshop
-
-Marketing
-
-        ↓
-
-      Parquet
-
-        ↓
-
-     Data Lake
-
-        ↓
-
- Bronze / Silver / Gold
-
-        ↓
-
-      DuckDB
-
-        ↓
-
-      Polars
-
-        ↓
-
- Analytics
-
- Machine Learning
-
- Power BI
+```{mermaid}
+flowchart TD
+    A["ERP"] --> E["Parquet"]
+    B["CRM"] --> E["Parquet"]
+    C["Webshop"] --> E["Parquet"]
+    D["Marketing"] --> E["Parquet"]
+    E["Parquet"] --> F["Data Lake"]
+    F["Data Lake"] --> G["Bronze / Silver / Gold"]
+    G["Bronze / Silver / Gold"] --> H["DuckDB"]
+    H["DuckDB"] --> I["Polars"]
+    I["Polars"] --> J["Analytics"]
+    I["Polars"] --> K["Machine Learning"]
+    I["Polars"] --> L["Power BI"]
 ```
 
 ---

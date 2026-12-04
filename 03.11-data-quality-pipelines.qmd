@@ -67,28 +67,13 @@ Zelfs perfecte dashboards zijn waardeloos wanneer de brondata onjuist is.
 
 ### Overzicht
 
-```text
-Bron
-
- ↓
-
-Inname
-
- ↓
-
-Validaties
-
- ↓
-
-Kwaliteitscontroles
-
- ↓
-
-Opslag
-
- ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["Inname"]
+    B["Inname"] --> C["Validaties"]
+    C["Validaties"] --> D["Kwaliteitscontroles"]
+    D["Kwaliteitscontroles"] --> E["Opslag"]
+    E["Opslag"] --> F["Analytics"]
 ```
 
 ---
@@ -97,16 +82,10 @@ Analytics
 
 ### Medallion Architectuur
 
-```text
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---
@@ -642,24 +621,12 @@ Ook monitoren.
 
 ## Observability Pijplijn
 
-```text
-Bron
-
- ↓
-
-ETL
-
- ↓
-
-Monitoring
-
- ↓
-
-Alerts
-
- ↓
-
-Engineer
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["ETL"]
+    B["ETL"] --> C["Monitoring"]
+    C["Monitoring"] --> D["Alerts"]
+    D["Alerts"] --> E["Engineer"]
 ```
 
 ---
@@ -795,32 +762,14 @@ Vertrouwde datasets publiceren.
 
 ### Overzicht
 
-```text
-Bron
-
- ↓
-
-Bronze
-
- ↓
-
-Quality Checks
-
- ↓
-
-Silver
-
- ↓
-
-Business Rules
-
- ↓
-
-Gold
-
- ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["Bronze"]
+    B["Bronze"] --> C["Quality Checks"]
+    C["Quality Checks"] --> D["Silver"]
+    D["Silver"] --> E["Business Rules"]
+    E["Business Rules"] --> F["Gold"]
+    F["Gold"] --> G["Power BI"]
 ```
 
 ---

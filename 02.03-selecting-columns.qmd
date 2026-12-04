@@ -144,7 +144,7 @@ df.select(
 ### Regex Selectie
 
 | Taak | Pandas | Polars |
-|-----------------|--------|
+|------|--------|--------|
 | Regex kolommen | `filter(regex=)` | `pl.col(regex)` |
 
 #### Voorbeeld

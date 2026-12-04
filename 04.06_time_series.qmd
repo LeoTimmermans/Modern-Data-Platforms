@@ -818,24 +818,12 @@ Model krijgt toegang tot de toekomst.
 
 ### Moderne Aanpak
 
-```text
-Gold Dataset
-
- ↓
-
-Kalender Features
-
- ↓
-
-Lag Features
-
- ↓
-
-Rolling Features
-
- ↓
-
-Forecasting Model
+```{mermaid}
+flowchart TD
+    A["Gold Dataset"] --> B["Kalender Features"]
+    B["Kalender Features"] --> C["Lag Features"]
+    C["Lag Features"] --> D["Rolling Features"]
+    D["Rolling Features"] --> E["Forecasting Model"]
 ```
 
 ---
@@ -844,24 +832,12 @@ Forecasting Model
 
 ### Architectuur
 
-```text
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
-
- ↓
-
-DuckDB
-
- ↓
-
-Forecasting
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
+    C["Gold"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Forecasting"]
 ```
 
 ---

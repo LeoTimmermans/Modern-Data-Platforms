@@ -23,24 +23,12 @@ Ruwe data heeft op zichzelf weinig waarde.
 
 De waarde ontstaat wanneer we data kunnen:
 
-```text
-Filteren
-
-↓
-
-Transformeren
-
-↓
-
-Combineren
-
-↓
-
-Aggregeren
-
-↓
-
-Interpreteren
+```{mermaid}
+flowchart TD
+    A["Filteren"] --> B["Transformeren"]
+    B["Transformeren"] --> C["Combineren"]
+    C["Combineren"] --> D["Aggregeren"]
+    D["Aggregeren"] --> E["Interpreteren"]
 ```
 
 Gedurende dit deel hebben we geleerd hoe moderne tools dit proces ondersteunen.
@@ -238,48 +226,27 @@ Ze draaien om het slim combineren van tools.
 
 Een veelvoorkomende workflow is tegenwoordig:
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Machine Learning"]
 ```
 
 Of:
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Power BI"]
 ```
 
 Of:
 
-```text
-Parquet
-
-↓
-
-Polars
-
-↓
-
-Feature Engineering
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Polars"]
+    B["Polars"] --> C["Feature Engineering"]
 ```
 
 Elke tool heeft zijn eigen sterke punten.
@@ -312,24 +279,12 @@ Een moderne Data Professional voelt zich daarom comfortabel in beide benaderinge
 
 Doorheen dit deel zijn we steeds teruggekomen op dezelfde stack:
 
-```text
-Python
-
-↓
-
-Pandas
-
-↓
-
-Polars
-
-↓
-
-DuckDB
-
-↓
-
-Parquet
+```{mermaid}
+flowchart TD
+    A["Python"] --> B["Pandas"]
+    B["Pandas"] --> C["Polars"]
+    C["Polars"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Parquet"]
 ```
 
 Deze combinatie vormt tegenwoordig een van de krachtigste en meest toegankelijke analytics-stacks.

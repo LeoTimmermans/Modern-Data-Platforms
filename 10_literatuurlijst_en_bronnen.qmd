@@ -394,24 +394,16 @@ Voor actuele ontwikkelingen zijn de volgende bronnen aan te bevelen:
 
 Voor verdere verdieping na dit boek:
 
-```text
-SQL
-    ↓
-Pandas
-    ↓
-Parquet
-    ↓
-Polars
-    ↓
-DuckDB
-    ↓
-Data Lakes
-    ↓
-Lakehouses
-    ↓
-Machine Learning
-    ↓
-AI & Agents
+```{mermaid}
+flowchart TD
+    A["SQL"] --> B["Pandas"]
+    B["Pandas"] --> C["Parquet"]
+    C["Parquet"] --> D["Polars"]
+    D["Polars"] --> E["DuckDB"]
+    E["DuckDB"] --> F["Data Lakes"]
+    F["Data Lakes"] --> G["Lakehouses"]
+    G["Lakehouses"] --> H["Machine Learning"]
+    H["Machine Learning"] --> I["AI & Agents"]
 ```
 
 ---

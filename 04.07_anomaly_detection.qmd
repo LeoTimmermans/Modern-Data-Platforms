@@ -71,20 +71,11 @@ Wat is ongewoon?
 
 ### Workflow
 
-```text
-Data
-
- ↓
-
-Normaal Gedrag
-
- ↓
-
-Afwijkingen
-
- ↓
-
-Actie
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Normaal Gedrag"]
+    B["Normaal Gedrag"] --> C["Afwijkingen"]
+    C["Afwijkingen"] --> D["Actie"]
 ```
 
 ---
@@ -717,20 +708,11 @@ De losse punt kan een anomalie zijn.
 
 ### Workflow
 
-```text
-Gold Data
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Anomaly Scores
-
- ↓
-
-Alerts
+```{mermaid}
+flowchart TD
+    A["Gold Data"] --> B["Feature Engineering"]
+    B["Feature Engineering"] --> C["Anomaly Scores"]
+    C["Anomaly Scores"] --> D["Alerts"]
 ```
 
 ---
@@ -739,20 +721,11 @@ Alerts
 
 ### Moderne Architectuur
 
-```text
-Events
-
- ↓
-
-Streaming
-
- ↓
-
-Anomaly Detection
-
- ↓
-
-Alert
+```{mermaid}
+flowchart TD
+    A["Events"] --> B["Streaming"]
+    B["Streaming"] --> C["Anomaly Detection"]
+    C["Anomaly Detection"] --> D["Alert"]
 ```
 
 ---
@@ -782,24 +755,12 @@ Detecteren automatisch:
 
 ### Workflow
 
-```text
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
-
- ↓
-
-DuckDB
-
- ↓
-
-Anomaly Detection
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
+    C["Gold"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Anomaly Detection"]
 ```
 
 ---

@@ -49,7 +49,7 @@ Succesvolle migraties gebruiken technologie als middel.
 ## Beslisboom 1
 ## Moeten We Migreren?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Huidige Oplossing] --> B{Werkt de oplossing?}
@@ -90,7 +90,7 @@ don't fix it.
 ## Beslisboom 2
 ## CSV Naar Parquet?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[CSV Dataset] --> B{Wordt deze regelmatig geanalyseerd?}
@@ -110,12 +110,9 @@ D -->|Ja| F[Migratie sterk aanbevolen]
 
 Vrijwel iedere analytics-workload profiteert van:
 
-```text
-CSV
-
-↓
-
-Parquet
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Parquet"]
 ```
 
 ---
@@ -130,7 +127,7 @@ Dit is vaak de migratie met:
 ## Beslisboom 3
 ## Pandas Naar Polars?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Pandas Project] --> B{Performanceproblemen?}
@@ -173,7 +170,7 @@ Polars een probleem oplost
 ## Beslisboom 4
 ## SQL Analytics Naar DuckDB?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Analytics Queries] --> B{Voornamelijk SQL?}
@@ -207,7 +204,7 @@ DuckDB wordt interessant wanneer:
 ## Beslisboom 5
 ## ETL Naar Lakehouse?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[ETL Omgeving] --> B{Meerdere databronnen?}
@@ -238,7 +235,7 @@ binnen dezelfde omgeving moeten samenwerken.
 ## Beslisboom 6
 ## Data Lake Nodig?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Dataplatform] --> B{Historische data bewaren?}
@@ -257,7 +254,7 @@ D -->|Ja| F[Data Lake aanbevolen]
 ## Beslisboom 7
 ## Medallion Architecture Nodig?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Platform] --> B{Meer dan één team?}
@@ -287,7 +284,7 @@ Gebruik een Medallion Architecture wanneer:
 ## Beslisboom 8
 ## Big Bang Of Gefaseerde Migratie?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Migratietraject] --> B{Kritische businessprocessen?}
@@ -324,7 +321,7 @@ Alles tegelijk vervangen
 ## Beslisboom 9
 ## Open Architectuur Of Vendor Lock-In?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Architectuurkeuze] --> B{Moet toekomstige migratie mogelijk blijven?}
@@ -373,7 +370,7 @@ Maar heeft grote gevolgen voor architectuurbeslissingen.
 ## Beslisboom 10
 ## Data-Centric Of Platform-Centric?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Architectuur] --> B{Staat data centraal?}
@@ -397,7 +394,7 @@ E --> H[Toekomstige Tools]
 
 De meeste succesvolle organisaties volgen uiteindelijk een route zoals:
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart LR
 
 A[CSV] --> B[Parquet]
@@ -429,7 +426,7 @@ J --> K
 
 Ongeacht de gebruikte technologie volgen succesvolle migraties meestal hetzelfde patroon.
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Inventarisatie]
@@ -495,28 +492,13 @@ doelstellingen en architectuur.
 
 Succesvolle organisaties migreren meestal volgens hetzelfde patroon:
 
-```text
-Inventariseren
-
-↓
-
-Meten
-
-↓
-
-Pilot
-
-↓
-
-Valideren
-
-↓
-
-Gefaseerd uitrollen
-
-↓
-
-Optimaliseren
+```{mermaid}
+flowchart TD
+    A["Inventariseren"] --> B["Meten"]
+    B["Meten"] --> C["Pilot"]
+    C["Pilot"] --> D["Valideren"]
+    D["Valideren"] --> E["Gefaseerd uitrollen"]
+    E["Gefaseerd uitrollen"] --> F["Optimaliseren"]
 ```
 
 Door deze aanpak te combineren met open standaarden zoals Parquet, Apache Arrow en SQL ontstaat een migratiestrategie die niet alleen technisch succesvol is, maar ook toekomstbestendig blijft.

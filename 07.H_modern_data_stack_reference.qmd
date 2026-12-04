@@ -34,7 +34,7 @@ Een modern data-platform bestaat doorgaans uit meerdere lagen.
 
 Iedere laag heeft een eigen verantwoordelijkheid.
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Brondata] --> B[Opslag]
@@ -56,7 +56,7 @@ F --> G[AI & Besluitvorming]
 
 De architectuur die in dit boek als rode draad werd gebruikt ziet er als volgt uit:
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[ERP]
@@ -164,7 +164,7 @@ CSV als primair opslagformaat
 
 Het Data Lake vormt de centrale opslaglaag.
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Bronnen]
@@ -197,7 +197,7 @@ Dat gebeurt in hogere lagen.
 
 De meest gebruikte structuur binnen moderne Lakehouses.
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart LR
 
 A[Bronze] --> B[Silver]
@@ -300,7 +300,7 @@ DataFrame Engine
 
 ## Samen
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart LR
 
 A[Parquet]
@@ -354,7 +354,7 @@ Hier wordt data gebruikt voor:
 
 Typische Workflow
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart LR
 
 A[Gold Data]
@@ -386,7 +386,7 @@ Voorbeelden:
 
 ---
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Gold Data]
@@ -449,32 +449,20 @@ Data-Centric
 
 ### Traditioneel
 
-```text
-Platform
-
-↓
-
-Opslag
-
-↓
-
-Data
+```{mermaid}
+flowchart TD
+    A["Platform"] --> B["Opslag"]
+    B["Opslag"] --> C["Data"]
 ```
 
 ---
 
 ### Modern
 
-```text
-Data
-
-↓
-
-Open Opslag
-
-↓
-
-Verwerkende Tools
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Open Opslag"]
+    B["Open Opslag"] --> C["Verwerkende Tools"]
 ```
 
 ---
@@ -503,40 +491,22 @@ Een steeds belangrijkere ontwerpdoelstelling.
 
 ### Traditionele Benadering
 
-```text
-Data
-
-↓
-
-Vendor
-
-↓
-
-Analytics
-
-↓
-
-AI
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Vendor"]
+    B["Vendor"] --> C["Analytics"]
+    C["Analytics"] --> D["AI"]
 ```
 
 ---
 
 ### Moderne Benadering
 
-```text
-Data
-
-↓
-
-Open Formaten
-
-↓
-
-Open Ecosysteem
-
-↓
-
-Verwerkende Tools
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Open Formaten"]
+    B["Open Formaten"] --> C["Open Ecosysteem"]
+    C["Open Ecosysteem"] --> D["Verwerkende Tools"]
 ```
 
 ---
@@ -559,44 +529,17 @@ Terwijl de data behouden blijft.
 
 Wanneer alle aanbevelingen uit dit boek worden gecombineerd ontstaat uiteindelijk:
 
-```text
-Parquet
-
-↓
-
-Data Lake
-
-↓
-
-Bronze
-
-↓
-
-Silver
-
-↓
-
-Gold
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Analytics
-
-↓
-
-Machine Learning
-
-↓
-
-AI
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Data Lake"]
+    B["Data Lake"] --> C["Bronze"]
+    C["Bronze"] --> D["Silver"]
+    D["Silver"] --> E["Gold"]
+    E["Gold"] --> F["DuckDB"]
+    F["DuckDB"] --> G["Polars"]
+    G["Polars"] --> H["Analytics"]
+    H["Analytics"] --> I["Machine Learning"]
+    I["Machine Learning"] --> J["AI"]
 ```
 
 ---
@@ -686,7 +629,7 @@ Boven Technologie
 
 ## Het Volledige Overzicht
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Brondata]
@@ -726,36 +669,15 @@ Wanneer je twijfelt over de plaats van een technologie binnen het geheel, kun je
 
 De kernboodschap van het volledige boek kan uiteindelijk worden samengevat als:
 
-```text
-Open Data
-
-↓
-
-Parquet
-
-↓
-
-Lakehouse
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Analytics
-
-↓
-
-Machine Learning
-
-↓
-
-AI
+```{mermaid}
+flowchart TD
+    A["Open Data"] --> B["Parquet"]
+    B["Parquet"] --> C["Lakehouse"]
+    C["Lakehouse"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Polars"]
+    E["Polars"] --> F["Analytics"]
+    F["Analytics"] --> G["Machine Learning"]
+    G["Machine Learning"] --> H["AI"]
 ```
 
 Met daaronder één overkoepelend principe:

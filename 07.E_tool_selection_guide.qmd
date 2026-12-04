@@ -65,7 +65,7 @@ Niet als absolute regels.
 ## Beslisboom 1
 ## Pandas, Polars Of DuckDB?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Start] --> B{Werk je voornamelijk met SQL?}
@@ -141,7 +141,7 @@ voor:
 ## Beslisboom 2
 ## Gebruik Ik CSV Of Parquet?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Data Opslaan] --> B{Is het bestand bedoeld voor analytics?}
@@ -196,7 +196,7 @@ Een veelvoorkomende vraag.
 
 ---
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Start] --> B{Werk je primair met SQL?}
@@ -251,7 +251,7 @@ Samen vormen ze vaak de beste combinatie.
 ## Beslisboom 4
 ## Wanneer Migreer Ik Van Pandas Naar Polars?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Pandas Project] --> B{Performanceproblemen?}
@@ -294,7 +294,7 @@ Een probleem opgelost wordt
 ## Beslisboom 5
 ## Wanneer Introduceer Ik DuckDB?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Analytics Workload] --> B{Veel SQL?}
@@ -316,16 +316,10 @@ F -->|Nee| H[Parquet overwegen]
 
 ## Ideale Situatie
 
-```text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Analytics"]
 ```
 
 ---
@@ -333,7 +327,7 @@ Analytics
 ## Beslisboom 6
 ## Heb Ik Een Data Lake Nodig?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Start] --> B{Meer dan één databron?}
@@ -363,7 +357,7 @@ Een Data Lake wordt interessant wanneer:
 ## Beslisboom 7
 ## Data Lake Of Lakehouse?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Start] --> B{Alleen opslag nodig?}
@@ -404,7 +398,7 @@ Opslag + Analytics
 ## Beslisboom 8
 ## Open Architectuur Of Vendor-Specifieke Architectuur?
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Architectuur Ontwerpen] --> B{Moet migratie later mogelijk blijven?}
@@ -458,44 +452,17 @@ Voorbeelden:
 
 Voor veel organisaties ontstaat uiteindelijk een architectuur zoals:
 
-```text
-Brondata
-
-↓
-
-Parquet
-
-↓
-
-Data Lake
-
-↓
-
-Bronze
-
-↓
-
-Silver
-
-↓
-
-Gold
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Analytics
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Brondata"] --> B["Parquet"]
+    B["Parquet"] --> C["Data Lake"]
+    C["Data Lake"] --> D["Bronze"]
+    D["Bronze"] --> E["Silver"]
+    E["Silver"] --> F["Gold"]
+    F["Gold"] --> G["DuckDB"]
+    G["DuckDB"] --> H["Polars"]
+    H["Polars"] --> I["Analytics"]
+    I["Analytics"] --> J["Machine Learning"]
 ```
 
 ---

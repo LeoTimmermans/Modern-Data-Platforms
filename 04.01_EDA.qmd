@@ -62,24 +62,12 @@ begrijpen
 
 ### Analytische Workflow
 
-```text
-Data
-
- ↓
-
-EDA
-
- ↓
-
-Statistiek
-
- ↓
-
-Machine Learning
-
- ↓
-
-Resultaten
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["EDA"]
+    B["EDA"] --> C["Statistiek"]
+    C["Statistiek"] --> D["Machine Learning"]
+    D["Machine Learning"] --> E["Resultaten"]
 ```
 
 ---
@@ -814,20 +802,11 @@ Trends worden vaak pas zichtbaar door data in de tijd te bekijken.
 
 ### Moderne Workflow
 
-```text
-Gold Dataset
-
- ↓
-
-DuckDB
-
- ↓
-
-EDA
-
- ↓
-
-Modellering
+```{mermaid}
+flowchart TD
+    A["Gold Dataset"] --> B["DuckDB"]
+    B["DuckDB"] --> C["EDA"]
+    C["EDA"] --> D["Modellering"]
 ```
 
 ---
@@ -918,24 +897,12 @@ Segmentatie levert vaak betere inzichten op.
 
 ### Aanbevolen
 
-```text
-Gold Layer
-
- ↓
-
-DuckDB
-
- ↓
-
-EDA
-
- ↓
-
-Feature Engineering
-
- ↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Gold Layer"] --> B["DuckDB"]
+    B["DuckDB"] --> C["EDA"]
+    C["EDA"] --> D["Feature Engineering"]
+    D["Feature Engineering"] --> E["Machine Learning"]
 ```
 
 ---

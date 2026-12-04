@@ -19,16 +19,10 @@ Welke architectuur gebruiken we?
 
 Veel organisaties beginnen met een relatief eenvoudige omgeving:
 
-``` text
-CSV
-
-↓
-
-Excel
-
-↓
-
-Rapportage
+```{mermaid}
+flowchart TD
+    A["CSV"] --> B["Excel"]
+    B["Excel"] --> C["Rapportage"]
 ```
 
 Na verloop van tijd ontstaat meer data, meer gebruikers en meer complexiteit.
@@ -166,18 +160,12 @@ Een Data Lake wordt interessant wanneer:
 
 Typische architectuur:
 
-``` text
-ERP
-
-CRM
-
-API's
-
-Excel
-
-        ↓
-
-      Data Lake
+```{mermaid}
+flowchart TD
+    A["ERP"] --> E["Data Lake"]
+    B["CRM"] --> E["Data Lake"]
+    C["API's"] --> E["Data Lake"]
+    D["Excel"] --> E["Data Lake"]
 ```
 
 ------------------------------------------------------------------------
@@ -328,20 +316,11 @@ G -->|Nee| I[DuckDB]
 
 Voor veel organisaties:
 
-``` text
-Parquet
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Machine Learning
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Polars"]
+    C["Polars"] --> D["Machine Learning"]
 ```
 
 ------------------------------------------------------------------------
@@ -412,20 +391,11 @@ over onze data?
 
 Steeds meer organisaties willen voorkomen dat:
 
-``` text
-Data
-
-↓
-
-Storage
-
-↓
-
-Analytics
-
-↓
-
-AI
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Storage"]
+    B["Storage"] --> C["Analytics"]
+    C["Analytics"] --> D["AI"]
 ```
 
 volledig afhankelijk wordt van één leverancier.
@@ -438,32 +408,20 @@ Moderne architecturen plaatsen data centraal.
 
 ------------------------------------------------------------------------
 
-``` text
-Data
-
-↓
-
-Open Opslag
-
-↓
-
-Open Formaten
-
-↓
-
-Verwerkende Tools
+```{mermaid}
+flowchart TD
+    A["Data"] --> B["Open Opslag"]
+    B["Open Opslag"] --> C["Open Formaten"]
+    C["Open Formaten"] --> D["Verwerkende Tools"]
 ```
 
 ------------------------------------------------------------------------
 
 Niet:
 
-``` text
-Platform
-
-↓
-
-Data
+```{mermaid}
+flowchart TD
+    A["Platform"] --> B["Data"]
 ```
 
 ------------------------------------------------------------------------
@@ -490,48 +448,18 @@ kan dezelfde dataset worden gebruikt door:
 
 ## Open Architectuur Referentiemodel
 
-``` text
-Brondata
-
-↓
-
-Parquet
-
-↓
-
-Data Lake
-
-↓
-
-Bronze
-
-↓
-
-Silver
-
-↓
-
-Gold
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Analytics
-
-↓
-
-Machine Learning
-
-↓
-
-AI
+```{mermaid}
+flowchart TD
+    A["Brondata"] --> B["Parquet"]
+    B["Parquet"] --> C["Data Lake"]
+    C["Data Lake"] --> D["Bronze"]
+    D["Bronze"] --> E["Silver"]
+    E["Silver"] --> F["Gold"]
+    F["Gold"] --> G["DuckDB"]
+    G["DuckDB"] --> H["Polars"]
+    H["Polars"] --> I["Analytics"]
+    I["Analytics"] --> J["Machine Learning"]
+    J["Machine Learning"] --> K["AI"]
 ```
 
 ## Referentiearchitecturen
@@ -552,7 +480,7 @@ Geschikt voor:
 - prototypes;
 - datasets tot enkele tientallen GB.
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[CSV / Excel / API] --> B[Parquet]
@@ -584,7 +512,7 @@ Geschikt voor:
 - reporting;
 - machine learning.
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[ERP]
@@ -629,7 +557,7 @@ Geschikt voor:
 - governance;
 - schaalbare analytics.
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[ERP]
@@ -681,7 +609,7 @@ Geschikt voor:
 - Europese digitale soevereiniteit;
 - lange termijn flexibiliteit.
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Brondata]
@@ -730,7 +658,7 @@ Niet het platform.
 
 Verwachte ontwikkeling voor de komende jaren.
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[Brondata]
@@ -775,7 +703,7 @@ Analytics, machine learning en AI vormen één geïntegreerd platform.
 
 Wanneer alle hoofdstukken van dit boek worden samengebracht ontstaat uiteindelijk onderstaande architectuur.
 
-```mermaid {preview="true"}
+```{mermaid}
 flowchart TD
 
 A[ERP]
@@ -824,36 +752,15 @@ Deze architectuur combineert:
 
 Daarnaast sluit deze architectuur uitstekend aan op de principes die doorheen dit boek centraal stonden:
 
-```text
-Parquet
-
-↓
-
-Apache Arrow
-
-↓
-
-DuckDB
-
-↓
-
-Polars
-
-↓
-
-Lakehouse Architecturen
-
-↓
-
-Analytics
-
-↓
-
-Machine Learning
-
-↓
-
-AI
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["Apache Arrow"]
+    B["Apache Arrow"] --> C["DuckDB"]
+    C["DuckDB"] --> D["Polars"]
+    D["Polars"] --> E["Lakehouse Architecturen"]
+    E["Lakehouse Architecturen"] --> F["Analytics"]
+    F["Analytics"] --> G["Machine Learning"]
+    G["Machine Learning"] --> H["AI"]
 ```
 
 Het resultaat is een data-platform dat performant, beheersbaar en toekomstbestendig is, terwijl de organisatie controle houdt over haar data en toekomstige technologiekeuzes.

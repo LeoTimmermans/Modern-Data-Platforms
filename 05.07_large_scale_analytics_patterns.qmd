@@ -201,24 +201,18 @@ Data verplaatsen is duur.
 
 ### Slecht
 
-```text
-10 TB downloaden
-
-↓
-
-Analyse uitvoeren
+```{mermaid}
+flowchart TD
+    A["10 TB downloaden"] --> B["Analyse uitvoeren"]
 ```
 
 ---
 
 ### Goed
 
-```text
-Query uitvoeren
-
-↓
-
-Resultaat terugsturen
+```{mermaid}
+flowchart TD
+    A["Query uitvoeren"] --> B["Resultaat terugsturen"]
 ```
 
 ---
@@ -227,16 +221,10 @@ Resultaat terugsturen
 
 ### Structuur
 
-```text
-Bronnen
-
- ↓
-
-Data Lake
-
- ↓
-
-Analytics
+```{mermaid}
+flowchart TD
+    A["Bronnen"] --> B["Data Lake"]
+    B["Data Lake"] --> C["Analytics"]
 ```
 
 ---
@@ -289,16 +277,10 @@ Lakehouse
 
 ### Structuur
 
-```text
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
+```{mermaid}
+flowchart TD
+    A["Bronze"] --> B["Silver"]
+    B["Silver"] --> C["Gold"]
 ```
 
 ---
@@ -433,28 +415,20 @@ Snellere dashboards.
 
 ### Analytische Modellering
 
-```text
-Fact Table
-
-↓
-
-Dimension Tables
+```{mermaid}
+flowchart TD
+    A["Fact Table"] --> B["Dimension Tables"]
 ```
 
 ---
 
 ### Voorbeeld
 
-```text
-Sales
-
-↓
-
-Customer
-
-Product
-
-Date
+```{mermaid}
+flowchart TD
+    A["Sales"] --> B["Customer"]
+    A["Sales"] --> C["Product"]
+    A["Sales"] --> D["Date"]
 ```
 
 ---
@@ -870,16 +844,10 @@ Grote organisaties.
 
 ### Typische Rol
 
-```text
-Parquet
-
- ↓
-
-DuckDB
-
- ↓
-
-Aggregatie
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["DuckDB"]
+    B["DuckDB"] --> C["Aggregatie"]
 ```
 
 ---
@@ -897,16 +865,10 @@ Aggregatie
 
 ### Typische Rol
 
-```text
-Parquet
-
- ↓
-
-LazyFrames
-
- ↓
-
-Feature Engineering
+```{mermaid}
+flowchart TD
+    A["Parquet"] --> B["LazyFrames"]
+    B["LazyFrames"] --> C["Feature Engineering"]
 ```
 
 ---
@@ -923,32 +885,14 @@ Feature Engineering
 
 ### Aanbevolen
 
-```text
-OneLake / ADLS / S3
-
-          ↓
-
-       Parquet
-
-          ↓
-
- Bronze / Silver / Gold
-
-          ↓
-
-       DuckDB
-
-          ↓
-
-       Polars
-
-          ↓
-
-     Analytics
-
-          ↓
-
- Machine Learning
+```{mermaid}
+flowchart TD
+    A["OneLake / ADLS / S3"] --> B["Parquet"]
+    B["Parquet"] --> C["Bronze / Silver / Gold"]
+    C["Bronze / Silver / Gold"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Polars"]
+    E["Polars"] --> F["Analytics"]
+    F["Analytics"] --> G["Machine Learning"]
 ```
 
 ---

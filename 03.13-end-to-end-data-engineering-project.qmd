@@ -24,24 +24,12 @@ In dit hoofdstuk brengen we al deze onderdelen samen in één volledig Data Engi
 
 Het doel:
 
-```text
-Operationele data
-
-      ↓
-
-Data Lake
-
-      ↓
-
-Lakehouse
-
-      ↓
-
-Analytics
-
-      ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["Operationele data"] --> B["Data Lake"]
+    B["Data Lake"] --> C["Lakehouse"]
+    C["Lakehouse"] --> D["Analytics"]
+    D["Analytics"] --> E["Power BI"]
 ```
 
 ---
@@ -79,30 +67,15 @@ Management wil dagelijks inzicht in:
 
 ### Overzicht
 
-```text
-CRM
-ERP
-Webshop
-
-    ↓
-
-   Bronze
-
-    ↓
-
-   Silver
-
-    ↓
-
-    Gold
-
-    ↓
-
- DuckDB
-
-    ↓
-
- Power BI
+```{mermaid}
+flowchart TD
+    A["CRM"] --> D["Bronze"]
+    B["ERP"] --> D["Bronze"]
+    C["Webshop"] --> D["Bronze"]
+    D["Bronze"] --> E["Silver"]
+    E["Silver"] --> F["Gold"]
+    F["Gold"] --> G["DuckDB"]
+    G["DuckDB"] --> H["Power BI"]
 ```
 
 ---
@@ -305,16 +278,10 @@ orders.write_parquet(
 
 ### Relaties
 
-```text
-Customers
-
- ↓
-
-Orders
-
- ↓
-
-Products
+```{mermaid}
+flowchart TD
+    A["Customers"] --> B["Orders"]
+    B["Orders"] --> C["Products"]
 ```
 
 ---
@@ -504,24 +471,12 @@ WHERE modified_date >
 
 ### Workflow
 
-```text
-Brondatabase
-
- ↓
-
-CDC
-
- ↓
-
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Gold
+```{mermaid}
+flowchart TD
+    A["Brondatabase"] --> B["CDC"]
+    B["CDC"] --> C["Bronze"]
+    C["Bronze"] --> D["Silver"]
+    D["Silver"] --> E["Gold"]
 ```
 
 ---
@@ -583,28 +538,13 @@ HAVING COUNT(*) > 1;
 
 ### DAG
 
-```text
-Extract
-
- ↓
-
-Bronze
-
- ↓
-
-Silver
-
- ↓
-
-Quality Checks
-
- ↓
-
-Gold
-
- ↓
-
-Refresh Dashboard
+```{mermaid}
+flowchart TD
+    A["Extract"] --> B["Bronze"]
+    B["Bronze"] --> C["Silver"]
+    C["Silver"] --> D["Quality Checks"]
+    D["Quality Checks"] --> E["Gold"]
+    E["Gold"] --> F["Refresh Dashboard"]
 ```
 
 ---
@@ -639,24 +579,12 @@ publish()
 
 ### Pipeline
 
-```text
-Bron
-
- ↓
-
-Lakehouse
-
- ↓
-
-Notebook
-
- ↓
-
-Gold
-
- ↓
-
-Power BI
+```{mermaid}
+flowchart TD
+    A["Bron"] --> B["Lakehouse"]
+    B["Lakehouse"] --> C["Notebook"]
+    C["Notebook"] --> D["Gold"]
+    D["Gold"] --> E["Power BI"]
 ```
 
 ---
@@ -665,38 +593,17 @@ Power BI
 
 ### Volledig Overzicht
 
-```text
-CRM
-
-ERP
-
-API
-
-Webshop
-
-       ↓
-
-     Bronze
-
-       ↓
-
-     Silver
-
-       ↓
-
- Data Quality
-
-       ↓
-
-      Gold
-
-       ↓
-
-    DuckDB
-
-       ↓
-
-   Power BI
+```{mermaid}
+flowchart TD
+    A["CRM"] --> E["Bronze"]
+    B["ERP"] --> E["Bronze"]
+    C["API"] --> E["Bronze"]
+    D["Webshop"] --> E["Bronze"]
+    E["Bronze"] --> F["Silver"]
+    F["Silver"] --> G["Data Quality"]
+    G["Data Quality"] --> H["Gold"]
+    H["Gold"] --> I["DuckDB"]
+    I["DuckDB"] --> J["Power BI"]
 ```
 
 ---
@@ -768,24 +675,12 @@ Onnodige scans.
 
 ### Aanbevolen
 
-```text
-OneLake / ADLS / S3
-
-          ↓
-
-       Parquet
-
-          ↓
-
- Bronze / Silver / Gold
-
-          ↓
-
-        DuckDB
-
-          ↓
-
-        Power BI
+```{mermaid}
+flowchart TD
+    A["OneLake / ADLS / S3"] --> B["Parquet"]
+    B["Parquet"] --> C["Bronze / Silver / Gold"]
+    C["Bronze / Silver / Gold"] --> D["DuckDB"]
+    D["DuckDB"] --> E["Power BI"]
 ```
 
 ---

@@ -797,20 +797,11 @@ df.select(
 
 ### Workflow
 
-```text
-Gold Dataset
-
- ↓
-
-EDA
-
- ↓
-
-Statistiek
-
- ↓
-
-Modellering
+```{mermaid}
+flowchart TD
+    A["Gold Dataset"] --> B["EDA"]
+    B["EDA"] --> C["Statistiek"]
+    C["Statistiek"] --> D["Modellering"]
 ```
 
 ---
