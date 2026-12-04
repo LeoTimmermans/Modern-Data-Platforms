@@ -777,10 +777,10 @@ Meerdere hypotheses testen totdat één resultaat significant wordt.
 
 ```{mermaid}
 flowchart TD
-    A["Gold Data"] --> B["DuckDB"]
+    A[("Gold Data")] --> B["DuckDB"]
     B["DuckDB"] --> C["Hypothesetoetsen"]
-    C["Hypothesetoetsen"] --> D["Dashboard"]
-    D["Dashboard"] --> E["Business Besluit"]
+    C["Hypothesetoetsen"] --> D[/"Dashboard"/]
+    D[/"Dashboard"/] --> E["Business Besluit"]
 ```
 
 ---

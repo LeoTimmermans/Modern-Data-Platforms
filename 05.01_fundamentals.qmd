@@ -847,7 +847,7 @@ Memory
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Partitionering"]
+    A[("Parquet")] --> B["Partitionering"]
     B["Partitionering"] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars"]
     D["Polars"] --> E["Analytics"]

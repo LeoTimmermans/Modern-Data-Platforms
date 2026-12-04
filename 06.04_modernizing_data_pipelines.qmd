@@ -59,9 +59,9 @@ Een data pipeline verplaatst en transformeert data van bron naar eindbestemming.
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Opschonen"]
-    B["Opschonen"] --> C["Database"]
-    C["Database"] --> D["Dashboard"]
+    A[("CSV")] --> B["Opschonen"]
+    B["Opschonen"] --> C[("Database")]
+    C[("Database")] --> D[/"Dashboard"/]
 ```
 
 ---
@@ -70,9 +70,9 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["ERP"] --> B["Data Lake"]
-    B["Data Lake"] --> C["Gold Layer"]
-    C["Gold Layer"] --> D["Power BI"]
+    A["ERP"] --> B[("Data Lake")]
+    B[("Data Lake")] --> C[("Gold Layer")]
+    C[("Gold Layer")] --> D[/"Power BI"/]
 ```
 
 ---
@@ -81,8 +81,8 @@ of:
 
 ```{mermaid}
 flowchart TD
-    A["API"] --> B["Parquet"]
-    B["Parquet"] --> C["DuckDB"]
+    A[/"API"/] --> B[("Parquet")]
+    B[("Parquet")] --> C["DuckDB"]
     C["DuckDB"] --> D["Machine Learning"]
 ```
 
@@ -96,11 +96,11 @@ Veel organisaties hebben pipelines die er ongeveer zo uitzien:
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["CSV Export"]
-    B["CSV Export"] --> C["Script"]
-    C["Script"] --> D["Nieuwe Database"]
-    D["Nieuwe Database"] --> E["Data Warehouse"]
-    E["Data Warehouse"] --> F["Excel"]
+    A[("Database")] --> B[("CSV Export")]
+    B[("CSV Export")] --> C["Script"]
+    C["Script"] --> D[("Nieuwe Database")]
+    D[("Nieuwe Database")] --> E[("Data Warehouse")]
+    E[("Data Warehouse")] --> F["Excel"]
 ```
 
 ---
@@ -154,8 +154,8 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["Transformatie"]
-    B["Transformatie"] --> C["Data Warehouse"]
+    A[("Database")] --> B["Transformatie"]
+    B["Transformatie"] --> C[("Data Warehouse")]
 ```
 
 ---
@@ -180,8 +180,8 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Brondata"] --> B["Data Lake"]
-    B["Data Lake"] --> C["Transformaties"]
+    A[/"Brondata"/] --> B[("Data Lake")]
+    B[("Data Lake")] --> C["Transformaties"]
 ```
 
 ---
@@ -224,8 +224,8 @@ Flexibiliteit belangrijk
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["ETL"]
-    B["ETL"] --> C["Warehouse"]
+    A[/"Bron"/] --> B["ETL"]
+    B["ETL"] --> C[("Warehouse")]
 ```
 
 ---
@@ -234,8 +234,8 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["Data Lake"]
-    B["Data Lake"] --> C["Analytics"]
+    A[/"Bron"/] --> B[("Data Lake")]
+    B[("Data Lake")] --> C["Analytics"]
 ```
 
 ---
@@ -284,8 +284,8 @@ samen.
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
 ```
 
 ---
@@ -525,7 +525,7 @@ Geen traditionele database nodig.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Polars"]
+    A[("Parquet")] --> B["Polars"]
     B["Polars"] --> C["Features"]
 ```
 
@@ -637,10 +637,10 @@ Pipelines bestaan uit meerdere stappen.
 
 ```{mermaid}
 flowchart TD
-    A["Brondata"] --> B["Validatie"]
+    A[/"Brondata"/] --> B["Validatie"]
     B["Validatie"] --> C["Transformatie"]
     C["Transformatie"] --> D["Opslag"]
-    D["Opslag"] --> E["Dashboard"]
+    D["Opslag"] --> E[/"Dashboard"/]
 ```
 
 ---
@@ -829,11 +829,11 @@ Minder afhankelijkheid.
 
 ```{mermaid}
 flowchart TD
-    A["Bronnen"] --> B["Parquet"]
-    B["Parquet"] --> C["Bronze"]
-    C["Bronze"] --> D["Silver"]
-    D["Silver"] --> E["Gold"]
-    E["Gold"] --> F["DuckDB"]
+    A[/"Bronnen"/] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Bronze")]
+    C[("Bronze")] --> D[("Silver")]
+    D[("Silver")] --> E[("Gold")]
+    E[("Gold")] --> F["DuckDB"]
     F["DuckDB"] --> G["Polars"]
     G["Polars"] --> H["Analytics"]
     H["Analytics"] --> I["Machine Learning"]

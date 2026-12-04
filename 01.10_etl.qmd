@@ -48,8 +48,8 @@ Bijvoorbeeld:
 
 ```{mermaid}
 flowchart TD
-    A["CSV-bestand"] --> B["Opschonen"]
+    A[("CSV-bestand")] --> B["Opschonen"]
     B["Opschonen"] --> C["Verrijken"]
-    C["Verrijken"] --> D["Parquet"]
-    D["Parquet"] --> E["Dashboard"]
+    C["Verrijken"] --> D[("Parquet")]
+    D[("Parquet")] --> E[/"Dashboard"/]
 ```

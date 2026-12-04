@@ -76,7 +76,7 @@ elke dag opnieuw te verwerken, wordt alleen verwerkt wat is veranderd.
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["100 miljoen records"]
+    A[/"Bron"/] --> B["100 miljoen records"]
     B["100 miljoen records"] --> C["Transform"]
     C["Transform"] --> D["Opslaan"]
 ```
@@ -87,7 +87,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["20.000 gewijzigde records"]
+    A[/"Bron"/] --> B["20.000 gewijzigde records"]
     B["20.000 gewijzigde records"] --> C["Transform"]
     C["Transform"] --> D["Opslaan"]
 ```
@@ -504,11 +504,11 @@ Vaak opgeslagen in:
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["Incremental Query"]
+    A[/"Bron"/] --> B["Incremental Query"]
     B["Incremental Query"] --> C["Transform"]
     C["Transform"] --> D["Validate"]
-    D["Validate"] --> E["Parquet"]
-    E["Parquet"] --> F["Dashboard"]
+    D["Validate"] --> E[("Parquet")]
+    E[("Parquet")] --> F[/"Dashboard"/]
 ```
 
 ---
@@ -537,8 +537,8 @@ Geaggregeerde businessdata.
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
 ```
 
 alleen voor gewijzigde records.

@@ -26,10 +26,10 @@ Het doel:
 
 ```{mermaid}
 flowchart TD
-    A["Operationele data"] --> B["Data Lake"]
-    B["Data Lake"] --> C["Lakehouse"]
-    C["Lakehouse"] --> D["Analytics"]
-    D["Analytics"] --> E["Power BI"]
+    A["Operationele data"] --> B[("Data Lake")]
+    B[("Data Lake")] --> C[("Lakehouse")]
+    C[("Lakehouse")] --> D["Analytics"]
+    D["Analytics"] --> E[/"Power BI"/]
 ```
 
 ---
@@ -69,13 +69,13 @@ Management wil dagelijks inzicht in:
 
 ```{mermaid}
 flowchart TD
-    A["CRM"] --> D["Bronze"]
-    B["ERP"] --> D["Bronze"]
-    C["Webshop"] --> D["Bronze"]
-    D["Bronze"] --> E["Silver"]
-    E["Silver"] --> F["Gold"]
-    F["Gold"] --> G["DuckDB"]
-    G["DuckDB"] --> H["Power BI"]
+    A["CRM"] --> D[("Bronze")]
+    B["ERP"] --> D[("Bronze")]
+    C["Webshop"] --> D[("Bronze")]
+    D[("Bronze")] --> E[("Silver")]
+    E[("Silver")] --> F[("Gold")]
+    F[("Gold")] --> G["DuckDB"]
+    G["DuckDB"] --> H[/"Power BI"/]
 ```
 
 ---
@@ -473,10 +473,10 @@ WHERE modified_date >
 
 ```{mermaid}
 flowchart TD
-    A["Brondatabase"] --> B["CDC"]
-    B["CDC"] --> C["Bronze"]
-    C["Bronze"] --> D["Silver"]
-    D["Silver"] --> E["Gold"]
+    A[("Brondatabase")] --> B["CDC"]
+    B["CDC"] --> C[("Bronze")]
+    C[("Bronze")] --> D[("Silver")]
+    D[("Silver")] --> E[("Gold")]
 ```
 
 ---
@@ -540,11 +540,11 @@ HAVING COUNT(*) > 1;
 
 ```{mermaid}
 flowchart TD
-    A["Extract"] --> B["Bronze"]
-    B["Bronze"] --> C["Silver"]
-    C["Silver"] --> D["Quality Checks"]
-    D["Quality Checks"] --> E["Gold"]
-    E["Gold"] --> F["Refresh Dashboard"]
+    A["Extract"] --> B[("Bronze")]
+    B[("Bronze")] --> C[("Silver")]
+    C[("Silver")] --> D["Quality Checks"]
+    D["Quality Checks"] --> E[("Gold")]
+    E[("Gold")] --> F[/"Refresh Dashboard"/]
 ```
 
 ---
@@ -581,10 +581,10 @@ publish()
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["Lakehouse"]
-    B["Lakehouse"] --> C["Notebook"]
-    C["Notebook"] --> D["Gold"]
-    D["Gold"] --> E["Power BI"]
+    A[/"Bron"/] --> B[("Lakehouse")]
+    B[("Lakehouse")] --> C["Notebook"]
+    C["Notebook"] --> D[("Gold")]
+    D[("Gold")] --> E[/"Power BI"/]
 ```
 
 ---
@@ -595,15 +595,15 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["CRM"] --> E["Bronze"]
-    B["ERP"] --> E["Bronze"]
-    C["API"] --> E["Bronze"]
-    D["Webshop"] --> E["Bronze"]
-    E["Bronze"] --> F["Silver"]
-    F["Silver"] --> G["Data Quality"]
-    G["Data Quality"] --> H["Gold"]
-    H["Gold"] --> I["DuckDB"]
-    I["DuckDB"] --> J["Power BI"]
+    A["CRM"] --> E[("Bronze")]
+    B["ERP"] --> E[("Bronze")]
+    C[/"API"/] --> E[("Bronze")]
+    D["Webshop"] --> E[("Bronze")]
+    E[("Bronze")] --> F[("Silver")]
+    F[("Silver")] --> G["Data Quality"]
+    G["Data Quality"] --> H[("Gold")]
+    H[("Gold")] --> I["DuckDB"]
+    I["DuckDB"] --> J[/"Power BI"/]
 ```
 
 ---
@@ -677,10 +677,10 @@ Onnodige scans.
 
 ```{mermaid}
 flowchart TD
-    A["OneLake / ADLS / S3"] --> B["Parquet"]
-    B["Parquet"] --> C["Bronze / Silver / Gold"]
-    C["Bronze / Silver / Gold"] --> D["DuckDB"]
-    D["DuckDB"] --> E["Power BI"]
+    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Bronze / Silver / Gold")]
+    C[("Bronze / Silver / Gold")] --> D["DuckDB"]
+    D["DuckDB"] --> E[/"Power BI"/]
 ```
 
 ---

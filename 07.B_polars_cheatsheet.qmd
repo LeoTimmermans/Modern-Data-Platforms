@@ -809,7 +809,7 @@ Een veelgebruikte architectuur:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
 ```

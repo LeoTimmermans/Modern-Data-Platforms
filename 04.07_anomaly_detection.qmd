@@ -710,8 +710,8 @@ De losse punt kan een anomalie zijn.
 
 ```{mermaid}
 flowchart TD
-    A["Gold Data"] --> B["Feature Engineering"]
-    B["Feature Engineering"] --> C["Anomaly Scores"]
+    A[("Gold Data")] --> B("Feature Engineering")
+    B("Feature Engineering") --> C["Anomaly Scores"]
     C["Anomaly Scores"] --> D["Alerts"]
 ```
 
@@ -757,9 +757,9 @@ Detecteren automatisch:
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
-    C["Gold"] --> D["DuckDB"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
+    C[("Gold")] --> D["DuckDB"]
     D["DuckDB"] --> E["Anomaly Detection"]
 ```
 

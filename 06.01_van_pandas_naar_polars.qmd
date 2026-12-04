@@ -335,7 +335,7 @@ Een eerste moderniseringsstap is vaak:
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Parquet"]
+    A[("CSV")] --> B[("Parquet")]
 ```
 
 ---
@@ -352,7 +352,7 @@ In werkelijkheid levert vaak deze stap de meeste winst:
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Parquet"]
+    A[("CSV")] --> B[("Parquet")]
 ```
 
 ---
@@ -512,7 +512,7 @@ Architectuur:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
 ```

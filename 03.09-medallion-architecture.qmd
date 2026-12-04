@@ -38,8 +38,8 @@ Het model verdeelt data in drie lagen:
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
 ```
 
 ---
@@ -63,10 +63,10 @@ Iedere laag verhoogt:
 
 ```{mermaid}
 flowchart TD
-    A["Bronnen"] --> B["Bronze"]
-    B["Bronze"] --> C["Silver"]
-    C["Silver"] --> D["Gold"]
-    D["Gold"] --> E["Analytics"]
+    A[/"Bronnen"/] --> B[("Bronze")]
+    B[("Bronze")] --> C[("Silver")]
+    C[("Silver")] --> D[("Gold")]
+    D[("Gold")] --> E["Analytics"]
 ```
 
 ---
@@ -95,7 +95,7 @@ van dezelfde data.
 
 ```{mermaid}
 flowchart TD
-    A["CRM"] --> B["Dashboard"]
+    A["CRM"] --> B[/"Dashboard"/]
 ```
 
 ---
@@ -113,10 +113,10 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["CRM"] --> B["Bronze"]
-    B["Bronze"] --> C["Silver"]
-    C["Silver"] --> D["Gold"]
-    D["Gold"] --> E["Dashboard"]
+    A["CRM"] --> B[("Bronze")]
+    B[("Bronze")] --> C[("Silver")]
+    C[("Silver")] --> D[("Gold")]
+    D[("Gold")] --> E[/"Dashboard"/]
 ```
 
 ---
@@ -437,8 +437,8 @@ Altijd:
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
 ```
 
 ---
@@ -449,12 +449,12 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["CRM"] --> D["Bronze"]
-    B["ERP"] --> D["Bronze"]
-    C["API"] --> D["Bronze"]
-    D["Bronze"] --> E["Silver"]
-    E["Silver"] --> F["Gold"]
-    F["Gold"] --> G["Power BI"]
+    A["CRM"] --> D[("Bronze")]
+    B["ERP"] --> D[("Bronze")]
+    C[/"API"/] --> D[("Bronze")]
+    D[("Bronze")] --> E[("Silver")]
+    E[("Silver")] --> F[("Gold")]
+    F[("Gold")] --> G[/"Power BI"/]
 ```
 
 ---
@@ -595,9 +595,9 @@ Actuele status of KPI's publiceren.
 
 ```{mermaid}
 flowchart TD
-    A["CDC"] --> B["Bronze"]
-    B["Bronze"] --> C["Silver"]
-    C["Silver"] --> D["Gold"]
+    A["CDC"] --> B[("Bronze")]
+    B[("Bronze")] --> C[("Silver")]
+    C[("Silver")] --> D[("Gold")]
 ```
 
 ---
@@ -783,13 +783,13 @@ Teams bouwen dan hun eigen berekeningen.
 
 ```{mermaid}
 flowchart TD
-    A["OneLake / ADLS / S3"] --> B["Parquet"]
-    B["Parquet"] --> C["Bronze"]
-    C["Bronze"] --> D["Silver"]
-    D["Silver"] --> E["Gold"]
-    E["Gold"] --> F["DuckDB"]
+    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Bronze")]
+    C[("Bronze")] --> D[("Silver")]
+    D[("Silver")] --> E[("Gold")]
+    E[("Gold")] --> F["DuckDB"]
     F["DuckDB"] --> G["Polars"]
-    G["Polars"] --> H["Power BI"]
+    G["Polars"] --> H[/"Power BI"/]
 ```
 
 ---

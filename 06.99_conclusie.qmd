@@ -118,9 +118,9 @@ Je hebt geleerd hoe traditionele ETL-processen kunnen evolueren naar:
 
 ```{mermaid}
 flowchart TD
-    A["ELT"] --> B["Data Lakes"]
-    B["Data Lakes"] --> C["Lakehouses"]
-    C["Lakehouses"] --> D["Medallion Architecturen"]
+    A["ELT"] --> B[("Data Lakes")]
+    B[("Data Lakes")] --> C[("Lakehouses")]
+    C[("Lakehouses")] --> D["Medallion Architecturen"]
 ```
 
 waardoor oplossingen eenvoudiger schaalbaar en beter beheersbaar worden.

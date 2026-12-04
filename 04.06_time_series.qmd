@@ -820,7 +820,7 @@ Model krijgt toegang tot de toekomst.
 
 ```{mermaid}
 flowchart TD
-    A["Gold Dataset"] --> B["Kalender Features"]
+    A[("Gold Dataset")] --> B["Kalender Features"]
     B["Kalender Features"] --> C["Lag Features"]
     C["Lag Features"] --> D["Rolling Features"]
     D["Rolling Features"] --> E["Forecasting Model"]
@@ -834,9 +834,9 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
-    C["Gold"] --> D["DuckDB"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
+    C[("Gold")] --> D["DuckDB"]
     D["DuckDB"] --> E["Forecasting"]
 ```
 

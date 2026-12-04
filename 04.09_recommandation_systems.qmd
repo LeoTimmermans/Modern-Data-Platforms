@@ -349,7 +349,7 @@ Zoek vergelijkbare gebruikers.
 
 ```{mermaid}
 flowchart TD
-    A["Gebruikers"] --> B["Gedrag"]
+    A("Gebruikers") --> B["Gedrag"]
     B["Gedrag"] --> C["Vergelijkbaarheid"]
     C["Vergelijkbaarheid"] --> D["Aanbevelingen"]
 ```
@@ -587,8 +587,8 @@ Kunnen totaal verschillende patronen tonen.
 
 ```{mermaid}
 flowchart TD
-    A["Gold Data"] --> B["Feature Engineering"]
-    B["Feature Engineering"] --> C["Segmentatie"]
+    A[("Gold Data")] --> B("Feature Engineering")
+    B("Feature Engineering") --> C["Segmentatie"]
     C["Segmentatie"] --> D["Similarity Scores"]
     D["Similarity Scores"] --> E["Ranking"]
     E["Ranking"] --> F["Aanbevelingen"]
@@ -655,9 +655,9 @@ GROUP BY item_id;
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
-    C["Gold"] --> D["Features"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
+    C[("Gold")] --> D["Features"]
     D["Features"] --> E["Recommendation Engine"]
     E["Recommendation Engine"] --> F["Applicatie"]
 ```

@@ -902,7 +902,7 @@ Lift:
 
 ```{mermaid}
 flowchart TD
-    A["Feature Engineering"] --> B["Training"]
+    A("Feature Engineering") --> B["Training"]
     B["Training"] --> C["Evaluatie"]
     C["Evaluatie"] --> D["Vergelijking"]
     D["Vergelijking"] --> E["Deployment"]
@@ -963,7 +963,7 @@ Snel evalueren van grote datasets.
 
 ```{mermaid}
 flowchart TD
-    A["Gold Data"] --> B["Features"]
+    A[("Gold Data")] --> B["Features"]
     B["Features"] --> C["Model"]
     C["Model"] --> D["Predictions"]
     D["Predictions"] --> E["Evaluation"]

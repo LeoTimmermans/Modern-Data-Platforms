@@ -799,7 +799,7 @@ df.select(
 
 ```{mermaid}
 flowchart TD
-    A["Gold Dataset"] --> B["EDA"]
+    A[("Gold Dataset")] --> B["EDA"]
     B["EDA"] --> C["Statistiek"]
     C["Statistiek"] --> D["Modellering"]
 ```

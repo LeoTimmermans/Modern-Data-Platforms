@@ -29,10 +29,10 @@ In moderne architecturen zien we steeds vaker:
 
 ```{mermaid}
 flowchart TD
-    A["Bronnen"] --> B["Parquet"]
-    B["Parquet"] --> C["DuckDB"]
+    A[/"Bronnen"/] --> B[("Parquet")]
+    B[("Parquet")] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars"]
-    D["Polars"] --> E["Power BI"]
+    D["Polars"] --> E[/"Power BI"/]
 ```
 
 ## Wat Is Een ETL Pipeline?
@@ -53,7 +53,7 @@ Een ETL-pipeline bestaat uit drie fasen:
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["Extract"]
+    A[/"Bron"/] --> B["Extract"]
     B["Extract"] --> C["Transform"]
     C["Transform"] --> D["Load"]
     D["Load"] --> E["Analytics"]
@@ -442,8 +442,8 @@ CSV
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Pandas"]
-    B["Pandas"] --> C["CSV"]
+    A[("CSV")] --> B["Pandas"]
+    B["Pandas"] --> C[("CSV")]
 ```
 
 ---
@@ -452,9 +452,9 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D["Parquet"]
+    C["Polars"] --> D[("Parquet")]
 ```
 
 ---
@@ -476,8 +476,8 @@ Dagelijks
 flowchart TD
     A["ERP"] --> B["Extract"]
     B["Extract"] --> C["Transform"]
-    C["Transform"] --> D["Parquet"]
-    D["Parquet"] --> E["Dashboard"]
+    C["Transform"] --> D[("Parquet")]
+    D[("Parquet")] --> E[/"Dashboard"/]
 ```
 
 ---
@@ -498,7 +498,7 @@ Geschikt voor:
 
 ```{mermaid}
 flowchart TD
-    A["Kafka"] --> B["Transform"]
+    A[("Kafka")] --> B["Transform"]
     B["Transform"] --> C["Analytics"]
 ```
 
@@ -581,8 +581,8 @@ sales = (
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
 ```
 
 ---

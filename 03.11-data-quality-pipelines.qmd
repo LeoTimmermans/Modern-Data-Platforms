@@ -69,7 +69,7 @@ Zelfs perfecte dashboards zijn waardeloos wanneer de brondata onjuist is.
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["Inname"]
+    A[/"Bron"/] --> B["Inname"]
     B["Inname"] --> C["Validaties"]
     C["Validaties"] --> D["Kwaliteitscontroles"]
     D["Kwaliteitscontroles"] --> E["Opslag"]
@@ -84,8 +84,8 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
 ```
 
 ---
@@ -623,10 +623,10 @@ Ook monitoren.
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["ETL"]
+    A[/"Bron"/] --> B["ETL"]
     B["ETL"] --> C["Monitoring"]
     C["Monitoring"] --> D["Alerts"]
-    D["Alerts"] --> E["Engineer"]
+    D["Alerts"] --> E("Engineer")
 ```
 
 ---
@@ -764,12 +764,12 @@ Vertrouwde datasets publiceren.
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["Bronze"]
-    B["Bronze"] --> C["Quality Checks"]
-    C["Quality Checks"] --> D["Silver"]
-    D["Silver"] --> E["Business Rules"]
-    E["Business Rules"] --> F["Gold"]
-    F["Gold"] --> G["Power BI"]
+    A[/"Bron"/] --> B[("Bronze")]
+    B[("Bronze")] --> C["Quality Checks"]
+    C["Quality Checks"] --> D[("Silver")]
+    D[("Silver")] --> E["Business Rules"]
+    E["Business Rules"] --> F[("Gold")]
+    F[("Gold")] --> G[/"Power BI"/]
 ```
 
 ---

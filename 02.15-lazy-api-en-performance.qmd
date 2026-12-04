@@ -599,7 +599,7 @@ Steeds vaker zie je:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
 ```

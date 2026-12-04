@@ -840,7 +840,7 @@ Optimaliseer je blind.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Aggregaties"]
     C["Aggregaties"] --> D["Polars Lazy"]
     D["Polars Lazy"] --> E["Features"]
@@ -860,7 +860,7 @@ Minimaal geheugenverbruik.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Partitionering"]
+    A[("Parquet")] --> B["Partitionering"]
     B["Partitionering"] --> C["Pushdown"]
     C["Pushdown"] --> D["Streaming"]
     D["Streaming"] --> E["Lazy Execution"]
@@ -920,7 +920,7 @@ Meer data laden dan nodig.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Partitionering"]
+    A[("Parquet")] --> B["Partitionering"]
     B["Partitionering"] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars Lazy"]
     D["Polars Lazy"] --> E["Streaming"]

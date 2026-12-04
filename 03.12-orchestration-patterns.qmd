@@ -61,7 +61,7 @@ Hij bepaalt niet zelf hoe elke stap moet, maar zorgt ervoor dat:
 
 ```{mermaid}
 flowchart TD
-    A["Engineer"] --> B["Handmatig script starten"]
+    A("Engineer") --> B["Handmatig script starten"]
     B["Handmatig script starten"] --> C["Pipeline draait"]
 ```
 
@@ -122,7 +122,7 @@ flowchart LR
     A["Extract"] --> B["Transform"]
     B["Transform"] --> C["Load"]
     C["Load"] --> D["Data Quality Checks"]
-    D["Data Quality Checks"] --> E["Dashboard refresh"]
+    D["Data Quality Checks"] --> E[/"Dashboard refresh"/]
 ```
 
 De orchestrator leest deze grafiek en bepaalt zelf wat parallel kan en wat sequentieel moet.
@@ -280,7 +280,7 @@ Taken starten niet op de klok, maar op een gebeurtenis.
 
 ```{mermaid}
 flowchart TD
-    A["Bestand geplaatst"] --> B["Trigger pipeline"]
+    A[("Bestand geplaatst")] --> B["Trigger pipeline"]
     B["Trigger pipeline"] --> C["Verwerk nieuwe data"]
 ```
 

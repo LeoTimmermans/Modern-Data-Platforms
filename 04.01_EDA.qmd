@@ -804,7 +804,7 @@ Trends worden vaak pas zichtbaar door data in de tijd te bekijken.
 
 ```{mermaid}
 flowchart TD
-    A["Gold Dataset"] --> B["DuckDB"]
+    A[("Gold Dataset")] --> B["DuckDB"]
     B["DuckDB"] --> C["EDA"]
     C["EDA"] --> D["Modellering"]
 ```
@@ -899,10 +899,10 @@ Segmentatie levert vaak betere inzichten op.
 
 ```{mermaid}
 flowchart TD
-    A["Gold Layer"] --> B["DuckDB"]
+    A[("Gold Layer")] --> B["DuckDB"]
     B["DuckDB"] --> C["EDA"]
-    C["EDA"] --> D["Feature Engineering"]
-    D["Feature Engineering"] --> E["Machine Learning"]
+    C["EDA"] --> D("Feature Engineering")
+    D("Feature Engineering") --> E["Machine Learning"]
 ```
 
 ---

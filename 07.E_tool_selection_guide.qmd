@@ -68,7 +68,7 @@ Niet als absolute regels.
 ```{mermaid}
 flowchart TD
 
-A[Start] --> B{Werk je voornamelijk met SQL?}
+A(["Start"]) --> B{Werk je voornamelijk met SQL?}
 
 B -->|Ja| C[DuckDB]
 
@@ -146,13 +146,13 @@ flowchart TD
 
 A[Data Opslaan] --> B{Is het bestand bedoeld voor analytics?}
 
-B -->|Ja| C[Parquet]
+B -->|Ja| C[("Parquet")]
 
 B -->|Nee| D{Moet een mens het bestand kunnen lezen?}
 
-D -->|Ja| E[CSV]
+D -->|Ja| E[("CSV")]
 
-D -->|Nee| F[Parquet]
+D -->|Nee| F[("Parquet")]
 ```
 
 ---
@@ -199,7 +199,7 @@ Een veelvoorkomende vraag.
 ```{mermaid}
 flowchart TD
 
-A[Start] --> B{Werk je primair met SQL?}
+A(["Start"]) --> B{Werk je primair met SQL?}
 
 B -->|Ja| C[DuckDB]
 
@@ -309,7 +309,7 @@ C --> F{Parquet aanwezig?}
 
 F -->|Ja| G[DuckDB sterk aanbevolen]
 
-F -->|Nee| H[Parquet overwegen]
+F -->|Nee| H[("Parquet overwegen")]
 ```
 
 ---
@@ -318,7 +318,7 @@ F -->|Nee| H[Parquet overwegen]
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Analytics"]
 ```
 
@@ -330,15 +330,15 @@ flowchart TD
 ```{mermaid}
 flowchart TD
 
-A[Start] --> B{Meer dan één databron?}
+A(["Start"]) --> B{Meer dan één databron?}
 
-B -->|Nee| C[Data Lake mogelijk niet nodig]
+B -->|Nee| C[("Data Lake mogelijk niet nodig")]
 
 B -->|Ja| D{Historische data bewaren?}
 
 D -->|Nee| E[Eenvoudigere architectuur mogelijk]
 
-D -->|Ja| F[Data Lake aanbevolen]
+D -->|Ja| F[("Data Lake aanbevolen")]
 ```
 
 ---
@@ -360,13 +360,13 @@ Een Data Lake wordt interessant wanneer:
 ```{mermaid}
 flowchart TD
 
-A[Start] --> B{Alleen opslag nodig?}
+A(["Start"]) --> B{Alleen opslag nodig?}
 
-B -->|Ja| C[Data Lake]
+B -->|Ja| C[("Data Lake")]
 
 B -->|Nee| D{Analytics & BI nodig?}
 
-D -->|Ja| E[Lakehouse]
+D -->|Ja| E[("Lakehouse")]
 
 D -->|Nee| C
 ```
@@ -407,7 +407,7 @@ B -->|Ja| C[Open Architectuur]
 
 B -->|Nee| D[Vendor-specifieke opties mogelijk]
 
-C --> E[Parquet]
+C --> E[("Parquet")]
 
 C --> F[Arrow]
 
@@ -454,12 +454,12 @@ Voor veel organisaties ontstaat uiteindelijk een architectuur zoals:
 
 ```{mermaid}
 flowchart TD
-    A["Brondata"] --> B["Parquet"]
-    B["Parquet"] --> C["Data Lake"]
-    C["Data Lake"] --> D["Bronze"]
-    D["Bronze"] --> E["Silver"]
-    E["Silver"] --> F["Gold"]
-    F["Gold"] --> G["DuckDB"]
+    A[/"Brondata"/] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Data Lake")]
+    C[("Data Lake")] --> D[("Bronze")]
+    D[("Bronze")] --> E[("Silver")]
+    E[("Silver")] --> F[("Gold")]
+    F[("Gold")] --> G["DuckDB"]
     G["DuckDB"] --> H["Polars"]
     H["Polars"] --> I["Analytics"]
     I["Analytics"] --> J["Machine Learning"]

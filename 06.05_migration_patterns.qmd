@@ -384,7 +384,7 @@ Bijvoorbeeld:
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Parquet"]
+    A[("CSV")] --> B[("Parquet")]
 ```
 
 ---
@@ -710,7 +710,7 @@ Voorbeeld:
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Parquet"]
+    A[("CSV")] --> B[("Parquet")]
 ```
 
 ---

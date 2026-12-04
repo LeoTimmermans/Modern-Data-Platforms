@@ -9,7 +9,7 @@ Van alle moderniseringstrajecten die in dit deel worden besproken, levert één 
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Parquet"]
+    A[("CSV")] --> B[("Parquet")]
 ```
 
 Veel organisaties investeren maanden in:
@@ -419,7 +419,7 @@ Columnar Data
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
 ```
 
 ---
@@ -448,8 +448,8 @@ Parquet sluit direct aan op deze architectuur.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["scan_parquet()"]
-    B["scan_parquet()"] --> C["Lazy Execution"]
+    A[("Parquet")] --> B[("scan_parquet()")]
+    B[("scan_parquet()")] --> C["Lazy Execution"]
 ```
 
 ---
@@ -614,8 +614,8 @@ Snellere filtering.
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["ETL"]
-    B["ETL"] --> C["Database"]
+    A[("CSV")] --> B["ETL"]
+    B["ETL"] --> C[("Database")]
 ```
 
 ---
@@ -624,8 +624,8 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Parquet"]
-    B["Parquet"] --> C["DuckDB"]
+    A[("CSV")] --> B[("Parquet")]
+    B[("Parquet")] --> C["DuckDB"]
     C["DuckDB"] --> D["Analytics"]
 ```
 

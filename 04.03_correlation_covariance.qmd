@@ -669,9 +669,9 @@ Veel interessante patronen worden hier ontdekt.
 
 ```{mermaid}
 flowchart TD
-    A["Gold Dataset"] --> B["DuckDB"]
+    A[("Gold Dataset")] --> B["DuckDB"]
     B["DuckDB"] --> C["Correlaties"]
-    C["Correlaties"] --> D["Feature Engineering"]
+    C["Correlaties"] --> D("Feature Engineering")
 ```
 
 ---

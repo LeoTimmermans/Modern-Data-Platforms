@@ -118,21 +118,21 @@ Machine-learningfeatures
 
 ```{mermaid}
 flowchart TD
-    A["Team A"] --> B["Berekening CLV"]
+    A("Team A") --> B["Berekening CLV"]
 ```
 
 ---
 
 ```{mermaid}
 flowchart TD
-    A["Team B"] --> B["Berekening CLV"]
+    A("Team B") --> B["Berekening CLV"]
 ```
 
 ---
 
 ```{mermaid}
 flowchart TD
-    A["Team C"] --> B["Berekening CLV"]
+    A("Team C") --> B["Berekening CLV"]
 ```
 
 ---
@@ -210,8 +210,8 @@ Average Order Value
 
 ```{mermaid}
 flowchart TD
-    A["Data"] --> B["Feature Engineering"]
-    B["Feature Engineering"] --> C["Feature Store"]
+    A["Data"] --> B("Feature Engineering")
+    B("Feature Engineering") --> C["Feature Store"]
     C["Feature Store"] --> D["Training"]
     D["Training"] --> E["Predictions"]
 ```
@@ -464,7 +464,7 @@ Error Rate
 
 ```{mermaid}
 flowchart TD
-    A["Gold Data"] --> B["DuckDB"]
+    A[("Gold Data")] --> B["DuckDB"]
     B["DuckDB"] --> C["Aggregaties"]
     C["Aggregaties"] --> D["Polars"]
     D["Polars"] --> E["Features"]
@@ -580,10 +580,10 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
-    C["Gold"] --> D["Feature Engineering"]
-    D["Feature Engineering"] --> E["Feature Store"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
+    C[("Gold")] --> D("Feature Engineering")
+    D("Feature Engineering") --> E["Feature Store"]
     E["Feature Store"] --> F["Machine Learning"]
 ```
 
@@ -675,9 +675,9 @@ Modellen verouderen.
 
 ```{mermaid}
 flowchart TD
-    A["OneLake / ADLS / S3"] --> B["Parquet"]
-    B["Parquet"] --> C["Gold"]
-    C["Gold"] --> D["Feature Store"]
+    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Gold")]
+    C[("Gold")] --> D["Feature Store"]
     D["Feature Store"] --> E["Training"]
     E["Training"] --> F["Predictions"]
 ```

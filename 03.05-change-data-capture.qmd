@@ -64,7 +64,7 @@ op brondata.
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["Lees volledige tabel"]
+    A[("Database")] --> B["Lees volledige tabel"]
     B["Lees volledige tabel"] --> C["Vergelijk met vorige versie"]
     C["Vergelijk met vorige versie"] --> D["Zoek verschillen"]
 ```
@@ -75,9 +75,9 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["Ontvang wijziging"]
+    A[("Database")] --> B["Ontvang wijziging"]
     B["Ontvang wijziging"] --> C["Verwerk wijziging"]
-    C["Verwerk wijziging"] --> D["Klaar"]
+    C["Verwerk wijziging"] --> D(["Klaar"])
 ```
 
 ---
@@ -234,8 +234,8 @@ Record wordt verwijderd.
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["Dagelijkse ETL"]
-    B["Dagelijkse ETL"] --> C["Warehouse"]
+    A[("Database")] --> B["Dagelijkse ETL"]
+    B["Dagelijkse ETL"] --> C[("Warehouse")]
 ```
 
 ---
@@ -244,10 +244,10 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["CDC"]
+    A[("Database")] --> B["CDC"]
     B["CDC"] --> C["Streaming"]
-    C["Streaming"] --> D["Lakehouse"]
-    D["Lakehouse"] --> E["Analytics"]
+    C["Streaming"] --> D[("Lakehouse")]
+    D[("Lakehouse")] --> E["Analytics"]
 ```
 
 ---
@@ -273,8 +273,8 @@ Voorbeelden:
 
 ```{mermaid}
 flowchart TD
-    A["UPDATE customer"] --> B["Database Log"]
-    B["Database Log"] --> C["CDC Engine"]
+    A["UPDATE customer"] --> B[("Database Log")]
+    B[("Database Log")] --> C["CDC Engine"]
     C["CDC Engine"] --> D["Pipeline"]
 ```
 
@@ -346,8 +346,8 @@ Realtime klantmutaties
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["Full Load"]
-    B["Full Load"] --> C["Parquet"]
+    A[/"Bron"/] --> B["Full Load"]
+    B["Full Load"] --> C[("Parquet")]
 ```
 
 ---
@@ -356,9 +356,9 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["CDC"]
-    B["CDC"] --> C["Parquet Delta"]
-    C["Parquet Delta"] --> D["Lakehouse"]
+    A[/"Bron"/] --> B["CDC"]
+    B["CDC"] --> C[("Parquet Delta")]
+    C[("Parquet Delta")] --> D[("Lakehouse")]
 ```
 
 ---
@@ -397,8 +397,8 @@ Bevat actuele businessdata.
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
 ```
 
 ---
@@ -607,10 +607,10 @@ Historie bewaren.
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["CDC"]
-    B["CDC"] --> C["Kafka"]
-    C["Kafka"] --> D["Consumers"]
-    D["Consumers"] --> E["Lakehouse"]
+    A[("Database")] --> B["CDC"]
+    B["CDC"] --> C[("Kafka")]
+    C[("Kafka")] --> D["Consumers"]
+    D["Consumers"] --> E[("Lakehouse")]
 ```
 
 ---
@@ -630,10 +630,10 @@ flowchart TD
 ```{mermaid}
 flowchart TD
     A["Operational DB"] --> B["CDC"]
-    B["CDC"] --> C["Bronze"]
-    C["Bronze"] --> D["Silver"]
-    D["Silver"] --> E["Gold"]
-    E["Gold"] --> F["Power BI"]
+    B["CDC"] --> C[("Bronze")]
+    C[("Bronze")] --> D[("Silver")]
+    D[("Silver")] --> E[("Gold")]
+    E[("Gold")] --> F[/"Power BI"/]
 ```
 
 ---

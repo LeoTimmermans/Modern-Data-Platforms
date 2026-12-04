@@ -218,8 +218,8 @@ In moderne data-platformen kom je vaak combinaties van afkortingen tegen.
 
 ```{mermaid}
 flowchart TD
-    A["ETL"] --> B["Parquet"]
-    B["Parquet"] --> C["OLAP"]
+    A["ETL"] --> B[("Parquet")]
+    B[("Parquet")] --> C["OLAP"]
     C["OLAP"] --> D["BI"]
 ```
 
@@ -229,8 +229,8 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["ETL"] --> B["Feature Engineering"]
-    B["Feature Engineering"] --> C["ML"]
+    A["ETL"] --> B("Feature Engineering")
+    B("Feature Engineering") --> C["ML"]
     C["ML"] --> D["MLOps"]
 ```
 
@@ -240,7 +240,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Data Lake"] --> B["LLM"]
+    A[("Data Lake")] --> B["LLM"]
     B["LLM"] --> C["RAG"]
     C["RAG"] --> D["AI Agent"]
 ```
@@ -251,8 +251,8 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["API"] --> B["Parquet"]
-    B["Parquet"] --> C["SQL"]
+    A[/"API"/] --> B[("Parquet")]
+    B[("Parquet")] --> C["SQL"]
     C["SQL"] --> D["BI"]
     D["BI"] --> E["ML"]
     E["ML"] --> F["AI"]

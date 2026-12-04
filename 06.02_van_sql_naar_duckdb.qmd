@@ -185,8 +185,8 @@ Veel organisaties werken ongeveer als volgt:
 ```{mermaid}
 flowchart TD
     A["SQL Server"] --> B["ETL"]
-    B["ETL"] --> C["Data Warehouse"]
-    C["Data Warehouse"] --> D["Dashboards"]
+    B["ETL"] --> C[("Data Warehouse")]
+    C[("Data Warehouse")] --> D[/"Dashboards"/]
 ```
 
 ---
@@ -203,8 +203,8 @@ Steeds vaker zien we:
 
 ```{mermaid}
 flowchart TD
-    A["SQL Database"] --> B["Parquet"]
-    B["Parquet"] --> C["DuckDB"]
+    A[("SQL Database")] --> B[("Parquet")]
+    B[("Parquet")] --> C["DuckDB"]
     C["DuckDB"] --> D["Analytics"]
 ```
 
@@ -266,10 +266,10 @@ Veel organisaties hebben:
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["ETL"]
-    B["ETL"] --> C["Data Warehouse"]
-    C["Data Warehouse"] --> D["Datamarts"]
-    D["Datamarts"] --> E["Dashboards"]
+    A[("Database")] --> B["ETL"]
+    B["ETL"] --> C[("Data Warehouse")]
+    C[("Data Warehouse")] --> D["Datamarts"]
+    D["Datamarts"] --> E[/"Dashboards"/]
 ```
 
 ---
@@ -352,7 +352,7 @@ Niet voor operationele transacties.
 
 ```{mermaid}
 flowchart TD
-    A["Dashboard"] --> B["Database"]
+    A[/"Dashboard"/] --> B[("Database")]
 ```
 
 ---
@@ -365,9 +365,9 @@ Iedere gebruiker belast dezelfde database.
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["Parquet"]
-    B["Parquet"] --> C["DuckDB"]
-    C["DuckDB"] --> D["Dashboard"]
+    A[("Database")] --> B[("Parquet")]
+    B[("Parquet")] --> C["DuckDB"]
+    C["DuckDB"] --> D[/"Dashboard"/]
 ```
 
 ---
@@ -480,9 +480,9 @@ Schaalbaarder.
 
 ```{mermaid}
 flowchart TD
-    A["SQL Server"] --> B["Parquet"]
-    B["Parquet"] --> C["Data Lake"]
-    C["Data Lake"] --> D["DuckDB"]
+    A["SQL Server"] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Data Lake")]
+    C[("Data Lake")] --> D["DuckDB"]
 ```
 
 ---
@@ -613,8 +613,8 @@ DuckDB sluit hier uitstekend op aan.
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["Data Warehouse"]
-    B["Data Warehouse"] --> C["Dashboard"]
+    A[("Database")] --> B[("Data Warehouse")]
+    B[("Data Warehouse")] --> C[/"Dashboard"/]
 ```
 
 ---
@@ -623,8 +623,8 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
-    B["DuckDB"] --> C["Dashboard"]
+    A[("Parquet")] --> B["DuckDB"]
+    B["DuckDB"] --> C[/"Dashboard"/]
 ```
 
 ---
@@ -645,7 +645,7 @@ Architectuur:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
 ```
@@ -698,8 +698,8 @@ Bij klassieke oplossingen zien we vaak:
 
 ```{mermaid}
 flowchart TD
-    A["Data"] --> B["Database"]
-    B["Database"] --> C["Analytics"]
+    A["Data"] --> B[("Database")]
+    B[("Database")] --> C["Analytics"]
 ```
 
 binnen één leverancier.

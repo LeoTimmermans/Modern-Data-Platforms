@@ -64,15 +64,15 @@ Storingen voorspellen voordat ze optreden.
 
 ```{mermaid}
 flowchart TD
-    A["Machines"] --> D["Bronze"]
-    B["Sensoren"] --> D["Bronze"]
-    C["Onderhoud"] --> D["Bronze"]
-    D["Bronze"] --> E["Silver"]
-    E["Silver"] --> F["Gold"]
-    F["Gold"] --> G["Feature Store"]
+    A["Machines"] --> D[("Bronze")]
+    B["Sensoren"] --> D[("Bronze")]
+    C["Onderhoud"] --> D[("Bronze")]
+    D[("Bronze")] --> E[("Silver")]
+    E[("Silver")] --> F[("Gold")]
+    F[("Gold")] --> G["Feature Store"]
     G["Feature Store"] --> H["Machine Learning"]
     H["Machine Learning"] --> I["Predictions"]
-    I["Predictions"] --> J["Dashboard"]
+    I["Predictions"] --> J[/"Dashboard"/]
 ```
 
 ---
@@ -566,8 +566,8 @@ Nieuwe sensordata:
 
 ```{mermaid}
 flowchart TD
-    A["Sensor Event"] --> B["Feature Engineering"]
-    B["Feature Engineering"] --> C["Model"]
+    A["Sensor Event"] --> B("Feature Engineering")
+    B("Feature Engineering") --> C["Model"]
     C["Model"] --> D["Risicoscore"]
 ```
 
@@ -668,8 +668,8 @@ Management ziet:
 
 ```{mermaid}
 flowchart TD
-    A["Predictions"] --> B["Gold Tables"]
-    B["Gold Tables"] --> C["Power BI"]
+    A["Predictions"] --> B[("Gold Tables")]
+    B[("Gold Tables")] --> C[/"Power BI"/]
 ```
 
 ---
@@ -680,17 +680,17 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Machines"] --> D["Bronze"]
-    B["Sensor Data"] --> D["Bronze"]
-    C["Maintenance"] --> D["Bronze"]
-    D["Bronze"] --> E["Silver"]
-    E["Silver"] --> F["Gold"]
-    F["Gold"] --> G["Feature Engineering"]
-    G["Feature Engineering"] --> H["Feature Store"]
+    A["Machines"] --> D[("Bronze")]
+    B["Sensor Data"] --> D[("Bronze")]
+    C["Maintenance"] --> D[("Bronze")]
+    D[("Bronze")] --> E[("Silver")]
+    E[("Silver")] --> F[("Gold")]
+    F[("Gold")] --> G("Feature Engineering")
+    G("Feature Engineering") --> H["Feature Store"]
     H["Feature Store"] --> I["Machine Learning"]
     I["Machine Learning"] --> J["Evaluation"]
     J["Evaluation"] --> K["Predictions"]
-    K["Predictions"] --> L["Power BI"]
+    K["Predictions"] --> L[/"Power BI"/]
 ```
 
 ---
@@ -716,13 +716,13 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["OneLake / ADLS"] --> B["Parquet"]
-    B["Parquet"] --> C["Bronze / Silver / Gold"]
-    C["Bronze / Silver / Gold"] --> D["DuckDB"]
+    A[("OneLake / ADLS")] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Bronze / Silver / Gold")]
+    C[("Bronze / Silver / Gold")] --> D["DuckDB"]
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F["Feature Store"]
     F["Feature Store"] --> G["Machine Learning"]
-    G["Machine Learning"] --> H["Power BI"]
+    G["Machine Learning"] --> H[/"Power BI"/]
 ```
 
 ---

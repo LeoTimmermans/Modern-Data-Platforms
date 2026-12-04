@@ -115,12 +115,12 @@ Power BI Refresh:
 
 ```{mermaid}
 flowchart TD
-    A["Brondata"] --> B["Parquet"]
-    B["Parquet"] --> C["Partitionering"]
+    A[/"Brondata"/] --> B[("Parquet")]
+    B[("Parquet")] --> C["Partitionering"]
     C["Partitionering"] --> D["DuckDB"]
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F["Analytics"]
-    F["Analytics"] --> G["Power BI"]
+    F["Analytics"] --> G[/"Power BI"/]
 ```
 
 ---
@@ -343,7 +343,7 @@ ETL-tool leest:
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Python"]
+    A[("CSV")] --> B["Python"]
     B["Python"] --> C["Pandas"]
 ```
 
@@ -353,7 +353,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Aggregaties"]
 ```
 
@@ -745,15 +745,15 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["OneLake / ADLS / S3"] --> B["Parquet"]
-    B["Parquet"] --> C["Partitioning"]
-    C["Partitioning"] --> D["Bronze / Silver / Gold"]
-    D["Bronze / Silver / Gold"] --> E["DuckDB"]
+    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
+    B[("Parquet")] --> C["Partitioning"]
+    C["Partitioning"] --> D[("Bronze / Silver / Gold")]
+    D[("Bronze / Silver / Gold")] --> E["DuckDB"]
     E["DuckDB"] --> F["Polars"]
     F["Polars"] --> G["Aggregations"]
     G["Aggregations"] --> H["Feature Store"]
     H["Feature Store"] --> I["Analytics & ML"]
-    I["Analytics & ML"] --> J["Power BI"]
+    I["Analytics & ML"] --> J[/"Power BI"/]
 ```
 
 ---

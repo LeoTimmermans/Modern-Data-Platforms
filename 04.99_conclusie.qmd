@@ -218,9 +218,9 @@ Gedurende Deel IV zijn we steeds teruggekomen op dezelfde moderne stack:
 
 ```{mermaid}
 flowchart TD
-    A["OneLake / ADLS / S3"] --> B["Parquet"]
-    B["Parquet"] --> C["Bronze / Silver / Gold"]
-    C["Bronze / Silver / Gold"] --> D["DuckDB"]
+    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Bronze / Silver / Gold")]
+    C[("Bronze / Silver / Gold")] --> D["DuckDB"]
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F["Analytics"]
     F["Analytics"] --> G["Machine Learning"]

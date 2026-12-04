@@ -22,9 +22,9 @@ Bijvoorbeeld:
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["Pandas"]
+    A[("Database")] --> B["Pandas"]
     B["Pandas"] --> C["NumPy"]
-    C["NumPy"] --> D["Visualisatiepakket"]
+    C["NumPy"] --> D[/"Visualisatiepakket"/]
 ```
 
 Iedere stap kopieerde gegevens.
@@ -39,7 +39,7 @@ Hierdoor kunnen systemen dezelfde data delen.
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["Arrow"]
+    A[("Database")] --> B["Arrow"]
     B["Arrow"] --> C["Pandas"]
     B["Arrow"] --> D["Polars"]
     B["Arrow"] --> E["DuckDB"]

@@ -83,11 +83,11 @@ per jaar
 
 ```{mermaid}
 flowchart TD
-    A["SQL Server"] --> B["CSV Exports"]
-    B["CSV Exports"] --> C["SSIS"]
-    C["SSIS"] --> D["Data Warehouse"]
-    D["Data Warehouse"] --> E["Excel"]
-    E["Excel"] --> F["Power BI"]
+    A["SQL Server"] --> B[("CSV Exports")]
+    B[("CSV Exports")] --> C["SSIS"]
+    C["SSIS"] --> D[("Data Warehouse")]
+    D[("Data Warehouse")] --> E["Excel"]
+    E["Excel"] --> F[/"Power BI"/]
 ```
 
 ---
@@ -300,8 +300,8 @@ Data Lake
 
 ```{mermaid}
 flowchart TD
-    A["Brondata"] --> B["Parquet"]
-    B["Parquet"] --> C["Data Lake"]
+    A[/"Brondata"/] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Data Lake")]
 ```
 
 ---
@@ -316,8 +316,8 @@ Alle data wordt centraal opgeslagen.
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
 ```
 
 ---
@@ -394,7 +394,7 @@ Worden losgekoppeld van SQL Server.
 
 ```{mermaid}
 flowchart TD
-    A["Dashboard"] --> B["SQL Server"]
+    A[/"Dashboard"/] --> B["SQL Server"]
 ```
 
 ---
@@ -403,8 +403,8 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
-    B["DuckDB"] --> C["Dashboard"]
+    A[("Parquet")] --> B["DuckDB"]
+    B["DuckDB"] --> C[/"Dashboard"/]
 ```
 
 ---
@@ -508,10 +508,10 @@ Georkestreerde pipelines.
 
 ```{mermaid}
 flowchart TD
-    A["Bron"] --> B["Bronze"]
-    B["Bronze"] --> C["Silver"]
-    C["Silver"] --> D["Gold"]
-    D["Gold"] --> E["Analytics"]
+    A[/"Bron"/] --> B[("Bronze")]
+    B[("Bronze")] --> C[("Silver")]
+    C[("Silver")] --> D[("Gold")]
+    D[("Gold")] --> E["Analytics"]
 ```
 
 ---
@@ -558,8 +558,8 @@ Data Scientists maken eigen kopieën.
 
 ```{mermaid}
 flowchart TD
-    A["Gold Layer"] --> B["Feature Engineering"]
-    B["Feature Engineering"] --> C["Feature Store"]
+    A[("Gold Layer")] --> B("Feature Engineering")
+    B("Feature Engineering") --> C["Feature Store"]
 ```
 
 ---
@@ -591,7 +591,7 @@ Meer consistentie.
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Parquet"]
+    A[("CSV")] --> B[("Parquet")]
 ```
 
 ---
@@ -600,7 +600,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Warehouse"] --> B["Lakehouse"]
+    A[("Warehouse")] --> B[("Lakehouse")]
 ```
 
 ---
@@ -735,17 +735,17 @@ Niet van het platform.
 
 ```{mermaid}
 flowchart TD
-    A["ERP"] --> E["Parquet"]
-    B["CRM"] --> E["Parquet"]
-    C["Webshop"] --> E["Parquet"]
-    D["Marketing"] --> E["Parquet"]
-    E["Parquet"] --> F["Data Lake"]
-    F["Data Lake"] --> G["Bronze / Silver / Gold"]
-    G["Bronze / Silver / Gold"] --> H["DuckDB"]
+    A["ERP"] --> E[("Parquet")]
+    B["CRM"] --> E[("Parquet")]
+    C["Webshop"] --> E[("Parquet")]
+    D["Marketing"] --> E[("Parquet")]
+    E[("Parquet")] --> F[("Data Lake")]
+    F[("Data Lake")] --> G[("Bronze / Silver / Gold")]
+    G[("Bronze / Silver / Gold")] --> H["DuckDB"]
     H["DuckDB"] --> I["Polars"]
     I["Polars"] --> J["Analytics"]
     I["Polars"] --> K["Machine Learning"]
-    I["Polars"] --> L["Power BI"]
+    I["Polars"] --> L[/"Power BI"/]
 ```
 
 ---

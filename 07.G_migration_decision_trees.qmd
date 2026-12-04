@@ -93,13 +93,13 @@ don't fix it.
 ```{mermaid}
 flowchart TD
 
-A[CSV Dataset] --> B{Wordt deze regelmatig geanalyseerd?}
+A[("CSV Dataset")] --> B{Wordt deze regelmatig geanalyseerd?}
 
-B -->|Nee| C[CSV behouden]
+B -->|Nee| C[("CSV behouden")]
 
 B -->|Ja| D{Groter dan enkele honderden MB?}
 
-D -->|Nee| E[Parquet overwegen]
+D -->|Nee| E[("Parquet overwegen")]
 
 D -->|Ja| F[Migratie sterk aanbevolen]
 ```
@@ -112,7 +112,7 @@ Vrijwel iedere analytics-workload profiteert van:
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Parquet"]
+    A[("CSV")] --> B[("Parquet")]
 ```
 
 ---
@@ -183,7 +183,7 @@ D -->|Nee| E[Huidige oplossing evalueren]
 
 D -->|Ja| F{Parquet beschikbaar?}
 
-F -->|Nee| G[Eerst Parquet]
+F -->|Nee| G[("Eerst Parquet")]
 
 F -->|Ja| H[DuckDB sterke kandidaat]
 ```
@@ -215,7 +215,7 @@ B -->|Ja| D{Veel analytics workloads?}
 
 D -->|Nee| E[Traditionele ETL mogelijk voldoende]
 
-D -->|Ja| F[Lakehouse overwegen]
+D -->|Ja| F[("Lakehouse overwegen")]
 ```
 
 ---
@@ -246,7 +246,7 @@ B -->|Ja| D{Meerdere bronnen?}
 
 D -->|Nee| E[Kleinere oplossing mogelijk]
 
-D -->|Ja| F[Data Lake aanbevolen]
+D -->|Ja| F[("Data Lake aanbevolen")]
 ```
 
 ---
@@ -265,7 +265,7 @@ B -->|Ja| D{Datakwaliteit belangrijk?}
 
 D -->|Nee| E[Eenvoudige structuur]
 
-D -->|Ja| F[Bronze Silver Gold]
+D -->|Ja| F[("Bronze Silver Gold")]
 ```
 
 ---
@@ -330,13 +330,13 @@ B -->|Ja| C[Open Architectuur]
 
 B -->|Nee| D[Vendor-specifieke architectuur mogelijk]
 
-C --> E[Parquet]
+C --> E[("Parquet")]
 
 C --> F[Apache Arrow]
 
 C --> G[SQL]
 
-C --> H[Open APIs]
+C --> H[/"Open APIs"/]
 ```
 
 ---
@@ -379,7 +379,7 @@ B -->|Ja| C[Open Data Platform]
 
 B -->|Nee| D[Herzie Architectuur]
 
-C --> E[Parquet]
+C --> E[("Parquet")]
 
 E --> F[DuckDB]
 
@@ -397,15 +397,15 @@ De meeste succesvolle organisaties volgen uiteindelijk een route zoals:
 ```{mermaid}
 flowchart LR
 
-A[CSV] --> B[Parquet]
+A[("CSV")] --> B[("Parquet")]
 
-B --> C[Data Lake]
+B --> C[("Data Lake")]
 
-C --> D[Bronze]
+C --> D[("Bronze")]
 
-D --> E[Silver]
+D --> E[("Silver")]
 
-E --> F[Gold]
+E --> F[("Gold")]
 
 F --> G[DuckDB]
 

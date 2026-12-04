@@ -190,7 +190,7 @@ Bijvoorbeeld:
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Parquet"]
+    A[("CSV")] --> B[("Parquet")]
 ```
 
 ---
@@ -208,7 +208,7 @@ Daarna:
 
 ```{mermaid}
 flowchart TD
-    A["Traditioneel Data Warehouse"] --> B["Lakehouse"]
+    A[("Traditioneel Data Warehouse")] --> B[("Lakehouse")]
 ```
 
 ---
@@ -390,8 +390,8 @@ Bijvoorbeeld:
 
 ```{mermaid}
 flowchart TD
-    A["Opslag"] --> B["Database"]
-    B["Database"] --> C["Analytics"]
+    A["Opslag"] --> B[("Database")]
+    B[("Database")] --> C["Analytics"]
     C["Analytics"] --> D["AI"]
 ```
 

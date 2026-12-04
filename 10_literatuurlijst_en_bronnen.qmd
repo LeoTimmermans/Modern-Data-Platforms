@@ -397,12 +397,12 @@ Voor verdere verdieping na dit boek:
 ```{mermaid}
 flowchart TD
     A["SQL"] --> B["Pandas"]
-    B["Pandas"] --> C["Parquet"]
-    C["Parquet"] --> D["Polars"]
+    B["Pandas"] --> C[("Parquet")]
+    C[("Parquet")] --> D["Polars"]
     D["Polars"] --> E["DuckDB"]
-    E["DuckDB"] --> F["Data Lakes"]
-    F["Data Lakes"] --> G["Lakehouses"]
-    G["Lakehouses"] --> H["Machine Learning"]
+    E["DuckDB"] --> F[("Data Lakes")]
+    F[("Data Lakes")] --> G[("Lakehouses")]
+    G[("Lakehouses")] --> H["Machine Learning"]
     H["Machine Learning"] --> I["AI & Agents"]
 ```
 

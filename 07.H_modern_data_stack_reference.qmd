@@ -37,7 +37,7 @@ Iedere laag heeft een eigen verantwoordelijkheid.
 ```{mermaid}
 flowchart TD
 
-A[Brondata] --> B[Opslag]
+A[/"Brondata"/] --> B[Opslag]
 
 B --> C[Data Platform]
 
@@ -61,23 +61,23 @@ flowchart TD
 
 A[ERP]
 B[CRM]
-C[API's]
-D[Files]
+C[/"API's"/]
+D[("Files")]
 E[IoT]
 
-A --> F[Parquet]
+A --> F[("Parquet")]
 B --> F
 C --> F
 D --> F
 E --> F
 
-F --> G[Data Lake]
+F --> G[("Data Lake")]
 
-G --> H[Bronze]
+G --> H[("Bronze")]
 
-H --> I[Silver]
+H --> I[("Silver")]
 
-I --> J[Gold]
+I --> J[("Gold")]
 
 J --> K[DuckDB]
 
@@ -85,9 +85,9 @@ J --> L[Polars]
 
 K --> M[Analytics]
 
-L --> N[Feature Engineering]
+L --> N("Feature Engineering")
 
-M --> O[Dashboards]
+M --> O[/"Dashboards"/]
 
 N --> P[Machine Learning]
 
@@ -167,9 +167,9 @@ Het Data Lake vormt de centrale opslaglaag.
 ```{mermaid}
 flowchart TD
 
-A[Bronnen]
+A[/"Bronnen"/]
 
-A --> B[Data Lake]
+A --> B[("Data Lake")]
 ```
 
 ---
@@ -200,9 +200,9 @@ De meest gebruikte structuur binnen moderne Lakehouses.
 ```{mermaid}
 flowchart LR
 
-A[Bronze] --> B[Silver]
+A[("Bronze")] --> B[("Silver")]
 
-B --> C[Gold]
+B --> C[("Gold")]
 ```
 
 ---
@@ -303,7 +303,7 @@ DataFrame Engine
 ```{mermaid}
 flowchart LR
 
-A[Parquet]
+A[("Parquet")]
 
 A --> B[DuckDB]
 
@@ -357,9 +357,9 @@ Typische Workflow
 ```{mermaid}
 flowchart LR
 
-A[Gold Data]
+A[("Gold Data")]
 
-A --> B[Feature Engineering]
+A --> B("Feature Engineering")
 
 B --> C[Training]
 
@@ -389,7 +389,7 @@ Voorbeelden:
 ```{mermaid}
 flowchart TD
 
-A[Gold Data]
+A[("Gold Data")]
 
 A --> B[Features]
 
@@ -531,11 +531,11 @@ Wanneer alle aanbevelingen uit dit boek worden gecombineerd ontstaat uiteindelij
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Data Lake"]
-    B["Data Lake"] --> C["Bronze"]
-    C["Bronze"] --> D["Silver"]
-    D["Silver"] --> E["Gold"]
-    E["Gold"] --> F["DuckDB"]
+    A[("Parquet")] --> B[("Data Lake")]
+    B[("Data Lake")] --> C[("Bronze")]
+    C[("Bronze")] --> D[("Silver")]
+    D[("Silver")] --> E[("Gold")]
+    E[("Gold")] --> F["DuckDB"]
     F["DuckDB"] --> G["Polars"]
     G["Polars"] --> H["Analytics"]
     H["Analytics"] --> I["Machine Learning"]
@@ -632,17 +632,17 @@ Boven Technologie
 ```{mermaid}
 flowchart TD
 
-A[Brondata]
+A[/"Brondata"/]
 
-A --> B[Parquet]
+A --> B[("Parquet")]
 
-B --> C[Data Lake]
+B --> C[("Data Lake")]
 
-C --> D[Bronze]
+C --> D[("Bronze")]
 
-D --> E[Silver]
+D --> E[("Silver")]
 
-E --> F[Gold]
+E --> F[("Gold")]
 
 F --> G[DuckDB]
 
@@ -650,7 +650,7 @@ F --> H[Polars]
 
 G --> I[Analytics]
 
-H --> J[Feature Engineering]
+H --> J("Feature Engineering")
 
 J --> K[Machine Learning]
 
@@ -671,9 +671,9 @@ De kernboodschap van het volledige boek kan uiteindelijk worden samengevat als:
 
 ```{mermaid}
 flowchart TD
-    A["Open Data"] --> B["Parquet"]
-    B["Parquet"] --> C["Lakehouse"]
-    C["Lakehouse"] --> D["DuckDB"]
+    A["Open Data"] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Lakehouse")]
+    C[("Lakehouse")] --> D["DuckDB"]
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F["Analytics"]
     F["Analytics"] --> G["Machine Learning"]

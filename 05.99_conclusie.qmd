@@ -139,12 +139,12 @@ Doorheen dit boek zijn we steeds opnieuw teruggekomen op dezelfde architectuur:
 
 ```{mermaid}
 flowchart TD
-    A["OneLake / ADLS / S3"] --> B["Parquet"]
-    B["Parquet"] --> C["Bronze / Silver / Gold"]
-    C["Bronze / Silver / Gold"] --> D["DuckDB"]
+    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Bronze / Silver / Gold")]
+    C[("Bronze / Silver / Gold")] --> D["DuckDB"]
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F["Analytics & ML"]
-    F["Analytics & ML"] --> G["Power BI"]
+    F["Analytics & ML"] --> G[/"Power BI"/]
 ```
 
 Dit is geen toevallige combinatie.

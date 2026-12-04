@@ -469,7 +469,7 @@ Bijvoorbeeld:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet lezen"] --> B["Transformatie"]
+    A[("Parquet lezen")] --> B["Transformatie"]
     B["Transformatie"] --> C["Aggregatie"]
 ```
 
@@ -870,7 +870,7 @@ Vroegtijdig prestatieproblemen herkennen.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Benchmarking"]
     D["Benchmarking"] --> E["Optimalisatie"]

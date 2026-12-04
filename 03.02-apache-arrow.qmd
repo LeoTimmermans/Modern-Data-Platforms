@@ -54,7 +54,7 @@ Daardoor kunnen verschillende tools dezelfde data gebruiken zonder voortdurende 
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> |copy| B["Pandas"]
+    A[("Database")] --> |copy| B["Pandas"]
     B["Pandas"] --> |copy| C["NumPy"]
     C["NumPy"] --> |copy| D["Machine Learning"]
 ```
@@ -67,7 +67,7 @@ Iedere stap: copy.
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["Apache Arrow"]
+    A[("Database")] --> B["Apache Arrow"]
     B["Apache Arrow"] --> C["DuckDB"]
     B["Apache Arrow"] --> D["Polars"]
     B["Apache Arrow"] --> E["Spark"]
@@ -395,7 +395,7 @@ automatisch.
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> |copy| B["Pandas"]
+    A[("Database")] --> |copy| B["Pandas"]
     B["Pandas"] --> |copy| C["NumPy"]
     C["NumPy"] --> |copy| D["ML Framework"]
 ```
@@ -406,7 +406,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Database"] --> B["Apache Arrow"]
+    A[("Database")] --> B["Apache Arrow"]
     B["Apache Arrow"] --> C["Polars"]
     B["Apache Arrow"] --> D["DuckDB"]
     B["Apache Arrow"] --> E["PyArrow"]
@@ -481,7 +481,7 @@ Opslag in geheugen.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Arrow"]
+    A[("Parquet")] --> B["Arrow"]
     B["Arrow"] --> C["DuckDB"]
     B["Arrow"] --> D["Polars"]
 ```
@@ -506,7 +506,7 @@ pl.read_parquet(
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Arrow"]
+    A[("Parquet")] --> B["Arrow"]
     B["Arrow"] --> C["Polars"]
 ```
 
@@ -534,7 +534,7 @@ GROUP BY country;
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Arrow"]
+    A[("Parquet")] --> B["Arrow"]
     B["Arrow"] --> C["DuckDB"]
 ```
 
@@ -603,7 +603,7 @@ Essentieel voor:
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Pandas"]
+    A[("CSV")] --> B["Pandas"]
     B["Pandas"] --> C["Excel"]
 ```
 
@@ -613,10 +613,10 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Arrow"]
+    A[("Parquet")] --> B["Arrow"]
     B["Arrow"] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars"]
-    D["Polars"] --> E["Power BI"]
+    D["Polars"] --> E[/"Power BI"/]
 ```
 
 ---

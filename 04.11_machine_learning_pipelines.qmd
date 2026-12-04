@@ -23,8 +23,8 @@ Een productiewaardig machine-learningsysteem bestaat uit een reeks reproduceerba
 
 ```{mermaid}
 flowchart TD
-    A["Data"] --> B["Feature Engineering"]
-    B["Feature Engineering"] --> C["Training"]
+    A["Data"] --> B("Feature Engineering")
+    B("Feature Engineering") --> C["Training"]
     C["Training"] --> D["Evaluatie"]
     D["Evaluatie"] --> E["Deployment"]
     E["Deployment"] --> F["Monitoring"]
@@ -109,9 +109,9 @@ Een formele pipeline.
 
 ```{mermaid}
 flowchart TD
-    A["Brondata"] --> B["Gold Dataset"]
-    B["Gold Dataset"] --> C["Feature Engineering"]
-    C["Feature Engineering"] --> D["Train/Test Split"]
+    A[/"Brondata"/] --> B[("Gold Dataset")]
+    B[("Gold Dataset")] --> C("Feature Engineering")
+    C("Feature Engineering") --> D["Train/Test Split"]
     D["Train/Test Split"] --> E["Model Training"]
     E["Model Training"] --> F["Evaluatie"]
     F["Evaluatie"] --> G["Deployment"]
@@ -144,8 +144,8 @@ De pipeline start met data.
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
 ```
 
 ---
@@ -532,7 +532,7 @@ Iedere nacht:
 flowchart TD
     A["Nieuwe data"] --> B["Model"]
     B["Model"] --> C["Voorspellingen"]
-    C["Voorspellingen"] --> D["Dashboard"]
+    C["Voorspellingen"] --> D[/"Dashboard"/]
 ```
 
 ---
@@ -713,12 +713,12 @@ Vergelijkbaar met DevOps.
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
-    C["Gold"] --> D["Feature Engineering"]
-    D["Feature Engineering"] --> E["Training"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
+    C[("Gold")] --> D("Feature Engineering")
+    D("Feature Engineering") --> E["Training"]
     E["Training"] --> F["Predictions"]
-    F["Predictions"] --> G["Dashboard"]
+    F["Predictions"] --> G[/"Dashboard"/]
 ```
 
 ---
@@ -796,7 +796,7 @@ GROUP BY customer_id;
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Feature Store"]
     D["Feature Store"] --> E["Training"]

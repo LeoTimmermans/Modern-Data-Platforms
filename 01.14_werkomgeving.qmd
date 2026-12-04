@@ -226,7 +226,7 @@ Dit boek is zelf in Quarto geschreven.
 ```{mermaid}
 flowchart TD
 
-A[Start] --> B{Grote of gevoelige bedrijfsdata?}
+A(["Start"]) --> B{Grote of gevoelige bedrijfsdata?}
 
 B -->|Ja| C{Wordt er met Spark of een lakehouse gewerkt?}
 

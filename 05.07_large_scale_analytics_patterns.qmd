@@ -212,7 +212,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Query uitvoeren"] --> B["Resultaat terugsturen"]
+    A["Query uitvoeren"] --> B[/"Resultaat terugsturen"/]
 ```
 
 ---
@@ -223,8 +223,8 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Bronnen"] --> B["Data Lake"]
-    B["Data Lake"] --> C["Analytics"]
+    A[/"Bronnen"/] --> B[("Data Lake")]
+    B[("Data Lake")] --> C["Analytics"]
 ```
 
 ---
@@ -279,8 +279,8 @@ Lakehouse
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
 ```
 
 ---
@@ -846,7 +846,7 @@ Grote organisaties.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Aggregatie"]
 ```
 
@@ -867,8 +867,8 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["LazyFrames"]
-    B["LazyFrames"] --> C["Feature Engineering"]
+    A[("Parquet")] --> B["LazyFrames"]
+    B["LazyFrames"] --> C("Feature Engineering")
 ```
 
 ---
@@ -887,9 +887,9 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["OneLake / ADLS / S3"] --> B["Parquet"]
-    B["Parquet"] --> C["Bronze / Silver / Gold"]
-    C["Bronze / Silver / Gold"] --> D["DuckDB"]
+    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Bronze / Silver / Gold")]
+    C[("Bronze / Silver / Gold")] --> D["DuckDB"]
     D["DuckDB"] --> E["Polars"]
     E["Polars"] --> F["Analytics"]
     F["Analytics"] --> G["Machine Learning"]

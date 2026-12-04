@@ -474,7 +474,7 @@ In de eerste vier delen hebben we een volledig modern data-platform opgebouwd:
 
 ```{mermaid}
 flowchart TD
-    A["Data Engineering"] --> B["Analytics"]
+    A("Data Engineering") --> B["Analytics"]
     B["Analytics"] --> C["Machine Learning"]
 ```
 

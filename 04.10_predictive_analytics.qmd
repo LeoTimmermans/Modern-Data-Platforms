@@ -193,8 +193,8 @@ Welke actie verhoogt omzet?
 ```{mermaid}
 flowchart TD
     A["Historische Data"] --> B["EDA"]
-    B["EDA"] --> C["Feature Engineering"]
-    C["Feature Engineering"] --> D["Model"]
+    B["EDA"] --> C("Feature Engineering")
+    C("Feature Engineering") --> D["Model"]
     D["Model"] --> E["Voorspelling"]
 ```
 
@@ -667,11 +667,11 @@ Veel modellen gebruiken geaggregeerde features.
 
 ```{mermaid}
 flowchart TD
-    A["Gold Data"] --> B["DuckDB"]
-    B["DuckDB"] --> C["Feature Engineering"]
-    C["Feature Engineering"] --> D["Model Training"]
+    A[("Gold Data")] --> B["DuckDB"]
+    B["DuckDB"] --> C("Feature Engineering")
+    C("Feature Engineering") --> D["Model Training"]
     D["Model Training"] --> E["Voorspellingen"]
-    E["Voorspellingen"] --> F["Dashboard"]
+    E["Voorspellingen"] --> F[/"Dashboard"/]
 ```
 
 ------------------------------------------------------------------------
@@ -682,9 +682,9 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
-    C["Gold"] --> D["Features"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
+    C[("Gold")] --> D["Features"]
     D["Features"] --> E["Machine Learning"]
     E["Machine Learning"] --> F["Predictions"]
 ```

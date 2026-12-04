@@ -228,7 +228,7 @@ Een veelvoorkomende workflow is tegenwoordig:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
 ```
@@ -237,16 +237,16 @@ Of:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
-    B["DuckDB"] --> C["Power BI"]
+    A[("Parquet")] --> B["DuckDB"]
+    B["DuckDB"] --> C[/"Power BI"/]
 ```
 
 Of:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Polars"]
-    B["Polars"] --> C["Feature Engineering"]
+    A[("Parquet")] --> B["Polars"]
+    B["Polars"] --> C("Feature Engineering")
 ```
 
 Elke tool heeft zijn eigen sterke punten.
@@ -284,7 +284,7 @@ flowchart TD
     A["Python"] --> B["Pandas"]
     B["Pandas"] --> C["Polars"]
     C["Polars"] --> D["DuckDB"]
-    D["DuckDB"] --> E["Parquet"]
+    D["DuckDB"] --> E[("Parquet")]
 ```
 
 Deze combinatie vormt tegenwoordig een van de krachtigste en meest toegankelijke analytics-stacks.

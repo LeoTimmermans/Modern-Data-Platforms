@@ -38,9 +38,9 @@ Voor veel analytische workloads kan Polars datasets verwerken die aanzienlijk gr
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Pandas"]
+    A[("CSV")] --> B["Pandas"]
     B["Pandas"] --> C["Transformaties"]
-    C["Transformaties"] --> D["Resultaat"]
+    C["Transformaties"] --> D[/"Resultaat"/]
 ```
 
 ---
@@ -49,7 +49,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Lazy Query Plan"]
+    A[("Parquet")] --> B["Lazy Query Plan"]
     B["Lazy Query Plan"] --> C["Optimizer"]
     C["Optimizer"] --> D["Execution"]
 ```
@@ -781,10 +781,10 @@ Typische Workflow:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Aggregaties"]
     C["Aggregaties"] --> D["Polars"]
-    D["Polars"] --> E["Feature Engineering"]
+    D["Polars"] --> E("Feature Engineering")
 ```
 
 ---
@@ -887,8 +887,8 @@ Onbekend wat de optimizer doet.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["scan_parquet()"]
-    B["scan_parquet()"] --> C["LazyFrame"]
+    A[("Parquet")] --> B[("scan_parquet()")]
+    B[("scan_parquet()")] --> C["LazyFrame"]
     C["LazyFrame"] --> D["Pushdown"]
     D["Pushdown"] --> E["Optimization"]
     E["Optimization"] --> F["collect()"]

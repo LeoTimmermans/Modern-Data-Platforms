@@ -414,7 +414,7 @@ Polars
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Pandas"]
+    A[("CSV")] --> B["Pandas"]
 ```
 
 ---
@@ -423,7 +423,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Polars"]
+    A[("Parquet")] --> B["Polars"]
 ```
 
 ---
@@ -432,7 +432,7 @@ of:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
 ```
 
 ---
@@ -443,7 +443,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
 ```
 
 ---
@@ -452,7 +452,7 @@ of:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Polars"]
+    A[("Parquet")] --> B["Polars"]
 ```
 
 ---
@@ -463,7 +463,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Pandas"]
+    A[("CSV")] --> B["Pandas"]
     B["Pandas"] --> C["Analyse"]
 ```
 
@@ -473,7 +473,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Polars"]
+    A[("Parquet")] --> B["Polars"]
     B["Polars"] --> C["Features"]
 ```
 
@@ -483,7 +483,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Analytics"]
 ```
 
@@ -495,7 +495,7 @@ Steeds vaker zien we:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
 ```
@@ -595,7 +595,7 @@ In plaats van use cases.
 ```{mermaid}
 flowchart TD
 
-A[Start] --> B{Werk je vooral met SQL?}
+A(["Start"]) --> B{Werk je vooral met SQL?}
 
 B -->|Ja| C[DuckDB]
 
@@ -698,8 +698,8 @@ flowchart TD
     D["Polars"] --> G["Modern Analytics Platform"]
     E["SQL + Analytics"] --> F["DuckDB"]
     E["SQL + Analytics"] --> G["Modern Analytics Platform"]
-    F["DuckDB"] --> H["Parquet + DuckDB + Polars"]
-    G["Modern Analytics Platform"] --> H["Parquet + DuckDB + Polars"]
+    F["DuckDB"] --> H[("Parquet + DuckDB + Polars")]
+    G["Modern Analytics Platform"] --> H[("Parquet + DuckDB + Polars")]
 ```
 
 Voor veel organisaties vormt deze laatste combinatie tegenwoordig de meest flexibele, schaalbare en toekomstbestendige keuze.

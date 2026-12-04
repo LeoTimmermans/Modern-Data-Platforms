@@ -19,7 +19,7 @@ Vroeger zag een typische workflow er zo uit:
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Pandas"]
+    A[("CSV")] --> B["Pandas"]
     B["Pandas"] --> C["Excel"]
 ```
 
@@ -27,9 +27,9 @@ Tegenwoordig zien we steeds vaker:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D["Power BI / Machine Learning"]
+    C["Polars"] --> D[/"Power BI / Machine Learning"/]
 ```
 
 In dit hoofdstuk onderzoeken we waarom deze verschuiving plaatsvindt.
@@ -478,7 +478,7 @@ Parquet
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
 ```
 
@@ -519,7 +519,7 @@ GROUP BY country
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Pandas"]
+    A[("CSV")] --> B["Pandas"]
     B["Pandas"] --> C["Excel"]
 ```
 
@@ -529,9 +529,9 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D["Power BI"]
+    C["Polars"] --> D[/"Power BI"/]
 ```
 
 ------------------------------------------------------------------------
@@ -540,7 +540,7 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
 ```

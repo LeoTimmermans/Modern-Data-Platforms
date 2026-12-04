@@ -162,18 +162,18 @@ Traditioneel zag een datasysteem er vaak uit als:
 
 ```{mermaid}
 flowchart TD
-    A["Brondata"] --> B["ETL"]
-    B["ETL"] --> C["Data Warehouse"]
-    C["Data Warehouse"] --> D["Rapportages"]
+    A[/"Brondata"/] --> B["ETL"]
+    B["ETL"] --> C[("Data Warehouse")]
+    C[("Data Warehouse")] --> D[/"Rapportages"/]
 ```
 
 Tegenwoordig zien we steeds vaker:
 
 ```{mermaid}
 flowchart TD
-    A["Brondata"] --> B["Data Lake"]
-    B["Data Lake"] --> C["Lakehouse"]
-    C["Lakehouse"] --> D["Analytics"]
+    A[/"Brondata"/] --> B[("Data Lake")]
+    B[("Data Lake")] --> C[("Lakehouse")]
+    C[("Lakehouse")] --> D["Analytics"]
     D["Analytics"] --> E["Machine Learning"]
 ```
 
@@ -287,8 +287,8 @@ Een centraal concept in dit deel is:
 
 ```{mermaid}
 flowchart TD
-    A["Bronze"] --> B["Silver"]
-    B["Silver"] --> C["Gold"]
+    A[("Bronze")] --> B[("Silver")]
+    B[("Silver")] --> C[("Gold")]
 ```
 
 ---

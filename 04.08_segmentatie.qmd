@@ -682,9 +682,9 @@ Voorbereiding van analysefeatures.
 
 ```{mermaid}
 flowchart TD
-    A["Gold Dataset"] --> B["EDA"]
-    B["EDA"] --> C["Feature Engineering"]
-    C["Feature Engineering"] --> D["Segmentatie"]
+    A[("Gold Dataset")] --> B["EDA"]
+    B["EDA"] --> C("Feature Engineering")
+    C("Feature Engineering") --> D["Segmentatie"]
     D["Segmentatie"] --> E["Interpretatie"]
     E["Interpretatie"] --> F["Business Actie"]
 ```
@@ -723,7 +723,7 @@ Zelf patronen vinden
 
 ```{mermaid}
 flowchart TD
-    A["Gold Data"] --> B["DuckDB"]
+    A[("Gold Data")] --> B["DuckDB"]
     B["DuckDB"] --> C["Feature Set"]
     C["Feature Set"] --> D["Polars"]
     D["Polars"] --> E["Clustering"]

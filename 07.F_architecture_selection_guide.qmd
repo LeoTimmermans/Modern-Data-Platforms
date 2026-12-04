@@ -21,8 +21,8 @@ Veel organisaties beginnen met een relatief eenvoudige omgeving:
 
 ```{mermaid}
 flowchart TD
-    A["CSV"] --> B["Excel"]
-    B["Excel"] --> C["Rapportage"]
+    A[("CSV")] --> B["Excel"]
+    B["Excel"] --> C[/"Rapportage"/]
 ```
 
 Na verloop van tijd ontstaat meer data, meer gebruikers en meer complexiteit.
@@ -162,10 +162,10 @@ Typische architectuur:
 
 ```{mermaid}
 flowchart TD
-    A["ERP"] --> E["Data Lake"]
-    B["CRM"] --> E["Data Lake"]
-    C["API's"] --> E["Data Lake"]
-    D["Excel"] --> E["Data Lake"]
+    A["ERP"] --> E[("Data Lake")]
+    B["CRM"] --> E[("Data Lake")]
+    C[/"API's"/] --> E[("Data Lake")]
+    D["Excel"] --> E[("Data Lake")]
 ```
 
 ------------------------------------------------------------------------
@@ -318,7 +318,7 @@ Voor veel organisaties:
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Polars"]
     C["Polars"] --> D["Machine Learning"]
 ```
@@ -450,12 +450,12 @@ kan dezelfde dataset worden gebruikt door:
 
 ```{mermaid}
 flowchart TD
-    A["Brondata"] --> B["Parquet"]
-    B["Parquet"] --> C["Data Lake"]
-    C["Data Lake"] --> D["Bronze"]
-    D["Bronze"] --> E["Silver"]
-    E["Silver"] --> F["Gold"]
-    F["Gold"] --> G["DuckDB"]
+    A[/"Brondata"/] --> B[("Parquet")]
+    B[("Parquet")] --> C[("Data Lake")]
+    C[("Data Lake")] --> D[("Bronze")]
+    D[("Bronze")] --> E[("Silver")]
+    E[("Silver")] --> F[("Gold")]
+    F[("Gold")] --> G["DuckDB"]
     G["DuckDB"] --> H["Polars"]
     H["Polars"] --> I["Analytics"]
     I["Analytics"] --> J["Machine Learning"]
@@ -483,7 +483,7 @@ Geschikt voor:
 ```{mermaid}
 flowchart TD
 
-A[CSV / Excel / API] --> B[Parquet]
+A[("CSV / Excel / API")] --> B[("Parquet")]
 B --> C[DuckDB]
 C --> D[Polars]
 D --> E[Analytics]
@@ -517,10 +517,10 @@ flowchart TD
 
 A[ERP]
 B[CRM]
-C[API's]
-D[Bestanden]
+C[/"API's"/]
+D[("Bestanden")]
 
-A --> E[Parquet]
+A --> E[("Parquet")]
 B --> E
 C --> E
 D --> E
@@ -563,24 +563,24 @@ flowchart TD
 A[ERP]
 B[CRM]
 C[E-commerce]
-D[API's]
+D[/"API's"/]
 
-A --> E[Data Lake]
+A --> E[("Data Lake")]
 B --> E
 C --> E
 D --> E
 
-E --> F[Bronze]
+E --> F[("Bronze")]
 
-F --> G[Silver]
+F --> G[("Silver")]
 
-G --> H[Gold]
+G --> H[("Gold")]
 
 H --> I[DuckDB]
 
 H --> J[Polars]
 
-I --> K[Dashboards]
+I --> K[/"Dashboards"/]
 
 J --> L[Machine Learning]
 ```
@@ -612,15 +612,15 @@ Geschikt voor:
 ```{mermaid}
 flowchart TD
 
-A[Brondata]
+A[/"Brondata"/]
 
-A --> B[Open Parquet Storage]
+A --> B[("Open Parquet Storage")]
 
-B --> C[Bronze]
+B --> C[("Bronze")]
 
-C --> D[Silver]
+C --> D[("Silver")]
 
-D --> E[Gold]
+D --> E[("Gold")]
 
 E --> F[DuckDB]
 
@@ -661,11 +661,11 @@ Verwachte ontwikkeling voor de komende jaren.
 ```{mermaid}
 flowchart TD
 
-A[Brondata]
+A[/"Brondata"/]
 
-A --> B[Parquet]
+A --> B[("Parquet")]
 
-B --> C[Lakehouse]
+B --> C[("Lakehouse")]
 
 C --> D[DuckDB]
 
@@ -673,7 +673,7 @@ C --> E[Polars]
 
 D --> F[Analytics]
 
-E --> G[Feature Engineering]
+E --> G("Feature Engineering")
 
 G --> H[Machine Learning]
 
@@ -708,29 +708,29 @@ flowchart TD
 
 A[ERP]
 B[CRM]
-C[API's]
-D[Bestanden]
+C[/"API's"/]
+D[("Bestanden")]
 E[IoT]
 
-A --> F[Parquet]
+A --> F[("Parquet")]
 B --> F
 C --> F
 D --> F
 E --> F
 
-F --> G[Data Lake]
+F --> G[("Data Lake")]
 
-G --> H[Bronze]
+G --> H[("Bronze")]
 
-H --> I[Silver]
+H --> I[("Silver")]
 
-I --> J[Gold]
+I --> J[("Gold")]
 
 J --> K[DuckDB]
 
 J --> L[Polars]
 
-K --> M[Dashboards]
+K --> M[/"Dashboards"/]
 
 L --> N[Machine Learning]
 
@@ -754,11 +754,11 @@ Daarnaast sluit deze architectuur uitstekend aan op de principes die doorheen di
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Apache Arrow"]
+    A[("Parquet")] --> B["Apache Arrow"]
     B["Apache Arrow"] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars"]
-    D["Polars"] --> E["Lakehouse Architecturen"]
-    E["Lakehouse Architecturen"] --> F["Analytics"]
+    D["Polars"] --> E[("Lakehouse Architecturen")]
+    E[("Lakehouse Architecturen")] --> F["Analytics"]
     F["Analytics"] --> G["Machine Learning"]
     G["Machine Learning"] --> H["AI"]
 ```

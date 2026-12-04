@@ -77,9 +77,9 @@ flowchart TD
 
 ```{mermaid}
 flowchart TD
-    A["Taak A"] --> D["Resultaat"]
-    B["Taak B"] --> D["Resultaat"]
-    C["Taak C"] --> D["Resultaat"]
+    A["Taak A"] --> D[/"Resultaat"/]
+    B["Taak B"] --> D[/"Resultaat"/]
+    C["Taak C"] --> D[/"Resultaat"/]
 ```
 
 ---
@@ -680,7 +680,7 @@ Lokale parallelle verwerking van clouddata.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Polars"]
+    A[("Parquet")] --> B["Polars"]
     B["Polars"] --> C["Features"]
     C["Features"] --> D["Model"]
 ```
@@ -751,7 +751,7 @@ Meer threads bieden beperkte voordelen.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["DuckDB"]
+    A[("Parquet")] --> B["DuckDB"]
     B["DuckDB"] --> C["Aggregaties"]
     C["Aggregaties"] --> D["Polars"]
     D["Polars"] --> E["Features"]
@@ -852,7 +852,7 @@ Optimalisaties worden niet gemeten.
 
 ```{mermaid}
 flowchart TD
-    A["Parquet"] --> B["Partitionering"]
+    A[("Parquet")] --> B["Partitionering"]
     B["Partitionering"] --> C["DuckDB"]
     C["DuckDB"] --> D["Polars Lazy"]
     D["Polars Lazy"] --> E["Multithreading"]
