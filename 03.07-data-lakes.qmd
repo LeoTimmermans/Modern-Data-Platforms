@@ -636,6 +636,7 @@ class A,B storage
 Niet schaalbaar.
 
 ----
+
 ### Geen Partities
 
 Leidt tot trage scans.

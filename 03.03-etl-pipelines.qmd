@@ -486,8 +486,7 @@ class A,D storage
 ### Nachtelijke Verwerking
 
 ```text
-Dagelijks
-02:00
+Dagelijks 02:00
 ```
 
 ---

@@ -354,8 +354,7 @@ kunnen aanzienlijk sneller worden uitgevoerd.
 SIMD betekent:
 
 ```text
-Single Instruction
-Multiple Data
+Single Instruction Multiple Data
 ```
 
 ---
@@ -385,7 +384,7 @@ wordt gelijktijdig uitgevoerd.
 
 ---
 
-### Waarom Relevante Voor Arrow?
+### Waarom Relevant Voor Arrow?
 
 Arrow is ontworpen voor SIMD-verwerking.
 

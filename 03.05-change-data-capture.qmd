@@ -5,7 +5,7 @@ subtitle: "Wijzigingen verwerken in plaats van volledige datasets"
 
 ## Inleiding
 
-In hoofdstuk 19 hebben we incremental loading behandeld.
+In het vorige hoofdstuk ([Incremental Loading](03.04-incremental-loading.qmd)) hebben we incremental loading behandeld.
 
 De volgende stap in volwassen data-engineeringarchitecturen is:
 

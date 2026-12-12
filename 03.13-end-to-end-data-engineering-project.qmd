@@ -1,18 +1,17 @@
 ---
 title: "End-to-End Data Engineering Project"
-subtitle: "Van brondata tot dashboards met Parquet, DuckDB, Polars en Lakehouses"
+subtitle: "Van operationele bronnen tot betrouwbare dashboards"
 ---
 
-## Inleiding
+# Inleiding
 
-In de voorgaande hoofdstukken hebben we afzonderlijke bouwstenen behandeld:
+In de voorgaande hoofdstukken hebben we de afzonderlijke bouwstenen van een modern data-platform behandeld:
 
 - Parquet
 - Apache Arrow
-- ETL
+- ETL Pipelines
 - Incremental Loading
-- CDC
-- Partitionering
+- Change Data Capture (CDC)
 - Data Lakes
 - Lakehouses
 - Medallion Architecture
@@ -20,112 +19,327 @@ In de voorgaande hoofdstukken hebben we afzonderlijke bouwstenen behandeld:
 - Data Quality
 - Orchestration
 
-In dit hoofdstuk brengen we al deze onderdelen samen in één volledig Data Engineering Project.
+In de praktijk bestaan deze onderdelen nooit los van elkaar.
 
-Het doel:
+Een Data Engineer bouwt geen Bronze Layer.
 
-```{mermaid}
-flowchart TD
-    A["Operationele data"] --> B[("Data Lake")]
-    B[("Data Lake")] --> C[("Lakehouse")]
-    C[("Lakehouse")] --> D["Analytics"]
-    D["Analytics"] --> E[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class E io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C storage
+Een Data Engineer bouwt geen losse ETL-pipeline.
 
-```
+Een Data Engineer bouwt een integraal platform waarin al deze componenten samenwerken.
 
----
+In dit hoofdstuk ontwerpen we daarom een volledig modern data-platform van bron tot dashboard.
+
+Het doel is niet alleen om technologieën te gebruiken, maar vooral om te begrijpen hoe deze gezamenlijk een betrouwbare analytics-oplossing vormen.
+
+# Projectopdracht
 
 ## Business Case
 
-### Retail Organisatie
+Een internationale retailer beschikt over meerdere operationele systemen.
 
-Een internationale retailer beschikt over:
+| Systeem | Inhoud |
+|----------|----------|
+| CRM | Klanten |
+| ERP | Orders |
+| Productsysteem | Producten |
+| Webshop | Online verkopen |
+| Marketingplatform | Campagnes |
 
-| Bron | Beschrijving |
-|------------|------------|
-| CRM | klanten |
-| ERP | orders |
-| Productsysteem | producten |
-| Webshop | online verkopen |
-| Marketing | campagnes |
+Iedere afdeling gebruikt zijn eigen applicaties.
 
----
+Daardoor ontstaat versnipperde informatie.
 
-### KPI's
+Management beschikt niet over één centrale versie van de waarheid.
 
-Management wil dagelijks inzicht in:
+## Vraag van het Management
+
+Het management wil iedere ochtend vóór 07:00 beschikken over actuele inzichten.
+
+Belangrijke KPI's zijn:
 
 - omzet;
 - marge;
-- topklanten;
-- productprestaties;
 - omzet per land;
-- omzettrends.
+- omzet per productcategorie;
+- best presterende producten;
+- topklanten;
+- omzettrends door de tijd.
 
----
+## Projectdoel
 
-## Doelarchitectuur
+Ontwerp een platform dat:
 
-### Overzicht
+1. data automatisch verzamelt uit alle bronnen;
+2. de data centraal opslaat;
+3. kwaliteitscontroles uitvoert;
+4. datasets verrijkt en modelleert;
+5. analytics-datasets publiceert;
+6. dashboards automatisch ververst;
+7. volledig geautomatiseerd draait.
+
+## Succescriteria
+
+Het project is succesvol wanneer:
+
+- alle bronnen dagelijks worden verwerkt;
+- datakwaliteit meetbaar is;
+- dashboards vóór 07:00 beschikbaar zijn;
+- historische data behouden blijft;
+- de architectuur kan meegroeien naar tientallen terabytes aan data.
+
+# Eindresultaat
+
+Aan het einde van dit hoofdstuk hebben we onderstaande architectuur gerealiseerd.
 
 ```{mermaid}
 flowchart TD
-    A["CRM"] --> D[("Bronze")]
-    B["ERP"] --> D[("Bronze")]
-    C["Webshop"] --> D[("Bronze")]
-    D[("Bronze")] --> E[("Silver")]
-    E[("Silver")] --> F[("Gold")]
-    F[("Gold")] --> G["DuckDB"]
-    G["DuckDB"] --> H[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class H io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,G proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class D,E,F storage
 
+    A["CRM"]
+
+    --> E[("Bronze")]
+
+    B["ERP"]
+
+    --> E
+
+    C["Webshop"]
+
+    --> E
+
+    D["Marketing"]
+
+    --> E
+
+    E --> F["Quality Checks"]
+
+    --> G{"Pass?"}
+
+    G -->|Ja| H[("Silver")]
+
+    G -->|Nee| I[("Quarantine")]
+
+    H --> J["Business Rules"]
+
+    --> K[("Gold")]
+
+    --> L["DuckDB"]
+
+    --> M[/"Power BI"/]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+class A,B,C,D,L proc
+class E,H,K storage
+class F,J quality
+class I alert
+class M io
 ```
 
+In de volgende sectie ontwerpen we eerst de doelarchitectuur voordat we het project stap voor stap gaan realiseren.
+
+# Doelarchitectuur
+
+Voordat we de eerste regel code schrijven, ontwerpen we eerst de architectuur.
+
+Een veelgemaakte fout in data-projecten is direct beginnen met ETL-code of dashboards zonder een duidelijk eindbeeld.
+
+Professionele Data Engineers werken juist andersom:
+
+1. bepaal welke inzichten nodig zijn;
+2. ontwerp de eindarchitectuur;
+3. ontwerp de gegevensstromen;
+4. implementeer stap voor stap.
+
+## Architectuurprincipes
+
+Voor dit project hanteren we de volgende ontwerpprincipes:
+
+- brondata blijft altijd behouden;
+- kwaliteitscontroles zijn verplicht;
+- business logica wordt gescheiden van brondata;
+- dashboards lezen uitsluitend uit Gold-datasets;
+- alle verwerking is geautomatiseerd;
+- de architectuur moet kunnen opschalen naar tientallen terabytes.
+
+## Doelarchitectuur
+
+```{mermaid}
+flowchart TD
+
+    A["CRM"]
+
+    --> E[("Bronze")]
+
+    B["ERP"]
+
+    --> E
+
+    C["Webshop"]
+
+    --> E
+
+    D["Marketing"]
+
+    --> E
+
+    E --> F["Quality Checks"]
+
+    --> G{"Pass?"}
+
+    G -->|Ja| H[("Silver")]
+
+    G -->|Nee| I[("Quarantine")]
+
+    H --> J["Business Rules"]
+
+    --> K[("Gold")]
+
+    --> L["DuckDB"]
+
+    --> M[/"Power BI"/]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+class A,B,C,D,L proc
+class E,H,K storage
+class F,J quality
+class I alert
+class M io
+```
+
+## Verantwoordelijkheden Per Laag
+
+| Laag | Verantwoordelijkheid |
+|--------|--------|
+| Landing Zone | Ontvangen van brondata |
+| Bronze | Historische opslag |
+| Quality | Kwaliteitscontroles |
+| Quarantine | Isoleren van foutieve records |
+| Silver | Opschoning en standaardisatie |
+| Gold | Business-ready datasets |
+| DuckDB | Analytics |
+| Power BI | Visualisatie |
+
 ---
 
-## Technologiekeuze
+# Projectfase 1 - Landing Zone & Bronontsluiting
 
-### Stack
+## Waarom Beginnen We Hier?
 
-| Component | Technologie |
-|------------|------------|
-| Storage | OneLake / ADLS / S3 |
-| Bestandsformaat | Parquet |
-| Query Engine | DuckDB |
-| ETL | Polars |
-| Orchestratie | Airflow / Fabric |
-| Dashboards | Power BI |
+Voordat data in een lakehouse terechtkomt moet deze eerst worden opgehaald uit operationele systemen.
+
+In de praktijk bevatten organisaties vaak tientallen bronnen.
+
+Voor dit project beperken we ons tot vier hoofdbronnen:
+
+| Bron | Type Data |
+|--------|--------|
+| CRM | Klanten |
+| ERP | Orders |
+| Webshop | Online transacties |
+| Marketing | Campagnes |
+
+Deze systemen gebruiken verschillende technologieën en opslagformaten.
+
+Het is daarom onwenselijk om rechtstreeks vanuit deze systemen te rapporteren.
 
 ---
 
-## Stap 1 - Extract
+## Landing Zone
 
-### Bronnen
+De Landing Zone is het eerste ontvangstpunt voor data.
+
+Hier slaan we bronbestanden tijdelijk op voordat verdere verwerking plaatsvindt.
+
+```{mermaid}
+flowchart LR
+
+    A["CRM Export"]
+
+    --> E["Landing Zone"]
+
+    B["ERP Export"]
+
+    --> E
+
+    C["Webshop Export"]
+
+    --> E
+
+    D["Marketing Export"]
+
+    --> E
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+
+class A,B,C,D,E proc
+```
+
+De landing zone:
+
+- centraliseert alle brondata;
+- vereenvoudigt monitoring;
+- maakt herverwerking mogelijk;
+- ontkoppelt bronnen van downstream systemen.
+
+---
+
+## Aangeleverde Bestanden
+
+Voor dit project gaan we uit van vier dagelijkse leveringen:
 
 ```text
 customers.csv
-
 orders.csv
-
 products.csv
+campaigns.csv
 ```
+
+In productie zouden dit ook kunnen zijn:
+
+- API-responses;
+- database snapshots;
+- CDC-events;
+- streaming berichten.
 
 ---
 
-### Polars
+## Metadata Vastleggen
+
+Een professionele pipeline registreert van elk bestand:
+
+| Eigenschap | Voorbeeld |
+|------------|-----------|
+| Bron | ERP |
+| Bestand | orders.csv |
+| Ontvangsttijd | 2026-01-15 01:58 |
+| Grootte | 450 MB |
+| Aantal records | 4.500.000 |
+
+Deze metadata wordt later gebruikt voor:
+
+- monitoring;
+- troubleshooting;
+- audits;
+- lineage.
+
+---
+
+## Eerste Extractie Met Polars
+
+In dit project gebruiken we Polars voor ingestie.
 
 ```python
+import polars as pl
+
 customers = pl.read_csv(
     "customers.csv"
 )
@@ -137,138 +351,523 @@ orders = pl.read_csv(
 products = pl.read_csv(
     "products.csv"
 )
+
+campaigns = pl.read_csv(
+    "campaigns.csv"
+)
+```
+
+Hier gebeurt nog geen validatie.
+
+De taak van deze stap is uitsluitend:
+
+> Data binnenhalen.
+
+---
+
+## Wat Controleren We Nog Niet?
+
+Een belangrijke ontwerpkeuze:
+
+We voeren in deze fase nog geen kwaliteitscontroles uit.
+
+Dus:
+
+- geen null checks;
+- geen deduplicatie;
+- geen business rules;
+- geen standaardisatie.
+
+Waarom?
+
+Omdat we altijd een exacte kopie van de oorspronkelijke brondata willen behouden.
+
+Als later blijkt dat een kwaliteitsregel verkeerd is geconfigureerd, kunnen we altijd terug naar de originele data.
+
+---
+
+## Output Van Fase 1
+
+Na fase 1 beschikken we over:
+
+```text
+Landing Zone
+
+├── customers.csv
+├── orders.csv
+├── products.csv
+└── campaigns.csv
+```
+
+Data is nu:
+
+- centraal verzameld;
+- gereed voor opslag;
+- nog ongewijzigd.
+
+In de volgende fase verplaatsen we deze gegevens naar de Bronze Layer, waar ze duurzaam worden opgeslagen in Parquet-formaat.
+
+# Projectfase 2 - Bronze Layer
+
+## Doel van de Bronze Layer
+
+Nu alle brongegevens in de Landing Zone beschikbaar zijn, kunnen we ze duurzaam opslaan in het Data Lake.
+
+De Bronze Layer vormt de eerste laag van de Medallion Architecture.
+
+Het belangrijkste doel van deze laag is:
+
+> Bewaar de originele gegevens zoals ze zijn aangeleverd.
+
+De Bronze Layer fungeert als historisch archief van het platform.
+
+## Waarom een Bronze Layer?
+
+Zonder Bronze Layer ontstaan vaak problemen:
+
+- bronbestanden worden overschreven;
+- historische gegevens verdwijnen;
+- fouten kunnen niet worden gereproduceerd;
+- audits worden moeilijk.
+
+Met een Bronze Layer kunnen we altijd terug naar het oorspronkelijke bronbestand.
+
+## Architectuur
+
+```{mermaid}
+flowchart TD
+
+    A["Landing Zone"]
+
+    --> B[("Bronze")]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+
+class A proc
+class B storage
 ```
 
 ---
 
-## Bronze Layer
+## Opslagstrategie
 
-### Doel
+Voor dit project kiezen we:
 
-Ruwe data bewaren.
+- Parquet als bestandsformaat;
+- object storage als opslaglaag;
+- partities op datum.
 
----
+### Waarom Parquet?
 
-### Structuur
+Parquet biedt:
+
+- compressie;
+- snelle scans;
+- kolomgeoriënteerde opslag;
+- compatibiliteit met vrijwel alle moderne engines.
+
+## Mappenstructuur
+
+Een typische Bronze Layer ziet er als volgt uit:
 
 ```text
 bronze/
 
-customers/
+├── customers/
+│   └── load_date=2026-01-01/
 
-orders/
+├── orders/
+│   └── load_date=2026-01-01/
 
-products/
+├── products/
+│   └── load_date=2026-01-01/
+
+└── campaigns/
+    └── load_date=2026-01-01/
 ```
+
+Hierdoor kunnen oude leveringen behouden blijven.
 
 ---
 
-### Opslaan
+## Van CSV naar Parquet
+
+De bronbestanden uit de Landing Zone worden geconverteerd naar Parquet.
 
 ```python
 customers.write_parquet(
-    "bronze/customers.parquet"
+    "bronze/customers/load_date=2026-01-01/data.parquet"
 )
+
+orders.write_parquet(
+    "bronze/orders/load_date=2026-01-01/data.parquet"
+)
+
+products.write_parquet(
+    "bronze/products/load_date=2026-01-01/data.parquet"
+)
+
+campaigns.write_parquet(
+    "bronze/campaigns/load_date=2026-01-01/data.parquet"
+)
+```
+
+Hiermee ontstaat een uniforme opslagstructuur.
+
+---
+
+## Metadata Vastleggen
+
+Naast de gegevens zelf slaan we metadata op.
+
+Voorbeeld:
+
+| Eigenschap | Waarde |
+|------------|---------|
+| Dataset | orders |
+| Load Date | 2026-01-01 |
+| Records | 4.500.000 |
+| Bestandsgrootte | 480 MB |
+| Bron | ERP |
+
+Deze informatie is later belangrijk voor:
+
+- monitoring;
+- troubleshooting;
+- data lineage;
+- audits.
+
+---
+
+## Waarom Nog Geen Datakwaliteit?
+
+Een veelgemaakte fout is direct records verwijderen.
+
+Bijvoorbeeld:
+
+```text
+Orders met ontbrekende customer_id
+```
+
+worden soms meteen weggegooid.
+
+Dat doen we bewust niet.
+
+De reden:
+
+Misschien blijkt later dat de validatieregel fout was.
+
+Dan willen we de oorspronkelijke data nog steeds bezitten.
+
+Daarom geldt voor Bronze:
+
+### Wat doen we wel?
+
+- opslaan;
+- archiveren;
+- partitioneren;
+- metadata registreren.
+
+### Wat doen we niet?
+
+- dedupliceren;
+- verrijken;
+- corrigeren;
+- standaardiseren;
+- valideren.
+
+---
+
+## Brondata Blijft Onaangetast
+
+```{mermaid}
+flowchart LR
+
+    A["Bronbestand"]
+
+    --> B["Landing Zone"]
+
+    --> C[("Bronze")]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+
+class A,B proc
+class C storage
+```
+
+Belangrijk:
+
+De Bronze Layer bevat nog exact dezelfde gegevens als de bron.
+
+Alle verdere bewerkingen vinden pas plaats in Silver.
+
+---
+
+## Schaalbaarheid
+
+Deze structuur werkt voor:
+
+| Omvang | Ondersteund |
+|----------|-----------|
+| 10 GB | ✅ |
+| 100 GB | ✅ |
+| 1 TB | ✅ |
+| 10 TB | ✅ |
+| 100 TB | ✅ |
+
+Omdat:
+
+- Parquet efficiënt comprimeert;
+- opslag goedkoop is;
+- compute en storage gescheiden blijven.
+
+---
+
+## Deliverables Van Fase 2
+
+Na afronding van deze fase beschikken we over:
+
+- een centrale Bronze Layer;
+- historische snapshots;
+- Parquet-bestanden;
+- partitiestructuur;
+- metadataregistratie.
+
+De data is nu veilig opgeslagen.
+
+Maar we weten nog niet of deze betrouwbaar is.
+
+Daarom bouwen we in de volgende fase een volledige Data Quality Pipeline met Quality Gates en een Quarantine Zone.
+
+# Projectfase 3 - Data Quality & Quarantine
+
+## Waarom Deze Fase Bestaat
+
+Na de Bronze Layer beschikken we over alle brongegevens.
+
+Dat betekent echter niet dat de gegevens betrouwbaar zijn.
+
+In echte projecten komen regelmatig problemen voor:
+
+- ontbrekende klantnummers;
+- dubbele orders;
+- ongeldige landcodes;
+- negatieve omzetbedragen;
+- verwijzingen naar niet-bestaande producten;
+- foutieve datums.
+
+Wanneer dergelijke fouten ongemerkt doorstromen naar dashboards ontstaat vroeg of laat verlies van vertrouwen in het platform.
+
+Daarom introduceren we nu een volledige Data Quality Pipeline.
+
+## Architectuuroverzicht
+
+Tussen Bronze en Silver plaatsen we een Quality Gate.
+
+```{mermaid}
+flowchart TD
+
+    A[("Bronze")]
+
+    --> B["Quality Checks"]
+
+    --> C{"Pass?"}
+
+    C -->|Ja| D[("Silver")]
+
+    C -->|Nee| E[("Quarantine")]
+
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+class A,D storage
+class B quality
+class E alert
+```
+
+De Quality Gate bepaalt welke records worden toegelaten tot Silver.
+
+---
+
+## Wat Is Een Quarantine Zone?
+
+Een Quarantine Zone is een aparte opslaglocatie voor gegevens die niet voldoen aan kwaliteitsregels.
+
+In plaats van records te verwijderen bewaren we ze afzonderlijk.
+
+Voordelen:
+
+- volledig auditspoor;
+- mogelijkheid tot herstel;
+- analyse van structurele bronproblemen;
+- transparantie richting businessgebruikers.
+
+---
+
+## Voorbeeld
+
+Stel dat een order binnenkomt:
+
+| order_id | customer_id | sales |
+|-----------|--------|--------|
+| 1001 | NULL | 150 |
+
+Deze order voldoet niet aan de kwaliteitsregels.
+
+In plaats van verwijderen gebeurt:
+
+```{mermaid}
+flowchart LR
+
+    A["Ongeldige Order"]
+
+    --> B[("Quarantine")]
+
+    --> C["Onderzoek"]
+
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+
+class A,C proc
+class B alert
 ```
 
 ---
 
-### Regels
+# Kwaliteitsregel 1 - Verplichte Velden
 
-Niet wijzigen.
+## Doel
 
-Niet opschonen.
+Kritieke kolommen moeten altijd gevuld zijn.
 
-Niet valideren.
+Voor onze retailer zijn minimaal verplicht:
 
----
+- customer_id
+- order_id
+- order_date
+- sales
 
-## Stap 2 - Silver Layer
-
-### Doel
-
-Data opschonen.
-
----
-
-### Activiteiten
-
-| Activiteit | Voorbeeld |
-|------------|------------|
-| Datatypes | string → date |
-| Null handling | verplicht |
-| Duplicaten | verwijderen |
-| Validaties | uitvoeren |
-
----
-
-## Datatypes Corrigeren
-
-### Polars
-
-```python
-orders = (
-    orders.with_columns(
-        pl.col(
-            "order_date"
-        ).str.strptime(
-            pl.Date
-        )
-    )
-)
-```
-
----
-
-## Null Values Controleren
-
-### Controle
+## Controle Met Polars
 
 ```python
 orders.null_count()
 ```
 
+Interpretatie:
+
+De output laat per kolom zien hoeveel ontbrekende waarden aanwezig zijn.
+
 ---
 
-### Regels
+## Business Regel
 
 ```text
-customer_id mag niet null zijn
-
-order_date mag niet null zijn
+customer_id mag niet leeg zijn
+order_date mag niet leeg zijn
+sales mag niet leeg zijn
 ```
 
 ---
 
-## Duplicaten Verwijderen
-
-### Polars
+## Ongeldige Records Vinden
 
 ```python
-orders = (
-    orders.unique(
-        subset=["order_id"]
+invalid_orders = (
+    orders.filter(
+        pl.col("customer_id").is_null()
+    )
+)
+```
+
+Alle gevonden records worden naar Quarantine gestuurd.
+
+---
+
+# Kwaliteitsregel 2 - Duplicaten
+
+## Waarom Belangrijk?
+
+Dubbele orders leiden tot:
+
+- dubbele omzet;
+- verkeerde KPI's;
+- onbetrouwbare rapportages.
+
+---
+
+## Validatie
+
+```python
+duplicates = (
+    orders.filter(
+        pl.col("order_id")
+          .is_duplicated()
     )
 )
 ```
 
 ---
 
-## Business Rules
+## Actie
 
-### Negatieve Omzet
+```{mermaid}
+flowchart TD
 
-#### Controle
+    A["Duplicate Record"]
+
+    --> B["Quarantine"]
+
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+class A,B alert
+```
+
+---
+
+# Kwaliteitsregel 3 - Referentiële Integriteit
+
+## Probleem
+
+Een order verwijst naar een klant.
+
+Maar bestaat die klant wel?
+
+---
+
+## Controle
 
 ```python
-orders.filter(
-    pl.col("sales") < 0
+invalid_customers = (
+    orders.join(
+        customers,
+        on="customer_id",
+        how="anti"
+    )
 )
 ```
 
 ---
 
-### Regel
+## Business Betekenis
+
+Wanneer een order verwijst naar een onbekende klant:
+
+- kan omzet niet correct worden toegewezen;
+- worden analyses onbetrouwbaar;
+- ontstaan problemen in downstream systemen.
+
+---
+
+# Kwaliteitsregel 4 - Business Rules
+
+Technisch correcte data is niet automatisch zakelijke correcte data.
+
+---
+
+## Voorbeeld 1
 
 ```text
 sales >= 0
@@ -276,49 +875,387 @@ sales >= 0
 
 ---
 
-## Opslaan In Silver
+## Voorbeeld 2
 
-### Output
-
-```python
-orders.write_parquet(
-    "silver/orders.parquet"
-)
+```text
+margin >= 0
 ```
 
 ---
 
-## Stap 3 - Modelleren
+## Voorbeeld 3
 
-### Relaties
-
-```{mermaid}
-flowchart TD
-    A["Customers"] --> B["Orders"]
-    B["Orders"] --> C["Products"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
+```text
+order_date <= today
 ```
 
 ---
 
-### Join Met Polars
+## Controle
 
 ```python
-sales = (
-    orders.join(
-        customers,
-        on="customer_id"
+invalid_sales = (
+    orders.filter(
+        pl.col("sales") < 0
     )
 )
 ```
 
 ---
 
-## Verrijkingen
+# Quality Score
 
-### Marge
+Professionele data-platformen rapporteren niet alleen fouten.
+
+Ze meten kwaliteit.
+
+---
+
+## Voorbeeld
+
+| Controle | Score |
+|-----------|--------|
+| Null Checks | 99,8% |
+| Duplicaten | 100% |
+| Referentiële Integriteit | 99,7% |
+| Business Rules | 99,9% |
+
+---
+
+## Totale Kwaliteitsscore
+
+```text
+99,85%
+```
+
+Deze score wordt gepubliceerd naar monitoring dashboards.
+
+---
+
+# Quality Dashboard
+
+Een typische kwaliteitsmonitor bevat:
+
+| KPI | Betekenis |
+|-------|----------|
+| Null Percentage | Completeness |
+| Duplicate Rate | Uniqueness |
+| Failed Rules | Validity |
+| Quarantined Records | Problemen |
+| Quality Score | Totaalkwaliteit |
+
+---
+
+## Alerting
+
+Wanneer kwaliteit onder een grens komt wordt automatisch een alert verstuurd.
+
+```{mermaid}
+flowchart TD
+
+    A["Quality Checks"]
+
+    --> B{"Score > 95%?"}
+
+    B -->|Ja| C["Continue"]
+
+    B -->|Nee| D["Alert"]
+
+    D --> E("Data Engineer")
+
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+
+class A quality
+class C proc
+class D alert
+class E actor
+```
+
+---
+
+# Resultaat Van Fase 3
+
+Na afronding van deze fase beschikken we over:
+
+- gevalideerde datasets;
+- gedetecteerde fouten;
+- een Quarantine Zone;
+- kwaliteitsrapportages;
+- quality scores;
+- alerts.
+
+Belangrijk:
+
+Alleen records die de kwaliteitscontroles succesvol doorlopen mogen verder naar Silver.
+
+Daarmee voorkomen we dat problemen zich verspreiden door het platform.
+
+In de volgende fase gaan we die gevalideerde gegevens in de Silver Layer opschonen, standaardiseren en transformeren tot betrouwbare datasets.
+
+# Projectfase 4 - Silver Layer
+
+## Waarom Bestaat De Silver Layer?
+
+Na de kwaliteitscontroles beschikken we over gegevens die technisch betrouwbaar zijn.
+
+Maar technisch correcte data is nog niet hetzelfde als analyseklare data.
+
+Voorbeelden:
+
+- datums zijn nog strings;
+- landen worden op verschillende manieren geschreven;
+- productcodes hebben verschillende notaties;
+- klantgegevens zijn niet gestandaardiseerd.
+
+De Silver Layer lost deze problemen op.
+
+Doel van Silver:
+
+> Gegevens transformeren tot betrouwbare en consistente datasets.
+
+---
+
+## Plaats Van Silver In De Architectuur
+
+```{mermaid}
+flowchart LR
+
+    A[("Bronze")]
+
+    --> B["Quality Checks"]
+
+    --> C[("Silver")]
+
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+
+class A,C storage
+class B quality
+```
+
+Silver vormt de laag waarop vrijwel alle verdere verwerking wordt gebaseerd.
+
+---
+
+# Wat Gebeurt Er In Silver?
+
+In deze fase voeren we onder andere uit:
+
+- datatypecorrecties;
+- standaardisatie;
+- verrijkingen;
+- samenvoegen van datasets;
+- voorbereiding voor analytische modellen.
+
+Belangrijk:
+
+De Silver Layer bevat nog geen management-KPI's.
+
+Dat gebeurt pas in Gold.
+
+---
+
+# Stap 4.1 - Datatypes Corrigeren
+
+## Waarom?
+
+Brondata bevat vaak datums als tekst.
+
+Bijvoorbeeld:
+
+```text
+2026-01-15
+```
+
+Dat ziet eruit als een datum, maar is technisch een string.
+
+Daarom zetten we deze expliciet om.
+
+---
+
+## Polars Voorbeeld
+
+```python
+orders = orders.with_columns(
+    pl.col("order_date")
+      .str.strptime(pl.Date)
+)
+```
+
+Hierdoor kunnen we later:
+
+- filteren op datums;
+- tijdreeksen maken;
+- partitioneren;
+- aggregaties uitvoeren.
+
+---
+
+## Resultaat
+
+```text
+order_date
+
+String
+↓
+Date
+```
+
+---
+
+# Stap 4.2 - Standaardisatie
+
+## Waarom?
+
+Brondata gebruikt niet altijd dezelfde definities.
+
+Voorbeeld:
+
+```text
+Nederland
+NL
+NLD
+```
+
+Voor een dashboard zijn dit drie verschillende waarden.
+
+Voor een bedrijf zijn dit dezelfde waarden.
+
+---
+
+## Normaliseren
+
+```python
+customers = (
+    customers.with_columns(
+        pl.col("country")
+          .replace({
+              "Nederland": "NL",
+              "NLD": "NL"
+          })
+    )
+)
+```
+
+---
+
+## Resultaat
+
+```text
+Nederland
+NL
+NLD
+
+↓
+
+NL
+```
+
+---
+
+## Waarom Dit Belangrijk Is
+
+Zonder standaardisatie ontstaan verkeerde KPI's.
+
+Bijvoorbeeld:
+
+| Land | Omzet |
+|--------|--------|
+| Nederland | €1.000.000 |
+| NL | €800.000 |
+| NLD | €500.000 |
+
+In werkelijkheid gaat het om hetzelfde land.
+
+---
+
+# Stap 4.3 - Samenvoegen Van Data
+
+## Waarom?
+
+De bronnen bevatten slechts een deel van het verhaal.
+
+In het CRM staat:
+
+- klantinformatie.
+
+In ERP staat:
+
+- orderinformatie.
+
+In Productsystemen staat:
+
+- productinformatie.
+
+Voor analytische toepassingen hebben we deze gegevens samen nodig.
+
+---
+
+## Relatiemodel
+
+```{mermaid}
+flowchart LR
+
+    A["Customers"]
+
+    --> B["Orders"]
+
+    --> C["Products"]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+
+class A,B,C proc
+```
+
+---
+
+## Join Met Polars
+
+```python
+sales = (
+    orders
+    .join(
+        customers,
+        on="customer_id"
+    )
+    .join(
+        products,
+        on="product_id"
+    )
+)
+```
+
+Hierdoor ontstaat één geïntegreerde dataset.
+
+---
+
+# Stap 4.4 - Verrijkingen
+
+Nu voegen we informatie toe die niet direct uit de bron bestaat.
+
+---
+
+## Marge Berekenen
+
+Bron:
+
+```text
+sales
+cost
+```
+
+Nieuwe kolom:
+
+```text
+margin
+```
+
+---
+
+## Polars
 
 ```python
 sales = (
@@ -327,49 +1264,328 @@ sales = (
             pl.col("sales")
             -
             pl.col("cost")
-        )
-        .alias("margin")
+        ).alias("margin")
     )
 )
 ```
 
 ---
 
-### Jaar
+## Waarom?
+
+Management wil uiteindelijk marge zien.
+
+Deze informatie bevindt zich meestal niet rechtstreeks in de brondata.
+
+---
+
+# Stap 4.5 - Tijdsdimensies Toevoegen
+
+Voor analytische toepassingen willen we vaak kunnen groeperen op:
+
+- jaar;
+- kwartaal;
+- maand;
+- week.
+
+---
+
+## Voorbeeld
 
 ```python
 sales = (
     sales.with_columns(
         pl.col("order_date")
           .dt.year()
-          .alias("year")
+          .alias("year"),
+
+        pl.col("order_date")
+          .dt.month()
+          .alias("month")
     )
 )
 ```
 
 ---
 
-## Stap 4 - Gold Layer
+## Resultaat
 
-### Doel
-
-Business-ready datasets.
+| order_date | year | month |
+|------------|------|----------|
+| 2026-01-15 | 2026 | 1 |
+| 2026-02-20 | 2026 | 2 |
 
 ---
 
-### KPI Dataset
+# Stap 4.6 - Verrijkte Silver Dataset
+
+Na de transformaties ziet de dataset er ongeveer zo uit:
+
+| Kolom | Oorsprong |
+|----------|----------|
+| customer_id | CRM |
+| customer_name | CRM |
+| country | CRM |
+| order_id | ERP |
+| sales | ERP |
+| cost | ERP |
+| product_name | Products |
+| margin | Berekening |
+| year | Berekening |
+| month | Berekening |
+
+Silver bevat dus:
+
+- opgeschoonde data;
+- verrijkte data;
+- geïntegreerde data.
+
+---
+
+# Opslaan In Silver
+
+## Structuur
 
 ```text
-country
+silver/
 
-revenue
+customers/
 
-margin
+orders/
+
+sales/
 ```
 
 ---
 
-### Aggregatie
+## Parquet Opslaan
+
+```python
+sales.write_parquet(
+    "silver/sales.parquet"
+)
+```
+
+---
+
+## Waarom Parquet Blijven Gebruiken?
+
+Voordelen:
+
+- kolomgeoriënteerd;
+- gecomprimeerd;
+- snel leesbaar;
+- compatibel met DuckDB;
+- compatibel met Microsoft Fabric.
+
+---
+
+# Silver Is Nu Gereed
+
+Na deze fase beschikken we over:
+
+✅ betrouwbare data
+
+✅ uniforme definities
+
+✅ correcte datatypes
+
+✅ geïntegreerde datasets
+
+✅ verrijkte informatie
+
+Maar er ontbreekt nog iets.
+
+Management wil geen records.
+
+Management wil KPI's.
+
+Daarvoor bouwen we in de volgende fase de Gold Layer waarin business-ready datasets worden gemaakt.
+
+# Projectfase 5 - Gold Layer & Business Model
+
+## Waarom Bestaat De Gold Layer?
+
+De Silver Layer bevat betrouwbare gegevens.
+
+Maar management wil geen tabellen met miljoenen transacties analyseren.
+
+Management wil antwoorden op vragen zoals:
+
+- Hoeveel omzet hebben we gemaakt?
+- Welke producten presteren het beste?
+- Welke landen groeien het snelst?
+- Welke klanten zijn het meest waardevol?
+
+Dit soort informatie wordt niet rechtstreeks uit Silver gehaald.
+
+Daarom bouwen we de Gold Layer.
+
+## Doel Van Gold
+
+De Gold Layer bevat datasets die:
+
+- direct bruikbaar zijn voor dashboards;
+- voldoen aan businessdefinities;
+- gestandaardiseerde KPI's bevatten;
+- door meerdere rapporten kunnen worden hergebruikt.
+
+---
+
+## Plaats In De Architectuur
+
+```{mermaid}
+flowchart LR
+
+    A[("Silver")]
+
+    --> B["Business Rules"]
+
+    --> C[("Gold")]
+
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+
+class A,C storage
+class B quality
+```
+
+In Gold transformeren we datasets naar informatieproducten.
+
+---
+
+# Het Analytische Model
+
+## Van Operationele Data Naar Business Data
+
+In de operationele systemen bestaan afzonderlijke datasets.
+
+```{mermaid}
+flowchart LR
+
+    A["Customers"]
+
+    --> D["Sales Model"]
+
+    B["Orders"]
+
+    --> D
+
+    C["Products"]
+
+    --> D
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+
+class A,B,C,D proc
+```
+
+Het doel is één centrale dataset waarmee KPI's kunnen worden berekend.
+
+---
+
+# Verrijking 1 - Marge
+
+Omzet alleen vertelt niet het hele verhaal.
+
+Management wil weten:
+
+```text
+Hoeveel winst maken we?
+```
+
+Daarom berekenen we marge.
+
+---
+
+## Formule
+
+```text
+Margin = Sales - Cost
+```
+
+---
+
+## Polars
+
+```python
+sales = (
+    sales.with_columns(
+        (
+            pl.col("sales")
+            -
+            pl.col("cost")
+        ).alias("margin")
+    )
+)
+```
+
+---
+
+## Resultaat
+
+| Sales | Cost | Margin |
+|---------|---------|----------|
+| 100 | 70 | 30 |
+| 200 | 120 | 80 |
+
+---
+
+# Verrijking 2 - Kalenderinformatie
+
+Businessgebruikers denken meestal niet in transacties.
+
+Zij denken in:
+
+- jaren;
+- kwartalen;
+- maanden;
+- weken.
+
+---
+
+## Polars
+
+```python
+sales = (
+    sales.with_columns(
+        pl.col("order_date")
+          .dt.year()
+          .alias("year"),
+
+        pl.col("order_date")
+          .dt.month()
+          .alias("month"),
+
+        pl.col("order_date")
+          .dt.quarter()
+          .alias("quarter")
+    )
+)
+```
+
+---
+
+## Resultaat
+
+| order_date | year | quarter | month |
+|------------|------|----------|-----------|
+| 2026-01-15 | 2026 | 1 | 1 |
+| 2026-04-02 | 2026 | 2 | 4 |
+
+---
+
+# KPI Dataset 1 - Omzet Per Land
+
+## Businessvraag
+
+```text
+Welke landen genereren de meeste omzet?
+```
+
+---
+
+## Aggregatie
 
 ```python
 country_sales = (
@@ -379,15 +1595,118 @@ country_sales = (
     .agg(
         pl.col("sales")
           .sum()
+          .alias("revenue"),
+
+        pl.col("margin")
+          .sum()
+          .alias("margin")
     )
 )
 ```
 
 ---
 
-## Opslaan In Gold
+## Resultaat
 
-### Output
+| Country | Revenue | Margin |
+|-----------|-------------|-----------|
+| NL | € 10.200.000 | € 2.900.000 |
+| DE | € 8.400.000 | € 2.100.000 |
+| FR | € 6.800.000 | € 1.950.000 |
+
+---
+
+# KPI Dataset 2 - Productprestatie
+
+## Businessvraag
+
+```text
+Welke producten verkopen het beste?
+```
+
+---
+
+## Aggregatie
+
+```python
+top_products = (
+    sales.group_by(
+        "product_name"
+    )
+    .agg(
+        pl.col("sales")
+          .sum()
+          .alias("revenue")
+    )
+)
+```
+
+---
+
+## Waarom Belangrijk?
+
+Deze dataset ondersteunt:
+
+- assortimentsbeheer;
+- voorraadbeheer;
+- marketingbeslissingen.
+
+---
+
+# KPI Dataset 3 - Klantwaarde
+
+## Businessvraag
+
+```text
+Welke klanten zijn het meest waardevol?
+```
+
+---
+
+## Aggregatie
+
+```python
+customer_value = (
+    sales.group_by(
+        "customer_id"
+    )
+    .agg(
+        pl.col("sales")
+          .sum()
+          .alias("lifetime_value")
+    )
+)
+```
+
+---
+
+## Toepassingen
+
+- loyaliteitsprogramma's;
+- marketingcampagnes;
+- klantsegmentatie.
+
+---
+
+# Structuur Van De Gold Layer
+
+Na de verrijkingen ontstaat de volgende structuur:
+
+```text
+gold/
+
+country_sales/
+product_performance/
+customer_value/
+```
+
+Iedere dataset dient een specifiek analytisch doel.
+
+---
+
+# Opslaan In Gold
+
+## Omzet Per Land
 
 ```python
 country_sales.write_parquet(
@@ -397,9 +1716,394 @@ country_sales.write_parquet(
 
 ---
 
-## Partitionering
+## Productprestatie
 
-### Structuur
+```python
+top_products.write_parquet(
+    "gold/product_performance.parquet"
+)
+```
+
+---
+
+## Klantwaarde
+
+```python
+customer_value.write_parquet(
+    "gold/customer_value.parquet"
+)
+```
+
+---
+
+# Partitioneren Van Gold
+
+Bij grotere volumes willen we niet telkens alle bestanden lezen.
+
+Daarom partitioneren we.
+
+---
+
+## Structuur
+
+```text
+gold/
+
+year=2026/
+
+month=01/
+
+country_sales.parquet
+```
+
+---
+
+## Waarom?
+
+Voordelen:
+
+- minder data scannen;
+- lagere kosten;
+- snellere dashboards;
+- betere schaalbaarheid.
+
+---
+
+## Architectuur
+
+```{mermaid}
+flowchart TD
+
+    A[("Gold")]
+
+    --> B["Partitioning"]
+
+    --> C["Year"]
+
+    --> D["Month"]
+
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+
+class A storage
+class B,C,D proc
+```
+
+---
+
+# Business Definities
+
+Een van de belangrijkste functies van Gold is het vastleggen van definities.
+
+Bijvoorbeeld:
+
+```text
+Revenue
+=
+Som van alle geldige verkopen
+exclusief retouren
+```
+
+Of:
+
+```text
+Top Customer
+=
+Klant met hoogste lifetime revenue
+```
+
+Wanneer deze definities centraal worden beheerd:
+
+- gebruikt iedereen dezelfde KPI's;
+- verdwijnen discussies over cijfers;
+- ontstaat één versie van de waarheid.
+
+---
+
+# Resultaat Van Fase 5
+
+Na deze fase beschikken we over:
+
+✅ business-ready datasets
+
+✅ uniform gedefinieerde KPI's
+
+✅ geaggregeerde modellen
+
+✅ partitie-structuren
+
+✅ datasets die direct geschikt zijn voor dashboards
+
+De ruwe transacties zijn nu omgezet naar informatieproducten.
+
+In de volgende fase gaan we deze Gold Datasets beschikbaar maken voor analyses met DuckDB en dashboards in Power BI.
+
+# Projectfase 6 - Analytics Layer
+
+## Waarom Hebben We Een Analytics Layer Nodig?
+
+De Gold Layer bevat business-ready datasets.
+
+Maar businessgebruikers werken niet rechtstreeks met Parquet-bestanden.
+
+Zij willen:
+
+- dashboards;
+- KPI-overzichten;
+- ad-hoc analyses;
+- managementrapportages.
+
+Daarom plaatsen we boven op de Gold Layer een Analytics Layer.
+
+## Architectuuroverzicht
+
+```{mermaid}
+flowchart LR
+
+    A[("Gold")]
+
+    --> B["DuckDB"]
+
+    --> C[/"Power BI"/]
+
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+
+class A storage
+class B proc
+class C io
+```
+
+In deze architectuur:
+
+- Gold bevat de data;
+- DuckDB voert queries uit;
+- Power BI visualiseert de resultaten.
+
+---
+
+# Waarom DuckDB?
+
+DuckDB is bijzonder geschikt voor analytische workloads.
+
+Voordelen:
+
+- geen server nodig;
+- zeer snel op Parquet;
+- eenvoudig in gebruik;
+- uitstekend geschikt voor ad-hoc analyses;
+- ondersteunt SQL.
+
+Voor dit project gebruiken we DuckDB als analytische querylaag.
+
+---
+
+# Direct Query's Op Gold
+
+Een belangrijk voordeel van DuckDB is dat het rechtstreeks Parquet-bestanden kan lezen.
+
+Daarvoor is geen databasecluster nodig.
+
+## Voorbeeld
+
+```sql
+SELECT *
+FROM read_parquet(
+    'gold/**/*.parquet'
+);
+```
+
+DuckDB behand*** de bestanden alsof het een data***e betreft.
+
+---
+
+# Eerste Managementvraag
+
+Het management wil dagelijks antwoord op:
+
+```text
+Wat is de omzet per land?
+```
+
+## Query
+
+```sql
+SELECT
+    country,
+    SUM(revenue) AS revenue
+FROM read_parquet(
+    'gold/country_sales/*.parquet'
+)
+GROUP BY country
+ORDER BY revenue DESC;
+```
+
+---
+
+## Resultaat
+
+| Land | Omzet |
+|--------|----------|
+| Nederland | € 10.200.000 |
+| Duitsland | € 8.400.000 |
+| Frankrijk | € 6.800.000 |
+
+Deze query vormde de basis voor meerdere dashboards.
+
+---
+
+# Tweede Managementvraag
+
+Welke producten leveren de meeste omzet?
+
+## Query
+
+```sql
+SELECT
+    product_name,
+    SUM(revenue) AS revenue
+FROM read_parquet(
+    'gold/product_performance/*.parquet'
+)
+GROUP BY product_name
+ORDER BY revenue DESC;
+```
+
+---
+
+# Derde Managementvraag
+
+Welke klanten zijn het meest waardevol?
+
+## Query
+
+```sql
+SELECT
+    customer_id,
+    SUM(lifetime_value) AS lifetime_value
+FROM read_parquet(
+    'gold/customer_value/*.parquet'
+)
+GROUP BY customer_id
+ORDER BY 2 DESC;
+```
+
+---
+
+# Waarom Gold Belangrijk Is
+Zonder Gold zouden de dashboards rechtstreeks tegen Silver draaien. Dat leidt tot:
+
+- complexe querys;
+- meerdere definities;
+- inconsistente KPI's.
+
+Met Gold draait iedere rapportage op dezelfde definities.
+```{mermaid}
+flowchart TD
+
+    A[("Silver")]
+
+    --> B["Business Rules"]
+
+    --> C[("Gold")]
+
+    --> D["Reports"]
+
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+
+class A,C storage
+class B quality
+class D proc
+```
+
+---
+
+# Dashboardmodel
+
+Power BI leest de Gold-datasets.
+
+Daardoor ontstaan gestandaardiseerde dashboards.
+
+```{mermaid}
+flowchart LR
+
+    A[("Country Sales")]
+
+    --> D[/"Power BI"/]
+
+    B[("Product Performance")]
+
+    --> D
+
+    C[("Customer Value")]
+
+    --> D
+
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+
+class A,B,C storage
+class D io
+```
+
+---
+
+# Dashboard 1 - Executive Overview
+
+Belangrijkste KPI's:
+
+- omzet;
+- marge;
+- aantal klanten;
+- groei ten opzichte van vorige maand.
+
+Doelgroep:
+
+- directie;
+- management.
+
+---
+
+# Dashboard 2 - Country Performance
+
+Belangrijkste KPI's:
+
+- omzet per land;
+- marge per land;
+- groei per land.
+
+Doelgroep:
+
+- commerciële teams;
+- regionaal management.
+
+---
+
+# Dashboard 3 - Product Performance
+
+Belangrijkste KPI's:
+
+- top 10 producten;
+- omzet per categorie;
+- marges per productgroep.
+
+Doelgroep:
+
+- assortimentbeheer;
+- marketing.
+
+---
+
+# Voorkomen Van Prestatieproblemen
+
+Naarmate datasets groeien nemen querykosten toe.
+
+Daarom gebruiken we:
+
+## Partitionering
 
 ```text
 gold/
@@ -411,253 +2115,1105 @@ month=01/
 
 ---
 
-### Waarom?
-
-Partition pruning.
-
-Minder scans.
-
-Snellere dashboards.
-
----
-
-## DuckDB Op Gold
-
-### Query
-
-```sql
-SELECT
-    country,
-    SUM(sales)
-FROM read_parquet(
-    'gold/**/*.parquet'
-)
-GROUP BY country;
-```
-
----
-
-### Voordeel
-Geen database nodig.
-
-Direct query's uitvoeren.
-
----
-
-## Dashboard Dataset
-
-### Voorbeeld
-
-```sql
-SELECT
-    year,
-    month,
-    country,
-    SUM(sales)
-FROM read_parquet(
-    'gold/**/*.parquet'
-)
-GROUP BY
-    year,
-    month,
-    country;
-```
-
----
-
-## Incremental Loading
-
-### Dagelijkse Verwerking
-
-Niet alles opnieuw laden.
-
----
-
-#### Query
+## Query Filtering
 
 ```sql
 SELECT *
-FROM orders
-WHERE modified_date >
-      last_watermark
+FROM read_parquet(
+    'gold/year=2026/month=01/*.parquet'
+);
 ```
 
----
-
-## CDC Integreren
-
-### Workflow
-
-```{mermaid}
-flowchart TD
-    A[("Brondatabase")] --> B["CDC"]
-    B["CDC"] --> C[("Bronze")]
-    C[("Bronze")] --> D[("Silver")]
-    D[("Silver")] --> E[("Gold")]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,C,D,E storage
-
-```
+Hierdoor hoeft DuckDB slechts een klein deel van de data te lezen.
 
 ---
 
-### Voordeel
+# Waarom Geen Relationele Database?
 
-Alleen wijzigingen verwerken.
-
----
-
-## Data Quality Pipeline
-
-### Verplicht
-
-Iedere pipeline bevat controles.
-
----
-
-### Controlepunten
-
-| Controle | Voorbeeld |
-|------------|------------|
-| Nulls | customer_id |
-| Datatypes | sales |
-| Duplicaten | order_id |
-| Business Rules | sales >= 0 |
-
----
-
-## DuckDB Validaties
-
-### Dubbele Orders
-
-```sql
-SELECT
-    order_id,
-    COUNT(*)
-FROM orders
-GROUP BY order_id
-HAVING COUNT(*) > 1;
-```
-
----
-
-## Monitoring
-
-### KPI's
-
-| KPI | Doel |
-|----------|----------|
-| Runtime | snelheid |
-| Rows Processed | volume |
-| Null Percentage | kwaliteit |
-| Error Rate | betrouwbaarheid |
-
----
-
-## Orchestration
-
-### DAG
-
-```{mermaid}
-flowchart TD
-    A["Extract"] --> B[("Bronze")]
-    B[("Bronze")] --> C[("Silver")]
-    C[("Silver")] --> D["Quality Checks"]
-    D["Quality Checks"] --> E[("Gold")]
-    E[("Gold")] --> F[/"Refresh Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class F io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C,E storage
-
-```
-
----
-
-### Scheduler
-
-Dagelijks:
+Een klassieke oplossing zou zijn:
 
 ```text
-02:00
+SQL Server
+PostgreSQL
+Oracle
+```
+
+Voor analytische workloads op Parquet bieden DuckDB en moderne lakehouses vaak:
+
+- lagere kosten;
+- minder beheer;
+- hogere flexibiliteit.
+
+---
+
+# Analytics Layer In Productie
+
+Het volledige analytische pad ziet er nu als volgt uit:
+
+```{mermaid}
+flowchart LR
+
+    A[("Bronze")]
+
+    --> B[("Silver")]
+
+    --> C[("Gold")]
+
+    --> D["DuckDB"]
+
+    --> E[/"Power BI"/]
+
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+
+class A,B,C storage
+class D proc
+class E io
+```
+
+Hiermee zijn we geëvolueerd van ruwe bronbestanden naar dashboards.
+
+Maar één belangrijk probleem blijft bestaan:
+
+Wie zorgt ervoor dat al deze stappen iedere dag automatisch worden uitgevoerd?
+
+In de volgende fase voegen we orchestration toe zodat het platform volledig automatisch kan functioneren.
+
+# Projectfase 7 - Orchestration & Automatisering
+
+## Waarom Hebben We Orchestration Nodig?
+
+Tot nu toe hebben we een volledig data-platform ontworpen:
+
+- Landing Zone
+- Bronze Layer
+- Quality Pipeline
+- Quarantine
+- Silver Layer
+- Gold Layer
+- Analytics Layer
+
+Maar er is nog één probleem.
+
+Wie start deze stappen?
+
+Een platform dat alleen werkt wanneer een engineer handmatig scripts uitvoert is geen productieplatform.
+
+Daarom introduceren we orchestration.
+
+## Doel Van Orchestration
+
+Een orchestrator zorgt ervoor dat:
+
+- taken automatisch starten;
+- afhankelijkheden worden bewaakt;
+- fouten worden afgehandeld;
+- retries worden uitgevoerd;
+- monitoring beschikbaar is.
+
+---
+
+# Productieworkflow
+
+De volledige workflow voor ons retailplatform ziet er als volgt uit:
+
+```{mermaid}
+flowchart TD
+
+    A["Extract"]
+
+    --> B[("Bronze")]
+
+    --> C["Quality Checks"]
+
+    --> D{"Pass?"}
+
+    D -->|Ja| E[("Silver")]
+
+    D -->|Nee| F[("Quarantine")]
+
+    E --> G["Business Rules"]
+
+    --> H[("Gold")]
+
+    --> I["DuckDB"]
+
+    --> J[/"Power BI"/]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+class A,I proc
+class B,E,H storage
+class C,G quality
+class F alert
+class J io
+```
+
+Dit diagram vormt het hart van de complete oplossing.
+
+---
+
+# Dependency Management
+
+Elke stap is afhankelijk van andere stappen.
+
+De Gold Layer mag bijvoorbeeld pas starten wanneer Silver gereed is.
+
+De Silver Layer mag pas starten wanneer alle kwaliteitscontroles succesvol zijn afgerond.
+
+```{mermaid}
+flowchart TD
+
+    A["Extract Customers"]
+
+    --> D["Build Sales Dataset"]
+
+    B["Extract Orders"]
+
+    --> D
+
+    C["Extract Products"]
+
+    --> D
+
+    D --> E["Quality Checks"]
+
+    --> F[("Gold")]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+
+class A,B,C,D proc
+class E quality
+class F storage
+```
+
+Voordeel:
+
+De orchestrator bewaakt automatisch alle afhankelijkheden.
+
+---
+
+# Scheduling
+
+Management wil iedere ochtend om 07:00 nieuwe cijfers zien.
+
+Daarom plannen we een dagelijkse verwerking.
+
+## Verwerkingsschema
+
+| Tijd | Taak |
+|--------|--------|
+| 02:00 | Extract |
+| 02:15 | Bronze |
+| 02:30 | Quality Checks |
+| 02:45 | Silver |
+| 03:15 | Gold |
+| 03:30 | Dashboard Refresh |
+
+Hiermee is er voldoende tijd voor foutafhandeling voordat medewerkers beginnen met werken.
+
+---
+
+## Airflow Voorbeeld
+
+```python
+schedule = "0 2 * * *"
+```
+
+Deze cron expressie betekent:
+
+```text
+Iedere dag om 02:00
 ```
 
 ---
 
-## Airflow Workflow
+# Automatische Retries
+
+In productie mislukken taken soms.
+
+Bijvoorbeeld:
+
+- netwerkstoringen;
+- API timeouts;
+- database locks;
+- tijdelijke capaciteitsproblemen.
+
+De oplossing is automatische herhaling.
+
+---
+
+## Retry Flows
+```{mermaid}
+flowchart TD
+
+    A["Extract"]
+
+    A --> B["Transform"]
+
+    B --> C["Load"]
+
+    C --> D{"Success?"}
+
+    D -->|No| E["Retry"]
+
+    E --> C
+
+    D -->|Yes| F["Continue Pipeline"]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+
+class A,B,C proc
+class E alert
+class F quality
+```
+
+---
+
+## Configuratie
+
+```python
+retries = 3
+
+retry_delay * timedelta(
+    minutes=5
+)
+```
+
+Hiermee wordt een taak maximaal drie keer opnieuw geprobeerd.
+
+---
+
+# Veilig Opnieuw Uitvoeren
+
+Wanneer een taak opnieuw wordt uitgevoerd mag het resultaat niet veranderen.
+
+Stel dat een laadproces al gedeeltelijk succesvol was.
+
+Dan mag een retry niet leiden tot:
+
+- dubbele orders;
+- dubbele omzet;
+- dubbele klanten.
+
+## Goede Oplossingen
+
+Gebruik: 
+- MERGE;
+- UPSERT;
+- watermarks;
+- partition overwrites.
+
+Hierdoor kunnen taken veilig opnieuw worden uitgevoerd.
+
+---
+
+# Quality Gates
+
+In hoofdstuk 47 hebben we Quality Gates geïntroduceerd.
+
+Deze worden nu onderdeel van de workflow.
+
+```{mermaid}
+flowchart TD
+
+    A["Quality Checks"]
+
+    A --> B{"Kwaliteit > 95%"}
+
+    B -->|Ja| C[("Silver")]
+
+    B -->|Nee| D[("Quarantine")]
+
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+class A quality
+class C storage
+class D alert
+```
+
+Hiermee voorkomen we dat slechte data de Gold Layer bereikt.
+
+---
+
+# Handmatige Controle
+
+Sommige fouten kunnen niet automatisch worden opgelost.
+
+Bijvoorbeeld:
+
+- Onbekende klantreferenties;
+- Corrupte bestanden;
+- onverklaarbare omzetpieken.
+
+In dat geval grijpt een engineer in.
+
+```{mermaid}
+flowchart TD
+
+    A["Pipeline Failure"]
+
+    A --> B["Alert"]
+
+    B --> C("Engineer")
+
+    C --> D{"Approve Restart?"}
+
+    D -->|Ja| E["Resume Pipeline"]
+
+    D -->|Nee| F["Investigation"]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef actor fill:#ede9f9,stroke:#8b5cf6,color:#4c1d95
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+class A,B,E,F proc
+class C actor
+class D alert
+```
+
+---
+
+# Dashboard Refresh
+
+Een veelgemaakte fout is dashboards verversen voordat alle verwerking gereed is.
+
+In een professionele workflow gebeurt dat niet.
+
+```{mermaid}
+flowchart TD
+
+    A[("Gold")]
+
+    A --> B["Refresh Dataset"]
+
+    B --> C[/"Power BI"/]
+
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+
+class A storage
+class B proc
+class C io
+```
+
+Pas wanneer Gold succesvol is opgebouwd wordt het dashboard vernieuwd.
+
+---
+
+# Technologiekeuze
+
+Voor dit project zijn meerdere orchestrators geschikt.
+
+| Tool | Gebruik |
+|--------|----------|
+| Apache Airflow | Open Source standaard |
+| Prefect | Python-first workflows |
+| Dagster | Asset-georiënteerd |
+| Microsoft Fabric Data Factory | Managed orchestration |
+
+De onderliggende principes blijven identiek.
+
+---
+
+# Resultaat Van Fase 7
+
+Na afronding van deze fase beschikken we over: 
+✅ automatische verwerking
+
+✅ dependency management
+
+✅ retries
+
+✅ quality gates
+
+✅ dashboard refresh
+
+✅ foutafhandeling
+
+✅ production-ready workflows
+
+Ons platform kan nu zelfstandig draaien.
+
+Maar we weten nog niet of het platform gezond blijft.
+
+In de volgende fase bouwen we monitoring, observability en SLA-controle zodat problemen automatisch worden gedetecteerd voordat gebruikers er last van krijgen.
+
+# Projectfase 8 - Monitoring, Observability & SLA's
+
+## Waarom Monitoring Essentieel Is
+
+Veel data-platformen werken perfect tijdens de eerste demonstratie.
+
+De echte uitdaging begint pas daarna.
+
+Vragen die in productie ontstaan:
+
+- Draaide de pipeline vandaag?
+- Is alle data verwerkt?
+- Kloppen de cijfers nog?
+- Is de kwaliteit gedaald?
+- Waarom duurt de verwerking ineens langer?
+- Waarom zijn er vandaag minder orders?
+
+Daarom geldt:
+
+> Een pipeline die niet wordt gemonitord is uiteindelijk een pipeline die faalt.
+
+---
+
+# Van Data Pipeline Naar Productieplatform
+
+Tot nu toe hebben we gebouwd:
+
+```{mermaid}
+flowchart LR
+
+    A["Bronnen"]
+
+    --> B[("Bronze")]
+
+    --> C[("Silver")]
+
+    --> D[("Gold")]
+
+    --> E["DuckDB"]
+
+    --> F[/"Power BI"/]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+
+class A,E proc
+class B,C,D storage
+class F io
+```
+
+Nu voegen we monitoring toe.
+
+```{mermaid}
+flowchart LR
+
+    A["Pipeline"]
+
+    --> B["Metrics"]
+
+    --> C["Monitoring"]
+
+    --> D["Alerts"]
+
+    --> E("Data Engineer")
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+
+class A,B,C,D proc
+class E actor
+```
+
+---
+
+# Wat Willen We Meten?
+
+Een professioneel data-platform meet minimaal vier categorieën:
+
+## Beschikbaarheid
+
+Werkt het platform?
+
+## Performance
+
+Hoe snel werkt het platform?
+
+## Datakwaliteit
+
+Kunnen we de data vertrouwen?
+
+## Volume
+
+Wordt de verwachte hoeveelheid data verwerkt?
+
+---
+
+# KPI 1 - Runtime
+
+## Definitie
+
+De totale verwerkingstijd van een pipeline.
 
 ### Voorbeeld
 
-```python
-extract()
+| Dag | Runtime |
+|------|----------|
+| Maandag | 12 min |
+| Dinsdag | 13 min |
+| Woensdag | 14 min |
+| Donderdag | 45 min |
 
-transform()
+Donderdag springt direct in het oog.
 
-validate()
+---
 
-publish()
+## Waarom Belangrijk?
+
+Een plotselinge stijging wijst vaak op:
+
+- grotere volumes;
+- slechtere query's;
+- bronproblemen;
+- infrastructuurproblemen.
+
+---
+
+# KPI 2 - Freshness
+
+## Definitie
+
+Hoe oud is de meest recente data?
+
+Voorbeeld:
+
+```text
+Laatste order ontvangen:
+2026-01-15 01:58
+```
+
+Huidige tijd:
+
+```text
+2026-01-15 06:00
+```
+
+Freshness:
+
+```text
+4 uur en 2 minuten
 ```
 
 ---
 
-## Fabric Workflow
-
-### Pipeline
+## Freshness Flow
 
 ```{mermaid}
 flowchart TD
-    A[/"Bron"/] --> B[("Lakehouse")]
-    B[("Lakehouse")] --> C["Notebook"]
-    C["Notebook"] --> D[("Gold")]
-    D[("Gold")] --> E[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A,E io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,D storage
 
+    A["Nieuwe Data"]
+
+    --> B["Bronze"]
+
+    --> C["Silver"]
+
+    --> D["Gold"]
+
+    --> E["Freshness Metric"]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+
+class A,E proc
+class B,C,D storage
 ```
 
 ---
 
-## End-to-End Architectuur
+# KPI 3 - Quality Score
 
-### Volledig Overzicht
+In fase 3 hebben we kwaliteitsmetingen gebouwd.
+
+Die worden nu onderdeel van monitoring.
+
+## Voorbeeld
+
+| Controle | Score |
+|-----------|----------|
+| Null Checks | 99.8% |
+| Duplicaten | 100% |
+| Referentiële Integriteit | 99.7% |
+| Business Rules | 99.9% |
+
+Totale score:
+
+```text
+99.85%
+```
+
+---
+
+## Waarschuwing
+
+Wanneer kwaliteit onder een grens komt:
+
+```text
+95%
+```
+
+wordt een alert verstuurd.
+
+---
+
+# KPI 4 - Row Counts
+
+## Waarom?
+
+Volumes veranderen vaak onverwacht.
+
+Voorbeeld:
+
+| Dag | Orders |
+|------|---------|
+| Maandag | 4.500.000 |
+| Dinsdag | 4.620.000 |
+| Woensdag | 4.550.000 |
+| Donderdag | 23 |
+
+Dit wijst vrijwel zeker op een probleem.
+
+---
+
+## Volume Monitoring
 
 ```{mermaid}
 flowchart TD
-    A["CRM"] --> E[("Bronze")]
-    B["ERP"] --> E[("Bronze")]
-    C[/"API"/] --> E[("Bronze")]
-    D["Webshop"] --> E[("Bronze")]
-    E[("Bronze")] --> F[("Silver")]
-    F[("Silver")] --> G["Data Quality"]
-    G["Data Quality"] --> H[("Gold")]
-    H[("Gold")] --> I["DuckDB"]
-    I["DuckDB"] --> J[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C,J io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,D,G,I proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class E,F,H storage
 
+    A["Dataset"]
+
+    --> B["Count Rows"]
+
+    --> C["Compare History"]
+
+    --> D{"Deviation?"}
+
+    D -->|Nee| E["OK"]
+
+    D -->|Ja| F["Alert"]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+
+class A,B,C proc
+class E quality
+class F alert
 ```
+
+---
+
+# Alerting
+
+Monitoring heeft geen waarde zonder actie.
+
+Daarom definiëren we alerts.
+
+## Alertregels
+
+| Regel | Actie |
+|---------|--------|
+| Runtime > 60 minuten | Waarschuwing |
+| Freshness > 24 uur | Kritiek |
+| Quality Score < 95% | Kritiek |
+| Volumeverandering > 50% | Waarschuwing |
+
+---
+
+# Incidentproces
+
+Wanneer een ernstige fout wordt gedetecteerd:
+
+```{mermaid}
+flowchart TD
+
+    A["Metric Breach"]
+
+    --> B["Alert"]
+
+    --> C("Data Engineer")
+
+    --> D["Onderzoek"]
+
+    --> E["Oplossing"]
+
+    --> F["Herstart Pipeline"]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+
+class A,D,E,F proc
+class B alert
+class C actor
+```
+
+---
+
+# Data Observability
+
+Monitoring kijkt naar bekende problemen.
+
+Data Observability probeert onbekende problemen te ontdekken.
+
+Voorbeelden:
+
+- plotselinge verschuiving in gemiddelde orderwaarde;
+- nieuwe landcodes;
+- onverwachte pieken;
+- dalende kwaliteitstrends.
+
+---
+
+## Observability Vragen
+
+Een observability-platform stelt vragen zoals:
+
+```text
+Is de data anders dan gisteren?
+
+Is het volume afwijkend?
+
+Is de verdeling veranderd?
+
+Is de kwaliteit aan het verslechteren?
+```
+
+Dit gaat verder dan traditionele monitoring.
+
+---
+
+# SLA's
+
+## Wat Is Een SLA?
+
+Een Service Level Agreement beschrijft afspraken.
+
+Voor ons project:
+
+| Onderdeel | Doel |
+|-----------|--------|
+| Pipeline gereed | vóór 06:00 |
+| Dashboard beschikbaar | vóór 07:00 |
+| Quality Score | > 95% |
+| Beschikbaarheid | 99,5% |
+
+---
+
+# Monitoring Dashboard
+
+Een typische Data Engineering cockpit bevat:
+
+| KPI | Streefwaarde |
+|---------|---------|
+| Runtime | < 30 min |
+| Freshness | < 6 uur |
+| Quality Score | > 95% |
+| Failed Jobs | 0 |
+| Quarantine Records | Zo laag mogelijk |
+
+---
+
+# Eindbeeld
+
+Het volledige platform bewaakt zichzelf.
+
+```{mermaid}
+flowchart TB
+
+    A["Bronnen"]
+
+    --> B[("Bronze")]
+
+    --> C["Quality"]
+
+    --> D[("Silver")]
+
+    --> E[("Gold")]
+
+    --> F["DuckDB"]
+
+    --> G[/"Power BI"/]
+
+    B --> H["Metrics"]
+    C --> H
+    D --> H
+    E --> H
+    F --> H
+
+    H --> I["Monitoring"]
+
+    --> J["Alerts"]
+
+    --> K("Data Engineer")
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+
+class A,F,H,I,J proc
+class B,D,E storage
+class G io
+class K actor
+```
+
+---
+
+# Resultaat Van Fase 8
+
+Na afronding van deze fase beschikken we over:
+
+✅ monitoring
+
+✅ alerting
+
+✅ observability
+
+✅ SLA-bewaking
+
+✅ incidentafhandeling
+
+✅ kwaliteitsrapportage
+
+✅ freshness monitoring
+
+Ons platform verwerkt nu niet alleen data, maar bewaakt ook zelfstandig zijn eigen gezondheid.
+
+In de volgende sectie vergelijken we hoe deze architectuur gerealiseerd kan worden met een open source stack en binnen Microsoft Fabric.
+
+# Volledige Productiearchitectuur
+
+## Terugblik
+
+In de vorige projectfasen hebben we stap voor stap een modern data-platform gebouwd:
+
+1. Landing Zone
+2. Bronze Layer
+3. Data Quality & Quarantine
+4. Silver Layer
+5. Gold Layer
+6. Analytics Layer
+7. Orchestration
+8. Monitoring
+
+Nu brengen we deze onderdelen samen in één geïntegreerde productiearchitectuur.
+
+---
+
+# Het Volledige Platform
+
+```{mermaid}
+flowchart TD
+
+    A["CRM"]
+    B["ERP"]
+    C["Webshop"]
+    D["Marketing"]
+
+    A --> E["Landing Zone"]
+    B --> E
+    C --> E
+    D --> E
+
+    E --> F[("Bronze")]
+
+    F --> G["Quality Checks"]
+
+    G --> H{"Pass?"}
+
+    H -->|Ja| I[("Silver")]
+
+    H -->|Nee| J[("Quarantine")]
+
+    I --> K["Business Rules"]
+
+    --> L[("Gold")]
+
+    L --> M["DuckDB"]
+
+    --> N[/"Power BI"/]
+
+    G --> O["Quality Metrics"]
+
+    L --> P["Runtime Metrics"]
+
+    O --> Q["Monitoring"]
+
+    P --> Q
+
+    Q --> R["Alerts"]
+
+    R --> S("Data Engineer")
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+
+class A,B,C,D,E,M proc
+class F,I,L storage
+class G,K quality
+class J,R alert
+class N io
+class S actor
+```
+
+---
+
+# Gegevensstroom Door Het Platform
+
+## Stap 1
+
+Brondata komt binnen vanuit:
+
+- CRM
+- ERP
+- Webshop
+- Marketing
+
+---
+
+## Stap 2
+
+De Landing Zone verzamelt alle bestanden.
+
+Er vindt nog geen verwerking plaats.
+
+---
+
+## Stap 3
+
+Data wordt opgeslagen in Bronze.
+
+Eigenschappen:
+
+- historisch archief;
+- immutable brondata;
+- herleidbaarheid.
+
+---
+
+## Stap 4
+
+Data Quality controles worden uitgevoerd.
+
+Denk aan:
+
+- null checks;
+- duplicaten;
+- referentiële integriteit;
+- business rules.
+
+---
+
+## Stap 5
+
+Foutieve records worden verplaatst naar Quarantine.
+
+Goedgekeurde gegevens gaan verder naar Silver.
+
+---
+
+## Stap 6
+
+Silver verrijkt en standaardiseert de gegevens.
+
+Bijvoorbeeld:
+
+- datatypecorrecties;
+- standaardisatie van landen;
+- joins tussen datasets.
+
+---
+
+## Stap 7
+
+Business Rules bouwen Gold-datasets.
+
+Voorbeelden:
+
+- omzet per land;
+- productprestaties;
+- klantwaarde.
+
+---
+
+## Stap 8
+
+DuckDB levert analytische query-capaciteit.
+
+---
+
+## Stap 9
+
+Power BI presenteert de resultaten aan gebruikers.
+
+---
+
+# Productiecyclus
+
+Iedere dag verloopt dezelfde workflow.
+
+```{mermaid}
+flowchart LR
+
+    A["02:00 Extract"]
+
+    --> B["Bronze"]
+
+    --> C["Quality"]
+
+    --> D["Silver"]
+
+    --> E["Gold"]
+
+    --> F["Dashboard Refresh"]
+
+    --> G["07:00 Beschikbaar"]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+
+class A,B,D,E,F proc
+class C quality
+class G io
+```
+
+---
+
+# Waarom Deze Architectuur Goed Werkt
+
+## Scheiding Van Verantwoordelijkheden
+
+| Laag | Verantwoordelijkheid |
+|--------|--------|
+| Landing Zone | Ontvangst |
+| Bronze | Historie |
+| Quality | Betrouwbaarheid |
+| Silver | Consistentie |
+| Gold | Businesswaarde |
+| DuckDB | Analytics |
+| Power BI | Visualisatie |
 
 ---
 
 ## Schaalbaarheid
 
-### Groei
+De architectuur werkt voor:
 
-Dezelfde architectuur werkt voor:
-
-| Omvang | Ondersteund |
+| Datavolume | Ondersteund |
 |------------|------------|
 | 10 GB | ✅ |
 | 100 GB | ✅ |
@@ -667,157 +3223,273 @@ Dezelfde architectuur werkt voor:
 
 ---
 
-## Waarom Werkt Dit Model Goed?
+## Herstelbaarheid
 
-### Verantwoordelijkheden
-
-| Laag | Verantwoordelijkheid |
-|------------|------------|
-| Bronze | opslag |
-| Silver | kwaliteit |
-| Gold | businesswaarde |
-| DuckDB | analytics |
-| Polars | ETL |
-| Orchestrator | planning |
-
----
-
-## Veelgemaakte Fouten
-
-### Direct Op Bronze Rapporteren
-
-Niet doen.
-
----
-
-### Geen Gold Layer
-
-Leidt tot meerdere definities.
-
----
-
-### Geen Data Quality
-
-Vertrouwen in dashboards verdwijnt.
-
----
-
-### Geen Incremental Loading
-
-Onnodige kosten.
-
----
-
-### Geen Partitionering
-
-Onnodige scans.
-
----
-
-## Moderne Productiearchitectuur
-
-### Aanbevolen
+Fouten leiden niet automatisch tot gegevensverlies.
 
 ```{mermaid}
 flowchart TD
-    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Bronze / Silver / Gold")]
-    C[("Bronze / Silver / Gold")] --> D["DuckDB"]
-    D["DuckDB"] --> E[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class E io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
 
+    A["Data Probleem"]
+
+    --> B["Quarantine"]
+
+    --> C["Onderzoek"]
+
+    --> D["Herstel"]
+
+    --> E["Opnieuw Verwerken"]
+
+classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+
+class A,C,D,E proc
+class B alert
 ```
 
 ---
 
-## Best Practices
+# Resultaat
 
-::: {.callout-tip}
+De organisatie beschikt nu over:
 
-Gebruik Parquet als standaard opslagformaat.
+✅ betrouwbare data
 
-:::
+✅ kwaliteitscontrole
 
-::: {.callout-tip}
+✅ schaalbaarheid
 
-Volg een Bronze → Silver → Gold architectuur.
+✅ monitoring
 
-:::
+✅ automatisering
 
-::: {.callout-tip}
+✅ dashboards
 
-Gebruik Incremental Loading zodra datasets groeien.
+✅ herleidbaarheid
 
-:::
+✅ historisch archief
 
-::: {.callout-tip}
+Dit is het referentiemodel waarop veel moderne lakehouses zijn gebaseerd.
 
-Gebruik CDC voor operationele systemen.
+# Lessons Learned
 
-:::
+Dit project bevat vrijwel alle kernconcepten van moderne data-engineering.
 
-::: {.callout-tip}
+De belangrijkste lessen zijn hieronder samengevat.
 
-Voer Data Quality controles uit in Silver.
+---
 
-:::
+# Les 1 - Begin Niet Met Dashboards
 
-::: {.callout-tip}
+Veel organisaties starten met rapportages.
 
-Gebruik DuckDB voor SQL-gebaseerde analyses.
+Dat lijkt logisch, maar meestal ontstaan de problemen eerder in de keten.
 
-:::
+Goede dashboards beginnen met goede data.
 
-::: {.callout-tip}
+---
 
-Gebruik Polars voor ETL en feature engineering.
+# Les 2 - Bewaar Altijd De Brondata
 
-:::
+De Bronze Layer lijkt soms overbodig.
 
-::: {.callout-tip}
+Pas wanneer een kwaliteitsregel fout blijkt te zijn geconfigureerd wordt duidelijk waarom deze laag essentieel is.
 
-Automatiseer alles via een orchestratieplatform.
+Historische brondata is onmisbaar.
 
-:::
+---
 
-## Samenvatting
+# Les 3 - Data Quality Is Geen Bijzaak
 
-In dit hoofdstuk heb je alle onderdelen van Deel III gecombineerd tot één complete Data Engineering Architectuur.
+Datakwaliteit moet geen losse controle achteraf zijn.
 
-Je hebt geleerd:
+Kwaliteitscontroles zijn een integraal onderdeel van de pipeline.
 
-- hoe data wordt geëxtraheerd;
-- hoe Bronze-, Silver- en Gold-lagen samenwerken;
-- hoe Data Quality wordt geïntegreerd;
-- hoe CDC en Incremental Loading worden toegepast;
-- hoe DuckDB wordt gebruikt voor analytics;
-- hoe Polars wordt gebruikt voor ETL;
-- hoe orchestration workflows automatiseert;
-- hoe moderne Lakehouses worden opgebouwd.
+Iedere productieomgeving heeft:
 
-Hiermee is **Deel III - Data Engineering** afgerond.
+- quality gates;
+- monitoring;
+- alerts.
 
-Je beschikt nu over de volledige moderne architectuur voor het bouwen van schaalbare Data Lakes, Lakehouses, analytics-platformen en BI-oplossingen met:
+---
+
+# Les 4 - Business Logica Hoort Niet In Dashboards
+
+Margeberekeningen of KPI-definities horen thuis in Gold.
+
+Niet in:
+
+- Power BI;
+- Excel;
+- losse rapporten.
+
+Daardoor ontstaat één versie van de waarheid.
+
+---
+
+# Les 5 - Gold Is Belangrijker Dan Veel Teams Denken
+
+Veel organisaties investeren in opslag en ETL.
+
+Maar vergeten een goede Gold Layer te ontwerpen.
+
+Juist hier ontstaat businesswaarde.
+
+---
+
+# Les 6 - Monitoring Is Verplicht
+
+Een pipeline die niet wordt gemonitord zal vroeg of laat stilvallen.
+
+Monitoring is geen extra luxe.
+
+Monitoring is onderdeel van het platform.
+
+---
+
+# Les 7 - Automatisering Is Onmisbaar
+
+Handmatige stappen werken slechts tijdelijk.
+
+Naarmate volumes groeien wordt orchestration noodzakelijk.
+
+---
+
+# Les 8 - Architectuur Is Belangrijker Dan Tooling
+
+Tools veranderen.
+
+Architectuurprincipes veel minder.
+
+De concepten uit dit hoofdstuk werken met:
+
+- Microsoft Fabric;
+- Databricks;
+- Snowflake;
+- Open Source tooling;
+- toekomstige platformen.
+
+---
+
+# Belangrijkste Inzicht
+
+Het doel van Data Engineering is niet:
+
+```text
+Data opslaan
+```
+
+Het doel is:
+
+```text
+Betrouwbare informatie leveren
+```
+
+voor gebruikers die betere beslissingen willen nemen.
+
+# Samenvatting
+
+In dit hoofdstuk hebben we alle bouwstenen uit Deel III samengebracht in één volledig Data Engineering Project.
+
+We hebben een modern data-platform ontworpen dat:
+
+- gegevens verzamelt uit meerdere bronnen;
+- brondata veilig bewaart;
+- kwaliteitscontroles uitvoert;
+- datasets verrijkt;
+- businessmodellen bouwt;
+- analytics mogelijk maakt;
+- dashboards voedt;
+- zichzelf monitort.
+
+## De Volledige Datastroom
+
+```{mermaid}
+flowchart LR
+
+    A["Bronnen"]
+
+    --> B[("Bronze")]
+
+    --> C["Quality"]
+
+    --> D[("Silver")]
+
+    --> E[("Gold")]
+
+    --> F["DuckDB"]
+
+    --> G[/"Power BI"/]
+
+classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+
+class A,F proc
+class B,D,E storage
+class C quality
+class G io
+```
+
+## Wat Heb Je Gebouwd?
+
+✅ Landing Zone
+
+✅ Bronze Layer
+
+✅ Quality Gates
+
+✅ Quarantine
+
+✅ Silver Layer
+
+✅ Gold Layer
+
+✅ Analytics Layer
+
+✅ Orchestration
+
+✅ Monitoring
+
+✅ Dashboards
+
+---
+
+## Afsluiting Van Deel III
+
+Je beschikt nu over de volledige conceptuele basis voor moderne data-engineering.
+
+De combinatie van:
 
 ```text
 Parquet
 +
-DuckDB
-+
 Polars
 +
-Medallion Architecture
+DuckDB
 +
-Cloud Storage
+Medallion Architecture
 +
 Data Quality
 +
 Orchestration
++
+Monitoring
 ```
 
-Deze combinatie vormt tegenwoordig de basis van veel moderne data-platformen binnen Microsoft Fabric, Databricks, Snowflake en cloud-native analytics omgevingen.
+vormt vandaag de dag de kern van veel moderne data-platformen.
+
+Of deze worden gebouwd in:
+
+- Microsoft Fabric;
+- Databricks;
+- Snowflake;
+- AWS;
+- Azure;
+
+de fundamentele architectuurprincipes blijven grotendeels gelijk.
+
+Hiermee is Deel III afgerond.
+
+In het volgende deel verschuift de focus van Data Engineering naar Analytics en Data Science, waarbij we de datasets uit onze lakehouse-architectuur gaan gebruiken voor analyses, statistiek en voorspellende modellen.

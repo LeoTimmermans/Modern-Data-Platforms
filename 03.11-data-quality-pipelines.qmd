@@ -3,265 +3,147 @@ title: "Data Quality Pipelines"
 subtitle: "Betrouwbare data als fundament van analytics, BI en AI"
 ---
 
-## Inleiding
+# Inleiding
 
-De meeste problemen in analytics-projecten worden niet veroorzaakt door:
+De meeste problemen in dashboards, analytics-projecten en AI-oplossingen ontstaan niet door fouten in rapportages of algoritmen, maar door onvoldoende datakwaliteit.
 
-- verkeerde dashboards;
-- verkeerde SQL-query's;
-- verkeerde machine-learningmodellen.
+Typische problemen zijn:
 
-Maar door:
-
-```text
-slechte data
-```
-
-Bekende voorbeelden:
-
-- negatieve omzet;
+- negatieve omzetwaarden;
+- ontbrekende sleutels;
 - dubbele klanten;
-- ontbrekende datums;
-- foutieve landcodes;
-- ongeldige referenties;
+- ongeldige landcodes;
+- verbroken referenties;
 - inconsistente definities.
 
-Daarom bouwen moderne data-platformen steeds vaker expliciete:
+Daarom behandelen moderne data-platformen datakwaliteit niet als een losse controle achteraf, maar als een integraal onderdeel van de data pipeline.
 
-```text
-Data Quality Pipelines
-```
+# Wat is Data Quality?
 
-Deze pipelines controleren continu of data voldoet aan vooraf vastgestelde kwaliteitseisen.
+Data Quality beschrijft de mate waarin data geschikt is voor het beoogde gebruik.
 
----
-
-## Wat Is Data Quality?
-
-### Definitie
-
-Data Quality beschrijft de betrouwbaarheid van data.
-
----
-
-### Belangrijkste Dimensies
-
-| Dimensie | Betekenis |
-|-----------|-----------|
-| Completeness | Is data volledig? |
-| Accuracy | Is data correct? |
-| Consistency | Is data consistent? |
-| Validity | Volgt data de regels? |
+| Dimensie | Vraag |
+|-----------|--------|
+| Completeness | Is de data volledig? |
+| Accuracy | Is de data correct? |
+| Consistency | Is dezelfde informatie overal gelijk? |
+| Validity | Voldoet de data aan regels? |
 | Uniqueness | Zijn records uniek? |
-| Timeliness | Is data actueel? |
+| Timeliness | Is de data actueel? |
 
----
+Zelfs een perfect dashboard levert verkeerde inzichten wanneer de brondata onbetrouwbaar is.
 
-### Waarom Belangrijk?
+# Van Data Quality Checks naar Data Quality Pipelines
 
-Zelfs perfecte dashboards zijn waardeloos wanneer de brondata onjuist is.
+Veel organisaties voeren losse controles uit. Moderne data-platformen bouwen complete quality pipelines.
 
----
+```{mermaid}
+flowchart LR
+    A[Bron] --> B[Inname]
+    B --> C[Quality Checks]
+    C --> D[Quality Gate]
+    D -->|Pass| E[Silver]
+    D -->|Fail| F[Quarantine]
+    E --> G[Gold]
+```
 
-## Data Quality Pipeline
+Een quality pipeline controleert niet alleen data, maar bepaalt ook wat er moet gebeuren wanneer data niet voldoet aan de gestelde eisen.
 
-### Overzicht
+# Data Quality in een Medallion Architectuur
+
+## Bronze
+
+De Bronze-laag bevat de ruwe brondata.
+
+Doel:
+
+- bewaren;
+- herleidbaarheid;
+- minimale validatie.
+
+## Silver
+
+In Silver worden kwaliteitsregels actief toegepast:
+
+- null checks;
+- validiteitscontroles;
+- referentiële integriteit;
+- deduplicatie;
+- standaardisatie.
+
+## Gold
+
+De Gold-laag bevat uitsluitend vertrouwde datasets die geschikt zijn voor rapportages, analytics en AI.
+
+## Quarantine Zone
+
+Een belangrijke uitbreiding op de klassieke medallion-architectuur is een Quarantine Zone.
 
 ```{mermaid}
 flowchart TD
-    A[/"Bron"/] --> B["Inname"]
-    B["Inname"] --> C["Validaties"]
-    C["Validaties"] --> D["Kwaliteitscontroles"]
-    D["Kwaliteitscontroles"] --> E["Opslag"]
-    E["Opslag"] --> F["Analytics"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E,F proc
-
+    A[Bronze] --> B[Validaties]
+    B -->|Geldig| C[Silver]
+    B -->|Ongeldig| D[Quarantine]
 ```
 
----
+In plaats van foutieve data te verwijderen, wordt deze apart opgeslagen voor analyse en herstel.
 
-## Kwaliteitslagen In Een Lakehouse
+# Quality Gates
 
-### Medallion Architectuur
+Een quality gate bepaalt of data verder mag stromen.
 
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
+| Controle-resultaat | Actie |
+|-------------------|--------|
+| Kleine afwijking | Warning |
+| Middelgrote afwijking | Quarantine |
+| Kritieke afwijking | Pipeline stoppen |
 
-```
+Dit principe voorkomt dat onbetrouwbare data doorstroomt naar dashboards of machine-learningmodellen.
 
----
+# Completeness Checks
 
-### Bronze
-
-Ruwe data.
-
-Nog weinig controles.
-
----
-
-### Silver
-
-Kwaliteitscontroles.
-
-Validaties.
-
-Opschoning.
-
----
-
-### Gold
-
-Volledig vertrouwde datasets.
-
----
-
-## Completeness Checks
-
-### Volledigheid
-
-Controleer of verplichte velden aanwezig zijn.
-
----
-
-### Voorbeeld
-
-| Kolom | Verplicht |
-|----------|----------|
-| customer_id | ✅ |
-| country | ✅ |
-| sales | ✅ |
-| notes | ❌ |
-
----
-
-### Pandas
+Verplichte velden mogen niet ontbreken.
 
 ```python
-df["customer_id"]
-  .isna()
-  .sum()
+missing = df['customer_id'].isna().sum()
 ```
 
----
+Interpretatie: het resultaat geeft aan hoeveel records geen klant-id bevatten.
 
-### Polars
+## Polars
 
 ```python
-df.select(
-    pl.col("customer_id")
-      .null_count()
-)
+(df
+ .select(pl.col('customer_id').null_count()))
 ```
 
----
+# Validity Checks
 
-## Null Controles
-
-### Waarom?
-
-Ontbrekende waarden veroorzaken vaak:
-
-- foutieve KPI's;
-- foutieve joins;
-- foutieve aggregaties.
-
----
-
-### Pandas
-
-```python
-df.isnull().sum()
-```
-
----
-
-### Polars
-
-```python
-df.null_count()
-```
-
----
-
-### Regel
+Controleer of waarden binnen toegestane domeinen vallen.
 
 Voorbeeld:
 
-```text
-sales mag niet null zijn
-```
-
----
-
-## Validity Checks
-
-### Is Data Toegestaan?
-
-Controleer of waarden voldoen aan regels.
-
----
-
-### Voorbeeld
-
-Toegestane landen:
-
-```text
-NL
-BE
-DE
-FR
-```
-
----
-
-### SQL
+- NL
+- BE
+- DE
+- FR
 
 ```sql
 SELECT *
 FROM customers
-WHERE country NOT IN (
-    'NL',
-    'BE',
-    'DE',
-    'FR'
-);
+WHERE country NOT IN ('NL','BE','DE','FR');
 ```
 
----
+# Range Checks
 
-### Polars
+Controleer logische grenzen.
 
-```python
-df.filter(
-    ~pl.col("country")
-      .is_in(
-          ["NL","BE","DE","FR"]
-      )
-)
-```
-
----
-
-## Range Checks
-
-### Numerieke Waarden
-
-Controleer:
+Voorbeelden:
 
 ```text
 sales >= 0
+age >= 18
 ```
-
----
-
-### DuckDB
 
 ```sql
 SELECT *
@@ -269,657 +151,224 @@ FROM sales
 WHERE sales < 0;
 ```
 
----
+# Referential Integrity
 
-### Polars
-
-```python
-df.filter(
-    pl.col("sales") < 0
-)
-```
-
----
-
-## Datum Validatie
-
-### Voorbeelden
-
-Controleer:
-
-```text
-order_date <= today
-
-birth_date <= today
-
-delivery_date >= order_date
-```
-
----
-
-### SQL
-
-```sql
-SELECT *
-FROM orders
-WHERE delivery_date
-      < order_date;
-```
-
----
-
-## Uniqueness Checks
-
-### Duplicaten Detecteren
-
-Iedere klant zou uniek moeten zijn.
-
----
-
-### Pandas
-
-```python
-df.duplicated(
-    subset=["customer_id"]
-)
-```
-
----
-
-### Polars
-
-```python
-df.filter(
-    pl.col("customer_id")
-      .is_duplicated()
-)
-```
-
----
-
-### DuckDB
-
-```sql
-SELECT
-    customer_id,
-    COUNT(*)
-FROM customers
-GROUP BY customer_id
-HAVING COUNT(*) > 1;
-```
-
----
-
-## Referential Integrity
-
-### Bestaan Relaties?
-
-Controleer bijvoorbeeld:
-
-```text
-order.customer_id
-```
-
-bestaat in:
-
-```text
-customers.customer_id
-```
-
----
-
-### DuckDB
+Orders mogen niet verwijzen naar onbekende klanten.
 
 ```sql
 SELECT *
 FROM orders o
 LEFT JOIN customers c
-ON o.customer_id =
-   c.customer_id
-WHERE c.customer_id
-      IS NULL;
+ON o.customer_id = c.customer_id
+WHERE c.customer_id IS NULL;
 ```
 
----
+# Business Rules
 
-### Gebruik
+Technisch correcte data is niet automatisch zakelijke correcte data.
 
-Belangrijk voor:
-
-- star schemas;
-- data warehouses;
-- lakehouses.
-
----
-
-## Consistency Checks
-
-### Zelfde Waarde Overal?
-
----
-
-#### Probleem
-
-```text
-Nederland
-NL
-NLD
-```
-
----
-
-#### Oplossing
-
-Standaardiseren.
-
----
-
-### Polars
-
-```python
-df.with_columns(
-    pl.col("country")
-      .replace({
-          "Nederland":"NL"
-      })
-)
-```
-
----
-
-## Business Rules
-
-### Domeinspecifieke Regels
-
-Technisch correcte data is niet altijd logisch correcte data.
-
----
-
-### Voorbeeld
+Voorbeelden:
 
 ```text
 sales >= cost
 ```
 
----
-
-### SQL
-
-```sql
-SELECT *
-FROM products
-WHERE sales < cost;
+```text
+delivery_date >= order_date
 ```
-
----
-
-### Voorbeeld
 
 ```text
-age >= 18
+discount <= 50%
 ```
 
----
+Deze controles leveren vaak meer waarde op dan puur technische validaties.
 
-## Freshness Checks
+# End-to-End Voorbeeld
 
-### Hoe Actueel Is De Data?
-
-Veel dashboards vereisen recente data.
-
----
-
-### Controle
-
-```sql
-SELECT
-    MAX(load_timestamp)
-FROM sales;
-```
-
----
-
-### Voorbeelden
-
-| Dataset | Verwachting |
-|-----------|-----------|
-| Dagelijks | < 24 uur |
-| Uurlijks | < 1 uur |
-| Realtime | enkele minuten |
-
----
-
-## Volume Checks
-
-### Detecteer Afwijkingen
-
-Vandaag:
+## Inkomende orders
 
 ```text
-2.000.000 records
+100.000 records ontvangen
 ```
 
----
+## Resultaat controles
 
-Gisteren:
+| Controle | Afkeur |
+|----------|---------|
+| Null customer_id | 300 |
+| Negatieve omzet | 50 |
+| Ongeldige landen | 7 |
+| Onbekende klantreferenties | 3 |
+
+## Pipeline-resultaat
 
 ```text
-50 records
+99.640 records -> Silver
+360 records -> Quarantine
 ```
 
----
+Dit is een typisch voorbeeld van een data quality pipeline in productie.
 
-### Mogelijk Probleem
+# Data Contracts
 
-Pipelinefout.
+Een Data Contract legt verwachtingen vast tussen producenten en consumenten van data.
 
----
+Voorbeeld:
 
-### SQL
+```yaml
+customer_id:
+  not_null: true
+  unique: true
 
-```sql
-SELECT COUNT(*)
-FROM sales;
+sales:
+  min: 0
 ```
 
----
-
-## Schema Validation
-
-### Verwachte Kolommen
-
-Bijvoorbeeld:
-
-```text
-customer_id
-
-country
-
-sales
-```
-
----
-
-### Controle
-
-Bestaat iedere kolom?
-
----
-
-### Waarom?
-
-Bronsystemen veranderen regelmatig.
-
----
-
-## Data Contracts
-
-### Moderne Benadering
-
-Een Data Contract beschrijft:
+Een goed contract beschrijft:
 
 - schema;
-- eigenaarschap;
 - kwaliteitsregels;
-- SLA's.
+- eigenaarschap;
+- SLA's;
+- verwachte updatefrequentie.
 
----
+# dbt Tests
 
-### Voorbeeld
+dbt biedt ingebouwde datakwaliteitstests.
+
+```yaml
+models:
+  - name: customers
+    columns:
+      - name: customer_id
+        tests:
+          - unique
+          - not_null
+```
+
+Veel moderne data-platformen gebruiken dbt als eerste verdedigingslinie voor datakwaliteit.
+
+# Data Observability
+
+Waar quality checks kijken naar bekende regels, kijkt observability naar afwijkend gedrag.
+
+Belangrijke vragen:
+
+- Is het volume plotseling veranderd?
+- Is de distributie veranderd?
+- Is een dataset ouder dan verwacht?
+- Is een pipeline uitgevallen?
+
+# Data Drift
+
+Data kan inhoudelijk verschuiven zonder technische fouten.
+
+Voorbeeld:
 
 ```text
-sales:
-  NOT NULL
-
-customer_id:
-  UNIQUE
+Gemiddelde orderwaarde:
+Vorige maand: €120
+Deze maand: €1.200
 ```
 
----
+Zo'n verandering kan wijzen op:
 
-## Expectations Frameworks
+- bronfouten;
+- mappingproblemen;
+- gewijzigde bedrijfsprocessen.
 
-### Bekende Tools
+# Schema Drift
 
-| Tool | Gebruik |
-|------------|------------|
-| Great Expectations | Validaties |
-| Soda | Monitoring |
-| Deequ | AWS |
-| dbt Tests | SQL Testing |
-
----
-
-## Great Expectations
-
-### Voorbeeld
-
-```python
-expect_column_values_to_not_be_null
-```
-
----
-
-### Controle
+Bronapplicaties veranderen regelmatig.
 
 ```text
-sales mag nooit null zijn
+amount
+↓
+order_amount
 ```
 
----
+Zonder schema-validatie kan hierdoor een complete pipeline falen.
 
-## Data Observability
+# Monitoring en Alerting
 
-### Volgende Evolutie
-
-Niet alleen controleren.
-
-Ook monitoren.
-
----
-
-### Vragen
-
-- Is data veranderd?
-- Is kwaliteit gedaald?
-- Zijn volumes afwijkend?
-- Is een pipeline mislukt?
-
----
-
-## Observability Pijplijn
-
-```{mermaid}
-flowchart TD
-    A[/"Bron"/] --> B["ETL"]
-    B["ETL"] --> C["Monitoring"]
-    C["Monitoring"] --> D["Alerts"]
-    D["Alerts"] --> E("Engineer")
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class E actor
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-
-```
-
----
-
-## Alerts
-
-### Automatische Meldingen
-
-Voorbeelden:
+Voorbeelden van alerts:
 
 ```text
 Null percentage > 10%
 ```
 
----
-
 ```text
-Aantal records -50%
+Volume veranderd met > 50%
 ```
-
----
 
 ```text
 Data ouder dan 24 uur
 ```
 
----
+# Data Quality Score
 
-## Data Quality Dashboard
+Veel organisaties combineren verschillende controles tot één score.
 
-### Veelgebruikte KPI's
+| Metriek | Score |
+|----------|--------|
+| Completeness | 98% |
+| Validity | 99% |
+| Consistency | 97% |
+| Freshness | 100% |
 
-| KPI | Voorbeeld |
-|---------|---------|
-| Null Percentage | 0.2% |
-| Duplicate Rate | 0.01% |
-| Freshness | 30 minuten |
-| Failed Rules | 2 |
+Totale kwaliteitsscore:
 
----
-
-## DuckDB Voor Kwaliteitscontroles
-
-### Duplicaten
-
-```sql
-SELECT
-    COUNT(*)
-FROM customers;
+```text
+98,5%
 ```
 
----
+Dit maakt rapportage naar management eenvoudiger.
 
-### Ongeldige Records
-
-```sql
-SELECT *
-FROM sales
-WHERE sales < 0;
-```
-
----
-
-### Groot Voordeel
-
-DuckDB kan rechtstreeks op Parquet-bestanden controleren.
-
----
-
-## Polars Voor Kwaliteitscontroles
-
-### Null Monitoring
-
-```python
-df.null_count()
-```
-
----
-
-### Datavalidatie
-
-```python
-df.filter(
-    pl.col("sales") < 0
-)
-```
-
----
-
-### Waarom Polars?
-
-Geschikt voor:
-
-- grote datasets;
-- lazy execution;
-- ETL-validaties.
-
----
-
-## Data Quality In Bronze
-
-### Doel
-
-Detecteren.
-
----
-
-Niet corrigeren.
-
----
-
-## Data Quality In Silver
-
-### Doel
-
-Corrigeren.
-
-Valideren.
-
-Opschonen.
-
----
-
-## Data Quality In Gold
-
-### Doel
-
-Vertrouwde datasets publiceren.
-
----
-
-## Moderne Architectuur
-
-### Overzicht
-
-```{mermaid}
-flowchart TD
-    A[/"Bron"/] --> B[("Bronze")]
-    B[("Bronze")] --> C["Quality Checks"]
-    C["Quality Checks"] --> D[("Silver")]
-    D[("Silver")] --> E["Business Rules"]
-    E["Business Rules"] --> F[("Gold")]
-    F[("Gold")] --> G[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A,G io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,D,F storage
-
-```
-
----
-
-## Prestatieoverwegingen
-
-### Wanneer Valideren?
-
-| Controle | Frequentie |
-|------------|------------|
-| Nulls | iedere run |
-| Duplicaten | iedere run |
-| Referenties | iedere run |
-| Business Rules | iedere run |
-| Trendanalyses | dagelijks |
-
----
-
-## Veelgemaakte Fouten
-
-### Alleen Op Technische Fouten Testen
-
-Businessregels ontbreken vaak.
-
----
-
-### Kwaliteitscontroles Achteraf
-
-Problemen worden dan te laat ontdekt.
-
----
-
-### Geen Monitoring
-
-Datakwaliteit verslechtert ongemerkt.
-
----
-
-### Geen Eigenaarschap
-
-Onduidelijk wie verantwoordelijk is voor fouten.
-
----
-
-## Moderne Data Quality Stack
-
-### Componenten
+# Moderne Data Quality Stack
 
 | Component | Technologie |
-|------------|------------|
+|------------|-------------|
 | Storage | Parquet |
 | Query Engine | DuckDB |
 | ETL | Polars |
-| Testing | Great Expectations |
-| Monitoring | Soda |
+| Testing | dbt / Great Expectations |
+| Observability | Soda |
 | Dashboarding | Power BI |
 
----
+# Best Practices
 
-## Best Practices
-
-::: {.callout-tip}
-
-Voer kwaliteitscontroles uit in de Silver Layer.
-
+::: callout-tip
+Voer kwaliteitscontroles zo vroeg mogelijk uit.
 :::
 
-::: {.callout-tip}
-
-Maak kwaliteitsregels expliciet.
-
+::: callout-tip
+Gebruik quality gates tussen Bronze en Silver.
 :::
 
-::: {.callout-tip}
-
-Gebruik Data Contracts voor kritieke datasets.
-
+::: callout-tip
+Bewaar foutieve records in een Quarantine Zone.
 :::
 
-::: {.callout-tip}
-
-Controleer zowel technische als zakelijke regels.
-
+::: callout-tip
+Meet zowel technische als zakelijke kwaliteit.
 :::
 
-::: {.callout-tip}
-
-Monitor kwaliteit continu via dashboards en alerts.
-
+::: callout-tip
+Monitor schema drift en data drift.
 :::
 
-::: {.callout-tip}
+# Samenvatting
 
-Gebruik DuckDB voor SQL-validaties.
+Data Quality Pipelines vormen een essentieel onderdeel van moderne data-platformen.
 
-:::
+Een volwassen aanpak bestaat uit:
 
-::: {.callout-tip}
+1. technische validaties;
+2. business rules;
+3. quality gates;
+4. quarantine-processen;
+5. data contracts;
+6. observability;
+7. continue monitoring.
 
-Gebruik Polars voor schaalbare ETL-validaties.
-
-:::
-
-## Wanneer Zijn Data Quality Pipelines Essentieel?
-
-| Situatie | Data Quality |
-|------------|------------|
-| Persoonlijke analyse | beperkt |
-| Team Analytics | aanbevolen |
-| Lakehouse | essentieel |
-| BI Platform | essentieel |
-| Machine Learning | essentieel |
-| Enterprise Data Platform | cruciaal |
-
-## Samenvatting
-
-In dit hoofdstuk heb je geleerd:
-
-- wat Data Quality betekent;
-- welke kwaliteitsdimensies bestaan;
-- hoe null-, validiteits- en range checks werken;
-- hoe referentiële integriteit wordt gecontroleerd;
-- wat Data Contracts zijn;
-- hoe observability werkt;
-- hoe kwaliteitscontroles in Medallion Architecturen worden toegepast;
-- hoe DuckDB en Polars worden ingezet voor validatie;
-- waarom monitoring en alerts essentieel zijn.
-
-Data Quality Pipelines vormen een cruciale laag bovenop iedere moderne Data Lake- en Lakehouse-architectuur. Zonder kwaliteitscontroles ontstaat uiteindelijk een Data Swamp, terwijl kwalitatieve data leidt tot betrouwbare dashboards, analytics en AI-oplossingen.
-
-In het volgende hoofdstuk behandelen we **Orchestration Patterns**, waarin we ETL-workflows automatiseren en beheren met tools zoals Airflow, Prefect, Dagster en Microsoft Fabric Data Factory.
+Organisaties die datakwaliteit structureel integreren voorkomen dat hun lakehouse verandert in een data swamp en creëren een betrouwbaar fundament voor dashboards, analytics en AI.

@@ -1,5 +1,5 @@
 ---
-title: "Cloud Storage & OneLake"
+title: "Cloud Storage"
 subtitle: "Schaalbare opslag voor moderne Data Lakes en Lakehouses"
 ---
 
@@ -64,10 +64,12 @@ object storage
 
 ```{mermaid}
 flowchart TD
-    A["Data"] --> B["Cloud Storage"]
-    B["Cloud Storage"] --> C["DuckDB"]
-    C["DuckDB"] --> D["Polars"]
-    D["Polars"] --> E["Analytics"]
+    A["Data"] --> B["Object Storage<br/>(Cloud Storage)"]
+    B --> C["DuckDB"]
+    B --> D["Polars"]
+    C --> E["Analytics"]
+    D --> E
+
 classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class A,B,C,D,E proc
 
@@ -417,18 +419,42 @@ Parquet biedt:
 ### Moderne Architectuur
 
 ```{mermaid}
-flowchart TD
-    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Delta / Iceberg")]
-    C[("Delta / Iceberg")] --> D["DuckDB"]
-    D["DuckDB"] --> E["Polars"]
-    E["Polars"] --> F[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class F io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E proc
+flowchart TB
+
+    subgraph Storage["Storage Layer"]
+        A["Cloud Storage<br/>OneLake / ADLS / S3"]
+        B["Parquet Files<br/>File Format"]
+    end
+
+    subgraph Table["Lakehouse Table Layer"]
+        C["Delta Lake / Apache Iceberg<br/>Table Format"]
+    end
+
+    subgraph Compute["Compute Layer"]
+        D["DuckDB<br/>SQL Engine"]
+        E["Polars<br/>DataFrame Engine"]
+    end
+
+    subgraph Consumption["Consumption Layer"]
+        F["Power BI"]
+    end
+
+    A --> B
+    B --> C
+
+    C --> D
+    C --> E
+
+    D --> F
+    E --> F
+
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+classDef compute fill:#f1f5f9,stroke:#64748b,color:#1e293b
+classDef consume fill:#ffedd5,stroke:#f97316,color:#7c2d12
+
 class A,B,C storage
+class D,E compute
+class F consume
 
 ```
 
@@ -438,12 +464,28 @@ class A,B,C storage
 
 ### Authenticatie
 
-Cloud Storage gebruikt vaak:
+Cloud Storage gebruikt verschillende mechanismen om te bepalen **wie toegang krijgt tot data** en **welke rechten daarbij horen**.
 
-- Azure AD
-- IAM
-- Service Principals
-- Managed Identities
+- **Azure AD (Microsoft Entra ID)**  
+  Identiteitsplatform van Microsoft. Gebruikers, groepen en applicaties melden zich hiermee aan op Azure-resources zoals ADLS of OneLake.
+
+- **IAM (Identity and Access Management)**  
+  Verzamelnaam voor het beheren van identiteiten en toegangsrechten. Elke cloudprovider heeft een IAM-systeem, zoals Azure RBAC of AWS IAM.
+
+- **Service Principals**  
+  Een identiteit voor een applicatie of script. Wordt gebruikt wanneer software toegang nodig heeft tot cloudopslag zonder dat een gebruiker handmatig hoeft in te loggen.
+
+- **Managed Identities**  
+  Door Azure beheerde identiteit voor een service of applicatie. Werkt vergelijkbaar met een Service Principal, maar zonder dat je zelf wachtwoorden of geheimen hoeft te beheren.
+
+### Kort samengevat
+
+```text
+Gebruiker      → Azure AD / Entra ID
+Applicatie     → Service Principal
+Azure Service  → Managed Identity
+Autorisatie    → IAM / RBAC
+```
 
 ---
 
@@ -557,6 +599,7 @@ gold/dashboard/
 ```
 
 ----
+
 ## Prestatievergelijking
 
 ### Analytics Workloads
@@ -615,15 +658,39 @@ OneLake probeert dit juist te voorkomen.
 ### Azure / Fabric
 
 ```{mermaid}
-flowchart TD
-    A[("Onelake")] --> B[("Lakehouse")]
-    B[("Lakehouse")] --> C["DuckDB"]
-    C["DuckDB"] --> D["Polars"]
-    D["Polars"] --> E[/"Power BI"/]
+flowchart TB
+
+    subgraph Storage["Storage Layer"]
+        A["OneLake"]
+    end
+
+    subgraph Table["Lakehouse Layer"]
+        B["Fabric Lakehouse"]
+    end
+
+    subgraph Compute["Compute Layer"]
+        C["DuckDB"]
+        D["Polars"]
+    end
+
+    subgraph BI["Consumption Layer"]
+        E["Power BI"]
+    end
+
+    A --> B
+
+    B --> C
+    B --> D
+
+    C --> E
+    D --> E
+
 classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
 class E io
+
 classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class C,D proc
+
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class A,B storage
 
@@ -634,12 +701,29 @@ class A,B storage
 ### AWS
 
 ```{mermaid}
-flowchart TD
-    A[("S3")] --> B[("Iceberg")]
-    B[("Iceberg")] --> C["DuckDB"]
-    C["DuckDB"] --> D["Polars"]
+flowchart TB
+
+    subgraph Storage["Storage Layer"]
+        A["S3"]
+    end
+
+    subgraph Table["Table Format Layer"]
+        B["Apache Iceberg"]
+    end
+
+    subgraph Compute["Compute Layer"]
+        C["DuckDB"]
+        D["Polars"]
+    end
+
+    A --> B
+
+    B --> C
+    B --> D
+
 classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class C,D proc
+
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class A,B storage
 

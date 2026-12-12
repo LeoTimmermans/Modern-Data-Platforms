@@ -7,20 +7,20 @@ subtitle: "Van ruwe data naar betrouwbare businessdata"
 
 Naarmate organisaties meer data verzamelen, ontstaat een belangrijk probleem:
 
-```text
+``` text
 Welke versie van de data is de juiste?
 ```
 
 Veel analytische problemen ontstaan niet door slechte algoritmen, maar doordat:
 
-- ruwe data direct wordt gebruikt;
-- datasets door elkaar heen lopen;
-- validaties ontbreken;
-- definities verschillen tussen teams.
+-   ruwe data direct wordt gebruikt;
+-   datasets door elkaar heen lopen;
+-   validaties ontbreken;
+-   definities verschillen tussen teams.
 
 Om dit probleem op te lossen werd de:
 
-```text
+``` text
 Medallion Architecture
 ```
 
@@ -28,11 +28,11 @@ geïntroduceerd.
 
 Deze architectuur wordt onder andere toegepast in:
 
-- Microsoft Fabric
-- Databricks
-- Delta Lake
-- Lakehouse-architecturen
-- Enterprise Data Platforms
+-   Microsoft Fabric
+-   Databricks
+-   Delta Lake
+-   Lakehouse-architecturen
+-   Enterprise Data Platforms
 
 Het model verdeelt data in drie lagen:
 
@@ -45,7 +45,7 @@ class A,B,C storage
 
 ```
 
----
+------------------------------------------------------------------------
 
 ## Wat Is Medallion Architecture?
 
@@ -55,12 +55,12 @@ Medallion Architecture organiseert data in kwaliteitslagen.
 
 Iedere laag verhoogt:
 
-- betrouwbaarheid;
-- consistentie;
-- bruikbaarheid;
-- businesswaarde.
+-   betrouwbaarheid;
+-   consistentie;
+-   bruikbaarheid;
+-   businesswaarde.
 
----
+------------------------------------------------------------------------
 
 ### Overzicht
 
@@ -79,25 +79,25 @@ class B,C,D storage
 
 ```
 
----
+------------------------------------------------------------------------
 
 ### Filosofie
 
 Niet:
 
-```text
+``` text
 één dataset
 ```
 
 maar:
 
-```text
+``` text
 verschillende stadia
 ```
 
 van dezelfde data.
 
----
+------------------------------------------------------------------------
 
 ## Waarom Medallion?
 
@@ -113,16 +113,16 @@ class A proc
 
 ```
 
----
+------------------------------------------------------------------------
 
 ### Problemen
 
-- geen historiek;
-- geen kwaliteitscontroles;
-- geen herleidbaarheid;
-- lastig debuggen.
+-   geen historiek;
+-   geen kwaliteitscontroles;
+-   geen herleidbaarheid;
+-   lastig debuggen.
 
----
+------------------------------------------------------------------------
 
 ### Met Medallion
 
@@ -141,19 +141,19 @@ class B,C,D storage
 
 ```
 
----
+------------------------------------------------------------------------
 
 ### Voordelen
 
-| Aspect | Voordeel |
-|------------|------------|
-| Traceerbaarheid | ✅ |
-| Data Quality | ✅ |
-| Herbruikbaarheid | ✅ |
-| Debugbaarheid | ✅ |
-| Schaalbaarheid | ✅ |
+| Aspect           | Voordeel |
+|------------------|----------|
+| Traceerbaarheid  | ✅       |
+| Data Quality     | ✅       |
+| Herbruikbaarheid | ✅       |
+| Debugbaarheid    | ✅       |
+| Schaalbaarheid   | ✅       |
 
----
+------------------------------------------------------------------------
 
 ## Bronze Layer
 
@@ -161,39 +161,39 @@ class B,C,D storage
 
 De Bronze Layer bevat:
 
-```text
+``` text
 ruwe data
 ```
 
----
+------------------------------------------------------------------------
 
 ### Eigenschappen
 
-| Kenmerk | Bronze |
-|------------|------------|
-| Ruw | ✅ |
-| Gevalideerd | ❌ |
-| Getransformeerd | ❌ |
-| Historie | ✅ |
-| Volledig | ✅ |
+| Kenmerk         | Bronze |
+|-----------------|--------|
+| Ruw             | ✅     |
+| Gevalideerd     | ❌     |
+| Getransformeerd | ❌     |
+| Historie        | ✅     |
+| Volledig        | ✅     |
 
----
+------------------------------------------------------------------------
 
 ### Voorbeelden
 
 Bronnen:
 
-- CRM
-- ERP
-- API
-- CSV
-- IoT
+-   CRM
+-   ERP
+-   API
+-   CSV
+-   IoT
 
----
+------------------------------------------------------------------------
 
 ### Structuur
 
-```text
+``` text
 bronze/
 
 customers/
@@ -203,7 +203,7 @@ sales/
 products/
 ```
 
----
+------------------------------------------------------------------------
 
 ## Bronze Regels
 
@@ -211,25 +211,25 @@ products/
 
 Data wordt niet gewijzigd.
 
----
+------------------------------------------------------------------------
 
 #### Correct
 
-```text
+``` text
 exact bewaren
 ```
 
----
+------------------------------------------------------------------------
 
 #### Niet Correct
 
-```text
+``` text
 opschonen
 corrigeren
 transformeren
 ```
 
----
+------------------------------------------------------------------------
 
 ## Waarom Bronze Bewaren?
 
@@ -237,31 +237,31 @@ transformeren
 
 Later moet je kunnen aantonen:
 
-```text
+``` text
 Wat ontvingen we werkelijk?
 ```
 
----
+------------------------------------------------------------------------
 
 ### Debugging
 
 Wanneer dashboards fout zijn:
 
-```text
+``` text
 Bronze controleren
 ```
 
----
+------------------------------------------------------------------------
 
 ### Herverwerking
 
 Nieuwe businessregels:
 
-```text
+``` text
 Bronze opnieuw verwerken
 ```
 
----
+------------------------------------------------------------------------
 
 ## CDC In Bronze
 
@@ -269,11 +269,11 @@ Bronze opnieuw verwerken
 
 CDC-events worden meestal eerst opgeslagen in Bronze.
 
----
+------------------------------------------------------------------------
 
 #### Voorbeeld
 
-```text
+``` text
 INSERT
 
 UPDATE
@@ -281,13 +281,13 @@ UPDATE
 DELETE
 ```
 
----
+------------------------------------------------------------------------
 
 ### Waarom?
 
 Volledige historie behouden.
 
----
+------------------------------------------------------------------------
 
 ## Silver Layer
 
@@ -295,43 +295,43 @@ Volledige historie behouden.
 
 Silver bevat:
 
-```text
+``` text
 opgeschoonde data
 ```
 
----
+------------------------------------------------------------------------
 
 ### Eigenschappen
 
-| Kenmerk | Silver |
-|------------|------------|
-| Gevalideerd | ✅ |
-| Duplicaten verwijderd | ✅ |
-| Datatypes correct | ✅ |
-| Business Rules | beperkt |
-| Historie | vaak ✅ |
+| Kenmerk               | Silver  |
+|-----------------------|---------|
+| Gevalideerd           | ✅      |
+| Duplicaten verwijderd | ✅      |
+| Datatypes correct     | ✅      |
+| Business Rules        | beperkt |
+| Historie              | vaak ✅ |
 
----
+------------------------------------------------------------------------
 
 ## Silver Transformaties
 
 ### Typische Acties
 
-| Actie | Voorbeeld |
-|---------|---------|
-| Typeconversies | string → date |
-| Null handling | null vervangen |
-| Duplicate removal | unieke records |
-| CDC merge | updates verwerken |
-| Mapping | landcodes standaardiseren |
+| Actie             | Voorbeeld                 |
+|-------------------|---------------------------|
+| Typeconversies    | string → date             |
+| Null handling     | null vervangen            |
+| Duplicate removal | unieke records            |
+| CDC merge         | updates verwerken         |
+| Mapping           | landcodes standaardiseren |
 
----
+------------------------------------------------------------------------
 
 ## Silver Met Polars
 
 ### Voorbeeld
 
-```python
+``` python
 (
     pl.scan_parquet(
         "bronze/sales.parquet"
@@ -346,7 +346,7 @@ opgeschoonde data
 )
 ```
 
----
+------------------------------------------------------------------------
 
 ## Silver Validaties
 
@@ -354,14 +354,14 @@ opgeschoonde data
 
 Controleer bijvoorbeeld:
 
-| Controle | Voorbeeld |
-|-----------|-----------|
+| Controle    | Voorbeeld   |
+|-------------|-------------|
 | Nullwaarden | customer_id |
-| Datatypes | sales |
-| Duplicaten | order_id |
-| Regels | sales > 0 |
+| Datatypes   | sales       |
+| Duplicaten  | order_id    |
+| Regels      | sales \> 0  |
 
----
+------------------------------------------------------------------------
 
 ## Gold Layer
 
@@ -369,50 +369,61 @@ Controleer bijvoorbeeld:
 
 Gold bevat:
 
-```text
+``` text
 business-ready datasets
 ```
 
----
+------------------------------------------------------------------------
 
 ### Eigenschappen
 
-| Kenmerk | Gold |
-|------------|------------|
-| Geoptimaliseerd voor BI | ✅ |
-| Geoptimaliseerd voor ML | ✅ |
-| Geaggregeerd | vaak ✅ |
-| Business definities | ✅ |
-| Dashboard-ready | ✅ |
+| Kenmerk                 | Gold    |
+|-------------------------|---------|
+| Geoptimaliseerd voor BI | ✅      |
+| Geoptimaliseerd voor ML | ✅      |
+| Geaggregeerd            | vaak ✅ |
+| Business definities     | ✅      |
+| Dashboard-ready         | ✅      |
 
----
+------------------------------------------------------------------------
 
 ## Voorbeelden Van Gold Data
 
 ### KPI Dataset
 
-| country | revenue |
-|-----------|-----------|
-| NL | 1.200.000 |
-| BE | 980.000 |
+| country | revenue   |
+|---------|-----------|
+| NL      | 1.200.000 |
+| BE      | 980.000   |
 
----
+------------------------------------------------------------------------
 
 ### Dashboard Dataset
 
-```text
+``` text
 sales_dashboard
 ```
 
----
+| date       | country | revenue | orders |
+|------------|---------|---------|--------|
+| 2025-01-01 | NL      | 120000  | 350    |
+| 2025-01-01 | BE      | 98000   | 275    |
+
+------------------------------------------------------------------------
 
 ### Forecast Dataset
 
-```text
+``` text
 monthly_sales_forecast
 ```
 
----
+| month   | predicted_revenue |
+|---------|-------------------|
+| 2025-07 | 1.250.000         |
+| 2025-08 | 1.310.000         |
+| 2025-09 | 1.370.000         |
+
+------------------------------------------------------------------------
 
 ## Business Logic In Gold
 
@@ -420,16 +431,16 @@ monthly_sales_forecast
 
 In Silver:
 
-```text
+``` text
 sales
 cost
 ```
 
----
+------------------------------------------------------------------------
 
 ### Gold
 
-```text
+``` text
 gross_profit
 
 margin_pct
@@ -437,7 +448,7 @@ margin_pct
 customer_segment
 ```
 
----
+------------------------------------------------------------------------
 
 ## Waarom Niet Alles In Gold?
 
@@ -445,13 +456,13 @@ customer_segment
 
 Wanneer alleen Gold bestaat:
 
-```text
+``` text
 geen herkomst
 geen historie
 geen herverwerking
 ```
 
----
+------------------------------------------------------------------------
 
 ### Daarom
 
@@ -466,7 +477,7 @@ class A,B,C storage
 
 ```
 
----
+------------------------------------------------------------------------
 
 ## Dataflow Door Het Lakehouse
 
@@ -489,7 +500,7 @@ class D,E,F storage
 
 ```
 
----
+------------------------------------------------------------------------
 
 ## Bronze → Silver
 
@@ -497,16 +508,16 @@ class D,E,F storage
 
 Data Quality
 
----
+------------------------------------------------------------------------
 
 ### Activiteiten
 
-- validaties
-- deduplicatie
-- typeconversies
-- merge logic
+-   validaties
+-   deduplicatie
+-   typeconversies
+-   merge logic
 
----
+------------------------------------------------------------------------
 
 ## Silver → Gold
 
@@ -514,33 +525,33 @@ Data Quality
 
 Businesswaarde
 
----
+------------------------------------------------------------------------
 
 ### Activiteiten
 
-- aggregaties
-- KPI's
-- dimensies
-- rapportagetabellen
+-   aggregaties
+-   KPI's
+-   dimensies
+-   rapportagetabellen
 
----
+------------------------------------------------------------------------
 
 ## DuckDB In Silver
 
 ### SQL Validaties
 
-```sql
+``` sql
 SELECT
     COUNT(*)
 FROM silver_sales
 WHERE sales < 0;
 ```
 
----
+------------------------------------------------------------------------
 
 ### Duplicate Detection
 
-```sql
+``` sql
 SELECT
     order_id,
     COUNT(*)
@@ -549,12 +560,13 @@ GROUP BY order_id
 HAVING COUNT(*) > 1;
 ```
 
----
+------------------------------------------------------------------------
 
 ## DuckDB In Gold
+
 ### KPI Berekening
 
-```sql
+``` sql
 SELECT
     country,
     SUM(sales)
@@ -562,7 +574,7 @@ FROM silver_sales
 GROUP BY country;
 ```
 
----
+------------------------------------------------------------------------
 
 ## Partitionering Per Laag
 
@@ -570,58 +582,57 @@ GROUP BY country;
 
 Vaak:
 
-```text
+``` text
 year/month/day
 ```
 
----
+------------------------------------------------------------------------
 
 ### Silver
 
 Vaak:
 
-```text
+``` text
 year/month
 ```
 
----
+------------------------------------------------------------------------
 
 ### Gold
 
 Vaak:
 
-```text
+``` text
 business-georiënteerd
 ```
 
 zoals:
 
-```text
+``` text
 country
 region
 segment
 ```
 
----
+------------------------------------------------------------------------
 
 ## Medallion En CDC
 
 ### Bronze
 
 CDC-events opslaan.
----
 
 ### Silver
 
 CDC verwerken.
 
----
+------------------------------------------------------------------------
 
 ### Gold
 
 Actuele status of KPI's publiceren.
 
----
+------------------------------------------------------------------------
 
 ### Workflow
 
@@ -637,7 +648,7 @@ class B,C,D storage
 
 ```
 
----
+------------------------------------------------------------------------
 
 ## Medallion En Incremental Loading
 
@@ -645,33 +656,33 @@ class B,C,D storage
 
 Nieuwe data:
 
-```text
+``` text
 Bronze
 ```
 
----
+------------------------------------------------------------------------
 
 Verwerken:
 
-```text
+``` text
 Silver
 ```
 
----
+------------------------------------------------------------------------
 
 Publiceren:
 
-```text
+``` text
 Gold
 ```
 
----
+------------------------------------------------------------------------
 
 ### Resultaat
 
 Minimale verwerking.
 
----
+------------------------------------------------------------------------
 
 ## Medallion En Machine Learning
 
@@ -679,18 +690,19 @@ Minimale verwerking.
 
 Features nog niet bruikbaar.
 
----
+------------------------------------------------------------------------
 
-### Silver  
+### Silver
+
 Potentiële features.
 
----
+------------------------------------------------------------------------
 
 ### Gold
 
 Feature Store datasets.
 
----
+------------------------------------------------------------------------
 
 ## Medallion En Power BI
 
@@ -698,27 +710,27 @@ Feature Store datasets.
 
 Power BI leest:
 
-```text
+``` text
 Gold
 ```
 
----
+------------------------------------------------------------------------
 
 ### Waarom Niet Bronze?
 
 Bronze bevat:
 
-- fouten;
-- duplicaten;
-- onvolledige data.
+-   fouten;
+-   duplicaten;
+-   onvolledige data.
 
----
+------------------------------------------------------------------------
 
 ## Typische Structuur
 
 ### Voorbeeld
 
-```text
+``` text
 lakehouse/
 
 bronze/
@@ -740,7 +752,7 @@ gold/
     customer_kpis/
 ```
 
----
+------------------------------------------------------------------------
 
 ## Prestatieoverwegingen
 
@@ -748,23 +760,23 @@ gold/
 
 Iedere laag heeft een duidelijke taak.
 
-| Laag | Doel |
-|---------|---------|
-| Bronze | opslag |
-| Silver | kwaliteit |
-| Gold | consumptie |
+| Laag   | Doel       |
+|--------|------------|
+| Bronze | opslag     |
+| Silver | kwaliteit  |
+| Gold   | consumptie |
 
----
+------------------------------------------------------------------------
 
 ### Resultaat
 
 Makkelijker:
 
-- schalen;
-- debuggen;
-- beheren.
+-   schalen;
+-   debuggen;
+-   beheren.
 
----
+------------------------------------------------------------------------
 
 ## Veelgemaakte Fouten
 
@@ -772,7 +784,7 @@ Makkelijker:
 
 Bronze moet immutabel blijven.
 
----
+------------------------------------------------------------------------
 
 ### Business Logic In Bronze
 
@@ -780,39 +792,38 @@ Niet doen.
 
 Businesslogica hoort thuis in:
 
-```text
+``` text
 Silver of Gold
 ```
 
----
+------------------------------------------------------------------------
 
-### Dashboards Op Silver  
+### Dashboards Op Silver
+
 Kan werken.
 
-Maar leidt vaak tot: 
-- dubbele definities;
-- inconsistenties.
+Maar leidt vaak tot: - dubbele definities; - inconsistenties.
 
----
+------------------------------------------------------------------------
 
 ### Geen Gold Layer
 
 Teams bouwen dan hun eigen berekeningen.
 
----
+------------------------------------------------------------------------
 
 ## Wanneer Gebruik Je Medallion?
 
-| Situatie | Medallion |
-|------------|------------|
-| Persoonlijk project | optioneel |
-| Team Analytics | aanbevolen |
-| Data Lake | aanbevolen |
-| Lakehouse | standaard |
-| Enterprise Platform | essentieel |
+| Situatie                  | Medallion  |
+|---------------------------|------------|
+| Persoonlijk project       | optioneel  |
+| Team Analytics            | aanbevolen |
+| Data Lake                 | aanbevolen |
+| Lakehouse                 | standaard  |
+| Enterprise Platform       | essentieel |
 | Machine Learning Platform | aanbevolen |
 
----
+------------------------------------------------------------------------
 
 ## Moderne Medallion Stack
 
@@ -820,80 +831,76 @@ Teams bouwen dan hun eigen berekeningen.
 
 ```{mermaid}
 flowchart TD
-    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Bronze")]
-    C[("Bronze")] --> D[("Silver")]
-    D[("Silver")] --> E[("Gold")]
-    E[("Gold")] --> F["DuckDB"]
-    F["DuckDB"] --> G["Polars"]
-    G["Polars"] --> H[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class H io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class F,G proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C,D,E storage
+    A[("OneLake / ADLS / S3")]
+    B[("Parquet + Delta/Iceberg")]
+    C[("Bronze")]
+    D[("Silver")]
+    E[("Gold")]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+
+    E --> F["DuckDB"]
+    E --> G["Polars"]
+    E --> H[/"Power BI"/]
+
+    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    class H io
+
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    class F,G proc
+
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    class A,B,C,D,E storage
 
 ```
 
----
+------------------------------------------------------------------------
 
 ## Best Practices
 
-::: {.callout-tip}
-
+::: callout-tip
 Bronze bevat altijd de originele brondata.
-
 :::
 
-::: {.callout-tip}
-
+::: callout-tip
 Voer kwaliteitscontroles uit in Silver.
-
 :::
 
-::: {.callout-tip}
-
+::: callout-tip
 Plaats businesslogica uitsluitend in Gold.
-
 :::
 
-::: {.callout-tip}
-
+::: callout-tip
 Gebruik Parquet als standaard opslagformaat in alle lagen.
-
 :::
 
-::: {.callout-tip}
-
+::: callout-tip
 Gebruik CDC en Incremental Loading tussen de lagen.
-
 :::
 
-::: {.callout-tip}
-
+::: callout-tip
 Laat dashboards uitsluitend op Gold datasets draaien.
-
 :::
 
-::: {.callout-tip}
-
+::: callout-tip
 Maak iedere laag reproduceerbaar vanuit de vorige laag.
-
 :::
 
 ## Samenvatting
 
 In dit hoofdstuk heb je geleerd:
 
-- wat de Medallion Architecture is;
-- waarom Bronze, Silver en Gold bestaan;
-- welke verantwoordelijkheden iedere laag heeft;
-- hoe CDC door de lagen stroomt;
-- hoe kwaliteitscontroles worden uitgevoerd;
-- hoe businesslogica wordt gescheiden van ruwe data;
-- hoe DuckDB en Polars binnen een Medallion-architectuur worden gebruikt;
-- waarom vrijwel alle moderne Lakehouses dit patroon volgen.
+-   wat de Medallion Architecture is;
+-   waarom Bronze, Silver en Gold bestaan;
+-   welke verantwoordelijkheden iedere laag heeft;
+-   hoe CDC door de lagen stroomt;
+-   hoe kwaliteitscontroles worden uitgevoerd;
+-   hoe businesslogica wordt gescheiden van ruwe data;
+-   hoe DuckDB en Polars binnen een Medallion-architectuur worden gebruikt;
+-   waarom vrijwel alle moderne Lakehouses dit patroon volgen.
 
 De Medallion Architecture vormt tegenwoordig het meest gebruikte ontwerpprincipe voor Lakehouses omdat het schaalbaarheid, betrouwbaarheid, governance en analytics combineert binnen één consistente architectuur.
 

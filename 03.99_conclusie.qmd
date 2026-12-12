@@ -1,410 +1,106 @@
 ---
-title: "Conclusie Van Deel III"
+title: "Conclusie van Deel III"
+subtitle: "Van losse dataverwerking naar een betrouwbaar data-platform"
 ---
 
-In Deel I hebben we geleerd wat data is.
+# Van dataverwerking naar data-engineering
 
-In Deel II hebben we geleerd hoe data kan worden verwerkt met:
+In Deel I leerden we de fundamenten van data kennen. In Deel II gingen we zelf aan de slag met het verwerken en analyseren van gegevens met Pandas, Polars en DuckDB. Deel III stelde vervolgens een grotere vraag: **hoe maken we van afzonderlijke bewerkingen een betrouwbaar systeem waarop anderen kunnen bouwen?**
 
-- Pandas;
-- Polars;
-- DuckDB.
+Een script dat vandaag een correct resultaat oplevert, is nog geen data-platform. Daarvoor moeten gegevens op het juiste moment beschikbaar zijn, controles doorstaan, begrijpelijk blijven voor gebruikers en veilig opnieuw kunnen worden verwerkt wanneer iets misgaat. Data-engineering gaat daarom niet alleen over snelheid of opslagcapaciteit, maar vooral over het zorgvuldig organiseren van de volledige weg van bron naar bruikbare informatie.
 
-Maar daarmee was slechts een deel van het probleem opgelost.
+# Vier inzichten om mee te nemen
 
-Een organisatie heeft namelijk niet alleen behoefte aan analyses.
+## 1. Kies opslag die past bij het gebruik
 
-Een organisatie heeft behoefte aan:
+We hebben gezien waarom Parquet, kolomgeoriënteerde verwerking en het scheiden van opslag en rekenkracht belangrijk zijn voor analytische toepassingen. Data Lakes bieden ruimte om uiteenlopende gegevens te bewaren; een lakehouse voegt daar mogelijkheden aan toe om gegevens gestructureerd te beheren en beschikbaar te stellen.
 
-```text
-Betrouwbare data
-```
+De les is niet dat één formaat of architectuur altijd de beste keuze is. De les is dat **de manier waarop data wordt opgeslagen invloed heeft op wat je er later efficiënt en betrouwbaar mee kunt doen**.
 
-en:
+## 2. Bouw herhaalbare gegevensstromen
 
-```text
-Een schaalbaar platform
-waarop analyses kunnen worden gebouwd.
-```
+Met ETL, incrementeel laden, Change Data Capture en partitionering leerden we gegevensstromen ontwerpen die ook na de eerste succesvolle uitvoering bruikbaar blijven. Polars en DuckDB bieden daarbij verschillende manieren om transformaties en analyses uit te voeren.
 
-Dat was precies het doel van Deel III.
+Het belangrijkste ontwerpprincipe is eenvoudig: een pipeline moet duidelijk maken welke gegevens worden verwerkt, wat ermee gebeurt en hoe je veilig verdergaat na een onderbreking. Automatisering heeft pas waarde wanneer de verwerking voorspelbaar en herstelbaar is.
 
----
+## 3. Maak betrouwbaarheid zichtbaar
 
-## Van Analyse Naar Data Platforms
+Een dataset is niet automatisch geschikt voor gebruik omdat deze zonder technische fout is geladen. We hebben daarom kwaliteitsregels, controles op ontbrekende waarden en referenties, en afspraken over de betekenis van gegevens behandeld.
 
-Aan het begin van dit deel werkten we nog vooral met datasets.
+In het eindproject kwamen daar **quality gates** en een **quarantine-zone** bij. Gegevens die niet aan de afgesproken eisen voldoen, verdwijnen niet stilzwijgend: ze worden apart bewaard voor onderzoek of herstel. Metadata, eigenaarschap en duidelijke definities helpen om fouten te begrijpen en het vertrouwen in de cijfers te behouden.
 
-Gaandeweg verschoof de focus naar:
+## 4. Denk verder dan de eerste geslaagde run
 
-```text
-Datasystemen
-```
+De Medallion Architecture gaf ons een herkenbare indeling: Bronze bewaart de brongegevens, Silver maakt ze consistent en Gold levert gegevensproducten voor de business. Orchestration verbindt de verwerkingsstappen; monitoring maakt zichtbaar of ze op tijd en met het verwachte resultaat draaien.
 
-We hebben geleerd dat succesvolle analytics- en AI-initiatieven niet ontstaan door dashboards of modellen.
+Daarmee verschuift de aandacht van **een programma dat werkt** naar **een dienst waarop gebruikers kunnen vertrouwen**. Dat vraagt om afspraken over beschikbaarheid, signalering bij problemen en een duidelijke verantwoordelijkheid voor herstel.
 
-Ze ontstaan door goede datafundamenten.
+# Van architectuur naar praktijk
 
----
+In het afsluitende retailproject van Deel III brachten we deze inzichten samen. De opdracht was om gegevens uit onder meer CRM, ERP, webshop en marketing te verwerken tot betrouwbare managementinformatie. Niet één techniek stond centraal, maar de samenwerking tussen de verschillende onderdelen.
 
-## De Evolutie Van Data
-
-Gedurende dit deel hebben we een volledige reis gemaakt:
+De gegevensstroom uit dat project laat zich samenvatten in één overzicht:
 
 ```{mermaid}
+%%| label: fig-deel-iii-platform
+%%| fig-cap: "Van operationele bronnen naar betrouwbare informatie, inclusief kwaliteitscontrole en monitoring."
 flowchart TD
-    A[/"Brondata"/] --> B[("Data Lake")]
-    B[("Data Lake")] --> C["Opschoning"]
-    C["Opschoning"] --> D["Validatie"]
-    D["Validatie"] --> E["Transformatie"]
-    E["Transformatie"] --> F[("Gold Layer")]
-    F[("Gold Layer")] --> G["Analytics"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D,E,G proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,F storage
+    A[/"CRM · ERP · Webshop · Marketing"/] --> B["Landing Zone"]
+    B --> C[("Bronze")]
+    C --> D["Quality Checks"]
+    D --> E{"Voldoet de data?"}
+    E -->|Ja| F[("Silver")]
+    E -->|Nee| G[("Quarantine")]
+    F --> H["Business Rules"]
+    H --> I[("Gold")]
+    I --> J["Analytics"]
+    J --> K[/"Dashboards"/]
+    D --> L["Monitoring"]
+    I --> L
+    L --> M["Alerts"]
+    M --> N("Data Engineer")
 
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+
+    class A,K io
+    class B,J proc
+    class C,F,I storage
+    class D,H,L quality
+    class G,M alert
+    class N actor
 ```
 
-Hiermee hebben we de fundering gelegd onder alles wat later volgt.
+Dit schema laat ook zien waarom de onderdelen niet los van elkaar kunnen worden beoordeeld. Een goed ontworpen Gold-dataset helpt weinig wanneer de bronlevering uitblijft. Een succesvolle nachtelijke verwerking is onvoldoende wanneer ongeldige records ongemerkt in een dashboard belanden. En een alert heeft weinig nut als niemand weet wie het probleem moet onderzoeken.
 
----
+De praktische opbrengst van het project is daarom groter dan een verzameling Parquet-bestanden en SQL-query's: we hebben een **samenhangende manier van werken** ontworpen, van bronontvangst tot controle, publicatie en beheer.
 
-## Wat Heb Je Geleerd?
+# De belangrijkste les
 
-Na afronding van Deel III begrijp je hoe moderne organisaties data beheren, structureren en beschikbaar maken.
+::: {.callout-important title="Betrouwbare informatie is het doel"}
+Analytics begint niet bij het dashboard en machine learning begint niet bij het model. Beide hebben gegevens nodig waarvan de herkomst, betekenis, kwaliteit en actualiteit voldoende duidelijk zijn.
+:::
 
----
+Dat betekent niet dat alle data foutloos moet zijn. Het betekent wel dat we bewust bepalen welke kwaliteit nodig is voor een bepaald gebruik, afwijkingen zichtbaar maken en voorkomen dat onbetrouwbare informatie ongemerkt als feit wordt gepresenteerd.
 
-### Data Engineering Fundamenten
+Een goede Data Engineer stelt daarom niet alleen de vraag *"Kan ik deze data verwerken?"*, maar ook: *"Kunnen anderen het resultaat begrijpen, controleren en vertrouwen?"*
 
-Je hebt geleerd:
+# Van data-engineering naar analytics
 
-- wat Data Engineering is;
-- welke rol Data Engineers spelen;
-- hoe data door organisaties stroomt;
-- waarom schaalbaarheid belangrijk is.
+Met Deel III hebben we een basis gelegd waarop verdere analyse mogelijk wordt. In Deel IV verschuift de aandacht naar wat we met die gegevens kunnen ontdekken: patronen, verschillen, verbanden, afwijkingen en voorspellingen.
 
----
+De datasets uit onze Silver- en Gold-lagen vormen daarbij een logisch vertrekpunt. We hoeven niet telkens opnieuw te beginnen met het verzamelen en opschonen van brongegevens. In plaats daarvan kunnen we ons richten op het stellen van goede vragen, het kiezen van passende analysemethoden en het kritisch interpreteren van uitkomsten.
 
-### Parquet
+Dat is een belangrijke overgang: **data-engineering maakt gegevens bruikbaar; analytics en data science proberen er betekenis aan te geven**. Beide disciplines blijven elkaar nodig hebben. Nieuwe analyses kunnen immers ook nieuwe eisen aan de data blootleggen.
 
-Je hebt geleerd waarom Parquet tegenwoordig de standaard is voor analytics workloads.
+# Afsluiting
 
-Je begrijpt:
+In Deel III hebben we geleerd om verder te kijken dan losse scripts en tabellen. We hebben gegevensstromen ontworpen, opslaglagen ingericht, kwaliteitscontroles toegevoegd en nagedacht over automatische uitvoering en beheer.
 
-- columnar storage;
-- compressie;
-- partitionering;
-- predicate pushdown.
+Daarmee is de belangrijkste stap gezet: van data verwerken voor één analyse naar **betrouwbare gegevens beschikbaar maken voor herhaald gebruik**.
 
----
-
-### Data Pipelines
-
-Je hebt geleerd hoe:
-
-```text
-Extract
-
-Transform
-
-Load
-```
-
-evolueerde naar moderne:
-
-```text
-Data Pipelines
-```
-
-met aandacht voor:
-
-- betrouwbaarheid;
-- herhaalbaarheid;
-- schaalbaarheid.
-
----
-
-### Data Quality
-
-Je hebt geleerd hoe data wordt gecontroleerd op:
-
-- volledigheid;
-- juistheid;
-- consistentie;
-- geldigheid.
-
-Want zonder betrouwbare data bestaat er geen betrouwbare analyse.
-
----
-
-### Data Lakes
-
-Je begrijpt nu waarom organisaties steeds vaker kiezen voor:
-
-```text
-Data Lakes
-```
-
-als centrale opslaglaag voor ruwe data.
-
----
-
-### Lakehouses
-
-Je hebt geleerd hoe:
-
-```text
-Data Lake
-
-+
-
-Data Warehouse
-```
-
-samenkomen in:
-
-```text
-Lakehouse Architectures
-```
-
-die analytics, BI en machine learning op één platform mogelijk maken.
-
----
-
-### Medallion Architecture
-
-Een van de belangrijkste concepten uit dit deel.
-
-Je begrijpt nu de rol van:
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
-en waarom deze architectuur tegenwoordig de standaard vormt binnen moderne data-platformen.
-
----
-
-### Data Modeling
-
-Je hebt geleerd hoe data wordt georganiseerd voor:
-
-- rapportages;
-- analytics;
-- machine learning.
-
----
-
-### DuckDB In Data Engineering
-
-Je hebt geleerd hoe DuckDB niet alleen een query-engine is, maar ook een Data Engineering-tool voor:
-
-- data-validatie;
-- aggregaties;
-- transformaties;
-- Lakehouse-workloads.
-
----
-
-### Polars Pipelines
-
-Je hebt geleerd hoe Polars kan worden ingezet voor:
-
-- schaalbare transformaties;
-- batchverwerking;
-- featureberekeningen;
-- moderne data pipelines.
-
----
-
-### Governance En Metadata
-
-Je begrijpt nu waarom succesvolle dataplatformen behoefte hebben aan:
-
-- documentatie;
-- eigenaarschap;
-- metadata;
-- governance.
-
----
-
-### Data Contracts
-
-Je hebt geleerd hoe teams afspraken kunnen maken over data voordat problemen ontstaan.
-
-Een belangrijk onderdeel van moderne DataOps-praktijken.
-
----
-
-## De Moderne Data Stack
-
-Gedurende dit deel zijn we steeds teruggekomen op dezelfde moderne architectuur:
-
-```{mermaid}
-flowchart TD
-    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Bronze / Silver / Gold")]
-    C[("Bronze / Silver / Gold")] --> D["DuckDB"]
-    D["DuckDB"] --> E["Polars"]
-    E["Polars"] --> F["Analytics & ML"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
-Dit patroon vormt tegenwoordig de basis van veel moderne data-platformen.
-
----
-
-## De Belangrijkste Les
-
-Misschien is de belangrijkste les uit Deel III:
-
-```text
-Analytics begint niet bij dashboards.
-
-Machine Learning begint niet bij modellen.
-
-Alles begint bij betrouwbare data.
-```
-
-Wanneer de fundering slecht is, worden ook:
-
-- rapportages;
-- voorspellingen;
-- AI-systemen;
-
-onbetrouwbaar.
-
-Goede Data Engineering voorkomt dat probleem.
-
----
-
-## Van Ontwikkelaar Naar Data Engineer
-
-Aan het begin van het boek lag de focus op:
-
-```text
-Hoe verwerk ik data?
-```
-
-Na Deel III verschuift die vraag naar:
-
-```text
-Hoe ontwerp ik een platform
-waarop iedereen data kan gebruiken?
-```
-
-Dat markeert de overgang van:
-
-```text
-Data gebruiker
-```
-
-naar:
-
-```text
-Data Engineer
-```
-
----
-
-## Vooruitblik
-
-Met Deel III beschikken we over een volledig modern datafundament.
-
-Nu ontstaat de volgende vraag:
-
-```text
-Wat kunnen we met deze data?
-```
-
-Dat brengt ons bij:
-
-```text
-Analytics & Data Science
-```
-
----
-
-## Deel IV – Analytics & Data Science
-
-In het volgende deel gaan we leren hoe organisaties data gebruiken om:
-
-- patronen te ontdekken;
-- afwijkingen te detecteren;
-- aanbevelingen te genereren;
-- voorspellingen te maken;
-- machine-learningmodellen te bouwen.
-
-We behandelen onder andere:
-
-- [Exploratory Data Analysis (EDA)](04.01_EDA.qmd)
-- [Statistical Foundations](04.02_statistical_foundations.qmd)
-- [Correlation & Covariance](04.03_correlation_covariance.qmd)
-- [Hypothesis Testing](04.04_hypothesis_testing.qmd)
-- [Feature Engineering](04.05_feature_engineering.qmd)
-- [Time Series Analytics](04.06_time_series.qmd)
-- [Anomaly Detection](04.07_anomaly_detection.qmd)
-- [Segmentatie](04.08_segmentatie.qmd)
-- [Recommendation Systems](04.09_recommandation_systems.qmd)
-- [Predictive Analytics](04.10_predictive_analytics.qmd)
-- [Machine Learning Pipelines](04.11_machine_learning_pipelines.qmd)
-- [Model Evaluation](04.12_model_evaluation.qmd)
-- [Feature Stores](04.13_feature_stores.qmd)
-- [End-to-End Data Science Project](04.14_end_to_end_project.qmd)
-
-## Afsluiting
-
-Deel III vormde de brug tussen:
-
-```text
-Data verwerken
-```
-
-en:
-
-```text
-Data benutten.
-```
-
-Je hebt geleerd hoe moderne organisaties data organiseren met:
-
-```text
-Parquet
-
-DuckDB
-
-Polars
-
-Data Lakes
-
-Lakehouses
-
-Medallion Architectures
-```
-
-en hoe deze componenten samen een schaalbaar fundament vormen voor analytics, machine learning en AI.
-
-Met deze fundering zijn we klaar voor de volgende stap:
-
-```text
-Van data naar inzichten.
-
-Van inzichten naar voorspellingen.
-
-Van voorspellingen naar intelligente systemen.
-```
-
-Dat is precies waar Deel IV begint.
+In Deel IV bouwen we daarop voort. De vraag is niet langer alleen hoe we data op de juiste plaats krijgen, maar vooral welke inzichten we eruit kunnen halen en hoe we die verantwoord gebruiken.
