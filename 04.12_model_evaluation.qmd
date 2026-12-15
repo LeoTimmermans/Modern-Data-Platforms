@@ -1,1106 +1,793 @@
 ---
 title: "Model Evaluation"
-subtitle: "Meten of een model werkelijk waarde toevoegt"
----
-
-## Inleiding
-
-In het vorige hoofdstuk hebben we geleerd hoe een Machine Learning Pipeline wordt opgebouwd:
-
-```{mermaid}
-flowchart TD
-    A["Data"] --> B["Features"]
-    B["Features"] --> C["Training"]
-    C["Training"] --> D["Voorspellingen"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-
-```
-
-Maar er blijft één cruciale vraag:
-
-```text
-Is het model eigenlijk goed?
-```
-
-Een model dat voorspellingen maakt is niet automatisch bruikbaar.
-
-Sterker nog:
-
-```text
-Iedereen kan een model trainen.
-
-Een goed model evalueren
-is veel moeilijker.
-```
-
-Model Evaluation richt zich op het objectief beoordelen van modelkwaliteit.
-
----
-
-## Waarom Model Evaluation?
-
-### Voorbeeld
-
-Model A:
-
-```text
-Accuracy = 90%
-```
-
----
-
-Model B:
-
-```text
-Accuracy = 85%
-```
-
----
-
-### Vraag
-
-Is Model A beter?
-
----
-
-### Antwoord
-
-Niet noodzakelijk.
-
-Soms vertelt accuracy slechts een klein deel van het verhaal.
-
----
-
-## Wat Is Model Evaluation?
-
-### Definitie
-
-Model Evaluation is het meten van de prestaties van een model op ongeziene data.
-
----
-
-### Doel
-
-Niet:
-
-```text
-Hoe goed leert het model?
-```
-
-maar:
-
-```text
-Hoe goed voorspelt het model
-op nieuwe data?
-```
-
----
-
-## Train Versus Test
-
-### Herhaling
-
-Training:
-
-```text
-Model leert patronen
-```
-
----
-
-Test:
-
-```text
-Model bewijst kwaliteit
-```
-
----
-
-### Workflow
-
-```{mermaid}
-flowchart TD
-    A["Dataset"] --> B["Train"]
-    B["Train"] --> C["Model"]
-    C["Model"] --> D["Test"]
-    D["Test"] --> E["Metrics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E proc
-
-```
-
----
-
-## Overfitting
-
-### Groot Gevaar
-
-Een model leert de trainingsdata uit het hoofd.
-
----
-
-### Resultaat
-
-Training:
-
-```text
-99% correct
-```
-
----
-
-Test:
-
-```text
-60% correct
-```
-
----
-
-### Probleem
-
-Slechte generalisatie.
-
----
-
-## Underfitting
-
-### Andere Extremiteit
-
-Model is te eenvoudig.
-
----
-
-### Resultaat
-
-Training:
-
-```text
-65%
-```
-
----
-
-Test:
-
-```text
-63%
-```
-
----
-
-### Probleem
-
-Te weinig geleerd.
-
----
-
-## Goede Generalisatie
-
-### Ideale Situatie
-
-Training:
-
-```text
-88%
-```
-
----
-
-Test:
-
-```text
-86%
-```
-
----
-
-### Resultaat
-
-Model werkt ook op nieuwe data.
-
----
-
-## Evaluatie Van Regressiemodellen
-
-### Regressie
-
-Voorspelt numerieke waarden.
-
----
-
-#### Voorbeelden
-
-```text
-Omzet
-
-Winst
-
-Temperatuur
-
-Vraag
-```
-
----
-
-## Error
-
-### Basisconcept
-
-```text
-Error
-
-=
-
-Werkelijk
-
--
-
-Voorspeld
-```
-
----
-
-#### Voorbeeld
-
-Werkelijk:
-
-```text
-100
-```
-
----
-
-Voorspeld:
-
-```text
-90
-```
-
----
-
-Fout:
-
-```text
-10
-```
-
----
-
-## Mean Absolute Error (MAE)
-
-### Definitie
-
-Gemiddelde absolute fout.
-
----
-
-### Formule
-
-```text
-abs(actual - predicted)
-```
-
----
-
-### Interpretatie
-
-Een MAE van:
-
-```text
-5
-```
-
-betekent:
-
-```text
-Gemiddeld 5 eenheden fout
-```
-
----
-
-### Voordelen
-
-| Eigenschap | MAE |
-|------------|------------|
-| Eenvoudig | ✅ |
-| Goed interpreteerbaar | ✅ |
-| Robuust | ✅ |
-
----
-
-## Root Mean Squared Error (RMSE)
-
-### Definitie
-
-Vergelijkbaar met MAE.
-
-Maar grotere fouten wegen zwaarder mee.
-
----
-
-### Waarom?
-
-Een fout van:
-
-```text
-100
-```
-
-is vaak erger dan:
-
-```text
-10 fouten van 10
-```
-
----
-
-### Gebruik
-
-Veel toegepast bij forecasting.
-
----
-
-## Vergelijking
-
-### MAE versus RMSE
-
-| Metric | Eigenschap |
-|------------|------------|
-| MAE | behandelt fouten gelijk |
-| RMSE | straft grote fouten extra |
-
----
-
-## R² Score
-
-### Definitie
-
-Meet hoeveel variantie wordt verklaard.
-
----
-
-### Schaal
-
-| R² | Interpretatie |
-|------------|------------|
-| 1.0 | perfect |
-| 0.8 | zeer goed |
-| 0.5 | redelijk |
-| 0 | geen voorspellende waarde |
-
----
-
-### Voorbeeld
-
-```text
-R² = 0.80
-```
-
----
-
-Model verklaart:
-
-```text
-80% van de variatie
-```
-
----
-
-## Evaluatie Van Classificatiemodellen
-
-### Classificatie
-
-Voorspelt categorieën.
-
----
-
-#### Voorbeelden
-
-```text
-Fraude?
-
-Ja/Nee
-```
-
----
-
-```text
-Churn?
-
-Ja/Nee
-```
-
----
-
-## Accuracy
-
-### Eenvoudigste Metric
-
-```text
-Correct voorspeld
-
-/
-
-Totaal
-```
-
----
-
-### Voorbeeld
-
-100 voorspellingen.
-
-90 correct.
-
----
-
-Accuracy:
-
-```text
-90%
-```
-
----
-
-## Probleem Met Accuracy
-
-### Dataset
-
-```text
-99% geen fraude
-
-1% fraude
-```
-
----
-
-Model voorspelt:
-
-```text
-Altijd "geen fraude"
-```
-
----
-
-Accuracy:
-
-```text
-99%
-```
-
----
-
-Maar:
-
-```text
-Nutteloos model
-```
-
----
-
-## Confusion Matrix
-
-### Fundament
-
-Voor classificatie.
-
----
-
-| | Werkelijk Positief | Werkelijk Negatief |
-|------------|------------|------------|
-| Voorspeld Positief | TP | FP |
-| Voorspeld Negatief | FN | TN |
-
----
-
-## True Positives
-
-### TP
-
-Model voorspelt:
-
-```text
-Fraude
-```
-
----
-
-Werkelijkheid:
-
-```text
-Fraude
-```
-
----
-
-Correct.
-
----
-
-## False Positives
-
-### FP
-
-Model voorspelt:
-
-```text
-Fraude
-```
-
----
-
-Werkelijkheid:
-
-```text
-Geen fraude
-```
-
----
-
-Fout alarm.
-
----
-
-## False Negatives
-
-### FN
-
-Model voorspelt:
-
-```text
-Geen fraude
-```
-
----
-
-Werkelijkheid:
-
-```text
-Fraude
-```
-
----
-
-Vaak de duurste fout.
-
----
-
-## Precision
-
-### Definitie
-
-Wanneer het model:
-
-```text
-Positief
-```
-
-zegt:
-
-hoe vaak heeft het gelijk?
-
----
-
-### Formule
-
-```text
-TP
-
-/
-
-(TP + FP)
-```
-
----
-
-### Gebruik
-
-Fraudedetectie.
-
-Spamfiltering.
-
----
-
-## Recall
-
-### Definitie
-
-Hoeveel echte positieve gevallen worden gevonden?
-
----
-
-### Formule
-
-```text
-TP
-
-/
-
-(TP + FN)
-```
-
----
-
-### Gebruik
-
-Belangrijk wanneer missen duur is.
-
----
-
-## Voorbeeld
-
-Ziekte detecteren.
-
----
-
-Gemiste patiënt:
-
-```text
-Ernstig
-```
-
----
-
-Recall wordt dan belangrijker.
-
----
-
-## Precision versus Recall
-
-### Trade-Off
-
-Hogere precision:
-
-```text
-Minder foutieve meldingen
-```
-
----
-
-Hogere recall:
-
-```text
-Meer gevonden gevallen
-```
-
----
-
-## F1-Score
-
-### Combinatie
-
-F1 combineert:
-
-```text
-Precision
-
-+
-
-Recall
-```
-
----
-
-### Waarom?
-
-Eén metric die beide meeneemt.
-
----
-
-### Schaal
-
-```text
-0 → slecht
-
-1 → perfect
-```
-
----
-
-## ROC Curve
-
-### Wat Is Het?
-
-Vergelijking tussen:
-
-- True Positive Rate
-- False Positive Rate
-
----
-
-### Gebruik
-
-Modelvergelijking.
-
----
-
-## AUC
-
-### Area Under Curve
-
-Samenvatting van ROC.
-
----
-
-### Interpretatie
-
-| AUC | Betekenis |
-|------------|------------|
-| 1.0 | perfect |
-| 0.9 | uitstekend |
-| 0.8 | goed |
-| 0.7 | bruikbaar |
-| 0.5 | willekeurig |
-
----
-
-## Baseline Vergelijking
-
-### Altijd Nodig
-
-Een model moet beter zijn dan:
-
-```text
-Willekeur
-```
-
-of
-
-```text
-Eenvoudige regel
-```
-
----
-
-### Voorbeeld
-
-Omzet voorspellen:
-
-```text
-Voorspel altijd gemiddelde
-```
-
----
-
-Nieuwe modellen moeten beter presteren.
-
----
-
-## Cross Validation
-
-### Probleem
-
-Eén train-test split kan toevallig gunstig zijn.
-
----
-
-### Oplossing
-
-Meerdere splits.
-
----
-
-### Proces
-
-```text
-Fold 1
-
-Fold 2
-
-Fold 3
-
-Fold 4
-
-Fold 5
-```
-
----
-
-### Resultaat
-
-Betrouwbaardere evaluatie.
-
----
-
-## Time Series Evaluation
-
-### Speciale Situatie
-
-Tijdreeksen mogen niet willekeurig worden verdeeld.
-
----
-
-#### Correct
-
-```{mermaid}
-flowchart TD
-    A["Verleden"] --> B["Toekomst"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
-```
-
----
-
-#### Niet
-
-```text
-Willekeurig
-```
-
----
-
-## Business Metrics
-
-### Belangrijk
-
-Technische metrics zijn niet altijd voldoende.
-
----
-
-### Voorbeelden
-
-| Technische Metric | Business Metric |
-|------------|------------|
-| Accuracy | omzet |
-| Recall | fraude voorkomen |
-| RMSE | voorraadkosten |
-| Precision | aantal foutieve alerts |
-
----
-
-## Lift
-
-### Marketing
-
-Vergelijk model met willekeur.
-
----
-
-#### Voorbeeld
-
-```text
-Zonder model
-
-2% conversie
-```
-
----
-
-```text
-Met model
-
-8% conversie
-```
-
----
-
-Lift:
-
-```text
-4×
-```
-
----
-
-## Evaluatie Workflow
-
-### Moderne Architectuur
-
-```{mermaid}
-flowchart TD
-    A("Feature Engineering") --> B["Training"]
-    B["Training"] --> C["Evaluatie"]
-    C["Evaluatie"] --> D["Vergelijking"]
-    D["Vergelijking"] --> E["Deployment"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class A actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E proc
-
-```
-
----
-
-## DuckDB Voor Evaluatie
-
-### Resultaten Samenvatten
-
-```sql
-SELECT
-    AVG(prediction),
-    AVG(actual)
-FROM predictions;
-```
-
----
-
-### Segmentanalyse
-
-```sql
-SELECT
-    segment,
-    AVG(error)
-FROM predictions
-GROUP BY segment;
-```
-
----
-
-## Polars Voor Evaluatie
-
-### Analyse
-
-```python
-(
-    pl.col("actual")
-    -
-    pl.col("prediction")
+subtitle: "Van modelscore naar een onderbouwde beslissing"
+jupyter: modern-data-platforms
+format: html
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Een model beoordelen
+
+In het vorige hoofdstuk bouwden we een reproduceerbare pipeline voor herhaalaankopen. Een werkende pipeline is nog geen goed model. De retailer wil weten welke klanten waarschijnlijk opnieuw bestellen, welke fouten het model maakt en of een selectie voor een campagne zinvol is. We beoordelen daarom niet alleen één score, maar ook drempels, kanskalibratie en prestaties op latere gegevens.
+
+De praktijkvoorbeelden zijn **synthetisch** en reproduceerbaar. Ze tonen geen echte klantresultaten of bewezen effecten van marketing.
+
+# De retailcase en een eerlijke testperiode
+
+We maken klant-peildata met Recency, Frequency en Monetary. De code hieronder is bewust zichtbaar: de lezer kan volgen hoe de fictieve waarden, de herhaalaankooplabels en de chronologische train/test-scheiding ontstaan. Oudere peildata vormen de training; de laatste drie peildata blijven buiten de modelontwikkeling. We vergelijken een logistisch regressiemodel met een constante baseline die voor iedereen dezelfde kans voorspelt.
+
+```{python}
+#| label: setup-model-evaluation
+#| echo: true
+import numpy as np
+import pandas as pd
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    confusion_matrix, accuracy_score, precision_score, recall_score,
+    f1_score, roc_curve, roc_auc_score, precision_recall_curve,
+    average_precision_score, brier_score_loss, mean_absolute_error,
+    mean_squared_error, r2_score
 )
-.abs()
-.mean()
+from sklearn.calibration import calibration_curve
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.model_selection import TimeSeriesSplit
+from plotnine import (
+    ggplot, aes, geom_tile, geom_text, geom_line, geom_point,
+    geom_col, geom_histogram, geom_hline, facet_wrap,
+    labs, theme_minimal, scale_fill_gradient, theme
+)
+
+# Een vaste seed zorgt ervoor dat iedere render dezelfde oefengegevens oplevert.
+rng = np.random.default_rng(63)
+
+# We maken vijftien maandelijkse peildata voor driehonderd fictieve klanten.
+# Iedere rij stelt één klant op één peildatum voor.
+peildata = pd.date_range("2025-01-01", periods=15, freq="MS")
+rijen = []
+for klant in range(1, 301):
+    # De verborgen activiteit verschilt per klant en bepaalt mede het koopgedrag.
+    # Deze simulatieparameter geven we later NIET aan het voorspelmodel.
+    activiteit = rng.beta(2, 6)
+    for peil in peildata:
+        # Recency: dagen sinds de laatste bestelling. Actievere klanten
+        # krijgen doorgaans een lagere recency. Begrens op 1 tot 365 dagen.
+        recency = int(np.clip(rng.exponential(55 / (0.3 + activiteit)), 1, 365))
+
+        # Frequency: aantal eerdere bestellingen in het fictieve meetvenster.
+        # Een Poissonverdeling geeft gehele aantallen, inclusief nul.
+        frequency = int(rng.poisson(1 + 13 * activiteit))
+
+        # Monetary: historische omzet. De orderwaarde wordt positief en
+        # rechts-scheef gesimuleerd met een lognormale verdeling.
+        monetary = float(frequency * rng.lognormal(4.2, 0.35))
+
+        # Maak een onderliggende kans op herhaalaankoop:
+        # meer aankopen/omzet verhogen die kans, langere recency verlaagt haar.
+        # De getallen zijn fictieve aannames, geen geschatte effecten.
+        logit = -2.1 + 0.12 * frequency - 0.012 * recency + 0.0002 * monetary
+        kans = 1 / (1 + np.exp(-logit))
+
+        # Trek een ja/nee-label op basis van die kans.
+        # 1 betekent herhaalaankoop binnen 30 dagen; 0 betekent geen aankoop.
+        label = int(rng.random() < kans)
+        rijen.append((klant, peil, recency, frequency, monetary, label))
+
+# Zet de gegenereerde waarnemingen om naar een DataFrame.
+data = pd.DataFrame(
+    rijen,
+    columns=["customer_id", "as_of_date", "recency", "frequency", "monetary", "repeat_30d"]
+)
+print("Aantal fictieve klant-peildata:", len(data))
+print(data.head())
+
+# Splits chronologisch: de laatste drie maanden zijn uitsluitend testdata.
+# De scaler en het model worden dus alleen op oudere gegevens gefit.
+features = ["recency", "frequency", "monetary"]
+splitdatum = peildata[-3]
+train = data.loc[data.as_of_date < splitdatum].copy()
+test = data.loc[data.as_of_date >= splitdatum].copy()
+model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000, random_state=63))
+model.fit(train[features], train["repeat_30d"])
+
+# Bewaar de werkelijke testlabels en voorspelde kansen voor alle evaluaties.
+y = test["repeat_30d"].to_numpy()
+p = model.predict_proba(test[features])[:, 1]
+
+# Eenvoudige baseline: iedereen krijgt het positieve aandeel uit training.
+baseline_p = np.repeat(train["repeat_30d"].mean(), len(test))
 ```
 
----
+De labels zijn in deze oefening gesimuleerd. Bij echte transacties moeten labels uit de dertig dagen **na** de peildatum komen en moet die periode volledig beschikbaar zijn. Houd de testperiode buiten alle keuzes over model en drempel.
 
-### Waarom?
+# Baseline en model vergelijken
 
-Snel evalueren van grote datasets.
+Een model moet meer bieden dan een eenvoudige referentie. De Brier Score meet de gemiddelde kwadratische fout van kansvoorspellingen; lager is beter. ROC AUC beoordeelt de rangschikking van positieve en negatieve gevallen, maar zegt op zichzelf niets over de juiste beslisdrempel.
 
----
-
-## Evaluatie In Een Lakehouse
-
-### Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("Gold Data")] --> B["Features"]
-    B["Features"] --> C["Model"]
-    C["Model"] --> D["Predictions"]
-    D["Predictions"] --> E["Evaluation"]
-    E["Evaluation"] --> F["Deployment"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
+```{python}
+#| label: evaluation-baseline
+print("Brier baseline:", round(brier_score_loss(y, baseline_p), 3))
+print("Brier model:", round(brier_score_loss(y, p), 3))
+print("ROC AUC model:", round(roc_auc_score(y, p), 3))
 ```
 
----
+# Confusion matrix: welke fouten maakt het model?
 
-## Veelgemaakte Fouten
+Om kansen om te zetten naar ja/nee-beslissingen kiezen we een drempel. Bij 0,50 voorspellen we een herhaalaankoop als de kans minstens 50% bedraagt. De vier uitkomsten zijn **TP** (terecht positief), **FP** (vals positief), **FN** (gemist positief) en **TN** (terecht negatief).
 
-### Alleen Accuracy Rapporteren
+```{python}
+#| label: confusion-matrix-data
+# Vergelijk voorspelde labels met de echte testlabels.
+drempel = 0.50
+voorspeld = (p >= drempel).astype(int)
+tn, fp, fn, tp = confusion_matrix(y, voorspeld, labels=[0, 1]).ravel()
+print({"TN": int(tn), "FP": int(fp), "FN": int(fn), "TP": int(tp)})
+```
 
-Vaak onvoldoende.
+```{python}
+#| label: fig-confusion-matrix
+#| fig-cap: "Confusion matrix op de testperiode bij een classificatiedrempel van 0,50."
+# Zet de vier aantallen om naar een matrix die Plotnine kan tekenen.
+cm_plot = pd.DataFrame([
+    ("Geen aankoop", "Geen aankoop", tn),
+    ("Herhaalaankoop", "Geen aankoop", fp),
+    ("Geen aankoop", "Herhaalaankoop", fn),
+    ("Herhaalaankoop", "Herhaalaankoop", tp),
+], columns=["voorspeld", "werkelijk", "aantal"])
+(ggplot(cm_plot, aes(x="voorspeld", y="werkelijk", fill="aantal"))
+ + geom_tile(color="white")
+ + geom_text(aes(label="aantal"), size=12)
+ + scale_fill_gradient(low="#f8fafc", high="#3b82f6")
+ + labs(title="Welke klanten zijn correct ingedeeld?", x="Voorspeld", y="Werkelijk", fill="Aantal")
+ + theme_minimal())
+```
 
----
+Een **False Positive** is een klant voor wie we een herhaalaankoop voorspellen terwijl die uitblijft. Een **False Negative** is een klant die wel bestelt maar niet als positief is geselecteerd. Welke fout zwaarder weegt, hangt af van de zakelijke beslissing.
 
-### Geen Testset Gebruiken
+# Accuracy, Precision, Recall en F1
 
-Leidt tot overschatting.
+- **Accuracy:** aandeel correcte voorspellingen. Bij weinig positieve gevallen kan dit misleidend zijn.
+- **Precision:** van de als positief geselecteerde klanten, welk deel bestelt daadwerkelijk?
+- **Recall:** van alle werkelijke herhaalkopers, welk deel werd gevonden?
+- **F1:** harmonisch gemiddelde van Precision en Recall.
 
----
+```{python}
+#| label: classification-metrics
+print(pd.DataFrame([{
+    "Accuracy": accuracy_score(y, voorspeld),
+    "Precision": precision_score(y, voorspeld, zero_division=0),
+    "Recall": recall_score(y, voorspeld, zero_division=0),
+    "F1": f1_score(y, voorspeld, zero_division=0),
+}]).round(3))
+```
 
-### Geen Baseline
+# Classificatiedrempels vergelijken
 
-Onbekend of het model echt waarde levert.
+Een lagere drempel selecteert doorgaans meer klanten en verhoogt vaak Recall, maar kan ook meer False Positives opleveren. We berekenen de metrics voor meerdere drempels. **De testset is hier alleen bedoeld om het effect te demonstreren.** In een echt project kies je de drempel op een afzonderlijke validatieset en beoordeel je die keuze pas daarna op test.
 
----
+```{python}
+#| label: threshold-analysis
+resultaten = []
+for grens in np.linspace(0.05, 0.75, 15):
+    labels = (p >= grens).astype(int)
+    tn_i, fp_i, fn_i, tp_i = confusion_matrix(y, labels, labels=[0, 1]).ravel()
+    resultaten.append({
+        "drempel": grens,
+        "Precision": precision_score(y, labels, zero_division=0),
+        "Recall": recall_score(y, labels, zero_division=0),
+        "F1": f1_score(y, labels, zero_division=0),
+        "FP": fp_i, "FN": fn_i,
+    })
+drempels = pd.DataFrame(resultaten)
+print(drempels.loc[drempels.drempel.round(2).isin([0.20, 0.35, 0.50])].round(3))
+```
 
-### Data Leakage
+```{python}
+#| label: fig-threshold-metrics
+#| fig-cap: "Precision, Recall en F1 bij verschillende classificatiedrempels op de oefentestset."
+lang = drempels.melt(id_vars="drempel", value_vars=["Precision", "Recall", "F1"], var_name="metric", value_name="waarde")
+(ggplot(lang, aes(x="drempel", y="waarde", color="metric"))
+ + geom_line(size=1.1)
+ + labs(title="Een drempel verandert de balans tussen fouten", x="Classificatiedrempel", y="Score", color="Metric")
+ + theme_minimal())
+```
 
-Resultaten lijken beter dan ze zijn.
+# ROC en Precision-Recall
 
----
+De **ROC-curve** zet de True Positive Rate uit tegen de False Positive Rate over verschillende drempels. De **Precision-Recall-curve** laat zien hoeveel geselecteerde klanten terecht positief zijn en hoeveel werkelijke positieve gevallen we terugvinden. Beide perspectieven zijn nuttig, zeker bij een laag aandeel positieve labels.
 
-### Alleen Technische Metrics
+```{python}
+#| label: fig-roc
+#| fig-cap: "ROC-curve voor het herhaalaankoopmodel; de stippellijn geeft een willekeurige rangschikking aan."
+fpr, tpr, _ = roc_curve(y, p)
+roc_data = pd.DataFrame({"fpr": fpr, "tpr": tpr})
+(ggplot(roc_data, aes(x="fpr", y="tpr"))
+ + geom_line(color="#3b82f6", size=1.1)
+ + geom_line(data=pd.DataFrame({"fpr":[0,1], "tpr":[0,1]}), linetype="dashed", color="#64748b")
+ + labs(title=f"ROC-curve (AUC {roc_auc_score(y,p):.2f})", x="False Positive Rate", y="True Positive Rate")
+ + theme_minimal())
+```
 
-Businessimpact ontbreekt.
+```{python}
+#| label: fig-precision-recall
+#| fig-cap: "Precision-Recall-curve met de gemiddelde precisie (Average Precision) van het model."
+prec, rec, _ = precision_recall_curve(y, p)
+pr_data = pd.DataFrame({"recall": rec, "precision": prec})
+(ggplot(pr_data, aes(x="recall", y="precision"))
+ + geom_line(color="#3b82f6", size=1.1)
+ + geom_hline(yintercept=y.mean(), linetype="dashed", color="#f97316")
+ + labs(title=f"Precision-Recall (AP {average_precision_score(y,p):.2f})", x="Recall", y="Precision")
+ + theme_minimal())
+```
 
----
+# Kanskalibratie
 
-## Prestatieoverwegingen
+Een model kan klanten goed rangschikken maar de kansen te hoog of te laag inschatten. We vergelijken daarom gemiddelde voorspelde kansen met geobserveerde percentages in kansgroepen. De **Brier Score** ondersteunt deze beoordeling, maar vervangt de kalibratiegrafiek niet.
 
-### Grote Datasets
+```{python}
+#| label: fig-model-calibration
+#| fig-cap: "Kalibratie: voorspelde kans tegenover het werkelijke aandeel herhaalaankopen per kansgroep."
+observed, predicted = calibration_curve(y, p, n_bins=8, strategy="quantile")
+cal = pd.DataFrame({"voorspeld": predicted, "waargenomen": observed})
+(ggplot(cal, aes(x="voorspeld", y="waargenomen"))
+ + geom_line(color="#3b82f6")
+ + geom_point(color="#f97316", size=2.8)
+ + geom_line(data=pd.DataFrame({"voorspeld":[0,1], "waargenomen":[0,1]}), linetype="dashed", color="#64748b")
+ + labs(title="Komen kansen overeen met waargenomen uitkomsten?", x="Voorspelde kans", y="Waargenomen aandeel")
+ + theme_minimal())
+```
 
-| Taak | Pandas | Polars | DuckDB |
-|------------|---------|---------|---------|
-| Error Analyse | ✅ | ✅✅ | ✅ |
-| Grote datasets | beperkt | ✅ | ✅ |
-| Segmentevaluatie | ✅ | ✅ | ✅ |
-| SQL-gebaseerde validatie | ❌ | ❌ | ✅ |
+# Overfitting, underfitting en modelcomplexiteit
 
----
+Een model kan de training uitstekend volgen en toch slecht generaliseren. We vergelijken daarom een reeks beslissingsbomen met oplopende maximale diepte. De training en validatie gebruiken uitsluitend **oude peildata**; de latere testperiode blijft buiten deze demonstratie.
 
-## Best Practices
+```{python}
+#| label: model-complexity
+# Maak een aparte chronologische validatie binnen de ontwikkeldata.
+val_start = peildata[-5]
+subtrain = train.loc[train.as_of_date < val_start]
+valid = train.loc[train.as_of_date >= val_start]
+complexiteit = []
+for diepte in [1, 2, 3, 4, 6, 10, 16]:
+    boom = DecisionTreeClassifier(max_depth=diepte, min_samples_leaf=5, random_state=63)
+    boom.fit(subtrain[features], subtrain["repeat_30d"])
+    complexiteit.extend([
+        {"diepte":diepte, "set":"Training", "AUC":roc_auc_score(subtrain["repeat_30d"], boom.predict_proba(subtrain[features])[:,1])},
+        {"diepte":diepte, "set":"Validatie", "AUC":roc_auc_score(valid["repeat_30d"], boom.predict_proba(valid[features])[:,1])},
+    ])
+complexiteit = pd.DataFrame(complexiteit)
+```
 
-::: {.callout-tip}
+```{python}
+#| label: fig-overfitting
+#| fig-cap: "ROC AUC op training en validatie bij toenemende boomdiepte."
+(ggplot(complexiteit, aes(x="diepte", y="AUC", color="set"))
+ + geom_line(size=1)
+ + geom_point(size=2)
+ + labs(title="Meer complexiteit helpt niet altijd op nieuwe data", x="Maximale boomdiepte", y="ROC AUC", color="Dataset")
+ + theme_minimal())
+```
 
-Gebruik altijd een afzonderlijke testset.
+Een groeiende kloof tussen training en validatie kan op overfitting wijzen. Als beide scores laag blijven, kan sprake zijn van underfitting. De juiste interpretatie hangt af van het probleem en de referentieprestaties.
+
+# Cross-validation en stabiliteit
+
+Eén validatieperiode kan toevallig gunstig zijn. Bij tijdsafhankelijke data gebruiken we meerdere chronologische folds. De preprocessing moet binnen iedere trainingsfold worden gefit. Bij herhaalde klant-peildata moeten we daarnaast letten op afhankelijkheid en overlappende labelvensters.
+
+```{python}
+#| label: time-folds
+# Toon hoe trainings- en validatieperioden elkaar opvolgen.
+# De reeks bestaat uit maandblokken; splits daarom op unieke maanden.
+maanden = sorted(train.as_of_date.unique())
+fold_scores = []
+for eind in [6, 8, 10]:
+    fit_rows = train.as_of_date.isin(maanden[:eind])
+    val_rows = train.as_of_date.isin(maanden[eind:eind+2])
+    fold_model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+    fold_model.fit(train.loc[fit_rows, features], train.loc[fit_rows, "repeat_30d"])
+    kans_fold = fold_model.predict_proba(train.loc[val_rows, features])[:,1]
+    fold_scores.append({"fold": len(fold_scores)+1, "ROC AUC": roc_auc_score(train.loc[val_rows, "repeat_30d"], kans_fold)})
+print(pd.DataFrame(fold_scores).round(3))
+```
+
+# Regressie-evaluatie: omzetvoorspellingen
+
+Bij regressie zijn de fouten numeriek. **MAE** meet de gemiddelde absolute fout, **RMSE** weegt grote fouten zwaarder en **R²** vergelijkt de kwadratische fout met een constante referentie op de beoordeelde data. R² kan negatief zijn; vaste labels zoals ‘goed’ bij 0,8 zijn niet universeel.  
+
+::: {.callout-note title="Waarom kan R² negatief zijn?"}
+
+R² wordt vaak uitgelegd als het percentage verklaarde variantie.
+Daardoor ontstaat gemakkelijk de indruk dat R² altijd tussen
+0 en 1 ligt. Dat is echter niet het geval.
+
+De formule is:
+
+$$
+R^2 = 1 - \frac{SS_{res}}{SS_{tot}}
+$$
+
+Hierbij is:
+
+- **SSres:** de som van de gekwadrateerde voorspellingsfouten.
+- **SStot:** de som van de gekwadrateerde afwijkingen ten opzichte
+  van het gemiddelde van de werkelijke waarden.
+
+Wanneer de voorspellingsfouten groter zijn dan de totale
+kwadratische afwijking rond het gemiddelde, wordt R² negatief.
+
+**Een negatieve R² betekent dus dat het model slechter voorspelt
+dan een eenvoudige referentie die steeds het gemiddelde van
+de werkelijke waarden voorspelt.**
+
+Dit kan vooral voorkomen wanneer we een model evalueren op
+nieuwe gegevens die niet voor training zijn gebruikt.
 
 :::
 
-::: {.callout-tip}
 
-Vergelijk modellen met een baseline.
+```{python}
+#| label: regression-evaluation
+# Maak een afzonderlijke synthetische testreeks en twee voorspellingen.
+werkelijk = 2500 + rng.normal(0, 250, 80)
+baseline = np.repeat(2500.0, len(werkelijk))
+voorspelling = werkelijk + rng.normal(0, 145, len(werkelijk))
+reg = pd.DataFrame({"werkelijk": werkelijk, "baseline": baseline, "model": voorspelling})
+for naam in ["baseline", "model"]:
+    print(naam, {
+        "MAE": round(mean_absolute_error(reg.werkelijk, reg[naam]), 2),
+        "RMSE": round(np.sqrt(mean_squared_error(reg.werkelijk, reg[naam])), 2),
+        "R2": round(r2_score(reg.werkelijk, reg[naam]), 3),
+    })
+```
+
+Dit is een **didactische demonstratie van metrics**, geen eerlijk getraind regressiemodel: de gesimuleerde modelvoorspelling is rechtstreeks uit de werkelijke waarde plus ruis gemaakt. Voor een echte vergelijking gebruik je de onafhankelijke voorspellingen uit hoofdstuk 61.
+
+```{python}
+#| label: fig-regression-errors
+#| fig-cap: "Absolute voorspelfouten voor twee illustratieve regressiereeksen."
+errors = pd.concat([
+    pd.DataFrame({"methode":"Baseline", "absolute_fout":abs(reg.werkelijk-reg.baseline)}),
+    pd.DataFrame({"methode":"Model (illustratief)", "absolute_fout":abs(reg.werkelijk-reg.model)}),
+])
+(ggplot(errors, aes(x="absolute_fout"))
+ + geom_histogram(bins=18, fill="#3b82f6", color="white")
+ + facet_wrap("methode", ncol=1)
+ + labs(title="Hoe groot zijn de regressiefouten?", x="Absolute fout", y="Aantal waarnemingen")
+ + theme_minimal())
+```
+
+# Welke evaluatiemaatstaf kies je?
+
+We hebben verschillende evaluatiemaatstaven gebruikt om
+de kwaliteit van regressie- en classificatiemodellen te
+beoordelen. Maar welke maatstaf is in een bepaalde situatie
+het meest geschikt?
+
+Het antwoord hangt niet alleen af van het type model,
+maar vooral van de **zakelijke vraag en de gevolgen van
+verkeerde voorspellingen**.
+
+Een model kan bijvoorbeeld een hoge Accuracy behalen,
+terwijl het nauwelijks herhaalaankopen herkent.
+Andersom kan een model met een hoge Recall veel relevante
+klanten vinden, maar tegelijkertijd veel onterechte
+positieve voorspellingen produceren.
+
+Daarom kiezen we evaluatiemaatstaven niet uitsluitend
+op basis van hun statistische eigenschappen.
+
+## Evaluatiemaatstaven voor classificatie
+
+Bij classificatie voorspellen we een categorie of een
+kans op een gebeurtenis.
+
+Welke maatstaf het belangrijkst is, hangt af van wat
+we met de voorspellingen willen bereiken.
+
+| Maatstaf | Wanneer gebruiken? | Belangrijk aandachtspunt |
+|---|---|---|
+| **Accuracy** | Wanneer klassen redelijk evenwichtig zijn en fouten vergelijkbare gevolgen hebben. | Kan misleidend zijn bij een scheve klasseverdeling. |
+| **Precision** | Wanneer False Positives kostbaar zijn. | Een hoge Precision kan samengaan met een lage Recall. |
+| **Recall** | Wanneer het belangrijk is zo weinig mogelijk positieve gevallen te missen. | Een hoge Recall kan veel False Positives opleveren. |
+| **F1-score** | Wanneer we Precision en Recall in één maatstaf willen combineren. | Houdt geen rekening met de werkelijke zakelijke kosten van fouten. |
+| **ROC AUC** | Wanneer we willen beoordelen hoe goed het model positieve en negatieve gevallen rangschikt. | Geeft niet aan welke classificatiedrempel zakelijk optimaal is. |
+| **Average Precision** | Wanneer positieve gevallen relatief zeldzaam zijn en we de kwaliteit van positieve selecties willen onderzoeken. | Moet worden geïnterpreteerd in relatie tot de prevalentie van de positieve klasse. |
+| **Brier Score** | Wanneer de kwaliteit van voorspelde kansen belangrijk is. | Meet meer dan alleen kalibratie. |
+| **Kalibratiegrafiek** | Wanneer we willen controleren of voorspelde kansen overeenkomen met waargenomen frequenties. | Kleine groepen kunnen onbetrouwbare schattingen opleveren. |
+
+### Voorbeeld: Top-N-klanten selecteren voor een marketingcampagne
+
+Stel dat de retailer 10.000 klanten heeft, maar vanwege een
+beperkt marketingbudget maximaal 500 klanten kan benaderen.
+
+Het classificatiemodel berekent voor iedere klant de voorspelde
+kans op een herhaalaankoop binnen dertig dagen.
+
+In plaats van een vaste classificatiedrempel te gebruiken,
+rangschikken we alle klanten van de hoogste naar de laagste
+voorspelde kans.
+
+Vervolgens selecteren we de **500 klanten met de hoogste
+voorspelde kans op herhaalaankoop**.
+
+Dit noemen we een **Top-N-selectie**.
+
+Het aantal geselecteerde klanten wordt bepaald door de
+beschikbare campagnecapaciteit, niet door een vooraf
+vastgestelde kansdrempel.
+
+#### Hoe beoordelen we deze selectie?
+
+Bij een Top-N-selectie zijn drie evaluatiemaatstaven
+bijzonder relevant.
+
+**Precision@N**
+
+Precision@N geeft aan welk percentage van de geselecteerde
+klanten daadwerkelijk opnieuw bestelt.
+
+$$
+Precision@N =
+\frac{\text{Aantal herhaalkopers in Top-N}}{N}
+$$
+
+**Recall@N**
+
+Recall@N geeft aan welk percentage van alle daadwerkelijke
+herhaalkopers zich in de geselecteerde groep bevindt.
+
+$$
+Recall@N =
+\frac{\text{Aantal herhaalkopers in Top-N}}
+{\text{Totaal aantal herhaalkopers}}
+$$
+
+**Lift@N**
+
+Lift@N vergelijkt het aandeel herhaalkopers in de geselecteerde
+groep met het aandeel herhaalkopers in de volledige populatie.
+
+$$
+Lift@N =
+\frac{Precision@N}
+{\text{Aandeel herhaalkopers in de populatie}}
+$$
+
+Een Lift@N groter dan 1 betekent dat de geselecteerde groep
+relatief meer herhaalkopers bevat dan de totale populatie.
+
+#### Rekenvoorbeeld
+
+Stel dat:
+
+- De retailer 10.000 klanten heeft.
+- Van deze klanten 3.000 opnieuw bestellen.
+- We de 500 klanten met de hoogste voorspelde kans selecteren.
+- Van deze 500 klanten er daadwerkelijk 300 opnieuw bestellen.
+
+We berekenen dan:
+
+**Precision@500**
+
+$$
+Precision@500 = \frac{300}{500}=0{,}60
+$$
+
+Van de geselecteerde klanten bestelt 60% daadwerkelijk opnieuw.
+
+**Recall@500**
+
+$$
+Recall@500 = \frac{300}{3.000}=0{,}10
+$$
+
+We hebben 10% van alle daadwerkelijke herhaalkopers geselecteerd.
+
+**Lift@500**
+
+Het aandeel herhaalkopers in de volledige populatie is:
+
+$$
+\frac{3.000}{10.000}=0{,}30
+$$
+
+De lift bedraagt:
+
+$$
+Lift@500 = \frac{0{,}60}{0{,}30}=2
+$$
+
+De geselecteerde groep bevat relatief twee keer zoveel
+herhaalkopers als de volledige klantpopulatie.
+
+#### Welke maatstaf is het belangrijkst?
+
+Wanneer de retailer maximaal 500 klanten kan benaderen,
+is **Precision@500** een logische primaire maatstaf.
+
+We willen immers zoveel mogelijk daadwerkelijke herhaalkopers
+binnen de beschikbare capaciteit identificeren.
+
+Recall@500 laat daarnaast zien welk deel van alle
+herhaalkopers we bereiken.
+
+Lift@500 maakt duidelijk hoeveel beter de selectie is
+dan een willekeurige selectie uit de klantpopulatie.
+
+De drie maatstaven beantwoorden dus verschillende vragen.
+
+::: {.callout-important title="Voorspelde herhaalaankoop is geen incrementele campagneopbrengst"}
+
+Een model dat klanten rangschikt op hun kans op herhaalaankoop,
+identificeert vooral klanten die waarschijnlijk opnieuw bestellen.
+
+Dat betekent niet automatisch dat deze klanten dankzij
+een marketingcampagne extra aankopen zullen doen.
+
+Sommige klanten zouden ook zonder campagne opnieuw bestellen.
+
+Wanneer het doel is om **extra omzet door een marketingactie**
+te realiseren, moeten we onderzoeken welke klanten daadwerkelijk
+door die actie worden beïnvloed.
+
+Daarvoor kunnen we een A/B-test of een upliftmodel gebruiken.
 
 :::
 
-::: {.callout-tip}
+### Voorbeeld: klanten selecteren voor een marketingcampagne
 
-Rapporteer meerdere metrics.
+Stel dat de retailer klanten wil selecteren voor een
+persoonlijke aanbieding.
+
+Iedere benaderde klant brengt marketingkosten met zich mee.
+
+Wanneer het model veel klanten selecteert die uiteindelijk
+niet opnieuw bestellen, kan de campagne onnodig duur worden.
+
+In deze situatie is **Precision** een belangrijke maatstaf.
+
+We willen immers weten:
+
+*Van alle geselecteerde klanten, welk percentage bestelt
+daadwerkelijk opnieuw?*
+
+Toch mogen we Recall niet negeren.
+
+Een model kan een hoge Precision bereiken door slechts
+een heel kleine groep klanten te selecteren.
+
+Daarom beoordelen we beide maatstaven samen.
+
+### Voorbeeld: zoveel mogelijk herhaalkopers herkennen
+
+Stel dat de retailer vooral wil begrijpen welke klanten
+binnenkort opnieuw bestellen.
+
+Het missen van potentiële herhaalkopers is dan een
+belangrijk aandachtspunt.
+
+In deze situatie krijgt **Recall** meer gewicht.
+
+We willen weten:
+
+*Van alle klanten die daadwerkelijk opnieuw bestellen,
+welk percentage hebben we vooraf herkend?*
+
+Een hoge Recall kan echter samengaan met veel
+False Positives.
+
+Ook hier blijft Precision dus relevant.
+
+### Voorbeeld: kansen gebruiken voor klantprioritering
+
+Soms willen we klanten niet direct indelen in
+herhaalkopers en niet-herhaalkopers.
+
+We willen hen rangschikken op basis van hun
+voorspelde kans op een nieuwe bestelling.
+
+Dan zijn **ROC AUC** en **Average Precision**
+nuttige maatstaven om de rangschikking te beoordelen.
+
+Wanneer we de voorspelde kansen ook als werkelijke
+kansschattingen willen gebruiken, moeten we daarnaast
+de **Brier Score en kalibratiegrafiek** onderzoeken.
+
+Een model kan klanten namelijk goed rangschikken,
+maar hun kansen systematisch te hoog of te laag
+inschatten.
+
+## Evaluatiemaatstaven voor regressie
+
+Bij regressie voorspellen we een numerieke waarde,
+zoals dagelijkse omzet, verkoopvolume of orderwaarde.
+
+Ook hier hangt de keuze van de evaluatiemaatstaf
+af van de toepassing.
+
+| Maatstaf | Wanneer gebruiken? | Belangrijk aandachtspunt |
+|---|---|---|
+| **MAE** | Wanneer we een begrijpelijke gemiddelde fout in de oorspronkelijke eenheid willen. | Grote fouten krijgen geen extra kwadratisch gewicht. |
+| **RMSE** | Wanneer grote voorspellingsfouten extra zwaar moeten meewegen. | Is gevoeliger voor uitschieters dan MAE. |
+| **R²** | Wanneer we de kwadratische voorspellingsfout willen vergelijken met een constante gemiddelde referentie. | Kan negatief zijn en heeft geen universele kwaliteitsgrenzen. |
+| **MAPE** | Wanneer procentuele fouten belangrijk zijn en de werkelijke waarden voldoende van nul verschillen. | Niet gedefinieerd bij werkelijke nulwaarden en instabiel bij waarden dicht bij nul. |
+| **WAPE** | Wanneer we de totale absolute fout willen relateren aan het totale werkelijke volume. | Kan misleidend zijn bij een klein totaal volume en is niet geschikt als de noemer nul is. |
+
+
+### Voorbeeld: dagelijkse omzet voorspellen
+
+De retailer wil weten hoeveel de voorspelde dagomzet
+gemiddeld afwijkt van de werkelijke omzet.
+
+Een **MAE van €150** betekent dat de absolute
+voorspellingsfout gemiddeld €150 bedraagt.
+
+Dat is voor een zakelijke gebruiker direct te begrijpen.
+
+MAE is daarom een geschikte primaire maatstaf.
+
+Wanneer uitzonderlijk grote fouten ernstige gevolgen
+hebben voor bijvoorbeeld voorraadplanning, voegen we
+**RMSE** toe.
+
+RMSE geeft grote afwijkingen extra gewicht.
+
+### Voorbeeld: omzet van verschillende winkels vergelijken
+
+Stel dat we omzetvoorspellingen maken voor winkels
+met sterk verschillende omzetniveaus.
+
+Een absolute fout van €500 heeft bij een kleine winkel
+een andere betekenis dan bij een grote winkel.
+
+Een relatieve maatstaf zoals **WAPE** kan dan
+aanvullende informatie bieden.
+
+WAPE wordt berekend als:
+
+$$
+WAPE =
+\frac{\sum_{i=1}^{n}|y_i-\hat{y}_i|}
+{\sum_{i=1}^{n}|y_i|}
+\times 100\%
+$$
+
+Hierbij is:
+
+- $y_i$ de werkelijke waarde.
+- $\hat{y}_i$ de voorspelde waarde.
+- De teller de totale absolute voorspellingsfout.
+- De noemer het totale absolute werkelijke volume.
+
+Bij een totale absolute voorspellingsfout van €5.000
+en een werkelijk omzetvolume van €100.000 bedraagt
+de WAPE 5%.
+
+WAPE is echter geen vervanging voor MAE of RMSE.
+
+De uitkomst hangt af van het totale volume en kan
+instabiel worden wanneer dat volume klein is.
+
+## De zakelijke vraag bepaalt de keuze
+
+De belangrijkste evaluatiemaatstaf hangt samen met
+de beslissing die we willen ondersteunen.
+
+| Zakelijke vraag | Primaire maatstaf | Aanvullende maatstaven |
+|---|---|---|
+| Welke klanten selecteren we voor een kostbare campagne? | Precision | Recall, kosten per geselecteerde klant |
+| Hoe herkennen we zoveel mogelijk herhaalkopers? | Recall | Precision, F1 |
+| Hoe goed rangschikken we klanten naar aankoopkans? | ROC AUC | Average Precision |
+| Zijn voorspelde aankoopkansen betrouwbaar? | Brier Score | Kalibratiegrafiek |
+| Hoeveel wijkt de dagelijkse omzet gemiddeld af? | MAE | RMSE, R² |
+| Hoe voorkomen we uitzonderlijk grote omzetfouten? | RMSE | MAE |
+| Hoe vergelijken we fouten bij verschillende omzetvolumes? | WAPE | MAE, RMSE |
+
+Deze tabel geeft richtlijnen, geen absolute regels.
+
+Bij belangrijke zakelijke beslissingen kunnen meerdere
+maatstaven noodzakelijk zijn.
+
+::: {.callout-important title="Kies de evaluatiemaatstaf vóór modeltraining"}
+
+De beste evaluatiemaatstaf is niet automatisch de
+maatstaf waarop een model de hoogste score behaalt.
+
+**Kies de primaire evaluatiemaatstaf op basis van
+de zakelijke vraag en de gevolgen van verkeerde
+voorspellingen.**
+
+Leg daarom vooraf vast:
+
+1. **De voorspelling:** welke uitkomst willen we voorspellen?
+2. **De zakelijke beslissing:** waarvoor gebruiken we de voorspelling?
+3. **De belangrijkste fouten:** welke verkeerde voorspellingen hebben de grootste gevolgen?
+4. **De primaire maatstaf:** waarop beoordelen en vergelijken we modellen?
+5. **De aanvullende maatstaven:** welke andere eigenschappen moeten we bewaken?
+6. **De acceptatiecriteria:** wanneer presteert het model voldoende goed ten opzichte van de baseline?
+
+Zo voorkomen we dat we achteraf alleen de
+gunstigste modelresultaten presenteren.
 
 :::
 
+## Van technische modelkwaliteit naar zakelijke waarde
+
+Een goede evaluatiescore betekent niet automatisch
+dat het model zakelijke waarde oplevert.
+
+Een model kan bijvoorbeeld uitstekend voorspellen
+welke klanten opnieuw zullen bestellen.
+
+Maar dat betekent niet dat een marketingcampagne
+bij deze klanten extra aankopen veroorzaakt.
+
+**Voorspellende nauwkeurigheid en het effect van
+een interventie zijn verschillende zaken.**
+
+Daarom beoordelen we eerst of het model betrouwbaar
+voorspelt en onderzoeken we vervolgens of het gebruik
+van die voorspellingen daadwerkelijk waarde toevoegt.
+
+Voor dat laatste kunnen we bijvoorbeeld een A/B-test
+uitvoeren, zoals behandeld in het hoofdstuk over
+Hypothesis Testing.
+
+# Prestaties per klantgroep
+
+Een gemiddeld goede score kan zwakke prestaties bij bepaalde klantgroepen verbergen. We bekijken daarom de Brier Score per groep, met voldoende waarnemingen per groep. De analyse is beschrijvend en verklaart geen oorzakelijke verschillen.
+
+```{python}
+#| label: segment-evaluation
+segmenten = test.copy()
+segmenten["kans"] = p
+segmenten["segment"] = pd.cut(segmenten["frequency"], bins=[-1, 3, 8, np.inf], labels=["Laag", "Midden", "Hoog"])
+segment_scores = segmenten.groupby("segment", observed=True).apply(
+    lambda g: pd.Series({"aantal":len(g), "Brier":brier_score_loss(g.repeat_30d, g.kans)}),
+    include_groups=False
+).reset_index()
+print(segment_scores.round(3))
+```
+
+# Van metrics naar zakelijke keuzes
+
+Een lagere drempel kan meer klanten selecteren voor een campagne, maar ook meer onnodige contacten opleveren. Kies een drempel daarom op **validatiegegevens** en op basis van vooraf afgesproken kosten en baten. Een hoge voorspelde kans betekent niet dat een korting de klant tot een extra aankoop beweegt. Dat vraagt een experiment of causale analyse.
+
+# Veelgemaakte fouten
+
+- Alleen Accuracy rapporteren bij een scheve klasseverdeling.
+- Een drempel kiezen op de testset en dezelfde testscore als onafhankelijk presenteren.
+- ROC AUC of R² universele kwaliteitslabels geven.
+- Kansscores verwarren met goed gekalibreerde kansen.
+- Preprocessing buiten de trainingsfolds fitten.
+- Alleen gemiddelde scores tonen en zwakke klantgroepen missen.
+- Voorspelkwaliteit verwarren met de opbrengst van een interventie.
+
+# Best Practices
+
 ::: {.callout-tip}
-
-Kies metrics die aansluiten bij de businessdoelstelling.
-
+- **Bewaar een onafhankelijke testperiode.** Gebruik validatie voor model- en drempelkeuzes.
+- **Begin met een baseline.** Complexiteit moet aantoonbaar meerwaarde leveren.
+- **Gebruik meerdere metrics.** Confusion matrix, Precision, Recall, F1, ROC AUC en kalibratie beantwoorden verschillende vragen.
+- **Onderzoek drempels vanuit de business.** Houd rekening met de kosten van False Positives en False Negatives.
+- **Controleer stabiliteit en subgroepen.** Een gemiddelde score kan problemen verbergen.
+- **Scheid voorspelling van interventie.** Een hoge kans bewijst geen effect van een campagne.
 :::
 
-::: {.callout-tip}
+# Samenvatting
 
-Gebruik cross validation wanneer mogelijk.
+Model Evaluation onderzoekt niet alleen of een model voorspellingen kan maken, maar welke fouten het maakt, hoe stabiel de resultaten zijn en hoe bruikbaar de voorspelde kansen zijn. We hebben de herhaalaankoopcase beoordeeld met een confusion matrix, drempelanalyse, ROC- en Precision-Recall-curves, kalibratie en chronologische validatie. Daarnaast hebben we regressiemetrics en prestaties per klantgroep onderzocht.
 
-:::
+In het volgende hoofdstuk over *Feature Stores* kijken we hoe dezelfde features betrouwbaar beschikbaar blijven voor training en productie.
 
-::: {.callout-tip}
+# Bronnen
 
-Gebruik DuckDB voor evaluatieanalyses op grote datasets.
+De oefendata en grafieken zijn synthetisch en met Python en Plotnine gemaakt.
 
-:::
-
-::: {.callout-tip}
-
-Gebruik Polars voor schaalbare foutanalyse.
-
-:::
-
-::: {.callout-tip}
-
-Meet zowel modelkwaliteit als zakelijke impact.
-
-:::
-
-## Samenvatting
-
-In dit hoofdstuk heb je geleerd:
-
-- waarom modelevaluatie belangrijk is;
-- wat overfitting en underfitting zijn;
-- hoe regressiemodellen worden geëvalueerd;
-- hoe classificatiemodellen worden geëvalueerd;
-- wat Accuracy, Precision, Recall en F1 betekenen;
-- hoe ROC-AUC werkt;
-- waarom baselines belangrijk zijn;
-- wat cross validation is;
-- hoe businessmetrics verschillen van modelmetrics;
-- hoe DuckDB en Polars worden ingezet voor evaluatie.
-
-Model Evaluation bepaalt uiteindelijk of een machine-learningmodel daadwerkelijk bruikbaar is. Zonder goede evaluatie is het onmogelijk om te weten of een model waarde toevoegt of slechts goed lijkt te presteren.
-
-In het volgende hoofdstuk behandelen we **Feature Stores**, waarin we onderzoeken hoe features centraal kunnen worden beheerd, gedeeld en hergebruikt binnen moderne analytics- en machine-learningplatformen.
+- [scikit-learn: classificatiemetrics](https://scikit-learn.org/stable/modules/model_evaluation.html)
+- [scikit-learn: kanskalibratie](https://scikit-learn.org/stable/modules/calibration.html)
+- [scikit-learn: TimeSeriesSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)

@@ -1,918 +1,357 @@
 ---
 title: "Statistical Foundations"
-subtitle: "De statistische basis van analytics en data science"
+subtitle: "Statistisch denken: van orderwaarden tot onzekerheid en Bayes"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom statistiek?
 
-In het vorige hoofdstuk hebben we geleerd hoe datasets kunnen worden verkend met:
+In het vorige hoofdstuk onderzochten we met Exploratory Data Analysis (EDA) de omzetontwikkeling van een retailer. We zagen hoe een grafiek verschillen zichtbaar maakt, maar niet vanzelf verklaart. Statistiek helpt ons om zulke waarnemingen nauwkeuriger te beschrijven en om te bepalen hoe zeker een conclusie is.
 
-```text
-Exploratory Data Analysis (EDA)
-```
+In dit hoofdstuk gebruiken we steeds dezelfde context: **verschillen orderwaarden tussen landen, en hoe betrouwbaar zijn de conclusies die we uit een steekproef trekken?** We beginnen met centrum en spreiding, bekijken verdelingen en steekproeven, en eindigen met de vraag hoe nieuwe informatie onze inschatting kan veranderen.
 
-Tijdens EDA komen vragen naar voren zoals:
+# De retailcase en onze oefendata
 
-- Wat is een normaal resultaat?
-- Hoe sterk varieert de data?
-- Is een verschil belangrijk?
-- Wat is een uitschieter?
-- Hoe betrouwbaar is een gemiddelde?
+We gebruiken **synthetische gegevens**, niet de echte data van een retailer. Alle resultaten en figuren zijn didactische illustraties. De vaste random seed maakt de uitkomsten reproduceerbaar. Deze dataset staat op zichzelf: het hoofdstuk kan dus onafhankelijk van het vorige hoofdstuk bestudeerd worden.
 
-Om deze vragen te beantwoorden hebben we statistiek nodig.
+Installeer de benodigdheden in de uv-projectomgeving met `uv add numpy pandas polars duckdb pyarrow plotnine scipy ipykernel`. Selecteer voor Quarto de Jupyter-kernel van diezelfde omgeving.
 
-Statistiek vormt de theoretische fundering onder:
-
-- Business Intelligence;
-- Analytics;
-- Machine Learning;
-- AI;
-- Forecasting;
-- Experimenten.
-
-Vrijwel iedere analytische techniek bouwt uiteindelijk voort op statistische principes.
-
----
-
-## Waarom Statistiek?
-
-### Voorbeeld
-
-Stel:
-
-| Klant | Omzet |
-|---------|---------|
-| A | 100 |
-| B | 120 |
-| C | 130 |
-| D | 150 |
-| E | 10.000 |
-
----
-
-### Vraag
-
-Wat is een typische omzet?
-
----
-
-#### Gemiddelde
-
-```text
-2.100
-```
-
----
-
-#### Mediaan
-
-```text
-130
-```
-
----
-
-### Conclusie
-
-Zonder statistische kennis kunnen dezelfde data tot verkeerde conclusies leiden.
-
----
-
-## Populatie En Steekproef
-
-### Populatie
-
-De volledige groep.
-
----
-
-#### Voorbeelden
-
-```text
-Alle klanten
-
-Alle transacties
-
-Alle inwoners
-```
-
----
-
-### Steekproef
-
-Een subset van de populatie.
-
----
-
-#### Voorbeeld
-
-```text
-1.000 klanten
-```
-
-uit:
-
-```text
-10 miljoen klanten
-```
-
----
-
-### Waarom Belangrijk?
-
-Vaak beschikken we niet over de volledige populatie.
-
----
-
-## Beschrijvende Statistiek
-
-### Definitie
-
-Beschrijvende statistiek vat data samen.
-
----
-
-### Veelgebruikte Maten
-
-| Maat | Doel |
-|---------|---------|
-| Mean | gemiddelde |
-| Median | midden |
-| Mode | meest voorkomende waarde |
-| Min | minimum |
-| Max | maximum |
-| Variance | spreiding |
-| Std Dev | standaardafwijking |
-
----
-
-## Mean (Gemiddelde)
-
-### Definitie
-
-```text
-Som van alle waarden
-
-gedeeld door
-
-aantal waarden
-```
-
----
-
-### Pandas
-
-```python
-df["sales"].mean()
-```
-
----
-
-### Polars
-
-```python
-pl.col("sales")
-  .mean()
-```
-
----
-
-### DuckDB
-
-```sql
-SELECT AVG(sales)
-FROM sales;
-```
-
----
-
-## Mediaan
-
-### Definitie
-
-De middelste waarde van een gesorteerde reeks.
-
----
-
-### Waarom Belangrijk?
-
-Robuuster tegen uitschieters.
-
----
-
-#### Pandas
-
-```python
-df["sales"].median()
-```
-
----
-
-#### Polars
-
-```python
-pl.col("sales")
-  .median()
-```
-
----
-
-#### DuckDB
-
-```sql
-SELECT MEDIAN(sales)
-FROM sales;
-```
-
----
-
-## Modus
-
-### Definitie
-
-De meest voorkomende waarde.
-
----
-
-#### Voorbeeld
-
-```text
-NL
-NL
-NL
-BE
-DE
-```
-
----
-
-#### Modus
-
-```text
-NL
-```
-
----
-
-### Pandas
-
-```python
-df["country"].mode()
-```
-
----
-
-## Variantie
-
-### Wat Meet Variantie?
-
-Variantie meet:
-
-```text
-hoe verspreid data is
-```
-
-rond het gemiddelde.
-
----
-
-### Lage Variantie
-
-```text
-100
-101
-102
-103
-```
-
----
-
-### Hoge Variantie
-
-```text
-10
-100
-1000
-10000
-```
-
----
-
-## Variantie Berekenen
-
-### Pandas
-
-```python
-df["sales"].var()
-```
-
----
-
-### Polars
-
-```python
-pl.col("sales")
-  .var()
-```
-
----
-
-### DuckDB
-
-```sql
-SELECT VARIANCE(sales)
-FROM sales;
-```
-
----
-
-## Standaarddeviatie
-
-### Wat Is Het?
-
-De wortel van de variantie.
-
----
-
-### Waarom Belangrijk?
-
-Standaarddeviatie gebruikt dezelfde schaal als de originele data.
-
----
-
-#### Pandas
-
-```python
-df["sales"].std()
-```
-
----
-
-#### Polars
-
-```python
-pl.col("sales")
-  .std()
-```
-
----
-
-#### DuckDB
-
-```sql
-SELECT STDDEV(sales)
-FROM sales;
-```
-
----
-
-## Interpretatie
-
-### Kleine Standaarddeviatie
-
-```text
-Waarden liggen dicht bij elkaar
-```
-
----
-
-### Grote Standaarddeviatie
-
-```text
-Waarden verschillen sterk
-```
-
----
-
-## Minimum En Maximum
-
-### Pandas
-
-```python
-df["sales"].min()
-
-df["sales"].max()
-```
-
----
-
-### Polars
-
-```python
-pl.col("sales").min()
-
-pl.col("sales").max()
-```
-
----
-
-### DuckDB
-
-```sql
-SELECT
-    MIN(sales),
-    MAX(sales)
-FROM sales;
-```
-
----
-
-## Range
-
-### Definitie
-
-```text
-Maximum - Minimum
-```
-
----
-
-### Voorbeeld
-
-```text
-1000 - 100
-=
-900
-```
-
----
-
-### Gebruik
-
-Eenvoudige maat voor spreiding.
-
----
-
-## Percentielen
-
-### Definitie
-
-Percentielen verdelen een dataset in delen.
-
----
-
-### Veelgebruikte Percentielen
-
-| Percentiel | Betekenis |
-|------------|------------|
-| P25 | eerste kwartiel |
-| P50 | mediaan |
-| P75 | derde kwartiel |
-| P95 | hoge waarden |
-| P99 | extreme waarden |
-
----
-
-## Percentielen Berekenen
-
-### Pandas
-
-```python
-df["sales"]
-  .quantile(0.95)
-```
-
----
-
-### Polars
-
-```python
-pl.col("sales")
-  .quantile(0.95)
-```
-
----
-
-### DuckDB
-
-```sql
-SELECT
-quantile_cont(
-    sales,
-    0.95
+```{python}
+#| label: setup-statistics
+import numpy as np
+import pandas as pd
+import polars as pl
+import duckdb
+from scipy.stats import norm
+from plotnine import (
+    ggplot, aes, geom_histogram, geom_boxplot, geom_density,
+    geom_line, geom_vline, geom_col, facet_wrap,
+    labs, theme_minimal, theme, scale_fill_manual
 )
-FROM sales;
+
+rng = np.random.default_rng(53)
+records = []
+for land, gemiddelde_log, n in [("NL", 4.50, 600), ("DE", 4.58, 450), ("FR", 4.40, 350)]:
+    waarden = rng.lognormal(mean=gemiddelde_log, sigma=0.55, size=n)
+    records.extend((land, float(v)) for v in waarden)
+orders = pd.DataFrame(records, columns=["country", "sales"])
+orders["sales"] = orders["sales"].round(2)
+print(orders.groupby("country")["sales"].agg(["count", "mean", "median"]).round(2))
 ```
 
----
+Voor de voorbeelden nemen we aan dat de bedragen dezelfde valuta hebben en dat iedere rij één order vertegenwoordigt. In echte analyses moet je daarnaast definities van omzet, retouren, btw en de herkomst van de gegevens controleren.
 
-## Kwartielen
+# Populatie en steekproef
 
-### Definitie
+De **populatie** is de volledige groep waarover we iets willen weten, bijvoorbeeld alle orders van de retailer in een bepaald jaar. Een **steekproef** is een selectie uit die groep. We gebruiken een steekproef wanneer we niet alle waarnemingen hebben of kunnen onderzoeken.
 
-De dataset wordt verdeeld in vier gelijke delen.
+Een populatiegemiddelde noteren we met $\mu$ (mu); het gemiddelde van een steekproef met $\bar{x}$. Het steekproefgemiddelde is een schatting, geen garantie dat we het werkelijke populatiegemiddelde exact kennen.
 
----
+De manier van selecteren is belangrijk: als we uitsluitend orders uit één drukke winkel analyseren, hoeft de uitkomst niet representatief te zijn voor alle winkels. **Meer waarnemingen herstellen geen systematisch vertekende selectie.**
 
-#### Overzicht
+# Centrum: wat is een typische order?
 
-```text
-Q1 25%
+## Gemiddelde, mediaan en modus
 
-Q2 50%
+Het **gemiddelde** is de som van de waarden gedeeld door hun aantal. De **mediaan** is de middelste waarde na sorteren; bij een even aantal waarden nemen we het gemiddelde van de twee middelste waarden. De **modus** is de meest voorkomende waarde, vooral bruikbaar bij categorieën.
 
-Q3 75%
+Neem vijf orderwaarden: 100, 120, 130, 150 en 10.000. Het gemiddelde is 2.100, de mediaan 130. Een enkele zeer grote order beïnvloedt het gemiddelde sterk, maar verschuift de mediaan veel minder. Beide maten zijn correct, alleen beantwoorden ze verschillende vragen.
+
+```{python}
+print("Gemiddelde:", round(orders["sales"].mean(), 2))
+print("Mediaan:", round(orders["sales"].median(), 2))
+print("Modus land:", orders["country"].mode().iloc[0])
 ```
 
----
-
-### Gebruik
-
-Belangrijk voor:
-
-- outlier detectie;
-- boxplots;
-- distributieanalyse.
-
----
-
-## Interquartile Range (IQR)
-
-### Formule
-
-```text
-IQR = Q3 - Q1
+```{python}
+#| label: fig-stat-histogram
+#| fig-cap: "Synthetische orderwaarden: de verdeling is rechts-scheef, waardoor gemiddelde en mediaan uiteen kunnen lopen."
+(ggplot(orders, aes(x="sales"))
+ + geom_histogram(bins=35, fill="#3b82f6", color="white")
+ + geom_vline(xintercept=orders["sales"].mean(), color="#f97316", linetype="dashed")
+ + geom_vline(xintercept=orders["sales"].median(), color="#1e293b", linetype="dotted")
+ + labs(title="Verdeling van orderwaarden", x="Orderwaarde", y="Aantal orders")
+ + theme_minimal())
 ```
 
----
+De oranje streep markeert het gemiddelde; de donkere stippellijn de mediaan. Kijk eerst naar de vorm van de verdeling voordat je één samenvattend cijfer als 'typisch' presenteert.
 
-### Waarom Belangrijk?
+# Spreiding: hoe verschillend zijn orders?
 
-Outliers opsporen.
+Een gemiddelde zegt weinig over de onderlinge verschillen. De **range** is maximum minus minimum, maar reageert sterk op uitschieters. **Variantie** vat gekwadrateerde afwijkingen van het gemiddelde samen. De **standaarddeviatie** is de wortel van de variantie en heeft daardoor dezelfde eenheid als de oorspronkelijke waarden.
 
----
+Voor een populatie met $N$ waarden geldt:
 
-#### Regel
+$$\sigma^2 = \frac{1}{N}\sum_{i=1}^{N}(x_i-\mu)^2$$
 
-```text
-Q3 + 1.5 × IQR
+Voor een steekproef met $n$ waarden gebruiken we doorgaans:
+
+$$s^2 = \frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})^2$$
+
+De deler $n-1$ corrigeert voor het feit dat het steekproefgemiddelde uit dezelfde gegevens is geschat. Zo is $s^2$ onder gebruikelijke aannames een onvertekende schatter van de populatievariantie. Het verschil tussen $n$ en $n-1$ wordt bij grote steekproeven kleiner, maar moet bij vergelijking van software-uitkomsten wel expliciet zijn.
+
+```{python}
+print("Steekproefvariantie:", round(orders["sales"].var(ddof=1), 2))
+print("Populatievariantie van deze oefentabel:", round(orders["sales"].var(ddof=0), 2))
+print("Steekproefstandaarddeviatie:", round(orders["sales"].std(ddof=1), 2))
 ```
 
----
-
-en
-
-```text
-Q1 - 1.5 × IQR
+```{python}
+#| label: fig-stat-spreiding
+#| fig-cap: "Twee synthetische verdelingen met ongeveer hetzelfde centrum maar verschillende spreiding."
+vergelijking = pd.DataFrame({
+    "waarde": np.r_[rng.normal(100, 8, 1500), rng.normal(100, 26, 1500)],
+    "groep": ["Kleine spreiding"] * 1500 + ["Grote spreiding"] * 1500,
+})
+(ggplot(vergelijking, aes(x="waarde", color="groep"))
+ + geom_density(size=1.1)
+ + labs(title="Gelijk centrum, andere spreiding", x="Waarde", y="Dichtheid", color="Groep")
+ + theme_minimal())
 ```
 
----
+Twee groepen kunnen hetzelfde gemiddelde hebben terwijl de ene groep veel minder voorspelbaar is. Daarom rapporteer je centrum en spreiding bij voorkeur samen.
 
-## Distributies
+# Percentielen, kwartielen en IQR
 
-### Wat Is Een Distributie?
+Het 25e, 50e en 75e percentiel noemen we respectievelijk het eerste kwartiel ($Q_1$), de mediaan en het derde kwartiel ($Q_3$). De **interkwartielafstand** is $IQR=Q_3-Q_1$: de breedte van de middelste helft van de verdeling.
 
-De manier waarop waarden verdeeld zijn.
+Een veelgebruikte signaleringsregel markeert waarden buiten $Q_1-1{,}5\times IQR$ en $Q_3+1{,}5\times IQR$. Dat zijn *mogelijke* uitschieters, niet noodzakelijk fouten. Ook het 95e percentiel is een positie in de verdeling, geen automatische kwaliteitsgrens.
 
----
-
-### Voorbeelden
-
-```text
-Normaal verdeeld
+```{python}
+q1, q3 = orders["sales"].quantile([0.25, 0.75])
+iqr = q3 - q1
+print(f"Q1={q1:.2f}; Q3={q3:.2f}; IQR={iqr:.2f}")
+print("P95:", round(orders["sales"].quantile(0.95), 2))
 ```
 
-```text
-Scheef verdeeld
+```{python}
+#| label: fig-stat-boxplot
+#| fig-cap: "Boxplots tonen de mediaan, kwartielen en mogelijke uitschieters per land."
+(ggplot(orders, aes(x="country", y="sales", fill="country"))
+ + geom_boxplot(outlier_alpha=0.35, show_legend=False)
+ + scale_fill_manual(values={"NL":"#3b82f6", "DE":"#f97316", "FR":"#64748b"})
+ + labs(title="Orderwaarden per land", x="Land", y="Orderwaarde")
+ + theme_minimal())
 ```
 
-```text
-Bimodaal
-```
+Let op: software kan percentielen verschillend interpoleren. Voor vergelijkbare resultaten moeten dezelfde methode en dezelfde behandeling van ontbrekende waarden worden gebruikt.
 
----
+# Verdelingen en scheefheid
 
-## Normale Verdeling
+Een **verdeling** beschrijft hoe vaak verschillende waarden voorkomen. Ze kan symmetrisch, scheef of meerpiekig zijn. Veel orderbedragen zijn rechts-scheef: veel kleinere bestellingen en enkele zeer grote.
 
-### Belangrijkste Verdeling
+**Scheefheid** (*skewness*) beschrijft de asymmetrie. **Kurtosis** is gevoelig voor zware staarten en extreme afwijkingen, maar is geen eenvoudige telling van uitschieters. Voor een eerste analyse zijn histogrammen en boxplots vaak begrijpelijker dan één extra coëfficiënt.
 
-Ook wel:
+De normale verdeling is een symmetrische klokvormige kansverdeling, bepaald door gemiddelde $\mu$ en standaarddeviatie $\sigma$. Niet alle bedrijfsdata zijn normaal verdeeld, en dat hoeft ook niet.
 
-```text
-Gaussian Distribution
-```
+# Normale verdeling en Z-scores
 
----
+Bij een normale verdeling ligt ongeveer 68% van de waarden binnen één standaarddeviatie van het gemiddelde, 95% binnen twee en 99,7% binnen drie. Deze **68-95-99,7-regel** geldt niet zomaar voor willekeurige scheve verdelingen.
 
-### Kenmerken
+Een **Z-score** geeft de afstand tot het gemiddelde in standaarddeviaties:
 
-| Eigenschap | Waarde |
-|------------|------------|
-| Symmetrisch | ✅ |
-| Mean = Median | ✅ |
-| Klokvormig | ✅ |
+$$z = \frac{x-\mu}{\sigma}$$
 
----
+Een Z-score van 2 betekent twee standaarddeviaties boven het gemiddelde. Een hoge absolute Z-score kan een aanleiding zijn voor onderzoek, maar is op zichzelf geen bewijs van een fout.
 
-## De 68-95-99 Regel
-
-### Normale Verdeling
-
-| Bereik | Percentage |
-|------------|------------|
-| ±1 std | 68% |
-| ±2 std | 95% |
-| ±3 std | 99.7% |
-
----
-
-### Gebruik
-
-Detectie van afwijkingen.
-
----
-
-## Z-Scores
-
-### Wat Is Een Z-Score?
-
-Aantal standaarddeviaties van het gemiddelde.
-
----
-
-### Formule
-
-```text
-(value - mean)
-/
-std
-```
-
----
-
-### Interpretatie
-
-| Z-score | Betekenis |
-|------------|------------|
-| 0 | gemiddeld |
-| 1 | boven gemiddeld |
-| 2 | sterk boven gemiddeld |
-| 3+ | mogelijke outlier |
-
----
-
-## Scheefheid (Skewness)
-
-### Definitie
-
-Meet asymmetrie.
-
----
-
-### Rechtsscheef
-
-```text
-Veel kleine waarden
-
-Weinig grote waarden
-```
-
----
-
-#### Voorbeeld
-
-```text
-inkomen
-```
-
----
-
-### Linksscheef
-
-```text
-Veel hoge waarden
-
-Weinig lage waarden
-```
-
----
-
-## Skewness Berekenen
-
-### Pandas
-
-```python
-df["sales"].skew()
-```
-
----
-
-### DuckDB
-
-```sql
-SELECT SKEWNESS(sales)
-FROM sales;
-```
-
----
-
-## Kurtosis
-
-### Wat Meet Kurtosis?
-
-Hoeveel extreme waarden voorkomen.
-
----
-
-### Hoge Kurtosis
-
-Meer:
-
-```text
-uitschieters
-```
-
----
-
-### Lage Kurtosis
-
-Minder uitschieters.
-
----
-
-## Centrale Limietstelling
-
-### Eén Van De Belangrijkste Concepten
-
-Wanneer steekproeven groot genoeg zijn:
-
-```text
-gemiddelden worden
-normaal verdeeld
-```
-
----
-
-### Waarom Belangrijk?
-
-Fundament van:
-
-- hypothesis testing;
-- confidence intervals;
-- machine learning.
-
----
-
-## Statistiek In DuckDB
-
-### Beschrijvende Statistieken
-
-```sql
-SELECT
-    AVG(sales),
-    MEDIAN(sales),
-    STDDEV(sales),
-    MIN(sales),
-    MAX(sales)
-FROM sales;
-```
-
----
-
-## Statistiek In Polars
-
-### Samenvatting
-
-```python
-df.describe()
-```
-
----
-
-### Specifieke Statistieken
-
-```python
-df.select(
-    [
-        pl.col("sales").mean(),
-        pl.col("sales").median(),
-        pl.col("sales").std()
-    ]
+```{python}
+#| label: fig-stat-normaal
+#| fig-cap: "Standaardnormale verdeling met de gebieden binnen één, twee en drie standaarddeviaties."
+x = np.linspace(-4, 4, 801)
+dichtheid = norm.pdf(x)
+normaal = pd.DataFrame({"z": x, "dichtheid": dichtheid})
+normaal["zone"] = np.select(
+    [abs(normaal["z"]) <= 1, abs(normaal["z"]) <= 2, abs(normaal["z"]) <= 3],
+    ["Binnen 1σ", "Tussen 1σ en 2σ", "Tussen 2σ en 3σ"], default="Buiten 3σ"
 )
+(ggplot(normaal, aes(x="z", y="dichtheid", fill="zone"))
+ + geom_col(width=0.01, show_legend=True)
+ + scale_fill_manual(values={"Binnen 1σ":"#3b82f6", "Tussen 1σ en 2σ":"#93c5fd", "Tussen 2σ en 3σ":"#f97316", "Buiten 3σ":"#cbd5e1"})
+ + labs(title="De 68-95-99,7-regel", x="Aantal standaarddeviaties vanaf het gemiddelde", y="Kansdichtheid", fill="Gebied")
+ + theme_minimal())
 ```
 
----
+# Steekproefvariatie en de centrale limietstelling
 
-## Statistiek In Een Lakehouse
+Stel dat we telkens willekeurig 10 orders selecteren en het gemiddelde berekenen. Dat gemiddelde verandert per steekproef. Bij steekproeven van 100 orders varieert het doorgaans minder. Dit noemen we **steekproefvariatie**.
 
-### Workflow
+De **centrale limietstelling** zegt, kort samengevat, dat bij voldoende grote, voldoende onafhankelijke steekproeven uit een populatie met eindige variantie de verdeling van steekproefgemiddelden naar een normale verdeling nadert. De oorspronkelijke orderwaarden hoeven daarvoor niet normaal verdeeld te zijn. Hoe snel de benadering goed wordt, hangt af van de onderliggende verdeling.
 
-```{mermaid}
-flowchart TD
-    A[("Gold Dataset")] --> B["EDA"]
-    B["EDA"] --> C["Statistiek"]
-    C["Statistiek"] --> D["Modellering"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
+```{python}
+#| label: fig-stat-clt
+#| fig-cap: "Herhaalde steekproefgemiddelden uit een scheve oefenverdeling, voor verschillende steekproefgroottes."
+populatie = rng.lognormal(mean=4.5, sigma=0.75, size=100000)
+frames = []
+for n in [5, 30, 100]:
+    gemiddelden = rng.choice(populatie, size=(1500, n), replace=True).mean(axis=1)
+    frames.append(pd.DataFrame({"gemiddelde": gemiddelden, "steekproef": f"n = {n}"}))
+clt_data = pd.concat(frames, ignore_index=True)
+(ggplot(clt_data, aes(x="gemiddelde"))
+ + geom_histogram(bins=35, fill="#3b82f6", color="white")
+ + facet_wrap("steekproef", scales="free_y", ncol=1)
+ + labs(title="Verdeling van steekproefgemiddelden", x="Gemiddelde per steekproef", y="Aantal steekproeven")
+ + theme_minimal())
 ```
 
----
+**Belangrijk:** niet de afzonderlijke orders worden normaal verdeeld; de *verdeling van de gemiddelden over veel herhaalde steekproeven* wordt bij grotere $n$ doorgaans klokvormiger en smaller.
 
-## Veelgemaakte Fouten
+# Statistische onzekerheid
 
-### Alleen Naar Gemiddelden Kijken
+Een steekproefgemiddelde is een schatting. De **standaardfout** beschrijft hoe sterk zulke gemiddelden bij herhaalde steekproeven fluctueren. Bij onafhankelijke waarnemingen schatten we die met:
 
-Controleer ook:
+$$SE(\bar{x}) = \frac{s}{\sqrt{n}}$$
 
-- mediaan;
-- percentielen;
-- distributies.
+Een groter $n$ verkleint de standaardfout, maar alleen als de steekproef voldoende representatief is en de aannames passen. Bij sterk afhankelijke waarnemingen, bijvoorbeeld meerdere orders van dezelfde klant, vraagt de onzekerheid om een andere aanpak.
 
----
+Een eenvoudig benaderend **95%-betrouwbaarheidsinterval** bij een voldoende grote, onafhankelijke steekproef is:
 
-### Outliers Negeren
+$$\bar{x} \pm 1{,}96\times SE(\bar{x})$$
 
-Kunnen analyses volledig vertekenen.
+Dit betekent dat de gebruikte methode bij herhaald steekproeftrekken op lange termijn in ongeveer 95% van de gevallen een interval oplevert dat het vaste populatiegemiddelde omvat. Het is **niet** de uitspraak dat er na berekening 95% kans is dat dit ene vaste gemiddelde in dit specifieke interval ligt.
 
----
+```{python}
+steekproef = orders.loc[orders["country"] == "DE", "sales"]
+n = len(steekproef)
+mean_de = steekproef.mean()
+se_de = steekproef.std(ddof=1) / np.sqrt(n)
+print(f"Duitsland: gemiddelde {mean_de:.2f}; SE {se_de:.2f}")
+print(f"Benaderend 95%-interval: [{mean_de-1.96*se_de:.2f}, {mean_de+1.96*se_de:.2f}]")
+```
 
-### Kleine Steekproeven Vertrouwen
+Dit interval illustreert de berekening. Omdat de gegevens synthetisch zijn en de selectie hier niet uit een echte aselecte bedrijfssteekproef komt, is dit **geen betrouwbaarheidsclaim over een echte retailer**.
 
-Meer data leidt vaak tot betrouwbaardere conclusies.
+# Nieuwe informatie verwerken: de stelling van Bayes
 
----
+Tot nu toe onderzochten we wat gegevens laten zien en hoe onzeker een schatting is. Bayes stelt een aanvullende vraag: **hoe passen we onze kansinschatting aan wanneer we iets nieuws waarnemen?**
 
-### Correlatie Verwarren Met Causaliteit
+## Een voorbeeld: verdachte transacties
 
-Wordt later nog uitgebreid behandeld.
+Stel in een fictief fraudedetectiescenario:
 
----
+- 2% van de transacties is frauduleus;
+- het systeem markeert 90% van de frauduleuze transacties;
+- het systeem markeert ook 5% van de normale transacties ten onrechte.
 
-## Prestatieoverwegingen
+Wat is de kans dat een transactie daadwerkelijk frauduleus is **gegeven dat het systeem haar verdacht noemt**?
 
-### Grote Datasets
+De formule van Bayes is:
 
-| Taak | Pandas | Polars | DuckDB |
-|------------|---------|---------|---------|
-| Mean | ✅ | ✅ | ✅ |
-| Std Dev | ✅ | ✅ | ✅ |
-| Percentiles | ✅ | ✅ | ✅ |
-| Grote datasets | beperkt | ✅ | ✅ |
-| SQL statistiek | ❌ | ❌ | ✅ |
+$$P(F\mid V)=\frac{P(V\mid F)P(F)}{P(V\mid F)P(F)+P(V\mid \neg F)P(\neg F)}$$
 
----
+Hier is $F$ fraude en $V$ een verdachte melding. Ingevuld:
 
-## Best Practices
+$$P(F\mid V)=\frac{0{,}90\times0{,}02}{0{,}90\times0{,}02+0{,}05\times0{,}98}\approx0{,}269$$
 
-::: {.callout-tip}
+**Ongeveer 26,9% van de gemarkeerde transacties is in dit voorbeeld werkelijk frauduleus.** Dat is veel minder dan 90%, omdat fraude vooraf zeldzaam is.
 
-Controleer altijd zowel gemiddelde als mediaan.
+## Van 10.000 transacties naar een grafiek
 
+Dezelfde berekening is inzichtelijk met aantallen:
+
+| Uitkomst | Aantal |
+|---|---:|
+| Fraude, terecht gemarkeerd | 180 |
+| Fraude, niet gemarkeerd | 20 |
+| Geen fraude, ten onrechte gemarkeerd | 490 |
+| Geen fraude, terecht niet gemarkeerd | 9.310 |
+
+Van de 670 gemarkeerde transacties zijn er 180 werkelijk frauduleus.
+
+```{python}
+#| label: fig-stat-bayes
+#| fig-cap: "Samenstelling van 670 verdachte meldingen in het fictieve Bayes-voorbeeld."
+meldingen = pd.DataFrame({
+    "categorie": ["Werkelijk fraude", "Geen fraude"],
+    "aantal": [180, 490],
+})
+(ggplot(meldingen, aes(x="categorie", y="aantal", fill="categorie"))
+ + geom_col(show_legend=False)
+ + scale_fill_manual(values={"Werkelijk fraude":"#f97316", "Geen fraude":"#3b82f6"})
+ + labs(title="Niet elke verdachte melding is fraude", x="Werkelijke situatie", y="Aantal verdachte meldingen")
+ + theme_minimal())
+```
+
+Drie begrippen zijn belangrijk:
+
+- **Voorafkans (prior):** de kans vóór de melding, hier 2% fraude.
+- **Likelihood:** hoe waarschijnlijk de melding is als de transactie wel of niet frauduleus is.
+- **Bijgewerkte kans (posterior):** de kans op fraude na de melding, hier ongeveer 26,9%.
+
+::: {.callout-tip title="Wat Bayes ons leert"}
+Een sterke detectiescore betekent niet automatisch dat iedere melding betrouwbaar is. De oorspronkelijke frequentie van een gebeurtenis telt mee bij de interpretatie van nieuwe informatie.
 :::
 
-::: {.callout-tip}
+Deze introductie is voldoende voor dit hoofdstuk. Geavanceerde Bayesiaanse modellen behandelen we hier niet.
 
-Gebruik percentielen om distributies te begrijpen.
+# Praktijk: dezelfde statistiek in drie tools
 
-:::
+We berekenen voor de oefendata gemiddelde, mediaan, steekproefstandaarddeviatie en het 95e percentiel. **Gebruik in alle drie dezelfde percentielinterpolatie**; de standaardinstellingen kunnen verschillen.
 
-::: {.callout-tip}
+## Pandas
 
-Bekijk standaarddeviatie naast gemiddelden.
+```{python}
+pandas_resultaat = pd.DataFrame([{
+    "mean_sales": orders["sales"].mean(),
+    "median_sales": orders["sales"].median(),
+    "std_sales": orders["sales"].std(ddof=1),
+    "p95_sales": orders["sales"].quantile(0.95, interpolation="linear"),
+}])
+print(pandas_resultaat.round(2))
+```
 
-:::
+## Polars
 
-::: {.callout-tip}
+```{python}
+polars_resultaat = pl.from_pandas(orders).select(
+    pl.col("sales").mean().alias("mean_sales"),
+    pl.col("sales").median().alias("median_sales"),
+    pl.col("sales").std(ddof=1).alias("std_sales"),
+    pl.col("sales").quantile(0.95, interpolation="linear").alias("p95_sales"),
+)
+print(polars_resultaat)
+```
 
-Controleer altijd op outliers.
+## DuckDB
 
-:::
+```{python}
+duckdb_resultaat = duckdb.sql("""
+    SELECT
+        AVG(sales) AS mean_sales,
+        MEDIAN(sales) AS median_sales,
+        STDDEV_SAMP(sales) AS std_sales,
+        QUANTILE_CONT(sales, 0.95) AS p95_sales
+    FROM orders
+""").df()
+print(duckdb_resultaat.round(2))
+```
 
-::: {.callout-tip}
+De resultaten horen, afgezien van kleine afrondingsverschillen, overeen te komen. De kern is de statistische definitie; de tools zijn verschillende manieren om die toe te passen.
 
-Gebruik DuckDB voor snelle statistische analyses op grote datasets.
+# Wat nemen we mee?
 
-:::
+- **Centrum:** gemiddelde en mediaan vertellen niet altijd hetzelfde verhaal.
+- **Spreiding:** variantie, standaarddeviatie en IQR maken verschillen zichtbaar.
+- **Vorm:** een verdeling kan scheef zijn; normale verdeling is geen universele aanname.
+- **Steekproeven:** een berekend gemiddelde blijft een schatting wanneer we niet de hele populatie kennen.
+- **Onzekerheid:** standaardfout en betrouwbaarheidsintervallen helpen om schattingen te plaatsen.
+- **Bayes:** nieuwe informatie verandert een kansinschatting, maar de voorafkans blijft relevant.
 
-::: {.callout-tip}
+Een goede analyse eindigt daarom niet bij een cijfer. Ze maakt ook duidelijk **wat dat cijfer betekent, onder welke aannames het is berekend en welke conclusie nog niet gerechtvaardigd is**.
 
-Documenteer belangrijke statistische aannames.
+In het volgende hoofdstuk onderzoeken we **correlatie en covariantie**: hoe variabelen samen bewegen, en waarom samenhang niet automatisch oorzaak en gevolg betekent.
 
-:::
+# Bronnen en technische toelichting
 
-::: {.callout-tip}
+De oefendata en alle grafieken in dit hoofdstuk zijn synthetisch en worden met Python gegenereerd. De grafieken gebruiken Plotnine. Er zijn geen AI-gegenereerde afbeeldingen gebruikt.
 
-Gebruik statistiek als basis voor verdere analyses en machine learning.
-
-:::
-
-## Samenvatting
-
-In dit hoofdstuk heb je geleerd:
-
-- wat beschrijvende statistiek is;
-- wat populaties en steekproeven zijn;
-- hoe gemiddelde, mediaan en modus werken;
-- wat variantie en standaarddeviatie meten;
-- hoe percentielen en kwartielen werken;
-- hoe Z-scores worden gebruikt;
-- wat skewness en kurtosis betekenen;
-- waarom de normale verdeling belangrijk is;
-- hoe statistiek wordt toegepast in DuckDB en Polars.
-
-Statistische fundamenten vormen de basis van vrijwel alle analytische technieken. Zonder begrip van spreiding, distributies en onzekerheid worden dashboards, analyses en machine-learningmodellen snel misleidend.
-
-In het volgende hoofdstuk behandelen we **Correlation & Covariance**, waarin we onderzoeken hoe variabelen zich ten opzichte van elkaar gedragen.
+- [OpenStax: centrale limietstelling](https://openstax.org/books/introductory-statistics-2e/pages/7-introduction)
+- [OpenStax: kansrekening en Bayes](https://openstax.org/books/principles-data-science/pages/3-4-probability-theory)
+- [Plotnine: grafieken en geoms](https://plotnine.org/reference/)
+- [Polars: quantile en interpolatie](https://docs.pola.rs/api/python/stable/reference/expressions/api/polars.Expr.quantile.html)

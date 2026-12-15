@@ -1,788 +1,353 @@
 ---
 title: "Correlation & Covariance"
-subtitle: "Relaties ontdekken tussen variabelen"
+subtitle: "Verbanden ontdekken zonder te snel conclusies te trekken"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom verbanden onderzoeken?
 
-In het vorige hoofdstuk hebben we statistische fundamenten behandeld:
+In de vorige hoofdstukken onderzochten we de verdeling van orderwaarden en de onzekerheid rond steekproefgemiddelden. Nu stellen we een andere vraag: **bewegen twee variabelen samen?** De retailer uit onze doorlopende case wil bijvoorbeeld weten of maanden met hogere marketinguitgaven ook maanden met meer omzet zijn.
 
-- gemiddelde;
-- mediaan;
-- variantie;
-- standaarddeviatie;
-- percentielen;
-- distributies.
+Dat klinkt eenvoudig, maar een verband kan ons misleiden. Misschien stijgen beide door seizoensdrukte, wordt het resultaat gedomineerd door één uitzonderlijke maand, of verschilt het verband per land. Daarom combineren we berekeningen altijd met grafieken en context.
 
-De volgende logische vraag is:
+# De retailcase en de oefendata
 
-```text
-Hoe gedragen variabelen zich ten opzichte van elkaar?
-```
+::: {.callout-important title="Synthetische oefengegevens"}
+Alle gegevens in dit hoofdstuk zijn **fictief en reproduceerbaar gegenereerd**. De grafieken tonen geen werkelijke effecten van marketing op omzet. De opzettelijk ingebouwde verbanden dienen alleen om statistische concepten te oefenen.
+:::
 
-Voorbeelden:
+De volgende code maakt een maanddataset met drie landen. Dezelfde dataset wordt in het hele hoofdstuk gebruikt. Je hebt `numpy`, `pandas`, `polars`, `duckdb`, `pyarrow`, `plotnine` en `ipykernel` nodig in de Python-omgeving die Quarto gebruikt.
 
-- Stijgt omzet wanneer marketinguitgaven stijgen?
-- Hebben oudere klanten hogere bestedingen?
-- Bestaat er een relatie tussen prijs en verkoopvolume?
-- Beïnvloedt temperatuur de energievraag?
-
-Om deze vragen te beantwoorden gebruiken we:
-
-```text
-Covariance
-```
-
-en
-
-```text
-Correlation
-```
-
-Deze technieken vormen de basis van:
-
-- Analytics;
-- Feature Engineering;
-- Machine Learning;
-- Forecasting;
-- Experimenten.
-
----
-
-## Wat Is Covariance?
-
-### Definitie
-
-Covariance meet of twee variabelen samen bewegen.
-
----
-
-### Positieve Covariance
-
-Wanneer:
-
-```text
-X stijgt
-
-Y stijgt
-```
-
----
-
-#### Voorbeeld
-
-```text
-Marketing ↑
-
-Sales ↑
-```
-
----
-
-### Negatieve Covariance
-
-Wanneer:
-
-```text
-X stijgt
-
-Y daalt
-```
-
----
-
-#### Voorbeeld
-
-```text
-Prijs ↑
-
-Verkoopvolume ↓
-```
-
----
-
-### Geen Relatie
-
-Wanneer:
-
-```text
-X verandert
-
-Y verandert willekeurig
-```
-
----
-
-## Interpretatie Van Covariance
-
-### Waarde
-
-| Covariance | Interpretatie |
-|------------|------------|
-| Positief | bewegen samen |
-| Negatief | bewegen tegengesteld |
-| Rond 0 | geen duidelijke relatie |
-
----
-
-### Probleem
-
-Covariance heeft geen vaste schaal.
-
-Daardoor is vergelijken lastig.
-
----
-
-## Wat Is Correlatie?
-
-### Definitie
-
-Correlatie is een genormaliseerde vorm van covariance.
-
----
-
-### Belangrijk Voordeel
-
-Correlatie ligt altijd tussen:
-
-```text
--1 en +1
-```
-
----
-
-## Correlatie Schaal
-
-| Correlatie | Betekenis |
-|------------|------------|
-| +1.0 | perfecte positieve relatie |
-| +0.8 | sterke positieve relatie |
-| +0.5 | matige positieve relatie |
-| 0 | geen lineaire relatie |
-| -0.5 | matige negatieve relatie |
-| -0.8 | sterke negatieve relatie |
-| -1.0 | perfecte negatieve relatie |
-
----
-
-## Voorbeeld
-
-### Marketing En Omzet
-
-| Marketing | Sales |
-|-----------|-----------|
-| 1000 | 10000 |
-| 2000 | 18000 |
-| 3000 | 27000 |
-| 4000 | 35000 |
-
----
-
-### Verwachting
-
-```text
-Sterke positieve correlatie
-```
-
----
-
-#### Interpretatie
-
-Meer marketing:
-
-```text
-Meer omzet
-```
-
----
-
-## Covariance Berekenen
-
-### Pandas
-
-```python
-df["marketing"].cov(
-    df["sales"]
+```{python}
+#| label: setup-correlation
+import numpy as np
+import pandas as pd
+import polars as pl
+import duckdb
+from plotnine import (
+    ggplot, aes, geom_point, geom_line, geom_smooth, geom_tile,
+    geom_text, geom_abline, facet_wrap, labs, theme_minimal,
+    scale_fill_gradient2, scale_color_manual, theme
 )
+
+rng = np.random.default_rng(54)
+rows = []
+for country, baseline in [("NL", 110_000), ("DE", 125_000), ("FR", 85_000)]:
+    for month in range(1, 13):
+        season = 1 + 0.15 * np.sin(2 * np.pi * (month - 2) / 12)
+        marketing = 8000 + 700 * month + rng.normal(0, 1500)
+        orders = max(1, round(350 * season + 0.012 * marketing + rng.normal(0, 30)))
+        revenue = baseline * season + 2.0 * marketing + rng.normal(0, 10000)
+        profit = revenue * (0.21 + rng.normal(0, 0.025))
+        rows.append((country, month, marketing, orders, revenue, profit))
+retail = pd.DataFrame(rows, columns=["country", "month", "marketing", "orders", "revenue", "profit"])
+print(retail.head().round(2))
 ```
 
----
+We vergelijken steeds **dezelfde observatie-eenheid**: één land in één maand. Marketinguitgaven per maand combineren met omzet per afzonderlijke order zou geen zinvolle correlatie opleveren zonder passende aggregatie.
 
-### Polars
+# Covariantie: bewegen twee variabelen samen?
 
-```python
-df.select(
-    pl.cov(
-        "marketing",
-        "sales"
-    )
-)
+**Covariantie** beschrijft of afwijkingen van twee variabelen ten opzichte van hun gemiddelde doorgaans dezelfde richting hebben. Een positieve waarde wijst op samen bewegen, een negatieve op tegengesteld bewegen.
+
+De steekproefcovariantie van $X$ en $Y$ is:
+
+$$s_{XY}=\frac{\sum_{i=1}^{n}(x_i-\bar{x})(y_i-\bar{y})}{n-1}$$
+
+Een waarde rond nul betekent dat er weinig **lineaire** gezamenlijke beweging is; een niet-lineair verband kan nog steeds bestaan. De grootte van covariantie hangt bovendien af van de meeteenheden. Als we euro's omzetten naar duizenden euro's, verandert de covariantie mee. Daarom vergelijken we de absolute covariantie niet zomaar tussen verschillende variabelenparen.
+
+```{python}
+print("Steekproefcovariantie:", retail["marketing"].cov(retail["revenue"]))
 ```
 
----
+# Pearson: de sterkte van een lineair verband
 
-### DuckDB
+De **Pearson-correlatie** deelt de covariantie door de standaarddeviaties van beide variabelen:
 
-```sql
-SELECT
-    COVAR_POP(
-        marketing,
-        sales
-    )
-FROM campaigns;
+$$r=\frac{s_{XY}}{s_Xs_Y}$$
+
+Daarmee ligt de uitkomst tussen -1 en +1, zolang beide variabelen variëren. Een waarde dicht bij +1 duidt op een sterk positief *lineair* verband, dicht bij -1 op een sterk negatief lineair verband en rond 0 op weinig lineaire samenhang.
+
+Er is geen universele grens voor 'sterk'. Een correlatie van 0,4 kan in het ene onderzoeksgebied relevant zijn en in het andere niet. Kijk naar de onderzoeksvraag, de steekproefgrootte, de spreiding en de grafiek.
+
+```{python}
+print("Pearson r (marketing, omzet):", round(retail["marketing"].corr(retail["revenue"]), 3))
 ```
 
----
+## Verbanden zien: positief, negatief en geen duidelijk lineair verband
 
-## Correlatie Berekenen
+We maken drie kleine fictieve voorbeelden met dezelfde schaal. Ze zijn bedoeld om de *vorm* van een verband te herkennen.
 
-### Pandas
-
-```python
-df["marketing"].corr(
-    df["sales"]
-)
+```{python}
+#| label: fig-correlatie-patronen
+#| fig-cap: "Drie synthetische patronen: positief, negatief en vrijwel geen lineair verband."
+x = np.linspace(0, 10, 65)
+patronen = pd.concat([
+    pd.DataFrame({"x": x, "y": 2*x + rng.normal(0, 3, len(x)), "patroon": "Positief"}),
+    pd.DataFrame({"x": x, "y": 20-2*x + rng.normal(0, 3, len(x)), "patroon": "Negatief"}),
+    pd.DataFrame({"x": x, "y": 10 + rng.normal(0, 5, len(x)), "patroon": "Geen lineair verband"}),
+], ignore_index=True)
+(ggplot(patronen, aes(x="x", y="y"))
+ + geom_point(color="#3b82f6", alpha=0.7)
+ + facet_wrap("patroon", nrow=1)
+ + labs(title="Wat vertelt een scatterplot?", x="Variabele X", y="Variabele Y")
+ + theme_minimal())
 ```
 
----
+**Wat zien we?** De richting van de puntenwolk vertelt meer dan alleen het teken van $r$. **Wat mogen we niet zeggen?** Dat X de oorzaak van Y is: dat volgt niet uit de grafiek.
 
-### Polars
+# Retailcase: marketing en omzet
 
-```python
-df.select(
-    pl.corr(
-        "marketing",
-        "sales"
-    )
-)
+```{python}
+#| label: fig-retail-marketing
+#| fig-cap: "Marketinguitgaven en omzet per land-maand in de fictieve retailcase."
+(ggplot(retail, aes(x="marketing", y="revenue", color="country"))
+ + geom_point(size=2.5, alpha=0.8)
+ + geom_smooth(method="lm", se=False)
+ + scale_color_manual(values={"NL":"#3b82f6", "DE":"#f97316", "FR":"#64748b"})
+ + labs(title="Gaat meer marketing samen met meer omzet?", x="Marketinguitgaven", y="Omzet", color="Land")
+ + theme_minimal())
 ```
 
----
+We zien in deze oefendata een verband, maar ook verschillen tussen landen. Daarom vergelijken we de correlatie in de volledige dataset met de correlatie **binnen ieder land**.
 
-### DuckDB
-
-```sql
-SELECT
-    corr(
-        marketing,
-        sales
-    )
-FROM campaigns;
+```{python}
+print("Alle landen samen:", round(retail["marketing"].corr(retail["revenue"]), 3))
+print(retail.groupby("country").apply(
+    lambda g: g["marketing"].corr(g["revenue"]), include_groups=False
+).round(3))
 ```
 
----
+Een correlatie over alle landen kan mede worden beïnvloed door structurele verschillen tussen landen. Dat is een reden om groepen afzonderlijk te bekijken, niet om automatisch één 'juiste' correlatie te kiezen.
 
-## Correlatiematrix
+# Spearman: verbanden in rangorde
 
-### Waarom Handig?
+Pearson kijkt naar rechte lijnen. **Spearman-correlatie** kijkt of grotere waarden van X doorgaans samengaan met grotere (of kleinere) waarden van Y, op basis van hun **rangorde**. Spearman is dus vooral geschikt voor **monotone** verbanden: verbanden die consequent stijgen of dalen, ook als dat niet volgens een rechte lijn gebeurt.
 
-Bij meerdere numerieke variabelen.
+Een U-vormig verband is niet monotoon. Zowel Pearson als Spearman kan daar dicht bij nul uitkomen, hoewel X en Y duidelijk samenhangen.
 
----
-
-#### Voorbeeld
-
-| Variabele |
-|------------|
-| sales |
-| marketing |
-| profit |
-| customers |
-| orders |
-
----
-
-### Pandas
-
-```python
-df.corr()
+```{python}
+#| label: fig-monotoon-nietlineair
+#| fig-cap: "Een monotone kromme en een U-vormig verband: niet ieder niet-lineair patroon wordt door Spearman gevangen."
+curve_x = np.linspace(-3, 3, 100)
+curves = pd.concat([
+    pd.DataFrame({"x": curve_x, "y": np.exp(curve_x/2), "vorm": "Monotoon niet-lineair"}),
+    pd.DataFrame({"x": curve_x, "y": curve_x**2, "vorm": "U-vormig"}),
+], ignore_index=True)
+(ggplot(curves, aes(x="x", y="y"))
+ + geom_point(color="#3b82f6", size=1.5)
+ + facet_wrap("vorm", nrow=1, scales="free_y")
+ + labs(title="Niet-lineair betekent niet altijd monotoon", x="X", y="Y")
+ + theme_minimal())
 ```
 
----
-
-### Polars
-
-```python
-df.corr()
+```{python}
+for naam, groep in curves.groupby("vorm"):
+    print(naam, "Pearson:", round(groep["x"].corr(groep["y"]), 3),
+          "Spearman:", round(groep["x"].corr(groep["y"], method="spearman"), 3))
 ```
 
----
+Spearman is vaak minder gevoelig voor de *grootte* van een extreme waarde dan Pearson, maar is niet immuun voor problematische observaties. Gebruik daarom altijd ook een scatterplot.
 
-## Voorbeeld Correlatiematrix
+# Correlatiematrix en heatmap
 
-| Variabele | Sales | Marketing | Profit |
-|------------|------------|------------|------------|
-| Sales | 1.00 | 0.82 | 0.93 |
-| Marketing | 0.82 | 1.00 | 0.71 |
-| Profit | 0.93 | 0.71 | 1.00 |
+Wanneer meerdere numerieke variabelen beschikbaar zijn, berekenen we hun onderlinge Pearson-correlaties. Selecteer bewust de relevante numerieke kolommen: een maandnummer of identificatiecode zomaar toevoegen kan misleidend zijn.
 
----
-
-### Interpretatie
-
-Sales en Profit:
-
-```text
-0.93
+```{python}
+cols = ["marketing", "orders", "revenue", "profit"]
+cor_matrix = retail[cols].corr(method="pearson")
+print(cor_matrix.round(2))
 ```
 
----
-
-Sterke positieve relatie.
-
----
-
-## Pearson Correlation
-
-### Meest Gebruikt
-
-Wanneer de relatie lineair is.
-
----
-
-### Voorbeeld
-
-```text
-Meer marketing
-
-Meer sales
+```{python}
+#| label: fig-correlatie-heatmap
+#| fig-cap: "Pearson-correlaties in de synthetische retaildata; oranje is negatief, blauw positief."
+heat = cor_matrix.stack().reset_index()
+heat.columns = ["variabele_x", "variabele_y", "r"]
+heat["label"] = heat["r"].map(lambda v: f"{v:.2f}")
+(ggplot(heat, aes(x="variabele_x", y="variabele_y", fill="r"))
+ + geom_tile(color="white")
+ + geom_text(aes(label="label"), size=9)
+ + scale_fill_gradient2(low="#f97316", mid="#f8fafc", high="#3b82f6", midpoint=0, limits=(-1, 1))
+ + labs(title="Welke variabelen hangen samen?", x="", y="", fill="Pearson r")
+ + theme_minimal()
+ + theme(figure_size=(7, 5)))
 ```
 
----
+Een correlatie tussen omzet en winst kan deels voortkomen uit de manier waarop winst wordt berekend. Zo'n correlatie is niet automatisch een nieuwe zakelijke ontdekking. De heatmap is een **startpunt voor vragen**, geen overzicht van oorzaken.
 
-### Eigenschappen
+# Uitschieters kunnen een correlatie vertekenen
 
-| Eigenschap | Pearson |
-|------------|------------|
-| Lineair | ✅ |
-| Populair | ✅ |
-| Snel | ✅ |
+Eén uitzonderlijk punt kan een Pearson-correlatie sterk veranderen. We tonen dit met een dataset die zonder het extra punt nauwelijks een verband heeft.
 
----
-
-## Spearman Correlation
-
-### Rangcorrelatie
-
-Gebruikt rangen in plaats van waarden.
-
----
-
-### Wanneer Nuttig?
-
-Wanneer relaties niet lineair zijn.
-
----
-
-#### Voorbeeld
-
-```text
-Klanttevredenheid
+```{python}
+#| label: fig-outlier-invloed
+#| fig-cap: "Een enkel uitzonderlijk punt kan de Pearson-correlatie sterk veranderen."
+basis = pd.DataFrame({"x": rng.normal(0, 1, 45), "y": rng.normal(0, 1, 45)})
+met_uitbijter = pd.concat([basis, pd.DataFrame({"x":[9.0], "y":[9.0]})], ignore_index=True)
+vergelijk = pd.concat([
+    basis.assign(situatie="Zonder uitschieter"),
+    met_uitbijter.assign(situatie="Met uitschieter")
+], ignore_index=True)
+(ggplot(vergelijk, aes(x="x", y="y"))
+ + geom_point(color="#3b82f6", alpha=0.8)
+ + facet_wrap("situatie", nrow=1)
+ + labs(title="Bekijk altijd de puntenwolk", x="X", y="Y")
+ + theme_minimal())
 ```
 
-versus
-
-```text
-Herhaalaankopen
+```{python}
+print("Zonder uitschieter:", round(basis["x"].corr(basis["y"]), 3))
+print("Met uitschieter:", round(met_uitbijter["x"].corr(met_uitbijter["y"]), 3))
 ```
 
----
+Een uitschieter mag niet automatisch worden verwijderd omdat de correlatie dan 'mooier' wordt. Onderzoek eerst of het om een invoerfout, een andere populatie of een echte uitzonderlijke waarneming gaat. Rapporteer eventueel beide uitkomsten.
 
-### Pandas
+# Correlatie is geen causaliteit
 
-```python
-df.corr(
-    method="spearman"
-)
+Stel dat de retailer in drukke maanden zowel meer reclame inzet als meer omzet behaalt. Een hoge correlatie bewijst niet dat de reclame de extra omzet heeft veroorzaakt. Seizoen, prijsacties, voorraad en klantvraag kunnen beide beïnvloeden.
+
+Een oorzakelijke uitspraak vraagt meer dan een correlatie: bijvoorbeeld een goed opgezet experiment of een zorgvuldig onderbouwde causale analyse. De vraag is niet alleen *of* X en Y samen bewegen, maar ook welke alternatieve verklaringen er zijn.
+
+## Gezamenlijke trends in tijdreeksen
+
+Twee reeksen die allebei stijgen kunnen sterk correleren, zelfs wanneer hun kortetermijnschommelingen niet samenhangen. Een correlatie op niveaus kan daardoor misleidend zijn.
+
+```{python}
+#| label: fig-gedeelde-trend
+#| fig-cap: "Twee fictieve reeksen met een stijgende trend; een correlatie op niveaus hoeft geen direct verband te betekenen."
+t = np.arange(1, 37)
+trend = pd.DataFrame({
+    "maand": t,
+    "reeks_A": 5*t + rng.normal(0, 7, len(t)),
+    "reeks_B": 3*t + rng.normal(0, 7, len(t))
+})
+trend_long = trend.melt(id_vars="maand", var_name="reeks", value_name="waarde")
+(ggplot(trend_long, aes(x="maand", y="waarde", color="reeks"))
+ + geom_line(size=1)
+ + labs(title="Een gedeelde trend kan correlatie opwekken", x="Maand", y="Waarde", color="Reeks")
+ + theme_minimal())
 ```
 
----
-
-## Pearson versus Spearman
-
-### Vergelijking
-
-| Eigenschap | Pearson | Spearman |
-|------------|------------|------------|
-| Lineaire relatie | ✅ | ⚠️ |
-| Niet-lineaire relatie | ❌ | ✅ |
-| Rangdata | ❌ | ✅ |
-| Meest gebruikt | ✅ | ✅ |
-
----
-
-## Correlatie En Outliers
-
-### Gevaar
-
-Outliers kunnen correlaties sterk beïnvloeden.
-
----
-
-#### Dataset
-
-```text
-100
-
-110
-
-120
-
-15000
+```{python}
+print("Correlatie niveaus:", round(trend["reeks_A"].corr(trend["reeks_B"]), 3))
+print("Correlatie maandverschillen:", round(
+    trend["reeks_A"].diff().corr(trend["reeks_B"].diff()), 3))
 ```
 
----
+Verschillen nemen kan helpen om een trend te onderzoeken, maar is niet automatisch de juiste oplossing voor iedere tijdreeks. Seizoenseffecten, vertragingen en autocorrelatie vragen soms verdere analyse. Dat behandelen we later bij Time Series Analytics.
 
-#### Gevolg
+## Simpson's paradox: een verband kan omkeren
 
-Correlatie kan kunstmatig hoog of laag worden.
+Een bijzonder leerzaam verschijnsel is **Simpson's paradox**: de richting van een verband in de totale dataset kan verschillen van die binnen afzonderlijke groepen. Dit kan ontstaan doordat groepen sterk verschillen in hun samenstelling.
 
----
+In het volgende kleine, volledig fictieve voorbeeld stijgt de uitkomst binnen beide groepen met X, terwijl het gezamenlijke patroon daalt.
 
-## Correlatie En Causaliteit
-
-### Belangrijk Principe
-
-```text
-Correlation ≠ Causation
+```{python}
+#| label: fig-simpson
+#| fig-cap: "Simpson's paradox: binnen elke groep een stijgend verband, gezamenlijk een dalend patroon."
+simpson = pd.DataFrame({
+    "x": [1,2,3, 4,5,6],
+    "y": [8,9,10, 1,2,3],
+    "groep": ["A"]*3 + ["B"]*3
+})
+(ggplot(simpson, aes(x="x", y="y", color="groep"))
+ + geom_point(size=3)
+ + geom_smooth(method="lm", se=False)
+ + scale_color_manual(values={"A":"#3b82f6", "B":"#f97316"})
+ + labs(title="Een totaalcijfer kan groepen verbergen", x="X", y="Y", color="Groep")
+ + theme_minimal())
 ```
 
----
-
-### Voorbeeld
-
-Sterke correlatie tussen:
-
-```text
-IJsverkoop
-
-Verdrinkingen
+```{python}
+print("Gezamenlijk:", round(simpson["x"].corr(simpson["y"]), 3))
+print(simpson.groupby("groep").apply(
+    lambda g: g["x"].corr(g["y"]), include_groups=False
+).round(3))
 ```
 
----
+Daarom is een vergelijking per land, winkeltype of klantgroep soms essentieel. Let wel: het opsplitsen in groepen moet inhoudelijk verdedigbaar zijn, niet alleen bedoeld om een gewenste uitkomst te vinden.
 
-### Betekent Niet
+# Multicollineariteit en modellen
 
-```text
-IJs veroorzaakt verdrinkingen
+Bij regressie kunnen verschillende verklarende variabelen sterk met elkaar samenhangen. Denk aan `revenue` en een vrijwel identieke omzetmaat. Dit heet **multicollineariteit** en kan de afzonderlijke regressiecoëfficiënten instabiel maken.
+
+Een correlatiematrix is een nuttige eerste controle, maar detecteert niet iedere vorm van multicollineariteit. Een variabele kan bijvoorbeeld bijna volledig worden verklaard door een **combinatie** van andere variabelen zonder extreem hoge correlatie met één afzonderlijke variabele.
+
+Bij regressie kan de **Variance Inflation Factor (VIF)** helpen om zulke overlap verder te onderzoeken. We werken dit later uit bij modelontwikkeling. Hoge correlatie betekent overigens niet dat een variabele altijd verwijderd moet worden: dat hangt af van het model en of interpretatie of voorspelling het doel is.
+
+# Praktijk: Pandas, Polars en DuckDB
+
+We berekenen dezelfde steekproefcovariantie en Pearson-correlatie. Voor een eerlijke vergelijking gebruiken we in DuckDB **`COVAR_SAMP`**, niet `COVAR_POP`. Bij steekproefcovariantie wordt gedeeld door $n-1$; bij populatiecovariantie door $n$.
+
+## Pandas
+
+```{python}
+print("Covariantie:", retail["marketing"].cov(retail["revenue"]))
+print("Pearson:", retail["marketing"].corr(retail["revenue"]))
+print("Spearman:", retail["marketing"].corr(retail["revenue"], method="spearman"))
 ```
 
----
+## Polars
 
-### Werkelijke Oorzaak
-
-```text
-Warm weer
+```{python}
+retail_pl = pl.from_pandas(retail)
+print(retail_pl.select(
+    pl.cov("marketing", "revenue", ddof=1).alias("cov_samp"),
+    pl.corr("marketing", "revenue").alias("pearson"),
+    pl.corr("marketing", "revenue", method="spearman").alias("spearman")
+))
 ```
 
----
+## DuckDB
 
-## Sterke Correlaties
-
-### Wat Is Sterk?
-
-| Waarde | Interpretatie |
-|------------|------------|
-| 0.0 - 0.2 | zeer zwak |
-| 0.2 - 0.4 | zwak |
-| 0.4 - 0.6 | gemiddeld |
-| 0.6 - 0.8 | sterk |
-| 0.8 - 1.0 | zeer sterk |
-
----
-
-## Negatieve Correlaties
-
-### Voorbeeld
-
-| Price | Orders |
-|---------|---------|
-| 10 | 1000 |
-| 20 | 800 |
-| 30 | 600 |
-| 40 | 400 |
-
----
-
-### Interpretatie
-
-```text
-Prijs ↑
-
-Orders ↓
+```{python}
+print(duckdb.sql("""
+    SELECT
+        COVAR_SAMP(marketing, revenue) AS cov_samp,
+        CORR(marketing, revenue) AS pearson
+    FROM retail
+""").df())
 ```
 
----
+Bij ontbrekende waarden moet je in alle tools controleren dat dezelfde **paren waarnemingen** worden meegenomen. Een correlatie met constante kolommen is niet gedefinieerd. Polars biedt ook een `DataFrame.corr()`-methode voor een Pearson-matrix; die geeft een ander resultaattype dan Pandas en vereist numerieke kolommen.
 
-#### Correlatie
+# Wat hebben we ontdekt?
 
-Negatief.
+Voor de fictieve retailer kunnen we een samenhang tussen marketing en omzet berekenen en visualiseren. Maar voordat we iets over de effectiviteit van marketing zeggen, moeten we ten minste nagaan:
 
----
+1. Is het verband zichtbaar binnen afzonderlijke landen?
+2. Wordt het resultaat beïnvloed door uitzonderlijke maanden?
+3. Is er een gedeelde seizoens- of tijdstrend?
+4. Zijn de variabelen op dezelfde tijdschaal gemeten?
+5. Welke andere factoren kunnen beide beïnvloeden?
 
-## Correlatie Voor Feature Engineering
+**Een correlatiecoëfficiënt is een samenvatting van een patroon, geen verklaring van dat patroon.** Een hoge correlatie is evenmin een garantie dat een voorspellend model op nieuwe gegevens goed zal presteren.
 
-### Waarom Belangrijk?
+# Samenvatting
 
-Sterk gecorreleerde variabelen bevatten vaak vergelijkbare informatie.
+- **Covariantie** beschrijft gezamenlijke beweging, maar hangt af van de meeteenheden.
+- **Pearson** vat de richting en sterkte van een lineair verband samen.
+- **Spearman** onderzoekt monotone verbanden via rangordes.
+- **Scatterplots en heatmaps** geven context aan een getal.
+- **Uitschieters, trends en groepsverschillen** kunnen een correlatie vertekenen.
+- **Correlatie bewijst geen causaliteit**, en sterke correlatie is niet hetzelfde als voorspelbaarheid.
 
----
+In het volgende hoofdstuk over **Hypothesis Testing** onderzoeken we hoe we waargenomen verschillen en verbanden statistisch toetsen, inclusief de onzekerheid van onze conclusies.
 
-#### Voorbeeld
+# Bronnen en technische toelichting
 
-```text
-Revenue
+De oefendata en alle figuren in dit hoofdstuk zijn synthetisch en met Plotnine gegenereerd. Er zijn geen AI-afbeeldingen gebruikt.
 
-Sales
-
-Turnover
-```
-
----
-
-### Gevolg
-
-Mogelijk overbodige features.
-
----
-
-## Multicollinearity
-
-### Wat Is Het?
-
-Features die sterk met elkaar correleren.
-
----
-
-#### Voorbeeld
-
-```text
-House Size
-
-Square Meters
-```
-
----
-
-#### Gevaar
-
-Modellen kunnen instabiel worden.
-
----
-
-## Detecteren Van Multicollinearity
-
-### Correlatiematrix
-
-Controleer:
-
-```text
->|0.9|
-```
-
----
-
-### Mogelijk Signaal
-
-Te veel overlap tussen features.
-
----
-
-## DuckDB Voor Correlaties
-
-### Analyse
-
-```sql
-SELECT
-    corr(
-        sales,
-        profit
-    )
-FROM sales;
-```
-
----
-
-### Groepsniveau
-
-```sql
-SELECT
-    country,
-    AVG(sales)
-FROM sales
-GROUP BY country;
-```
-
----
-
-Gebruik vervolgens correlaties op geaggregeerde datasets.
-
----
-
-## Polars Voor Correlaties
-
-### Feature Analyse
-
-```python
-df.select(
-    pl.corr(
-        "sales",
-        "profit"
-    )
-)
-```
-
----
-
-### Grote Datasets
-
-Polars is bijzonder geschikt voor:
-
-- honderden miljoenen records;
-- feature engineering;
-- modelvoorbereiding.
-
----
-
-## Correlaties In EDA
-
-### Workflow
-
-```{mermaid}
-flowchart TD
-    A["EDA"] --> B["Correlaties"]
-    B["Correlaties"] --> C["Hypotheses"]
-    C["Hypotheses"] --> D["Machine Learning"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-
-```
-
----
-
-### Waarom?
-
-Veel interessante patronen worden hier ontdekt.
-
----
-
-## Correlaties In Een Lakehouse
-
-### Moderne Workflow
-
-```{mermaid}
-flowchart TD
-    A[("Gold Dataset")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Correlaties"]
-    C["Correlaties"] --> D("Feature Engineering")
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class D actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Veelgemaakte Fouten
-
-### Correlatie Verwarren Met Oorzaak
-
-Meest voorkomende fout.
-
----
-
-### Alleen Pearson Gebruiken
-
-Spearman kan beter werken voor niet-lineaire relaties.
-
----
-
-### Outliers Negeren
-
-Correlaties kunnen hierdoor misleidend worden.
-
----
-
-### Kleine Steekproeven
-
-Kunnen toevallige correlaties produceren.
-
----
-
-## Prestatieoverwegingen
-
-### Grote Datasets
-
-| Analyse | Pandas | Polars | DuckDB |
-|------------|---------|---------|---------|
-| Correlatie | ✅ | ✅ | ✅ |
-| Correlatiematrix | ✅ | ✅ | beperkt |
-| Grote datasets | beperkt | ✅ | ✅ |
-| Feature Analyse | goed | uitstekend | goed |
-
----
-
-## Best Practices
-
-::: {.callout-tip}
-
-Gebruik correlaties als exploratietool, niet als bewijs van causaliteit.
-
-:::
-
-::: {.callout-tip}
-
-Controleer altijd op outliers voordat correlaties worden geïnterpreteerd.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Pearson voor lineaire relaties.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Spearman voor rangdata en niet-lineaire relaties.
-
-:::
-
-::: {.callout-tip}
-
-Onderzoek multicollinearity vóór modeltraining.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor snelle analyse van grote datasets.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Polars voor grootschalige feature engineering workflows.
-
-:::
-
-## Samenvatting
-
-In dit hoofdstuk heb je geleerd:
-
-- wat covariance is;
-- wat correlatie is;
-- hoe Pearson correlatie werkt;
-- hoe Spearman correlatie werkt;
-- hoe correlatiematrices worden gebruikt;
-- waarom correlatie geen causaliteit betekent;
-- hoe multicollinearity ontstaat;
-- hoe correlaties worden toegepast in EDA en machine learning;
-- hoe DuckDB en Polars correlatieanalyses ondersteunen.
-
-Correlatieanalyse vormt een essentiële brug tussen beschrijvende statistiek en voorspellende modellen. Het helpt relaties tussen variabelen te ontdekken en vormt vaak de eerste stap richting feature engineering en machine learning.
-
-In het volgende hoofdstuk behandelen we **Hypothesis Testing**, waarin we leren hoe statistische aannames kunnen worden gevalideerd en hoe we bepalen of waargenomen verschillen werkelijk betekenisvol zijn.
+- [Plotnine: grafiektypen](https://plotnine.org/reference/)
+- [Plotnine: divergerende kleurenschaal](https://plotnine.org/reference/scale_fill_gradient2.html)
+- [Polars: correlatie](https://docs.pola.rs/api/python/stable/reference/expressions/api/polars.corr.html)
+- [Polars: covariantie](https://docs.pola.rs/api/python/stable/reference/expressions/api/polars.cov.html)
+- [Polars: correlatiematrix](https://docs.pola.rs/api/python/stable/reference/dataframe/api/polars.DataFrame.corr.html)

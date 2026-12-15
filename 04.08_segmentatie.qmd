@@ -1,875 +1,549 @@
 ---
 title: "Segmentatie"
-subtitle: "Data opsplitsen in betekenisvolle groepen"
+subtitle: "Van aankoopgedrag naar betekenisvolle klantgroepen"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom klanten segmenteren?
 
-Tot nu toe hebben we geleerd hoe we:
+In het vorige hoofdstuk zochten we naar ongebruikelijke omzetpatronen. Nu willen we juist overeenkomsten herkennen. De retailer uit onze doorlopende case heeft klanten die vaak bestellen, klanten die slechts af en toe terugkomen en klanten die al lange tijd niet meer actief zijn. Eén gemiddeld klantprofiel verbergt die verschillen.
 
-- data verkennen;
-- statistieken berekenen;
-- correlaties ontdekken;
-- hypotheses toetsen;
-- features bouwen;
-- afwijkingen detecteren.
+**Segmentatie** deelt een populatie op in groepen die voor een bepaald doel betekenisvol zijn. Dat kan met vooraf afgesproken regels, maar ook met een algoritme dat patronen in kenmerken zoekt. In dit hoofdstuk bouwen we beide benaderingen, vergelijken we de uitkomsten en onderzoeken we wat een commerciële afdeling ermee kan doen.
 
-Een volgende natuurlijke stap is:
+# Segmentatie is niet hetzelfde als clustering
 
-```text
-Patronen vinden in groepen
+**Filtering** selecteert records die aan een criterium voldoen, zoals alle klanten uit Duitsland. **Regelgebaseerde segmentatie** verdeelt de hele populatie volgens expliciete grenzen, bijvoorbeeld klanten met nul, één tot drie of meer dan drie aankopen. **Clustering** zoekt groepen op basis van overeenkomsten in meerdere kenmerken, zonder vooraf bekende groepslabels.
+
+De groepen die een clusteringalgoritme teruggeeft, hebben aanvankelijk alleen nummers. Namen zoals *actieve klanten* of *incidentele kopers* geven we pas **na** het onderzoeken van hun eigenschappen. Een cluster is bovendien niet vanzelf een bruikbaar marketingsegment.
+
+# De retailcase en de peildatum
+
+We gebruiken dezelfde gedachte als in het hoofdstuk over Feature Engineering: op **1 oktober 2026** beschrijven we klanten uitsluitend met transacties die vóór die datum beschikbaar waren. Dat voorkomt dat toekomstige aankopen de segmenten beïnvloeden.
+
+::: {.callout-important title="Synthetische oefendata"}
+De klant- en ordergegevens worden voor dit hoofdstuk reproduceerbaar gegenereerd. De ingebouwde verschillen zijn didactisch bedoeld; de uitkomsten zeggen niets over een echte retailer.
+:::
+
+```{python}
+#| label: setup-segmentatie
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+from plotnine import (
+    ggplot, aes, geom_histogram, geom_point, geom_line,
+    geom_tile, geom_text, facet_wrap, labs, theme_minimal, 
+    scale_color_manual, scale_fill_gradient2, theme
+)
+
+# Maak voor ieder experiment dezelfde fictieve klantgegevens.
+rng = np.random.default_rng(59)
+peildatum = pd.Timestamp("2026-10-01")
+klanten = pd.DataFrame({
+    "customer_id": np.arange(1, 301),
+    "country": rng.choice(["NL", "DE", "FR"], 300, p=[0.5, 0.3, 0.2]),
+})
+
+# De groepen sturen alleen de simulatie aan en worden NIET aan K-Means gegeven.
+# We gebruiken ze dus niet als vooraf bekende clusterlabels.
+records = []
+order_id = 1
+for klant_id in klanten["customer_id"]:
+    profiel = (klant_id - 1) % 3
+    aantal = int(rng.integers(*[(1, 5), (6, 13), (14, 24)][profiel]))
+    laatste_dagen = [(95, 260), (25, 120), (1, 65)][profiel]
+    for dagen_geleden in rng.integers(*laatste_dagen, size=aantal):
+        datum = peildatum - pd.Timedelta(days=int(dagen_geleden))
+        bedrag = round(float(rng.lognormal([3.8, 4.3, 4.9][profiel], 0.35)), 2)
+        records.append((order_id, klant_id, datum, bedrag))
+        order_id += 1
+orders = pd.DataFrame(records, columns=["order_id", "customer_id", "order_date", "sales"])
 ```
 
-Veel datasets bevatten namelijk geen homogene populaties.
+# RFM-features opbouwen
 
-Voorbeelden:
+We gebruiken drie kenmerken uit het historische aankoopgedrag:
 
-- klanten;
-- producten;
-- machines;
-- locaties;
-- transacties;
-- sensoren;
-- documenten;
-- applicaties.
+- **Recency:** dagen sinds de meest recente aankoop. Lager betekent recenter.
+- **Frequency:** aantal aankopen in de gekozen historische periode.
+- **Monetary:** totale omzet in diezelfde periode.
 
-Wanneer alle observaties als één groep worden behandeld, blijven belangrijke patronen vaak verborgen.
+We nemen een historisch venster van 270 dagen vóór de peildatum. Het venster en de klantdefinitie moeten in een echte toepassing vooraf worden vastgelegd.
 
-Segmentatie helpt om dergelijke patronen zichtbaar te maken.
+```{python}
+#| label: rfm-segmentatie
+# Selecteer uitsluitend orders die op de peildatum bekend waren.
+historie = orders.loc[
+    (orders["order_date"] < peildatum) &
+    (orders["order_date"] >= peildatum - pd.Timedelta(days=270))
+].copy()
 
----
+# Bereken per klant de laatste besteldatum, het aantal orders en de omzet.
+rfm = historie.groupby("customer_id", as_index=False).agg(
+    laatste_order=("order_date", "max"),
+    frequency=("order_id", "count"),
+    monetary=("sales", "sum"),
+)
+rfm["recency"] = (peildatum - rfm["laatste_order"]).dt.days
 
-## Wat Is Segmentatie?
-
-### Definitie
-
-Segmentatie is het opdelen van observaties in groepen met vergelijkbare eigenschappen.
-
----
-
-### Doel
-
-Van:
-
-```text
-Eén grote populatie
+# Houd alle klanten in de populatie, ook als ze geen order in het venster hebben.
+rfm = klanten.merge(rfm, on="customer_id", how="left")
+rfm["frequency"] = rfm["frequency"].fillna(0).astype(int)
+rfm["monetary"] = rfm["monetary"].fillna(0.0)
+rfm["no_order_in_window"] = rfm["laatste_order"].isna()
+rfm["recency"] = rfm["recency"].fillna(271).astype(int)
+print(rfm[["customer_id", "recency", "frequency", "monetary"]].head())
 ```
 
-naar:
+De waarde 271 betekent hier *geen order in het venster*, niet dat de laatste order precies 271 dagen geleden plaatsvond. We bewaren daarom ook een aparte indicator voor ontbrekende historische activiteit.
 
-```text
-Meerdere betekenisvolle groepen
+## Grafiek 1: RFM-verdelingen
+
+We bekijken eerst hoe de kenmerken verdeeld zijn. Vooral omzet kan scheef zijn, waardoor grote bedragen een clustering sterk kunnen beïnvloeden.
+
+```{python}
+#| label: fig-rfm-verdelingen
+#| fig-cap: "Verdelingen van recency, frequency en monetary in de synthetische retailcase."
+# Zet drie kolommen onder elkaar, zodat dezelfde Plotnine-code alle kenmerken toont.
+rfm_long = rfm.melt(
+    id_vars="customer_id", value_vars=["recency", "frequency", "monetary"],
+    var_name="kenmerk", value_name="waarde"
+)
+(ggplot(rfm_long, aes(x="waarde"))
+ + geom_histogram(bins=25, fill="#3b82f6", color="white")
+ + facet_wrap("kenmerk", scales="free", ncol=1)
+ + labs(title="Klantgedrag heeft verschillende schalen", x="Waarde", y="Aantal klanten")
+ + theme_minimal()
+ + theme(figure_size=(8, 7)))
 ```
 
----
+De grafieken helpen om de schaal, scheefheid en mogelijke extreme waarden te begrijpen. We kiezen onze transformaties dus niet blind.
 
-### Voorbeeld
+# Eerst een regelgebaseerde segmentatie
 
-Stel:
+Voordat we een algoritme gebruiken, bouwen we een begrijpelijke referentie. We kiezen voor dit oefenvoorbeeld expliciete grenzen op recency en frequency. Deze grenzen zijn **illustratief** en moeten bij echte klanten met de business worden afgestemd.
 
-```text
-100.000 producten
+```{python}
+#| label: rule-segments
+# De volgorde van de voorwaarden is belangrijk: de eerste passende regel wint.
+voorwaarden = [
+    (rfm["recency"] <= 30) & (rfm["frequency"] >= 10),
+    (rfm["recency"] <= 90) & (rfm["frequency"] >= 5),
+    (rfm["recency"] > 90),
+]
+namen = ["Recent en frequent", "Regelmatig", "Minder recent"]
+rfm["regel_segment"] = np.select(voorwaarden, namen, default="Overig")
+print(rfm["regel_segment"].value_counts())
 ```
 
----
+Deze indeling is transparant: iedere klant is volgens dezelfde regels ingedeeld. Maar de grenzen zijn door ons gekozen. Clustering kan aanvullende patronen ontdekken die niet precies langs die grenzen lopen.
 
-In plaats van:
+# Clustering voorbereiden: transformatie en scaling
 
-```text
-één gemiddelde
+K-Means groepeert observaties op basis van afstanden tot clustercentra. Een omzetbedrag van duizenden euro's kan zonder transformatie zwaarder wegen dan een frequentie van tien orders. Daarom transformeren we eerst scheve kenmerken en standaardiseren we daarna de drie variabelen.
+
+```{python}
+#| label: scaling-rfm
+# log1p verkleint de invloed van hoge omzetwaarden en kan ook nul verwerken.
+model_data = pd.DataFrame({
+    "recency": rfm["recency"].astype(float),
+    "frequency": rfm["frequency"].astype(float),
+    "log_monetary": np.log1p(rfm["monetary"]),
+})
+
+# StandardScaler brengt kenmerken naar vergelijkbare schaal.
+# Bewaar de scaler om nieuwe klanten later identiek te transformeren.
+scaler = StandardScaler()
+X = scaler.fit_transform(model_data)
+print("Gemiddelden na scaling:", np.round(X.mean(axis=0), 3))
+print("Standaarddeviaties na scaling:", np.round(X.std(axis=0), 3))
 ```
 
-krijgen we:
+In dit verkennende voorbeeld zoeken we groepen in de volledige oefenpopulatie. Wanneer we later nieuwe perioden willen evalueren, moeten de scaler en het clusteringmodel uitsluitend op de vooraf gekozen **trainingsperiode** worden afgestemd en vervolgens ongewijzigd worden toegepast op latere gegevens.
 
-```text
-Productgroep A
+# K-Means daadwerkelijk uitvoeren
 
-Productgroep B
+K-Means start met clustercentra, wijst klanten toe aan het dichtstbijzijnde centrum en berekent vervolgens nieuwe centra. Dat proces wordt herhaald tot de toewijzingen voldoende stabiel zijn. We gebruiken een vaste random seed en meerdere initialisaties voor een reproduceerbaar resultaat.
 
-Productgroep C
+```{python}
+#| label: kmeans-rfm
+# Begin met drie clusters als voorbeeld; de keuze evalueren we hierna.
+model = KMeans(n_clusters=3, random_state=59, n_init=20)
+rfm["cluster"] = model.fit_predict(X)
+
+# De labels 0, 1 en 2 zijn willekeurige identifiers, geen kwaliteitsrangorde.
+print(rfm["cluster"].value_counts().sort_index())
 ```
 
----
+# Hoeveel clusters kiezen we?
 
-## Waarom Segmenteren?
+Het aantal clusters $K$ is een ontwerpkeuze. We vergelijken meerdere waarden met twee hulpmiddelen:
 
-### Zonder Segmentatie
+- **Elbow-curve:** de binnen-clustervariatie (*inertia*) neemt af als K groeit. Zoek naar een punt waar verdere verbetering afvlakt.
+- **Silhouette Score:** vergelijkt hoe dicht een klant bij zijn eigen cluster ligt ten opzichte van andere clusters. Hogere scores wijzen doorgaans op betere scheiding.
 
-Gemiddelde omzet:
+Geen van beide bepaalt automatisch welke indeling voor marketing het nuttigst is.
 
-```text
-€ 1.000
+```{python}
+#| label: evaluate-k
+# Bereken beide maten voor K=2 tot en met K=8 op exact dezelfde geschaalde data.
+resultaten = []
+for k in range(2, 9):
+    kandidaat = KMeans(n_clusters=k, random_state=59, n_init=20)
+    labels = kandidaat.fit_predict(X)
+    resultaten.append({
+        "k": k,
+        "inertia": kandidaat.inertia_,
+        "silhouette": silhouette_score(X, labels),
+    })
+k_resultaten = pd.DataFrame(resultaten)
+print(k_resultaten.round(3))
 ```
 
----
+## Grafiek 2: Elbow-curve
 
-### Met Segmentatie
-
-```text
-Segment A
-
-€ 200
+```{python}
+#| label: fig-elbow
+#| fig-cap: "Binnen-clustervariatie bij verschillende aantallen clusters."
+(ggplot(k_resultaten, aes(x="k", y="inertia"))
+ + geom_line(color="#3b82f6", size=1)
+ + geom_point(color="#f97316", size=2.5)
+ + labs(title="Waar vlakt de verbetering af?", x="Aantal clusters (K)", y="Inertia")
+ + theme_minimal())
 ```
 
----
+## Grafiek 3: Silhouette Score
 
-```text
-Segment B
-
-€ 5.000
+```{python}
+#| label: fig-silhouette
+#| fig-cap: "Gemiddelde Silhouette Score voor verschillende waarden van K."
+(ggplot(k_resultaten, aes(x="k", y="silhouette"))
+ + geom_line(color="#3b82f6", size=1)
+ + geom_point(color="#f97316", size=2.5)
+ + labs(title="Hoe goed zijn de clusters gescheiden?", x="Aantal clusters (K)", y="Silhouette Score")
+ + theme_minimal())
 ```
 
----
+We houden voor de rest van de oefening drie clusters aan als **illustratieve keuze**. In een echte analyse moet de keuze worden onderbouwd met beide grafieken, stabiliteit en de zakelijke bruikbaarheid.
 
-### Resultaat
+# Segmenten visualiseren en interpreteren
 
-Veel rijkere inzichten.
+Een scatterplot van twee RFM-kenmerken helpt om de gevonden groepen te bekijken. Let wel: K-Means gebruikt **drie** getransformeerde en geschaalde kenmerken. Een tweedimensionale grafiek kan dus niet alle informatie laten zien.
 
----
-
-## Segmentatie In De Praktijk
-
-### Domeinen
-
-| Domein | Voorbeelden |
-|------------|------------|
-| Marketing | doelgroepen |
-| Productanalyse | productcategorieën |
-| Industrie | machinegroepen |
-| Retail | winkeltypen |
-| Gezondheidszorg | patiëntgroepen |
-| IoT | apparaattype |
-| Financiën | transactietypen |
-| Cybersecurity | gebruikersgedrag |
-
----
-
-## Segmentatie Versus Filtering
-
-### Filtering
-
-```text
-Alle klanten uit Nederland
+```{python}
+#| label: fig-rfm-clusters
+#| fig-cap: "Gevonden clusters op basis van recency en historische omzet; frequentie is niet op deze assen zichtbaar."
+rfm["cluster_naam"] = "Cluster " + rfm["cluster"].astype(str)
+(ggplot(rfm, aes(x="recency", y="monetary", color="cluster_naam"))
+ + geom_point(alpha=0.7, size=2)
+ + scale_color_manual(values={"Cluster 0":"#3b82f6", "Cluster 1":"#f97316", "Cluster 2":"#64748b"})
+ + labs(title="Klantgroepen op twee RFM-assen", x="Recency (dagen)", y="Historische omzet", color="Cluster")
+ + theme_minimal())
 ```
 
----
+## Clusterprofielen berekenen
 
-### Segmentatie
+We interpreteren de groepen op basis van **de oorspronkelijke eenheden**, niet alleen op de gestandaardiseerde waarden. Zo kunnen commerciële teams de uitkomsten begrijpen.
 
-```text
-Welke natuurlijke groepen bestaan?
-```
-
----
-
-### Verschil
-
-Filtering gebruikt:
-
-```text
-bekende regels
-```
-
----
-
-Segmentatie zoekt:
-
-```text
-verborgen structuren
-```
-
----
-
-## Soorten Segmentatie
-
-### Overzicht
-
-| Type | Voorbeeld |
-|------------|------------|
-| Regel-gebaseerd | leeftijdsgroepen |
-| Statistisch | percentielen |
-| Clustering | K-Means |
-| Gedragsmatig | gebruikspatronen |
-| Geografisch | regio's |
-| Tijdsgebonden | activiteitspatronen |
-
----
-
-## Regel-gebaseerde Segmentatie
-
-### Eenvoudigste Vorm
-
-Voorbeeld:
-
-```text
-Leeftijd
-```
-
----
-
-Segmenten:
-
-```text
-0-18
-
-19-35
-
-36-50
-
-50+
-```
-
----
-
-### Polars
-
-```python
-df.with_columns(
-    pl.when(
-        pl.col("age") < 18
+```{python}
+#| label: cluster-profielen
+# Bereken per cluster het aantal klanten en de gemiddelde RFM-waarden.
+profielen = (
+    rfm.groupby("cluster", as_index=False)
+    .agg(
+        klanten=("customer_id", "count"),
+        recency=("recency", "mean"),
+        frequency=("frequency", "mean"),
+        monetary=("monetary", "mean"),
     )
-    .then("young")
-    .otherwise("adult")
-    .alias("segment")
+)
+print(profielen.round(1))
+```
+
+## Grafiek 5: clusterprofielen
+
+```{python}
+#| label: tab-cluster-profielen
+# Sorteer clusters van lage naar hoge aankoopfrequentie.
+# De clusternummers zelf hebben geen inhoudelijke betekenis.
+volgorde = (
+    profielen
+    .sort_values("frequency")["cluster"]
+    .tolist()
+)
+
+# Ken betekenisvolle namen toe op basis van het profiel.
+# Deze naamgeving is bedoeld voor de drie groepen in de retailcase.
+segmentnamen = dict(zip(
+    volgorde,
+    [
+        "Incidentele klanten",
+        "Regelmatige klanten",
+        "Actieve topklanten"
+    ]
+))
+
+profielen["segment"] = profielen["cluster"].map(segmentnamen)
+
+# Voeg de segmentnamen ook toe aan de oorspronkelijke klantgegevens.
+rfm["segment"] = rfm["cluster"].map(segmentnamen)
+
+# Maak een overzichtelijke profieltabel.
+profieltabel = profielen[
+    ["segment", "klanten", "recency", "frequency", "monetary"]
+].rename(columns={
+    "segment": "Segment",
+    "klanten": "Klanten",
+    "recency": "Recency (dagen)",
+    "frequency": "Orders per klant",
+    "monetary": "Omzet per klant"
+})
+
+# Presenteer de waarden met passende afronding.
+display(
+    profieltabel.style.format({
+        "Recency (dagen)": "{:.1f}",
+        "Orders per klant": "{:.1f}",
+        "Omzet per klant": "€ {:,.2f}"
+    }).hide(axis="index")
 )
 ```
 
----
-
-## Percentiel Segmentatie
-
-### Idee
-
-Verdeel observaties op basis van hun positie.
-
----
-
-### Voorbeeld
-
-Omzet:
-
-```text
-Top 10%
-
-Midden 80%
-
-Onderste 10%
-```
-
----
-
-### Gebruik
-
-Veel toegepast bij:
-
-- risicoanalyse;
-- performance;
-- benchmarking.
-
----
-
-## Quartielen
-
-### Verdeling
-
-```text
-Q1
-
-Q2
-
-Q3
-
-Q4
-```
-
----
-
-### Interpretatie
-
-Ieder kwart bevat:
-
-```text
-25%
-```
-
-van de populatie.
-
----
-
-## Decielen
-
-### Verdeling
-
-```text
-10 groepen
-```
-
----
-
-### Toepassing
-
-Veel gebruikt voor:
-
-- risicomodellen;
-- kredietanalyse;
-- marketing.
-
----
-
-## Clustering
-
-### Wat Is Clustering?
-
-Clustering probeert automatisch groepen te vinden.
-
----
-
-### Eigenschap
-
-Geen vooraf gedefinieerde labels.
-
----
-
-In plaats van:
-
-```text
-Nederland
-
-België
-
-Duitsland
-```
-
-zoekt het algoritme zelf patronen.
-
----
-
-## K-Means Clustering
-
-### Meest Gebruikte Techniek
-
-Doel:
-
-```text
-Observaties groeperen
-rond centra
-```
-
----
-
-### Voorbeeld
-
-Dataset:
-
-| Feature 1 | Feature 2 |
-|------------|------------|
-| 10 | 100 |
-| 11 | 105 |
-| 90 | 900 |
-| 91 | 910 |
-
----
-
-Resultaat:
-
-```text
-Cluster A
-
-Cluster B
-```
-
----
-
-## Hoe Werkt K-Means?
-
-### Proces
-
-```{mermaid}
-flowchart TD
-    A["Start clusters"] --> B["Records toewijzen"]
-    B["Records toewijzen"] --> C["Clusters herberekenen"]
-    C["Clusters herberekenen"] --> D["Herhalen"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-
-```
-
----
-
-### Resultaat
-
-Observaties met vergelijkbare kenmerken worden gegroepeerd.
-
----
-
-## K-Value
-
-### Belangrijke Keuze
-
-K bepaalt:
-
-```text
-Aantal clusters
-```
-
----
-
-### Voorbeelden
-
-```text
-K = 2
-
-K = 3
-
-K = 5
-```
-
----
-
-### Uitdaging
-
-De juiste waarde kiezen.
-
----
-
-## Elbow Method
-
-### Doel
-
-Optimale K bepalen.
-
----
-
-### Concept
-
-Meet:
-
-```text
-Binnen-cluster variatie
-```
-
----
-
-en zoek het punt waar de verbetering afvlakt.
-
----
-
-## Segmentatie Van Machines
-
-### Productieomgeving
-
-Features:
-
-- temperatuur;
-- trillingen;
-- energieverbruik.
-
----
-
-### Mogelijke Segmenten
-
-```text
-Normaal
-
-Zwaar belast
-
-Onderhoud vereist
-```
-
----
-
-## Segmentatie Van Producten
-
-### Features
-
-- omzet;
-- marge;
-- aantal verkopen.
-
----
-
-### Mogelijke Segmenten
-
-```text
-High Performers
-
-Middengroep
-
-Low Performers
-```
-
----
-
-## Segmentatie Van Locaties
-
-### Voorbeeld
-
-Vestigingen.
-
----
-
-Features:
-
-- omzet;
-- bezoekers;
-- kosten.
-
----
-
-### Resultaat
-
-```text
-Top Locaties
-
-Gemiddeld
-
-Risicogroep
-```
-
----
-
-## Segmentatie Van Tijdreeksen
-
-### Voorbeeld
-
-Sensoren.
-
----
-
-Cluster op:
-
-- gemiddelde;
-- standaarddeviatie;
-- pieken;
-- trend.
-
----
-
-### Resultaat
-
-Sensorfamilies.
-
----
-
-## Feature Selectie Voor Segmentatie
-
-### Belangrijk
-
-Segmentatie is sterk afhankelijk van gekozen features.
-
----
-
-### Voorbeeld
-
-Machine:
-
-```text
-Temperatuur
-
-Druk
-
-Verbruik
-```
-
----
-
-Geeft andere resultaten dan:
-
-```text
-Locatie
-
-Eigenaar
-
-Aankoopdatum
-```
-
----
-
-## Schalen Van Features
-
-### Probleem
-
-Features kunnen sterk verschillen.
-
----
-
-#### Voorbeeld
-
-```text
-Temperature = 20
-
-Revenue = 1.000.000
-```
-
----
-
-### Gevolg
-
-Revenue domineert clustering.
-
----
-
-### Oplossing
-
-Standaardiseren.
-
----
-
-## Z-Score Schaling
-
-### Formule
-
-```text
-(value - mean)
-/
-std
-```
-
----
-
-### Resultaat
-
-Vergelijkbare schaal voor alle features.
-
----
-
-## DuckDB Voor Segmentatie
-
-### Feature Voorbereiding
-
-```sql
-SELECT
-    region,
-    AVG(sales),
-    SUM(sales),
-    COUNT(*)
-FROM sales
-GROUP BY region;
-```
-
----
-
-### Gebruik
-
-Voorbereiding van analysefeatures.
-
----
-
-## Polars Voor Segmentatie
-
-### Feature Constructie
-
-```python
+```{python}
+#| label: fig-clusterprofielen-heatmap
+#| fig-cap: "Heatmap van klantsegmenten op basis van Recency, Frequency en Monetary. De kleuren tonen de gestandaardiseerde afwijking ten opzichte van de gemiddelde klant, waarbij een hogere recentheidsscore overeenkomt met een recentere aankoop."
+#| fig-width: 9
+#| fig-height: 4
+# Selecteer de oorspronkelijke RFM-kenmerken.
+kenmerken = ["recency", "frequency", "monetary"]
+
+# Bereken het gemiddelde en de standaarddeviatie
+# over alle klanten, niet alleen over de clustercentra.
+gemiddelden = rfm[kenmerken].mean()
+spreiding = rfm[kenmerken].std(ddof=0)
+
+# Bereken hoe sterk ieder cluster afwijkt
+# van de gemiddelde klant.
+profiel_z = profielen.set_index("segment")[kenmerken].copy()
+
+for kenmerk in kenmerken:
+    if spreiding[kenmerk] > 0:
+        profiel_z[kenmerk] = (
+            (profiel_z[kenmerk] - gemiddelden[kenmerk])
+            / spreiding[kenmerk]
+        )
+    else:
+        profiel_z[kenmerk] = 0.0
+
+# Draai Recency om:
+# minder dagen sinds de laatste aankoop
+# wordt een hogere recentheidsscore.
+profiel_z["recency"] *= -1
+
+# Gebruik duidelijke Nederlandstalige namen.
+profiel_z = profiel_z.rename(columns={
+    "recency": "Recentheid",
+    "frequency": "Aankoopfrequentie",
+    "monetary": "Klantomzet"
+})
+
+# Zet de gegevens om naar lang formaat.
+heatmap_data = (
+    profiel_z
+    .reset_index()
+    .melt(
+        id_vars="segment",
+        var_name="kenmerk",
+        value_name="score"
+    )
+)
+
+# Maak labels met een plusteken voor positieve afwijkingen.
+heatmap_data["label"] = heatmap_data["score"].map(
+    lambda waarde: f"{waarde:+.2f}"
+)
+
+# Leg de volgorde van segmenten en kenmerken vast.
+heatmap_data["segment"] = pd.Categorical(
+    heatmap_data["segment"],
+    categories=[
+        "Incidentele klanten",
+        "Regelmatige klanten",
+        "Actieve topklanten"
+    ],
+    ordered=True
+)
+
+heatmap_data["kenmerk"] = pd.Categorical(
+    heatmap_data["kenmerk"],
+    categories=[
+        "Recentheid",
+        "Aankoopfrequentie",
+        "Klantomzet"
+    ],
+    ordered=True
+)
+
+# Gebruik een symmetrische kleurenschaal rond nul.
+kleurgrens = max(
+    1.0,
+    heatmap_data["score"].abs().max()
+)
+
+# Maak de heatmap.
 (
-    df.group_by("region")
-      .agg(
-          pl.col("sales").mean(),
-          pl.col("sales").sum(),
-      )
+    ggplot(
+        heatmap_data,
+        aes(x="kenmerk", y="segment", fill="score")
+    )
+    + geom_tile(color="white", size=1)
+    + geom_text(aes(label="label"), size=10)
+    + scale_fill_gradient2(
+        low="#f97316",
+        mid="#f8fafc",
+        high="#3b82f6",
+        midpoint=0,
+        limits=(-kleurgrens, kleurgrens)
+    )
+    + labs(
+        title="Klantprofielen per segment",
+        subtitle="Gestandaardiseerde afwijking van de gemiddelde klant",
+        x="Klantkenmerk",
+        y="",
+        fill="Afwijking"
+    )
+    + theme_minimal()
+    + theme(figure_size=(9, 4))
 )
 ```
 
----
+Een hogere recency betekent **meer recent actief**, terwijl een hogere frequency juist **vaker bestellen** betekent. De richting van een schaal moet worden meegenomen bij het benoemen van segmenten.
 
-### Waarom Polars?
+# Van cluster naar businessactie
 
-- aggregaties;
-- feature engineering;
-- grote datasets.
+De clusterprofielen helpen om zakelijke namen en mogelijke acties te kiezen. Dat gebeurt **achteraf** en samen met de business. Voorbeelden van mogelijke acties zijn:
 
----
+| Herkend gedrag | Mogelijke actie |
+|---|---|
+| Recent, frequent en hoge omzet | Loyaliteitsaanbod of persoonlijke service |
+| Regelmatig, gemiddeld bestelbedrag | Relevante productaanbevelingen |
+| Lang geleden laatste aankoop | Voorzichtig onderzoek naar heractivatie |
 
-## Segmentatie Workflow
+Een segmentnaam is een interpretatie, geen automatisch bewezen klantbehoefte. Een campagne moet afzonderlijk worden geëvalueerd, bijvoorbeeld met een A/B-test zoals in hoofdstuk 55.
 
-### Moderne Aanpak
+# Zijn de segmenten stabiel?
+
+Een clustering kan op één dataset overtuigend ogen en bij een kleine wijziging toch sterk veranderen. We onderzoeken daarom of de indeling ongeveer overeind blijft bij een andere initialisatie. De **Adjusted Rand Index (ARI)** vergelijkt twee clusterindelingen zonder te vereisen dat hun numerieke labels overeenkomen. Een score van 1 betekent identieke indelingen.
+
+```{python}
+#| label: cluster-stabiliteit
+# Train opnieuw met een andere seed, maar op dezelfde geschaalde data.
+model_alt = KMeans(n_clusters=3, random_state=159, n_init=20)
+labels_alt = model_alt.fit_predict(X)
+print("ARI tussen twee initialisaties:", round(adjusted_rand_score(rfm["cluster"], labels_alt), 3))
+```
+
+Dit is slechts een **eerste** stabiliteitscontrole. Een productieanalyse onderzoekt ook veranderingen over tijd, alternatieve steekproeven en de invloed van nieuwe klanten. Vergelijk bij verschillende perioden de segmentprofielen en niet alleen de clusternummers: labels kunnen tussen runs verwisselen.
+
+# De rol van Polars en DuckDB
+
+De clustering zelf voeren we uit met scikit-learn. Polars en DuckDB zijn handig om dezelfde RFM-features uit transacties te maken. De peildatumfilter staat **vóór** de aggregatie.
+
+```{python}
+#| label: rfm-polars-duckdb
+import polars as pl
+import duckdb
+
+# Polars: aggregeer uitsluitend historische orders per klant.
+orders_pl = pl.from_pandas(orders)
+polars_summary = (
+    orders_pl.filter(
+        (pl.col("order_date") < peildatum) &
+        (pl.col("order_date") >= peildatum - pd.Timedelta(days=270))
+    )
+    .group_by("customer_id")
+    .agg(
+        pl.len().alias("frequency"),
+        pl.col("sales").sum().alias("monetary"),
+    )
+    .sort("customer_id")
+)
+print(polars_summary.head())
+
+# DuckDB: dezelfde historische omzet- en frequentieberekening met SQL.
+duckdb_summary = duckdb.sql("""
+    SELECT customer_id,
+           COUNT(*) AS frequency,
+           SUM(sales) AS monetary
+    FROM orders
+    WHERE order_date < TIMESTAMP '2026-10-01'
+      AND order_date >= TIMESTAMP '2026-10-01' - INTERVAL 270 DAY
+    GROUP BY customer_id
+    ORDER BY customer_id
+""").df()
+print(duckdb_summary.head())
+```
+
+Beide voorbeelden gebruiken hetzelfde historische venster van **270 dagen vóór de peildatum** als de RFM-featurematrix. Zo blijven de definities tussen tools gelijk. De resultaten voor frequency en monetary kunnen daardoor rechtstreeks worden vergeleken.
+
+# Een segmentatieworkflow
 
 ```{mermaid}
-flowchart TD
-    A[("Gold Dataset")] --> B["EDA"]
-    B["EDA"] --> C("Feature Engineering")
-    C("Feature Engineering") --> D["Segmentatie"]
-    D["Segmentatie"] --> E["Interpretatie"]
-    E["Interpretatie"] --> F["Business Actie"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class C actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
+%%| echo: false
+%%| fig-cap: "Van historische klantgegevens naar geïnterpreteerde segmenten en zakelijke toepassingen."
+flowchart LR
+    A[("Historische klantdata")] --> B["RFM-features"]
+    B --> C["Transformatie en scaling"]
+    C --> D["Clustering"]
+    D --> E["Evaluatie en interpretatie"]
+    E --> F[/"Businessactie"/]
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    class A storage
+    class B,C,D,E proc
+    class F io
 ```
 
----
+# Veelgemaakte fouten
 
-## Segmentatie En Machine Learning
+- **Segmentatie en clustering gelijkstellen.** Een zakelijke segmentatie kan ook volledig regelgebaseerd zijn.
+- **Zonder EDA direct K-Means toepassen.** Onbekende verdelingen en uitschieters kunnen de afstandsberekening beïnvloeden.
+- **Scaling overslaan.** Grote numerieke schalen kunnen onbedoeld dominant worden.
+- **K alleen op basis van de Elbow Method kiezen.** Combineer statistische en zakelijke criteria.
+- **Clusternummers als betekenisvolle labels lezen.** Cluster 0 is niet automatisch de beste klantgroep.
+- **Toekomstige aankopen in historische features verwerken.** Dit geeft een onrealistisch beeld van klantgedrag op de peildatum.
+- **Segmenten niet opnieuw beoordelen.** Klantgedrag en groepssamenstelling veranderen.
 
-### Ongecontroleerd Leren
-
-Segmentatie valt meestal onder:
-
-```text
-Unsupervised Learning
-```
-
----
-
-### Waarom?
-
-Er zijn geen labels beschikbaar.
-
----
-
-Het model moet:
-
-```text
-Zelf patronen vinden
-```
-
----
-
-## Segmentatie In Een Lakehouse
-
-### Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("Gold Data")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Feature Set"]
-    C["Feature Set"] --> D["Polars"]
-    D["Polars"] --> E["Clustering"]
-    E["Clustering"] --> F["Segmenten"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Evalueren Van Segmenten
-
-### Goede Segmenten Zijn:
-- betekenisvol;
-- stabiel;
-- interpreteerbaar;
-- bruikbaar.
-
----
-
-### Slechte Segmenten
-
-```text
-moeilijk uit te leggen
-
-Geen praktisch nut
-```
-
----
-
-## Veelgemaakte Fouten
-
-### Direct Clustering Toepassen
-
-Zonder EDA.
-
----
-
-### Geen Feature Scaling
-
-Leidt vaak tot slechte segmenten.
-
----
-
-### Te Veel Features
-
-Verhoogt ruis.
-
----
-
-### Te Veel Clusters
-
-Moeilijk interpreteerbaar.
-
----
-
-### Te Weinig Clusters
-
-Waardevolle patronen verdwijnen.
-
----
-
-## Prestatieoverwegingen
-
-### Grote Datasets
-
-| Taak | Pandas | Polars | DuckDB |
-|------------|---------|---------|---------|
-| Aggregaties | ✅ | ✅ | ✅ |
-| Feature Engineering | ✅ | ✅ | ✅ |
-| SQL Voorbereiding | ❌ | ❌ | ✅ |
-| Grote datasets | beperkt | ✅ | ✅ |
-
----
-
-## Best Practices
+# Best Practices
 
 ::: {.callout-tip}
-
-Definieer eerst het doel van segmentatie.
-
+- **Begin met een zakelijke vraag.** Wat moet de segmentatie helpen begrijpen of verbeteren?
+- **Gebruik één duidelijke peildatum.** Bereken kenmerken uitsluitend uit gegevens die toen beschikbaar waren.
+- **Onderzoek en transformeer features bewust.** Kijk naar scheefheid, uitschieters en verschillen in schaal.
+- **Kies K met meerdere aanwijzingen.** Gebruik Elbow, Silhouette, stabiliteit en interpretatie samen.
+- **Benoem segmenten pas na profilering.** Baseer namen op meetbare kenmerken, niet op het clusternummer.
+- **Evalueer de zakelijke waarde.** Een segment is pas nuttig wanneer het tot een passende, toetsbare actie kan leiden.
 :::
 
-::: {.callout-tip}
+# Samenvatting
 
-Gebruik EDA om geschikte features te identificeren.
+Segmentatie helpt om verschillen binnen een grote klantpopulatie zichtbaar te maken. In de retailcase bouwden we RFM-features, maakten we een eenvoudige regelgebaseerde indeling en gebruikten we K-Means om groepen te ontdekken. Met Plotnine bekeken we de verdelingen, de keuze van K en de profielen van de gevonden clusters.
 
-:::
+De belangrijkste les is dat **een goed cluster nog geen goed klantsegment is**. De waarde ontstaat pas wanneer de groepen stabiel, begrijpelijk en bruikbaar blijken. In het volgende hoofdstuk over *Recommendation Systems* onderzoeken we hoe klant- en productgegevens kunnen helpen om relevante aanbevelingen te maken.
 
-::: {.callout-tip}
+# Bronnen en technische toelichting
 
-Schaal features voordat clustering wordt toegepast.
+Alle oefendata zijn synthetisch. De statistische grafieken worden met Plotnine gemaakt; de Mermaid-broncode is verborgen in de gerenderde versie.
 
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor aggregatie- en analysefeatures.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Polars voor schaalbare segmentatie-workflows.
-
-:::
-
-::: {.callout-tip}
-
-Houd segmenten interpreteerbaar.
-
-:::
-
-::: {.callout-tip}
-
-Zie segmentatie als hulpmiddel voor inzicht, niet als einddoel.
-
-:::
-
-## Samenvatting
-
-In dit hoofdstuk heb je geleerd:
-
-- wat segmentatie is;
-- waarom segmentatie belangrijk is;
-- welke soorten segmentatie bestaan;
-- hoe percentielen en kwartielen worden gebruikt;
-- hoe clustering werkt;
-- wat K-Means doet;
-- waarom feature scaling belangrijk is;
-- hoe DuckDB en Polars worden ingezet;
-- hoe segmentatie wordt toegepast in analytics, industrie, retail, IoT en andere domeinen.
-
-Segmentatie helpt om verborgen patronen zichtbaar te maken door grote populaties op te delen in betekenisvolle groepen. Daarmee vormt het een belangrijke schakel tussen Exploratory Data Analysis, Feature Engineering en Machine Learning.
-
-In het volgende hoofdstuk behandelen we **Recommendation Systems**, waarin we onderzoeken hoe systemen automatisch relevante aanbevelingen kunnen genereren op basis van gedrag, kenmerken en patronen in data.
+- [scikit-learn: K-Means](https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html)
+- [scikit-learn: Silhouette-analyse](https://scikit-learn.org/stable/auto_examples/cluster/plot_kmeans_silhouette_analysis.html)
+- [scikit-learn: preprocessing en data leakage](https://scikit-learn.org/stable/common_pitfalls.html)

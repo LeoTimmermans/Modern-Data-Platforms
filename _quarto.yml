@@ -78,7 +78,7 @@ book:
       - 04.11_machine_learning_pipelines.qmd
       - 04.12_model_evaluation.qmd
       - 04.13_feature_stores.qmd
-      - 04.14_end_to_end_project.qmd
+      - 04.14_data_science_to_business_value.qmd
       - 04.99_conclusie.qmd
     - part: "Deel V: Performance"
       chapters: 

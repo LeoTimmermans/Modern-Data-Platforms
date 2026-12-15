@@ -1,965 +1,357 @@
 ---
 title: "Machine Learning Pipelines"
-subtitle: "Van ruwe data naar reproduceerbare modellen"
+subtitle: "Van voorspellend model naar reproduceerbare workflow"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Van een model naar een herhaalbaar proces
 
-In de voorgaande hoofdstukken hebben we geleerd hoe we:
+In het vorige hoofdstuk voorspelden we herhaalaankopen met logistische regressie. Een notebook waarin dat één keer lukt, is nog geen betrouwbare werkwijze. De retailer wil hetzelfde model opnieuw kunnen trainen, nieuwe klanten kunnen beoordelen en achteraf kunnen vaststellen welke gegevens en modelversie een voorspelling hebben opgeleverd.
 
-- data verkennen;
-- statistische analyses uitvoeren;
-- features ontwerpen;
-- patronen ontdekken;
-- voorspellingen maken.
-
-In de praktijk bestaat Machine Learning echter uit veel meer dan alleen:
-
-```python
-model.fit(X, y)
-```
-
-Een productiewaardig machine-learningsysteem bestaat uit een reeks reproduceerbare stappen:
+Daarvoor onderscheiden we twee niveaus. Een **modelpipeline** combineert preprocessing en een estimator tot één herbruikbaar object. Een **operationele ML-pipeline** organiseert daarnaast data-inname, validatie, training, evaluatie, registratie, batchvoorspellingen en monitoring. Een scikit-learn `Pipeline` voert niet automatisch die volledige operationele levenscyclus uit.
 
 ```{mermaid}
+%%| echo: false
+%%| fig-cap: "Twee niveaus: een modelpipeline binnen een bredere operationele workflow."
 flowchart TD
-    A["Data"] --> B("Feature Engineering")
-    B("Feature Engineering") --> C["Training"]
-    C["Training"] --> D["Evaluatie"]
-    D["Evaluatie"] --> E["Deployment"]
-    E["Deployment"] --> F["Monitoring"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class B actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,D,E,F proc
-
+    A[("Gold-data")] --> B["Featurematrix"]
+    B --> C["Preprocessing"]
+    C --> D["Model"]
+    D --> E["Evaluatie"]
+    E --> F["Registratie en batch scoring"]
+    F --> G["Monitoring"]
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    class A storage
+    class B,C,D,E,F,G proc
 ```
 
-Deze verzameling stappen noemen we een:
+# De retailcase: herhaalaankopen
 
-```text
-Machine Learning Pipeline
+We gebruiken synthetische klant-peildata met Recency, Frequency, Monetary en land. De target is of de klant in de volgende dertig dagen bestelt. We creëren bewust enkele ontbrekende waarden om te laten zien hoe de pipeline hiermee omgaat. De gegevens zijn oefenmateriaal, geen echte klantresultaten.
+
+```{python}
+#| label: setup-ml-pipeline
+import json
+import platform
+import tempfile
+from pathlib import Path
+import joblib
+import numpy as np
+import pandas as pd
+import sklearn
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
+from sklearn.metrics import roc_auc_score, brier_score_loss
+from plotnine import ggplot, aes, geom_col, labs, theme_minimal
+
+rng = np.random.default_rng(62)
+peildata = pd.date_range("2025-01-01", periods=15, freq="MS")
+rijen = []
+for klant in range(1, 241):
+    activiteit = rng.beta(2, 5)
+    land = rng.choice(["NL", "DE", "FR"])
+    for peil in peildata:
+        recency = int(np.clip(rng.exponential(60/(0.3+activiteit)), 1, 365))
+        frequency = int(rng.poisson(1+12*activiteit))
+        monetary = float(frequency*rng.lognormal(4.2, 0.3))
+        logit = -2.1 + 0.12*frequency - 0.012*recency + 0.0002*monetary
+        kans = 1/(1+np.exp(-logit))
+        label = int(rng.random() < kans)
+        rijen.append((klant, peil, recency, frequency, monetary, land, label))
+
+data = pd.DataFrame(rijen, columns=[
+    "customer_id", "as_of_date", "recency", "frequency", "monetary", "country", "repeat_30d"
+])
+# Simuleer ontbrekende featurewaarden, niet ontbrekende labels.
+for kolom in ["recency", "monetary"]:
+    data.loc[rng.choice(data.index, 35, replace=False), kolom] = np.nan
 ```
 
----
+::: {.callout-note title="Peildata en labels"}
+De synthetische labels zijn hier rechtstreeks gegenereerd. In een echte pipeline bereken je de features uit transacties vóór iedere peildatum en het label uit de dertig dagen daarna. Een label mag pas worden gebruikt wanneer de volledige observatieperiode is verstreken. Bij overlappende labels kan een extra scheiding tussen training en validatie nodig zijn.
+:::
 
-## Wat Is Een Machine Learning Pipeline?
+# De testset blijft apart
 
-### Definitie
+We gebruiken oudere peildata voor ontwikkeling en de laatste drie maanden uitsluitend voor de uiteindelijke toets. Het percentage training is geen vaste wet; de tijdsgrens volgt uit de toepassing.
 
-Een Machine Learning Pipeline is een geautomatiseerde workflow voor:
-
-- dataverwerking;
-- feature engineering;
-- modeltraining;
-- evaluatie;
-- deployment;
-- monitoring.
-
----
-
-### Doel
-
-Niet:
-
-```text
-Een model bouwen
+```{python}
+#| label: split-pipeline
+splitdatum = peildata[-3]
+train = data.loc[data["as_of_date"] < splitdatum].copy()
+test = data.loc[data["as_of_date"] >= splitdatum].copy()
+kolommen = ["recency", "frequency", "monetary", "country"]
+X_train, y_train = train[kolommen], train["repeat_30d"]
+X_test, y_test = test[kolommen], test["repeat_30d"]
+assert train["as_of_date"].max() < test["as_of_date"].min()
+print("Training:", len(train), "Test:", len(test))
 ```
 
-maar:
+# Preprocessing met ColumnTransformer
 
-```text
-Een model reproduceerbaar maken
+Numerieke en categorische kenmerken vragen verschillende bewerkingen. Voor numerieke kolommen vervangen we ontbrekende waarden door de **mediaan van de training** en standaardiseren we. Voor land gebruiken we de meest voorkomende categorie als imputatie en vervolgens one-hot encoding. Onbekende landen worden bij voorspellen veilig verwerkt.
+
+```{python}
+#| label: preprocessing-pipeline
+numeriek = ["recency", "frequency", "monetary"]
+categorisch = ["country"]
+
+# Iedere numerieke stap wordt binnen de pipeline geleerd op training.
+num_pipe = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler()),
+])
+
+# Onbekende categorieën mogen het model bij batch scoring niet laten vastlopen.
+cat_pipe = Pipeline([
+    ("imputer", SimpleImputer(strategy="most_frequent")),
+    ("encoder", OneHotEncoder(handle_unknown="ignore")),
+])
+
+preprocessor = ColumnTransformer([
+    ("num", num_pipe, numeriek),
+    ("cat", cat_pipe, categorisch),
+])
 ```
 
----
+Een `ColumnTransformer` past de juiste bewerking op iedere kolomgroep toe en voegt de resultaten samen. Door dit object **binnen** de modelpipeline te plaatsen, gebruiken training, validatie en latere voorspellingen dezelfde definities.
 
-## Waarom Pipelines?
+# De volledige scikit-learn-modelpipeline
 
-### Prototype
+```{python}
+#| label: full-model-pipeline
+# Preprocessing en classifier vormen één trainbaar object.
+model_pipeline = Pipeline([
+    ("preprocessing", preprocessor),
+    ("classifier", LogisticRegression(max_iter=1000, random_state=62)),
+])
 
-Veel projecten starten als:
+# Fit leert imputatiewaarden, schaalparameters, categorieën én modelgewichten.
+model_pipeline.fit(X_train, y_train)
 
-```python
-notebook.ipynb
+# Predict_proba voert eerst alle transformaties uit en geeft dan kansen.
+kansen = model_pipeline.predict_proba(X_test)[:, 1]
+print("ROC AUC:", round(roc_auc_score(y_test, kansen), 3))
+print("Brier Score:", round(brier_score_loss(y_test, kansen), 3))
 ```
 
----
+Dit is het kernverschil met losse preprocessingcode: dezelfde transformaties worden automatisch toegepast bij `fit()` en `predict_proba()`. Daardoor is het risico op inconsistente preprocessing kleiner.
 
-### Probleem
+# Waarom dit data leakage helpt voorkomen
 
-Na enkele weken ontstaat:
+Een veelgemaakte fout is de scaler op de volledige dataset fitten voordat de train/test-scheiding wordt gemaakt. Het gemiddelde en de standaarddeviatie bevatten dan informatie uit de testperiode. Hetzelfde risico geldt voor imputatie en categorische encoders.
 
-```text
-Onbekende stappen
+Binnen de pipeline worden deze parameters uitsluitend geleerd uit de data die aan `fit()` wordt aangeboden. Bij cross-validation betekent dat: opnieuw leren binnen iedere trainingsfold. Dit maakt de pipeline niet automatisch vrij van **tijdslekkage in vooraf berekende features**; de historische featureberekening moet zelf ook correct zijn.
 
-Handmatige acties
+# Hyperparameter tuning zonder testlekkage
 
-Niet reproduceerbaar
+We zoeken een geschikte regularisatiesterkte `C` voor logistische regressie. Een hogere `C` betekent minder sterke regularisatie. De testset blijft buiten deze keuze.
 
-Niet schaalbaar
-```
+Omdat dezelfde klant meerdere peildata heeft, valideren we per **tijdblok**: alle klanten van een maand blijven samen. De eerste maanden vormen de training en latere maanden de validatie. We gebruiken een beperkte handmatige lijst van tijdsgebaseerde folds voor `GridSearchCV`.
 
----
+```{python}
+#| label: tune-pipeline
+maanden = sorted(train["as_of_date"].unique())
+folds = []
+for eind_train in [6, 8, 10]:
+    train_idx = np.flatnonzero(train["as_of_date"].isin(maanden[:eind_train]))
+    val_idx = np.flatnonzero(train["as_of_date"].isin(maanden[eind_train:eind_train+2]))
+    if len(val_idx):
+        folds.append((train_idx, val_idx))
 
-### Oplossing
-
-Een formele pipeline.
-
----
-
-## Moderne ML Workflow
-
-### Overzicht
-
-```{mermaid}
-flowchart TD
-    A[/"Brondata"/] --> B[("Gold Dataset")]
-    B[("Gold Dataset")] --> C("Feature Engineering")
-    C("Feature Engineering") --> D["Train/Test Split"]
-    D["Train/Test Split"] --> E["Model Training"]
-    E["Model Training"] --> F["Evaluatie"]
-    F["Evaluatie"] --> G["Deployment"]
-    G["Deployment"] --> H["Monitoring"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class C actor
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E,F,G,H proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-
-```
-
----
-
-## Fase 1: Data Acquisition
-
-### Data Verzamelen
-
-De pipeline start met data.
-
----
-
-### Bronnen
-
-| Bron | Voorbeelden |
-|------------|------------|
-| Data Lake | Parquet |
-| Database | PostgreSQL |
-| Lakehouse | Delta/Iceberg |
-| API | REST |
-| Streaming | Kafka |
-
----
-
-### Moderne Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
----
-
-### Waarom Gold?
-
-Gold bevat:
-
-- gevalideerde data;
-- consistente definities;
-- businesslogica.
-
----
-
-## Fase 2: Feature Engineering
-
-### Input
-
-Ruwe businessdata.
-
----
-
-### Output
-
-Machine-learningfeatures.
-
----
-
-#### Voorbeeld
-
-Ruwe data:
-
-```text
-birth_date
-```
-
----
-
-Feature:
-
-```text
-age
-```
-
----
-
-Ruwe data:
-
-```text
-orders
-```
-
----
-
-Feature:
-
-```text
-average_order_value
-```
-
----
-
-## DuckDB Voor Features
-
-### Aggregaties
-
-```sql
-SELECT
-    customer_id,
-    COUNT(*) AS orders,
-    AVG(sales) AS avg_sales,
-    SUM(sales) AS revenue
-FROM orders
-GROUP BY customer_id;
-```
-
----
-
-### Waarom?
-
-Veel features ontstaan uit aggregaties.
-
----
-
-## Polars Voor Features
-
-### Voorbeeld
-
-```python
-(
-    pl.scan_parquet(
-        "gold/orders.parquet"
-    )
+# De dubbele underscore verwijst naar een parameter van een pipelinestap.
+search = GridSearchCV(
+    estimator=model_pipeline,
+    param_grid={"classifier__C": [0.1, 1.0, 10.0]},
+    scoring="roc_auc",
+    cv=folds,
+    refit=True,
+    n_jobs=1,
 )
+search.fit(X_train, y_train)
+beste_pipeline = search.best_estimator_
+print("Beste C:", search.best_params_["classifier__C"])
+print("Gemiddelde validatie-AUC:", round(search.best_score_, 3))
 ```
 
----
+De pipeline wordt bij elke fold opnieuw gefit. De uiteindelijke testset wordt pas na deze selectie gebruikt.
 
-### Taken
-
-- transformaties;
-- lags;
-- rolling window;
-- feature scaling.
-
----
-
-## Fase 1: Train-Test Split
-
-### Waarom?
-
-We moeten meten of een model kan generaliseren.
-
----
-
-### Verdeling
-
-```text
-Training
-
-80%
+```{python}
+#| label: final-evaluation
+# Vergelijk de geselecteerde pipeline één keer op de apart gehouden testperiode.
+test_kansen = beste_pipeline.predict_proba(X_test)[:, 1]
+print("Test ROC AUC:", round(roc_auc_score(y_test, test_kansen), 3))
+print("Test Brier Score:", round(brier_score_loss(y_test, test_kansen), 3))
 ```
 
----
+Een uitgebreide vergelijking van metrics, confusion matrices en drempelkeuzes volgt in het hoofdstuk *Model Evaluation*.
 
-```text
-Testing
+# Reproduceerbaarheid en modelversies
 
-20%
+Een getraind model bestaat niet alleen uit coëfficiënten. We willen ook weten welke data, featuredefinities, softwareversies en instellingen gebruikt zijn. Voor de oefening bewaren we het volledige pipeline-object en een kleine metadataregistratie.
+
+```{python}
+#| label: save-model
+#| echo: true
+
+import json
+import joblib
+from pathlib import Path
+
+# Maak een vaste map voor opgeslagen modellen.
+# De map wordt aangemaakt als deze nog niet bestaat.
+model_dir = Path("models")
+model_dir.mkdir(parents=True, exist_ok=True)
+
+# Definieer de bestandsnamen.
+model_pad = model_dir / "repeat_purchase_v1.joblib"
+metadata_pad = model_dir / "repeat_purchase_v1.json"
+
+# Sla de volledige pipeline op.
+# Deze bevat zowel preprocessing als het getrainde model.
+joblib.dump(beste_pipeline, model_pad)
+
+# Leg vast hoe het model tot stand is gekomen.
+metadata = {
+    "model_version": "v1",
+    "target": "repeat_30d",
+    "features": kolommen,
+    "training_end": str(train["as_of_date"].max().date()),
+    "test_start": str(test["as_of_date"].min().date()),
+    "best_C": float(search.best_params_["classifier__C"]),
+    "random_seed": 62,
+    "python_version": platform.python_version(),
+    "sklearn_version": sklearn.__version__,
+}
+
+# Bewaar de metadata als leesbaar JSON-bestand.
+metadata_pad.write_text(
+    json.dumps(metadata, indent=2),
+    encoding="utf-8"
+)
+
+# Toon een duidelijke bevestiging.
+print(f"Model opgeslagen: {model_pad}")
+print(f"Metadata opgeslagen: {metadata_pad}")
 ```
 
----
+Voor een productieomgeving hoort deze registratie bij een beheerde modelregistry, samen met de dataset- en codeversie, evaluatieresultaten, eigenaar en goedkeuringsstatus. `joblib` is geschikt voor een vertrouwde lokale demonstratie, maar **laad nooit onbetrouwbare modelbestanden**: deserialisatie kan code uitvoeren.
 
-## Gevaar
+# Batch scoring: van model naar prediction table
 
-### Trainen Op Alles
+Bij batch scoring gebruiken we de **opgeslagen pipeline** op nieuwe klantgegevens. Zo laten we zien dat de preprocessing bij voorspellen niet handmatig opnieuw hoeft te worden opgebouwd.
 
-Wanneer het model alle data ziet:
+```{python}
+#| label: batch-scoring
+# Alleen het zelf opgeslagen, vertrouwde modelbestand wordt geladen.
+geladen_pipeline = joblib.load(model_pad)
+nieuwe_klanten = test[["customer_id", "as_of_date"] + kolommen].head(8).copy()
 
-```text
-Geen eerlijke evaluatie mogelijk.
+# De pipeline accepteert ook ontbrekende waarden en onbekende categorieën.
+nieuwe_klanten.loc[nieuwe_klanten.index[0], "country"] = "BE"
+nieuwe_klanten.loc[nieuwe_klanten.index[1], "monetary"] = np.nan
+
+prediction_table = nieuwe_klanten[["customer_id", "as_of_date"]].copy()
+prediction_table["repeat_probability"] = geladen_pipeline.predict_proba(
+    nieuwe_klanten[kolommen]
+)[:, 1]
+prediction_table["model_version"] = metadata["model_version"]
+print(prediction_table.round(3))
 ```
 
----
+De tabel bevat een klant-ID, voorspeldatum, kans en modelversie. In een operationele workflow kan deze als Parquet worden opgeslagen en via een dashboard of campagneproces worden gebruikt. Voor een echte batch moet de peildatum en beschikbaarheid van alle features opnieuw worden gecontroleerd.
 
-## Time Series Splits
+# Monitoring: drie verschillende vragen
 
-### Speciale Situatie
+Na deployment verandert de omgeving. Monitoring moet daarom verschillende problemen apart zichtbaar maken:
 
-Bij tijdreeksen:
+| Onderdeel | Vraag | Voorbeeld |
+|---|---|---|
+| Datakwaliteit | Zijn de invoerwaarden geldig? | Ontbrekende recency of onbekend land |
+| Data drift | Verandert de verdeling van features? | Klanten bestellen gemiddeld vaker |
+| Modelprestatie | Zijn voorspellingen nog bruikbaar? | ROC AUC of Brier Score verslechtert |
 
-Niet:
+**Data drift betekent niet automatisch prestatieverlies.** Bij concept drift verandert de relatie tussen kenmerken en uitkomst. Dat kun je vaak pas beoordelen wanneer nieuwe labels beschikbaar komen. Monitor daarnaast de hoeveelheid voorspellingen, verwerkingstijd en het aandeel mislukte batches.
 
-```text
-Willekeurig
+```{python}
+#| label: simple-monitoring
+# Vergelijk als eenvoudige indicatie de gemiddelde frequentie in training en test.
+monitor = pd.DataFrame({
+    "periode": ["Training", "Test"],
+    "gem_frequency": [X_train["frequency"].mean(), X_test["frequency"].mean()],
+    "missing_monetary": [X_train["monetary"].isna().mean(), X_test["monetary"].isna().mean()],
+})
+print(monitor.round(3))
 ```
 
----
+Deze gemiddelden zijn slechts signalen. Een echte driftanalyse onderzoekt de volledige verdeling en stelt drempels vast op basis van risico en gebruikscontext.
 
-Wel:
+# Operationele MLOps-workflow
+
+Een operationele pipeline kan worden gepland met een orchestratietool. De stappen zijn bijvoorbeeld: Gold-data actualiseren, features berekenen, kwaliteit controleren, model trainen of ophalen, evalueren, registreren, batch scoring uitvoeren en monitoring vastleggen. Niet iedere batch hoeft opnieuw te trainen: **training en scoring zijn afzonderlijke workflows** met mogelijk verschillende frequenties.
 
 ```{mermaid}
+%%| echo: false
+%%| fig-cap: "Operationele ML-workflow met afzonderlijke training en batch scoring."
 flowchart TD
-    A["Verleden"] --> B["Toekomst"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
+    A[("Gold-data")] --> B["Featureberekening en controles"]
+    B --> C["Training en validatie"]
+    C --> D["Modelregistratie"]
+    D --> E["Batch scoring"]
+    B --> E
+    E --> F[("Prediction table")]
+    F --> G["Monitoring"]
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    class A,F storage
+    class B,C,D,E,G proc
 ```
 
----
-
-## Fase 4: Model Training
-
-### Doel
-
-Patronen leren uit historische data.
-
----
-
-### Input
-
-```text
-Features (X)
-```
-
----
-
-### Target
-
-```text
-Y
-```
-
----
-
-### Voorbeelden
-
-| Vraag | Target |
-|------------|------------|
-| Omzet voorspellen | revenue |
-| Churn voorspellen | churn |
-| Fraude voorspellen | fraud |
-| Storing voorspellen | failure |
-
----
-
-## Regressiemodellen
-
-### Continue Waarden
-
-Voorbeelden:
-
-```text
-Omzet
-
-Temperatuur
-
-Vraag
-```
-
----
-
-### Typische Modellen
-
-- Linear Regression
-- Random Forest Regressor
-- Gradient Boosting
-
----
-
-## Classificatiemodellen
-
-### Klassen
-
-Voorbeelden:
-
-```text
-Ja/Nee
-
-Fraude/Niet Fraude
-
-Churn/Niet Churn
-```
-
----
-
-### Typische Modellen
-
-- Logistic Regression
-- Random Forest
-- XGBoost
-
----
-
-## Fase 5: Evaluatie
-
-### Waarom?
-
-Een model dat voorspellingen maakt is nog niet automatisch goed.
-
----
-
-### Vraag
-
-```text
-Hoe goed is het model?
-```
-
----
-
-## Regressiemetrics
-
-### Veelgebruikte Metrics
-
-| Metric | Betekenis |
-|------------|------------|
-| MAE | gemiddelde fout |
-| RMSE | grotere fouten zwaarder |
-| R² | verklaarde variantie |
-
----
-
-## Classificatiemetrics
-
-### Veelgebruikte Metrics
-
-| Metric | Betekenis |
-|------------|------------|
-| Accuracy | juist voorspeld |
-| Precision | kwaliteit positieve voorspellingen |
-| Recall | gevonden positieven |
-| F1 Score | balans precision/recall |
-
----
-
-## Baseline Vergelijking
-
-### Altijd Nodig
-
-Een model moet beter zijn dan:
-
-```text
-Een simpele voorspelling
-```
-
----
-
-#### Voorbeeld
-
-Altijd voorspellen:
-
-```text
-Gemiddelde omzet
-```
-
----
-
-## Fase 6: Hyperparameter Tuning
-
-### Waarom?
-
-Modellen bevatten instellingen.
-
----
-
-#### Voorbeeld
-
-Random Forest:
-
-```text
-Aantal bomen
-
-Max diepte
-
-Minimum samples
-```
-
----
-
-### Doel
-
-Beste configuratie vinden.
-
----
-
-## Fase 7: Deployment
-
-### Wat Is Deployment?
-
-Een getraind model beschikbaar maken.
-
----
-
-### Voorbeelden
-
-Realtime:
-
-```text
-REST API
-```
-
----
-
-Batch:
-
-```text
-Dagelijkse voorspellingen
-```
-
----
-
-Streaming:
-
-```text
-Event Processing
-```
-
----
-
-### Batch Deployment
-
-### Voorbeeld
-
-Iedere nacht:
-
-```{mermaid}
-flowchart TD
-    A["Nieuwe data"] --> B["Model"]
-    B["Model"] --> C["Voorspellingen"]
-    C["Voorspellingen"] --> D[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class D io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
----
-
-## Realtime Deployment
-
-### Voorbeeld
-
-```{mermaid}
-flowchart TD
-    A["Nieuwe aanvraag"] --> B["Model"]
-    B["Model"] --> C["Risicoscore"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
----
-
-### Gebruik
-
-- kredietbeoordeling;
-- fraude;
-- aanbevelingen.
-
----
-
-## Prediction Tables
-
-### Lakehouse Patroon
-
-Voorspellingen opslaan als dataset.
-
----
-
-#### Voorbeeld
-
-| customer_id | churn_probability |
-|------------|------------|
-| 1001 | 0.82 |
-| 1002 | 0.07 |
-
----
-
-### Vervolgens
-
-Power BI leest deze tabel.
-
----
-
-## Model Registry
-
-### Waarom?
-
-Na verloop van tijd ontstaan meerdere modellen.
-
----
-
-#### Voorbeeld
-
-```text
-Model V1
-
-Model V2
-
-Model V3
-```
-
----
-
-### Registry beheert
-
-- versie;
-- eigenaar;
-- training;
-- metrics.
-
----
-
-## Monitoring
-
-### Productiemodellen Veranderen
-
-Data verandert.
-
-Gedrag verandert.
-
-Markten veranderen.
-
----
-
-### Vraag
-
-```text
-Presteert het model nog goed?
-```
-
----
-
-## Data Drift
-
-### Definitie
-
-De data verandert.
-
----
-
-#### Training
-
-```text
-Gemiddelde omzet = 100
-```
-
----
-
-#### Productie
-
-```text
-Gemiddelde omzet = 500
-```
-
----
-
-### Gevolg
-
-Modelkwaliteit daalt.
-
----
-
-## Concept Drift
-
-### Nog Complexer
-
-De relatie verandert.
-
----
-
-#### Voorbeeld
-
-Tijdens training:
-
-```text
-Hoge prijs
-
-→ lage verkoop
-```
-
----
-
-Later:
-
-```text
-Hoge prijs
-
-→ hoge verkoop
-```
-
----
-
-## MLOps
-
-### Machine Learning Operations
-
-Vergelijkbaar met DevOps.
-
----
-
-### Bevat
-
-- versioning;
-- testing;
-- deployment;
-- monitoring;
-- governance.
-
----
-
-## Machine Learning In Een Lakehouse
-
-### Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-    C[("Gold")] --> D("Feature Engineering")
-    D("Feature Engineering") --> E["Training"]
-    E["Training"] --> F["Predictions"]
-    F["Predictions"] --> G[/"Dashboard"/]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class D actor
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class G io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
----
-
-## Pipeline Automation
-
-### Orchestration
-
-Met:
-
-- Airflow;
-- Prefect;
-- Dagster;
-- Fabric Pipelines.
-
----
-
-### Workflow
-
-```{mermaid}
-flowchart TD
-    A["Data Refresh"] --> B["Features"]
-    B["Features"] --> C["Training"]
-    C["Training"] --> D["Evaluatie"]
-    D["Evaluatie"] --> E["Deployment"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E proc
-
-```
-
----
-
-## DuckDB In ML Pipelines
-
-### Typische Taken
-
-- aggregaties;
-- featureberekeningen;
-- datasetvoorbereiding.
-
----
-
-#### Voorbeeld
-
-```sql
-SELECT
-    customer_id,
-    SUM(sales),
-    COUNT(*)
-FROM orders
-GROUP BY customer_id;
-```
-
----
-
-## Polars In ML Pipelines
-
-### Typische Taken
-
-- feature engineering;
-- lag features;
-- rolling windows;
-- preprocessing.
-
----
-
-### Waarom?
-
-- snel;
-- schaalbaar;
-- lazy execution.
-
----
-
-## Moderne ML Architectuur
-
-### Aanbevolen
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D["Feature Store"]
-    D["Feature Store"] --> E["Training"]
-    E["Training"] --> F["Deployment"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Veelgemaakte Fouten
-
-### Training En Productie Verschillen
-
-Features worden anders berekend.
-
----
-
-### Geen Baseline Gebruiken
-
-Onbekend of het model echt waarde toevoegt.
-
----
-
-### Geen Monitoring
-
-Prestatieverlies blijft onopgemerkt.
-
----
-
-### Geen Reproduceerbaarheid
-
-Resultaten kunnen niet opnieuw worden gegenereerd.
-
----
-
-### Handmatige Stappen
-
-Maakt pipelines kwetsbaar.
-
----
-
-## Prestatieoverwegingen
-
-### Grote Datasets
-
-| Onderdeel | Pandas | Polars | DuckDB |
-|------------|---------|---------|---------|
-| Aggregaties | ✅ | ✅✅ | ✅ |
-| Feature Engineering | ✅ | ✅✅ | ✅ |
-| Grote datasets | beperkt | ✅ | ✅ |
-| SQL Transformaties | ❌ | ❌ | ✅ |
-| Lazy Execution | ❌ | ✅ | ✅ |
-
----
-
-## Best Practices
+Tools zoals Airflow, Prefect, Dagster of Fabric Pipelines kunnen de uitvoering organiseren. Een modelregistry en feature store zijn mogelijke aanvullende componenten, maar niet voor ieder project verplicht. Het volgende hoofdstuk over *Feature Stores* behandelt gedeelde en herbruikbare featurevoorzieningen uitgebreider.
+
+# Veelgemaakte fouten
+
+- **Preprocessing buiten de pipeline fitten.** Testgegevens kunnen onbedoeld de transformaties beïnvloeden.
+- **Testdata gebruiken voor hyperparameterkeuze.** De uiteindelijke evaluatie is dan niet onafhankelijk.
+- **Willekeurig splitsen bij tijdsafhankelijke labels.** Toekomstige informatie kan in training terechtkomen.
+- **Alleen het model opslaan.** Zonder encoder, imputatie en scaler is voorspellen niet reproduceerbaar.
+- **Training en scoring als dezelfde taak behandelen.** Ze hebben andere inputs en uitvoerfrequenties.
+- **Data drift automatisch gelijkstellen aan prestatieverlies.** Veranderende input vraagt onderzoek, geen onmiddellijke conclusie.
+- **Onbetrouwbare modelbestanden laden.** Dit kan een beveiligingsrisico opleveren.
+
+# Best Practices
 
 ::: {.callout-tip}
-
-Beschouw machine learning als een pipeline, niet als een model.
-
+- **Combineer preprocessing en model.** Gebruik één pipeline voor training, validatie en voorspelling.
+- **Bewaar de testset voor de eindcontrole.** Stem hyperparameters alleen af met trainings- en validatiegegevens.
+- **Valideer tijdsafhankelijk.** Houd latere peildata buiten eerdere trainingsfolds en let op overlappende labels.
+- **Registreer herkomst.** Bewaar model-, data-, code- en softwareversies en de gebruikte peildata.
+- **Maak batchresultaten herleidbaar.** Voeg voorspeldatum en modelversie toe aan de prediction table.
+- **Monitor afzonderlijk.** Datakwaliteit, drift en modelprestaties beantwoorden verschillende vragen.
 :::
 
-::: {.callout-tip}
+# Samenvatting
 
-Gebruik Gold datasets als trainingsbron.
+Een machine-learningpipeline is meer dan een model dat één keer succesvol wordt getraind. We hebben de herhaalaankoopcase omgezet naar een herbruikbare scikit-learn-pipeline met imputatie, scaling, categorische encoding en logistische regressie. Vervolgens hebben we tijdsgebaseerde validatie, hyperparameter tuning, modelopslag, batch scoring en eenvoudige monitoring toegevoegd.
 
-:::
+De kern is **consistentie en herleidbaarheid**: dezelfde preprocessing bij training en voorspelling, een eerlijke evaluatie op latere data en voldoende metadata om uitkomsten te kunnen verklaren. In het volgende hoofdstuk, *Model Evaluation*, verdiepen we de beoordeling van modelkwaliteit en beslisdrempels.
 
-::: {.callout-tip}
+# Bronnen en technische toelichting
 
-Automatiseer feature engineering.
+De oefendata zijn synthetisch. De Mermaid-diagrammen gebruiken de vaste huisstijl en hun broncode wordt in de gerenderde versie verborgen.
 
-:::
-
-::: {.callout-tip}
-
-Bouw altijd een baseline-model.
-
-:::
-
-::: {.callout-tip}
-
-Meet prestaties met een afzonderlijke testset.
-
-:::
-
-::: {.callout-tip}
-
-Monitor modellen op data drift en concept drift.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor aggregaties en Polars voor feature engineering.
-
-:::
-
-::: {.callout-tip}
-
-Integreer ML-pipelines in bestaande Data Engineering workflows.
-
-:::
-
-## Samenvatting
-
-In dit hoofdstuk heb je geleerd:
-
-- wat een Machine Learning Pipeline is;
-- welke fases een pipeline bevat;
-- hoe train-test splits worden toegepast;
-- hoe modeltraining werkt;
-- hoe modellen worden geëvalueerd;
-- hoe deployment plaatsvindt;
-- wat data drift en concept drift zijn;
-- wat MLOps inhoudt;
-- hoe DuckDB en Polars worden ingezet binnen ML-workflows.
-
-Machine Learning Pipelines vormen de brug tussen Data Engineering en Machine Learning. Ze maken het mogelijk om modellen reproduceerbaar, schaalbaar en beheersbaar te ontwikkelen en in productie te brengen.
-
-In het volgende hoofdstuk behandelen we **Model Evaluation**, waarin we dieper ingaan op modelkwaliteit, evaluatiemetrics, validatiestrategieën en het vergelijken van modellen.
+- [scikit-learn: Pipelines en samengestelde estimators](https://scikit-learn.org/stable/modules/compose.html)
+- [scikit-learn: ColumnTransformer](https://scikit-learn.org/stable/modules/generated/sklearn.compose.ColumnTransformer.html)
+- [scikit-learn: valkuilen en data leakage](https://scikit-learn.org/stable/common_pitfalls.html)

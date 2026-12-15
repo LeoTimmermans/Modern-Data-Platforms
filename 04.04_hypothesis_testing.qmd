@@ -1,861 +1,361 @@
 ---
 title: "Hypothesis Testing"
-subtitle: "Van observaties naar statistisch bewijs"
+subtitle: "Van een A/B-experiment naar een onderbouwde beslissing"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: false
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom hypothesen toetsen?
 
-In de voorgaande hoofdstukken hebben we geleerd:
+In de voorgaande hoofdstukken hebben we gegevens verkend, statistische onzekerheid besproken en verbanden onderzocht. Nu wil de retailer uit onze doorlopende case weten of een **vernieuwde webshop** daadwerkelijk beter converteert dan de bestaande versie. Een verschil tussen twee gemeten conversiepercentages is nog niet automatisch een overtuigend resultaat: ook bij identieke onderliggende conversiekansen ontstaan toevallige verschillen tussen steekproeven.
 
-- hoe data wordt verkend;
-- hoe statistieken worden berekend;
-- hoe correlaties worden geïnterpreteerd.
+**Hypothesetoetsing** helpt te beoordelen hoe verenigbaar de waarnemingen zijn met een vooraf geformuleerde aanname. Het bewijst niet dat een effect echt of afwezig is. Daarom combineren we een toets met de grootte van het effect, een onzekerheidsinterval en de zakelijke gevolgen.
 
-Maar er blijft een belangrijke vraag bestaan:
+# De retailcase: een vernieuwde webshop
 
-```text
-Is een waargenomen verschil echt?
-```
+De retailer test twee versies van de bestelpagina:
 
-of
+- **A:** de bestaande pagina (controle).
+- **B:** de vernieuwde pagina (variant).
 
-```text
-Is het toeval?
-```
+De primaire KPI is de **conversiekans per toegewezen bezoeker**: het aandeel bezoekers dat tijdens het experiment een bestelling afrondt. We veronderstellen voor dit voorbeeld dat iedere bezoeker precies één onafhankelijke observatie levert en willekeurig aan één versie is toegewezen.
 
-Voorbeelden:
+::: {.callout-important title="Fictieve oefengegevens"}
+De aantallen in dit hoofdstuk zijn **synthetische, vooraf gekozen illustratieve uitkomsten**. Ze komen niet uit een werkelijk experiment. We gebruiken ze om een complete analyse reproduceerbaar uit te voeren, niet om een echt effect van een webshopwijziging aan te tonen.
+:::
 
-- Heeft marketingcampagne B beter gepresteerd dan campagne A?
-- Geven premium klanten meer uit dan reguliere klanten?
-- Is de gemiddelde omzet dit jaar hoger?
-- Heeft een nieuwe website daadwerkelijk een hogere conversie?
+| Versie | Bezoekers | Bestellingen | Conversie |
+|---|---:|---:|---:|
+| A | 10.000 | 500 | 5,0% |
+| B | 10.000 | 560 | 5,6% |
 
-Om dergelijke vragen te beantwoorden gebruiken we:
+De geobserveerde verbetering is **0,6 procentpunt**. Relatief ten opzichte van A is dat **12%**. Dat zijn verschillende manieren om hetzelfde waargenomen verschil te beschrijven. De vraag is nu hoe onzeker deze schatting is.
 
-```text
-Hypothesis Testing
-```
+# Eerst de hypothesen vastleggen
 
-Hypothesetoetsing vormt de basis van:
+Een hypothese is een toetsbare uitspraak over een populatieparameter. We noemen de werkelijke conversiekansen van A en B respectievelijk $p_A$ en $p_B$.
 
-- A/B Testing;
-- Experimenten;
-- Analytics;
-- Data Science;
-- Machine Learning Evaluatie.
+Voor de primaire analyse kiezen we **vooraf een tweezijdige toets**:
 
----
+$$H_0: p_B-p_A=0$$
 
-## Wat Is Hypothesis Testing?
+$$H_1: p_B-p_A\neq 0$$
 
-### Definitie
+De nulhypothese zegt dat de conversiekansen gelijk zijn. De alternatieve hypothese zegt dat ze verschillen, ongeacht de richting. Een **eenzijdige toets** ($H_1:p_B>p_A$) is mogelijk wanneer uitsluitend verbetering de vooraf vastgelegde onderzoeksvraag is. Kies die richting niet achteraf omdat B toevallig beter uitviel.
 
-Hypothesis Testing is een statistische methode om te bepalen of een waargenomen verschil waarschijnlijk echt is of door toeval kan worden verklaard.
+# Wat betekent statistische significantie?
 
----
+Voor de toets kiezen we vóór de analyse een significantieniveau $\alpha=0{,}05$. Bij een toets die correct is gekalibreerd, begrenst dit onder de nulhypothese de kans op een **Type I-fout**: ten onrechte $H_0$ verwerpen. Het is **niet** de kans dat onze specifieke conclusie onjuist is.
 
-### Doel
+Een **p-waarde** is, onder $H_0$ en de aannames van het statistische model, de kans op een toetsingsresultaat dat **minstens zo extreem** is als het waargenomen resultaat. Ze is niet de kans dat $H_0$ waar is en evenmin de kans dat de gegevens 'door toeval zijn veroorzaakt'.
 
-Niet:
+| Uitkomst bij vooraf gekozen $\alpha$ | Zorgvuldige formulering |
+|---|---|
+| $p < \alpha$ | Verwerp $H_0$; de gegevens zijn statistisch onverenigbaar met de nulaanname op dit niveau. |
+| $p \geq \alpha$ | Verwerp $H_0$ niet; er is onvoldoende statistische onderbouwing voor een verschil. |
 
-```text
-verschillen vinden
-```
+**Niet verwerpen betekent niet dat beide versies bewezen gelijkwaardig zijn.** Voor aantonen van gelijkwaardigheid zijn andere hypotheses en toetsprocedures nodig.
 
-maar:
+# Type I- en Type II-fouten
 
-```text
-beoordelen of verschillen
-statistisch betekenisvol zijn
-```
+Er zijn twee manieren waarop een toets een onjuiste beslissing kan opleveren:
 
----
+| Werkelijke situatie | Beslissing | Betekenis |
+|---|---|---|
+| Geen verschil | $H_0$ verwerpen | **Type I-fout**: vals alarm |
+| Wel verschil | $H_0$ niet verwerpen | **Type II-fout**: effect gemist |
 
-## De Basisgedachte
+De kans op een Type II-fout voor een *specifiek werkelijk effect* noemen we $\beta$. **Statistical power** is $1-\beta$: de kans dat de toets bij dat effect daadwerkelijk een significant resultaat oplevert.
 
-### Voorbeeld
+Power hangt af van het effect dat je wilt kunnen detecteren, de steekproefgrootte, het significantieniveau en de gekozen toets. Een grote steekproef kan zelfs een commercieel onbelangrijk verschil statistisch significant maken. Daarom hoort een **minimaal zakelijk relevant effect** bij het experimentontwerp.
 
-Website A:
+# Een betrouwbaar experiment ontwerpen
 
-```text
-5.0% conversie
-```
+Een toets is alleen zinvol als de gegevens op een passende manier zijn verzameld. Leg daarom vooraf vast:
 
----
+1. **Onderzoeksvraag:** wat willen we weten en welke beslissing volgt eruit?
+2. **Randomisatie:** bezoekers worden willekeurig aan A of B toegewezen.
+3. **Observatie-eenheid:** dezelfde bezoeker wordt niet onbedoeld als meerdere onafhankelijke bezoekers geteld.
+4. **Primaire KPI:** conversie per toegewezen bezoeker, inclusief definitie van bestelling.
+5. **Effectdrempel:** welk absoluut of relatief verschil is commercieel de moeite waard?
+6. **Steekproefgrootte en looptijd:** vooraf bepaald op basis van een powerberekening en praktische randvoorwaarden.
+7. **Analyseplan:** toets, significantieniveau, uitsluitingen en eventuele nevenmetingen vooraf vastgelegd.
 
-Website B:
+Controleer ook of het verkeer ongeveer volgens de bedoelde verdeling aan A en B is toegewezen. Voortdurend naar de p-waarde kijken en stoppen zodra die onder 0,05 komt, maakt een gewone vaste-steekproeftoets onbetrouwbaar. Voor tussentijdse beslissingen zijn vooraf geplande sequentiële methoden nodig.
 
-```text
-5.2% conversie
-```
-
----
-
-### Vraag
-
-Is:
-
-```text
-5.2% > 5.0%
-```
-
-werkelijk beter?
-
----
-
-Of is het verschil ontstaan door toeval?
-
----
-
-## Hypothesen
-
-### Nulhypothese (H₀)
-
-De standaardaanname.
-
----
-
-#### Voorbeeld
-
-```text
-Er is geen verschil.
-```
-
----
-
-### Alternatieve Hypothese (H₁)
-
-Wat we proberen aan te tonen.
-
----
-
-#### Voorbeeld
-
-```text
-Er is wel een verschil.
-```
-
----
-
-### Visueel
-
-```text
-H₀:
-Geen effect
-
-H₁:
-Wel effect
-```
-
----
-
-## Voorbeeld
-
-### Nieuwe Marketingcampagne
-
-#### H₀
-
-```text
-Nieuwe campagne heeft
-geen effect.
-```
-
----
-
-#### H₁
-
-```text
-Nieuwe campagne verhoogt
-de omzet.
-```
-
----
-
-## Significantie
-
-### Wanneer Is Een Verschil Significant?
-
-Wanneer de kans klein genoeg is dat het verschil door toeval ontstaat.
-
----
-
-### Significance Level
-
-Wordt meestal aangegeven als:
-
-```text
-α
-```
-
----
-
-### Standaard
-
-```text
-α = 0.05
-```
-
----
-
-### Interpretatie
-
-```text
-5% kans om ten onrechte
-een effect te zien
-```
-
----
-
-## P-Value
-
-### Wat Is Een P-Value?
-
-De waarschijnlijkheid dat het waargenomen resultaat ontstaat wanneer:
-
-```text
-H₀ waar is
-```
-
----
-
-### Lage P-Value
-
-```text
-Sterk bewijs tegen H₀
-```
-
----
-
-### Hoge P-Value
-
-```text
-We behouden H₀
-```
-
----
-
-## Interpretatie
-
-| P-waarde | Beslissing |
-|------------|------------|
-| < 0.05 | H₀ verwerpen |
-| ≥ 0.05 | H₀ behouden |
-
----
-
-### Voorbeeld
-
-```text
-p = 0.01
-```
-
----
-
-Betekent:
-
-```text
-Resultaat is statistisch significant
-```
-
----
-
-## Type I Fout
-
-### False Positive
-
-Conclusie:
-
-```text
-Effect bestaat
-```
-
----
-
-Werkelijkheid:
-
-```text
-Geen effect
-```
-
----
-
-### Kans
-
-```text
-α = 0.05
-```
-
----
-
-## Type II Fout
-
-### False Negative
-
-Conclusie:
-
-```text
-Geen effect
-```
-
----
-
-Werkelijkheid:
-
-```text
-Effect bestaat wel
-```
-
----
-
-## Overzicht
-
-| Werkelijkheid | Conclusie | Type |
-|--------------|-----------|-----------|
-| Effect | Effect | Correct |
-| Geen Effect | Geen Effect | Correct |
-| Geen Effect | Effect | Type I |
-| Effect | Geen Effect | Type II |
-
----
-
-## Steekproefgrootte
-
-### Waarom Belangrijk?
-
-Grotere steekproeven leveren betrouwbaardere conclusies.
-
----
-
-### Voorbeeld
-
-```text
-10 bezoekers
-```
-
----
-
-versus
-
-```text
-1.000.000 bezoekers
-```
-
----
-
-### Gevolg
-
-Kleinere steekproeven geven meer onzekerheid.
-
----
-
-## Confidence Intervals
-
-### Definitie
-
-Een betrouwbaarheidsinterval geeft een bereik waarin een parameter waarschijnlijk ligt.
-
----
-
-### Voorbeeld
-
-```text
-Gemiddelde omzet
-
-100
-
-95% interval
-
-95 - 105
-```
-
----
-
-### Interpretatie
-
-Niet:
-
-```text
-exact 100
-```
-
-maar:
-
-```text
-waarschijnlijk tussen
-95 en 105
-```
-
----
-
-## Eenzijdige En Tweezijdige Tests
-
-### Tweezijdig
-
-#### Vraag
-
-```text
-Is er een verschil?
-```
-
----
-
-#### Hypothese
-
-```text
-A ≠ B
-```
-
----
-
-## Eenzijdig
-
-#### Vraag
-
-```text
-Is A groter dan B?
-```
-
----
-
-#### Hypothese
-
-```text
-A > B
-```
-
----
-
-## T-Test
-
-### Meest Gebruikte Test
-
-Vergelijkt gemiddelden.
-
----
-
-### Voorbeeld
-
-Groep A:
-
-```text
-Gemiddelde omzet
-```
-
----
-
-Groep B:
-
-```text
-Gemiddelde omzet
-```
-
----
-
-### Vraag
-
-Zijn de gemiddelden verschillend?
-
----
-
-## A/B Testing
-
-### Klassieke Toepassing
-
-Website A:
-
-```text
-Oude versie
-```
-
----
-
-Website B:
-
-```text
-Nieuwe versie
-```
-
----
-
-### Proces
+## De experimentstroom
 
 ```{mermaid}
+%%| fig-cap: "Van vooraf vastgelegde onderzoeksvraag naar een zakelijke beslissing."
 flowchart TD
-    A["Verkeer verdelen"] --> B["Meten"]
-    B["Meten"] --> C["Hypothesetoets"]
-    C["Hypothesetoets"] --> D["Beslissing"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-
+    A[/"Onderzoeksvraag en KPI"/] --> B["Ontwerp en randomisatie"]
+    B --> C["A/B-experiment uitvoeren"]
+    C --> D["Data controleren"]
+    D --> E["Effect en onzekerheid schatten"]
+    E --> F{"Resultaat bruikbaar?"}
+    F -->|Ja| G[/"Zakelijke beslissing"/]
+    F -->|Nog niet| H["Aanvullend onderzoek"]
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class A,G io
+    class B,C,H proc
+    class D,E,F quality
 ```
 
----
+# Het experiment analyseren met Python
 
-## Pandas Voor Voorbereiding
+Voor conversies gebruiken we een **toets voor twee onafhankelijke proporties**, geen gewone t-test voor gemiddelde orderwaarden. We gebruiken `statsmodels` voor de toets en het interval, `Pandas` voor de samenvatting en `Plotnine` voor de grafieken.
 
-### Gemiddelden
+Zorg dat je projectomgeving de pakketten bevat: `uv add numpy pandas scipy statsmodels plotnine polars duckdb pyarrow ipykernel`.
 
-```python
-df.groupby(
-    "group"
-)["conversion"]
-.mean()
-```
-
----
-
-### Standaarddeviaties
-
-```python
-df.groupby(
-    "group"
-)["conversion"]
-.std()
-```
-
----
-
-## Polars Voor Analyse
-
-### Gemiddelden
-
-```python
-df.group_by(
-    "group"
-).agg(
-    pl.col("sales")
-      .mean()
+```{python}
+#| echo: true
+#| label: setup-ab-test
+import numpy as np
+import pandas as pd
+from scipy.stats import norm
+from statsmodels.stats.proportion import (
+    proportions_ztest, confint_proportions_2indep
 )
-```
-
----
-
-### Variantie
-
-```python
-df.group_by(
-    "group"
-).agg(
-    pl.col("sales")
-      .var()
+from plotnine import (
+    ggplot, aes, geom_col, geom_line, geom_point, geom_vline,
+    geom_ribbon, geom_errorbar, geom_hline, labs, theme_minimal,
+    scale_fill_manual, theme
 )
+
+alpha = 0.05
+experiment = pd.DataFrame({
+    "variant": ["A", "B"],
+    "visitors": [10000, 10000],
+    "orders": [500, 560],
+})
+experiment["conversion"] = experiment["orders"] / experiment["visitors"]
+p_a, p_b = experiment["conversion"].to_numpy()
+n_a, n_b = experiment["visitors"].to_numpy()
+x_a, x_b = experiment["orders"].to_numpy()
+difference = p_b - p_a
+relative_lift = difference / p_a
+print(experiment)
+print(f"Absoluut verschil: {100*difference:.2f} procentpunt")
+print(f"Relatieve verandering: {100*relative_lift:.1f}%")
 ```
 
----
+## Grafiek 1: de waargenomen conversies
 
-## DuckDB Voor Experimentele Data
-
-### Gemiddelden
-
-```sql
-SELECT
-    experiment_group,
-    AVG(conversion)
-FROM results
-GROUP BY experiment_group;
+```{python}
+#| echo: true
+#| label: fig-conversie-ab
+#| fig-cap: "Conversiepercentages van de twee fictieve webshopvarianten."
+plot_data = experiment.assign(conversion_pct=100 * experiment["conversion"])
+(ggplot(plot_data, aes(x="variant", y="conversion_pct", fill="variant"))
+ + geom_col(width=0.55, show_legend=False)
+ + scale_fill_manual(values={"A": "#3b82f6", "B": "#f97316"})
+ + labs(title="Versie B heeft een hogere gemeten conversie", x="Webshopversie", y="Conversie (%)")
+ + theme_minimal())
 ```
 
----
+De grafiek toont een verschil, maar niet hoeveel onzekerheid daarbij hoort. Dat onderzoeken we nu.
 
-### Variantie
+## De toets voor twee proporties
 
-```sql
-SELECT
-    experiment_group,
-    VARIANCE(conversion)
-FROM results
-GROUP BY experiment_group;
+Onder $H_0$ veronderstellen we één gemeenschappelijke conversiekans. De *gepoolde* schatting daarvan is:
+
+$$\hat p=\frac{x_A+x_B}{n_A+n_B}$$
+
+De toetsingsgrootheid is:
+
+$$z=\frac{\hat p_B-\hat p_A}{\sqrt{\hat p(1-\hat p)(1/n_A+1/n_B)}}$$
+
+Bij voldoende grote aantallen en onafhankelijke observaties vergelijken we $z$ met de standaardnormale verdeling. De code berekent een **tweezijdige** p-waarde:
+
+```{python}
+#| echo: true
+z_stat, p_value = proportions_ztest(
+    count=[x_b, x_a],
+    nobs=[n_b, n_a],
+    alternative="two-sided",
+)
+print(f"z = {z_stat:.3f}")
+print(f"p-waarde = {p_value:.4f}")
+print("Beslissing:", "H0 verwerpen" if p_value < alpha else "H0 niet verwerpen")
 ```
 
----
+De volgorde is bewust **B minus A**, zodat een positief toetsingsresultaat overeenkomt met een hogere gemeten conversie voor B. De tweezijdige toets onderzoekt echter beide richtingen.
 
-## Chi-Square Test
+## Grafiek 2: wat stelt de p-waarde voor?
 
-### Categorieën Vergelijken
+De onderstaande figuur toont de verdeling van de toetsingsgrootheid onder de nulhypothese. Bij een tweezijdige toets tellen beide staarten mee: waarden met $|z|$ minstens zo groot als de waargenomen $|z|$.
 
-Veel gebruikt voor:
-
-- enquêtes;
-- segmenten;
-- conversies.
-
----
-
-### Vraag
-
-```text
-Verschilt conversie
-tussen landen?
+```{python}
+#| echo: true
+#| label: fig-pwaarde
+#| fig-cap: "Standaardnormale nulverdeling; de oranje staarten vertegenwoordigen de tweezijdige p-waarde."
+z_grid = np.linspace(-4.5, 4.5, 1200)
+null_dist = pd.DataFrame({"z": z_grid, "density": norm.pdf(z_grid)})
+null_dist["tail"] = np.where(abs(null_dist["z"]) >= abs(z_stat), "Minstens zo extreem", "Overig")
+(ggplot(null_dist, aes(x="z", y="density"))
+ + geom_ribbon(aes(ymin=0, ymax="density", fill="tail"))
+ + geom_vline(xintercept=[-abs(z_stat), abs(z_stat)], linetype="dashed", color="#1e293b")
+ + scale_fill_manual(values={"Minstens zo extreem": "#f97316", "Overig": "#dbeafe"})
+ + labs(title="P-waarde onder de nulhypothese", x="Toetsingsgrootheid z", y="Kansdichtheid", fill="Gebied")
+ + theme_minimal())
 ```
 
----
+De gekleurde staarten geven de kans op een minstens zo extreme uitkomst onder $H_0$ weer. De figuur toont **niet** de kans dat de nulhypothese waar is.
 
-## ANOVA
+# Effectgrootte en betrouwbaarheidsinterval
 
-### Meer Dan Twee Groepen
+Een p-waarde vertelt niet hoe groot een effect is. Daarom rapporteren we het verschil in conversiekansen in **procentpunten** en een 95%-betrouwbaarheidsinterval voor $p_B-p_A$.
 
-T-Test:
+We gebruiken hier het **Newcombe-interval** voor het verschil tussen twee onafhankelijke proporties. Dat is niet simpelweg een interval voor elke variant apart. Het bijbehorende 95%-interval is een methode die bij herhaald steekproeftrekken onder passende aannames ongeveer 95% dekking heeft. Het betekent niet dat de vaste werkelijke parameter na berekening 95% kans heeft in dit specifieke interval te liggen.
 
-```text
-2 groepen
+```{python}
+#| echo: true
+ci_low, ci_high = confint_proportions_2indep(
+    count1=x_b, nobs1=n_b,
+    count2=x_a, nobs2=n_a,
+    compare="diff", method="newcomb", alpha=alpha,
+)
+print(f"Verschil B - A: {difference*100:.2f} procentpunt")
+print(f"95%-interval: [{ci_low*100:.2f}, {ci_high*100:.2f}] procentpunt")
 ```
 
----
+## Grafiek 3: het verschil en de onzekerheid
 
-ANOVA:
-
-```text
-3+ groepen
+```{python}
+#| echo: true
+#| label: fig-verschil-interval
+#| fig-cap: "Geschat conversieverschil B minus A met 95%-Newcombe-interval; nul betekent geen verschil."
+interval_data = pd.DataFrame({
+    "vergelijking": ["B minus A"],
+    "verschil_pp": [100*difference],
+    "laag_pp": [100*ci_low],
+    "hoog_pp": [100*ci_high],
+})
+(ggplot(interval_data, aes(x="vergelijking", y="verschil_pp"))
+ + geom_hline(yintercept=0, linetype="dashed", color="#64748b")
+ + geom_errorbar(aes(ymin="laag_pp", ymax="hoog_pp"), width=0.15, color="#3b82f6")
+ + geom_point(size=3, color="#f97316")
+ + labs(title="Hoe precies kennen we de verbetering?", x="", y="Verschil in procentpunten")
+ + theme_minimal())
 ```
 
----
+Een interval dat nul omvat, is verenigbaar met geen verschil. De precieze relatie tussen een interval en een p-waarde hangt af van de gekozen interval- en toetsmethode; verschillende methoden hoeven niet exact dezelfde grensbeslissing te geven.
 
-#### Voorbeeld
+# Steekproefgrootte en statistical power
 
-```text
-Campagne A
+Voor een toekomstig experiment wil de retailer **vooraf** kunnen bepalen hoeveel bezoekers nodig zijn om een relevant effect te detecteren. Stel dat we van 5,0% naar 5,5% conversie willen kunnen gaan, een verbetering van 0,5 procentpunt. Bij een tweezijdige toets met $\alpha=0{,}05$ en een gewenste power van 80% berekenen we een benaderde steekproefgrootte per variant.
 
-Campagne B
+```{python}
+#| echo: true
+from statsmodels.stats.power import NormalIndPower
+from statsmodels.stats.proportion import proportion_effectsize
 
-Campagne C
+p0 = 0.05
+p1 = 0.055
+h = abs(proportion_effectsize(p1, p0))
+analysis_power = NormalIndPower()
+needed = analysis_power.solve_power(
+    effect_size=h, alpha=0.05, power=0.80,
+    ratio=1.0, alternative="two-sided",
+)
+print("Benodigde bezoekers per variant (benadering):", int(np.ceil(needed)))
 ```
 
----
+Dit is een **planningsberekening**, geen bewijs van het effect. In de praktijk moet je rekening houden met uitval, ongelijke toewijzing, herhaalde bezoekers en de haalbare looptijd.
 
-## Hypothesis Testing Workflow
+## Grafiek 4: waarom steekproefgrootte ertoe doet
 
-### Moderne Analyse
+De volgende grafiek toont hoe de *verwachte power* voor het vooraf gekozen effect verandert met het aantal bezoekers per groep. De lijn gaat dus niet over de uitkomst van onze specifieke A/B-test.
 
-```{mermaid}
-flowchart TD
-    A["EDA"] --> B["Statistiek"]
-    B["Statistiek"] --> C["Hypothese"]
-    C["Hypothese"] --> D["Toets"]
-    D["Toets"] --> E["Conclusie"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E proc
-
+```{python}
+#| echo: true
+#| label: fig-power
+#| fig-cap: "Benaderde power voor een verschil van 5,0% naar 5,5% conversie, bij verschillende steekproefgroottes."
+sizes = np.arange(1000, 30001, 1000)
+power_curve = pd.DataFrame({
+    "n_per_group": sizes,
+    "power": [analysis_power.power(effect_size=h, nobs1=int(n),
+                                   alpha=0.05, ratio=1.0, alternative="two-sided") for n in sizes]
+})
+(ggplot(power_curve, aes(x="n_per_group", y="power"))
+ + geom_line(color="#3b82f6", size=1.2)
+ + geom_hline(yintercept=0.80, linetype="dashed", color="#f97316")
+ + labs(title="Meer bezoekers vergroten de kans om een relevant effect te detecteren",
+        x="Bezoekers per variant", y="Statistical power")
+ + theme_minimal())
 ```
 
----
+Meer data helpt tegen toevallige steekproefvariatie, maar lost geen systematische fouten in randomisatie of meting op.
 
-## Statistical Significance
+# Van toetsresultaat naar zakelijke beslissing
 
-### Belangrijk
+De retailer moet niet uitsluitend vragen of $p<0{,}05$. Stel dat een verbetering van 0,6 procentpunt op de website wordt uitgerold. De zakelijke opbrengst hangt ook af van bezoekersvolume, marge per extra bestelling, implementatiekosten en mogelijke nadelige effecten op andere KPI's.
 
-Statistisch significant betekent niet automatisch:
+Een zorgvuldig experimentrapport vermeldt daarom:
 
-```text
-zakelijk relevant
-```
+| Onderdeel | Wat rapporteren we? |
+|---|---|
+| Onderzoeksvraag | Heeft B een andere conversiekans dan A? |
+| Ontwerp | Randomisatie, looptijd, eenheid en uitsluitingen |
+| Steekproef | Bezoekers en bestellingen per variant |
+| Effect | Absoluut verschil in procentpunten en relatief verschil |
+| Onzekerheid | 95%-interval en gebruikte methode |
+| Toets | Toetsingsgrootheid, p-waarde, tweezijdig of eenzijdig |
+| Zakelijke afweging | Verwachte baten, kosten, risico's en neveneffecten |
+| Beperkingen | Meetfouten, afhankelijkheid, representativiteit en generaliseerbaarheid |
 
----
+Een statistisch significant resultaat is niet automatisch commercieel aantrekkelijk. Omgekeerd kan een niet-significant resultaat nog steeds verenigbaar zijn met een zakelijk relevant effect als het interval breed is. Dat is een reden voor een betere meting of een groter experiment, niet om de nulhypothese als bewezen te beschouwen.
 
-### Voorbeeld
+# Welke toets past bij welke vraag?
 
-Omzetstijging:
+De A/B-test hierboven gebruikt een toets voor **twee proporties** omdat de uitkomst per bezoeker wel of geen conversie is. Voor andere vragen passen andere toetsen:
 
-```text
-0.01%
-```
+| Onderzoeksvraag | Mogelijke toets | Aandachtspunt |
+|---|---|---|
+| Gemiddelde orderwaarde van twee onafhankelijke groepen | Welch-t-test | Onafhankelijkheid en verdeling van de gemiddelden |
+| Conversiekansen van twee onafhankelijke groepen | Toets voor twee proporties | Genoeg aantallen voor normale benadering |
+| Verband tussen categorische variabelen | Chi-kwadraattoets | Verwachte celfrequenties en onafhankelijkheid |
+| Gemiddelden van drie of meer groepen | ANOVA, eventueel Welch-ANOVA | Spreiding, onafhankelijkheid en vervolganalyses |
+| Voor/na-metingen bij dezelfde personen | Gepaarde toets | Afhankelijkheid binnen personen |
 
----
+Deze tabel is een oriëntatie, geen automatisch beslisschema. Bij kleine aantallen, scheve verdelingen of complexe experimenten kan een andere aanpak nodig zijn.
 
-Kan significant zijn bij:
+# Veelgemaakte fouten
 
-```text
-100 miljoen records
-```
+- **P-waarde als waarheidskans lezen.** De p-waarde is niet de kans dat $H_0$ waar is.
+- **'Niet significant' als 'geen effect' uitleggen.** Mogelijk is de toets onvoldoende gevoelig.
+- **Effectgrootte vergeten.** Een klein verschil kan significant zijn zonder zakelijke waarde.
+- **Achteraf van toetsrichting veranderen.** Leg eenzijdig of tweezijdig vooraf vast.
+- **Voortdurend tussentijds toetsen.** Ongeplande herhaalde analyses vergroten de kans op valse alarmsignalen.
+- **Meerdere KPI's blijven testen.** Zonder passende aanpak voor meerdere toetsen neemt de kans op toevallige treffers toe.
+- **Afhankelijke waarnemingen als onafhankelijk behandelen.** Bijvoorbeeld meerdere sessies van dezelfde bezoeker.
+- **Randomisatie niet controleren.** Een slecht experiment kan niet worden gerepareerd met een mooie p-waarde.
 
----
-
-Maar mogelijk geen zakelijke waarde hebben.
-
----
-
-## Praktijkvoorbeeld
-
-### Premium Klanten
-
-Vraag:
-
-```text
-Besteden premium klanten
-meer dan standaard klanten?
-```
-
----
-
-#### H₀
-
-```text
-Geen verschil
-```
-
----
-
-#### H₁
-
-```text
-Premium klanten geven meer uit
-```
-
----
-
-#### Analyse
-
-```python
-premium_mean
-
-standard_mean
-```
-
----
-
-#### Toets
-
-```text
-t-test
-```
-
----
-
-#### Besluit
-
-```text
-p < 0.05
-
-→ significant
-```
-
----
-
-## Veelgemaakte Fouten
-
-### P-Value Verkeerd Interpreteren
-
-Een p-waarde betekent niet:
-
-```text
-95% kans dat H₁ waar is
-```
-
----
-
-## Alleen Naar Significantie Kijken
-
-Controleer ook:
-
-```text
-effectgrootte
-```
-
----
-
-## Te Kleine Steekproeven
-
-Kunnen echte effecten missen.
-
----
-
-## Data Snooping
-
-Meerdere hypotheses testen totdat één resultaat significant wordt.
-
----
-
-## Prestatieoverwegingen
-
-### Grote Datasets
-
-| Analyse | Pandas | Polars | DuckDB |
-|------------|---------|---------|---------|
-| Groepsanalyse | ✅ | ✅ | ✅ |
-| Aggregaties | ✅ | ✅ | ✅ |
-| Grote experimenten | beperkt | ✅ | ✅ |
-| SQL Analyses | ❌ | ❌ | ✅ |
-
----
-
-## Moderne Experiment Architectuur
-
-### A/B Testing
-
-```{mermaid}
-flowchart TD
-    A[("Gold Data")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Hypothesetoetsen"]
-    C["Hypothesetoetsen"] --> D[/"Dashboard"/]
-    D[/"Dashboard"/] --> E["Business Besluit"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class D io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Best Practices
-
-::: {.callout-tip}
-
-Begin altijd met een duidelijke nulhypothese.
-
+::: {.callout-tip title="De kernvraag"}
+Vraag niet alleen: *Is het resultaat significant?* Vraag ook: *Hoe groot is het geschatte effect, hoe onzeker is het en is het voor de organisatie de moeite waard?*
 :::
 
-::: {.callout-tip}
+# Samenvatting
 
-Gebruik voldoende grote steekproeven.
+Hypothesetoetsing is een hulpmiddel om waarnemingen te beoordelen onder expliciete aannames. In onze fictieve retailcase hebben we een A/B-test opgezet, twee conversiepercentages vergeleken, een p-waarde berekend, het effect met een interval beschreven en vooraf benodigde steekproefgroottes verkend.
 
-:::
+De belangrijkste les is dat **een statistische toets geen zakelijke beslissing neemt**. Een verantwoord besluit combineert een betrouwbaar experiment, de grootte van het effect, statistische onzekerheid en de praktijkcontext.
 
-::: {.callout-tip}
+In het volgende hoofdstuk over **Feature Engineering** gebruiken we onze kennis van gegevens en statistiek om betekenisvolle kenmerken voor analyses en modellen te ontwikkelen.
 
-Rapporteer zowel p-waarden als effectgroottes.
+# Bronnen en technische toelichting
 
-:::
+Alle A/B-cijfers zijn fictief. De grafieken worden bij het renderen met Plotnine gemaakt; er zijn geen AI-gegenereerde afbeeldingen gebruikt.
 
-::: {.callout-tip}
-
-Verwar statistische significantie niet met zakelijke relevantie.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor experimentanalyse op grote datasets.
-
-:::
-
-::: {.callout-tip}
-
-Documenteer hypotheses vóór het uitvoeren van analyses.
-
-:::
-
-::: {.callout-tip}
-
-Voer eerst EDA uit voordat hypothesetoetsen worden toegepast.
-
-:::
-
-## Samenvatting
-
-In dit hoofdstuk heb je geleerd:
-
-- wat hypothesetoetsing is;
-- wat H₀ en H₁ betekenen;
-- hoe p-waarden werken;
-- wat significantie betekent;
-- wat Type I- en Type II-fouten zijn;
-- hoe betrouwbaarheidsintervallen werken;
-- wanneer t-tests, chi-square tests en ANOVA worden gebruikt;
-- waarom effectgrootte belangrijk is;
-- hoe hypothesetoetsing wordt toegepast in analytics en A/B testing.
-
-Hypothesis Testing vormt de brug tussen beschrijvende statistiek en besluitvorming. Het helpt bepalen of waargenomen verschillen werkelijk betekenisvol zijn of slechts het resultaat van toeval.
-
-In het volgende hoofdstuk behandelen we **Feature Engineering**, één van de belangrijkste onderdelen van machine learning en predictive analytics.
+- [American Statistical Association: statement over p-waarden](https://www.amstat.org/asa/files/pdfs/P-ValueStatement.pdf)
+- [Statsmodels: toets voor twee proporties](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.proportions_ztest.html)
+- [Statsmodels: betrouwbaarheidsinterval voor twee proporties](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.confint_proportions_2indep.html)
+- [Plotnine: grafiektypen](https://plotnine.org/reference/)

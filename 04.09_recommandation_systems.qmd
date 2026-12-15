@@ -1,834 +1,433 @@
 ---
 title: "Recommendation Systems"
-subtitle: "Van segmentatie naar intelligente aanbevelingen"
+subtitle: "Van aankoopgeschiedenis naar relevante productaanbevelingen"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Van segmentatie naar aanbevelingen
 
-In het vorige hoofdstuk hebben we geleerd hoe observaties kunnen worden onderverdeeld in betekenisvolle groepen.
+In het vorige hoofdstuk verdeelden we klanten in groepen met vergelijkbaar aankoopgedrag. Maar twee klanten uit hetzelfde segment hoeven niet dezelfde producten te willen kopen. De volgende vraag voor onze retailer is daarom concreter: **welke drie producten kunnen we aan een bepaalde klant aanbevelen?**
 
-Een volgende stap is:
+Een aanbevelingssysteem gebruikt informatie over producten, klanten en interacties om een korte, relevante lijst samen te stellen. We beginnen met een eenvoudige populariteitsranglijst en bouwen vervolgens twee persoonlijke methoden. Daarna vergelijken we hun resultaten met toekomstige aankopen. De nadruk ligt op een werkend en controleerbaar proces, niet op zoveel mogelijk algoritmen.
 
-```text
-Wat moet iemand waarschijnlijk hierna doen,
-gebruiken, bekijken of kopen?
+# Een reproduceerbare retailcase
+
+::: {.callout-important title="Synthetische oefendata"}
+
+We gebruiken synthetische product- en aankoopgegevens. De vaste random seed zorgt dat de voorbeelden reproduceerbaar zijn. De patronen zijn bewust ingebouwd en mogen niet worden gelezen als resultaten van een echte webshop.
+
+:::
+
+De peildatum is **1 oktober 2026**. Interacties vóór die datum gebruiken we om aanbevelingen te maken; latere aankopen houden we apart voor een eenvoudige offline evaluatie.
+
+```{python}
+#| label: setup-recommendations
+import numpy as np
+import pandas as pd
+import polars as pl
+import duckdb
+from sklearn.metrics.pairwise import cosine_similarity
+from plotnine import (
+    ggplot, aes, geom_col, geom_tile, geom_text, geom_point,
+    labs, theme_minimal, scale_fill_gradient, coord_flip,
+    theme, facet_wrap
+)
+
+rng = np.random.default_rng(60)
+peildatum = pd.Timestamp("2026-10-01")
+
+# Maak een catalogus met categorieën en een numerieke prijs.
+productnamen = [
+    "Koffiebonen", "Espresso", "Thee", "Waterkoker",
+    "Mok", "Thermosfles", "Notitieboek", "Pen",
+    "Rugzak", "Laptoptas", "USB-kabel", "Muis",
+]
+categorieen = [
+    "Drinken", "Drinken", "Drinken", "Keuken",
+    "Keuken", "Keuken", "Kantoor", "Kantoor",
+    "Accessoires", "Accessoires", "Elektronica", "Elektronica",
+]
+prijzen = [13, 17, 8, 39, 12, 25, 7, 3, 49, 42, 10, 22]
+producten = pd.DataFrame({
+    "item_id": np.arange(1, 13),
+    "product": productnamen,
+    "category": categorieen,
+    "price": prijzen,
+})
+
+# Genereer klanten met een voorkeurscategorie, maar laat ook andere aankopen toe.
+klanten = pd.DataFrame({
+    "user_id": np.arange(1, 81),
+    "preferred_category": rng.choice(producten["category"].unique(), size=80),
+})
+
+# Iedere klant koopt een selectie producten vóór de peildatum.
+# De testperiode bevat een afzonderlijke latere aankoop per klant.
+train_rows, test_rows = [], []
+for _, klant in klanten.iterrows():
+    voorkeur = klant["preferred_category"]
+    gewichten = np.where(producten["category"].to_numpy() == voorkeur, 5.0, 1.0)
+    gewichten *= np.linspace(1.5, 0.7, len(producten))
+    kansen = gewichten / gewichten.sum()
+    gekocht = rng.choice(producten["item_id"], size=5, replace=False, p=kansen)
+    for item in gekocht:
+        dag = int(rng.integers(1, 180))
+        train_rows.append((int(klant["user_id"]), int(item), peildatum - pd.Timedelta(days=dag)))
+
+    # Een latere aankoop dient uitsluitend als evaluatielabel.
+    overig = producten.loc[~producten["item_id"].isin(gekocht), "item_id"].to_numpy()
+    test_item = int(rng.choice(overig))
+    test_rows.append((int(klant["user_id"]), test_item, peildatum + pd.Timedelta(days=int(rng.integers(1, 31)))))
+
+train = pd.DataFrame(train_rows, columns=["user_id", "item_id", "date"])
+test = pd.DataFrame(test_rows, columns=["user_id", "item_id", "date"])
+assert train["date"].max() < peildatum <= test["date"].min()
 ```
 
-Dat is het domein van:
+# Van interacties naar een aanbevelingsvraag
 
-```text
-Recommendation Systems
+De gegevens hebben de vorm van een interactietabel: iedere rij bevat een klant, een product en een datum. Een aankoop is een **positief impliciet signaal**. Geen aankoop betekent niet automatisch dat de klant het product afwijst: misschien heeft de klant het nooit gezien.
+
+Voor de oefeningen adviseren we geen producten die de klant al in de trainingsperiode kocht. In een echte webshop kan herhaalaankoop juist wenselijk zijn, bijvoorbeeld voor koffiebonen. Ook dat is een zakelijke ontwerpkeuze.
+
+```{python}
+#| label: interaction-matrix
+# Maak een matrix met één rij per klant en één kolom per product.
+# 1 betekent: minstens één aankoop vóór de peildatum.
+interacties = (
+    train.assign(gekocht=1)
+    .pivot_table(index="user_id", columns="item_id", values="gekocht", fill_value=0)
+    .reindex(index=klanten["user_id"], columns=producten["item_id"], fill_value=0)
+    .astype(int)
+)
+print(interacties.iloc[:5, :8])
 ```
 
-Aanbevelingssystemen behoren tot de meest succesvolle toepassingen van Data Science.
+## Grafiek 1: de user-itemmatrix
 
-Toepassingen zijn overal te vinden:
-
-- webshops;
-- streamingdiensten;
-- zoekmachines;
-- e-learningplatformen;
-- sociale netwerken;
-- onderhoudssystemen;
-- industriële monitoring;
-- documentbeheersystemen.
-
----
-
-## Wat Is Een Recommendation System?
-
-### Definitie
-
-Een Recommendation System probeert relevante aanbevelingen te doen op basis van:
-
-- gedrag;
-- voorkeuren;
-- kenmerken;
-- historische data.
-
----
-
-### Doel
-
-Niet:
-
-```text
-Alles tonen
+```{python}
+#| label: fig-reco-interacties
+#| fig-cap: "Aankoopinteracties voor een selectie van klanten en producten; gekleurde cellen geven een aankoop aan."
+# Gebruik voor de figuur slechts de eerste twintig klanten om de matrix leesbaar te houden.
+interactie_plot = (
+    interacties.iloc[:20]
+    .reset_index()
+    .melt(id_vars="user_id", var_name="item_id", value_name="gekocht")
+)
+(ggplot(interactie_plot, aes(x="factor(item_id)", y="factor(user_id)", fill="gekocht"))
+ + geom_tile(color="white")
+ + scale_fill_gradient(low="#f8fafc", high="#3b82f6")
+ + labs(title="Welke klanten kochten welke producten?", x="Product-ID", y="Klant-ID", fill="Aankoop")
+ + theme_minimal()
+ + theme(figure_size=(8, 5)))
 ```
 
-maar:
+De matrix is schaars: de meeste klant-productcombinaties hebben geen interactie. We mogen deze nullen niet behandelen als expliciete negatieve beoordelingen.
 
-```text
-De meest relevante opties tonen
+# Methode 1: populariteit als baseline
+
+De eenvoudigste aanbeveling toont producten die in de trainingsperiode vaak zijn gekocht. Deze aanpak heeft weinig informatie nodig en werkt ook voor nieuwe klanten, maar personaliseert niet.
+
+```{python}
+#| label: popularity-baseline
+# Tel unieke klanten per product; zo domineert een veelkoper niet automatisch.
+populariteit = (
+    train.groupby("item_id")["user_id"].nunique()
+    .rename("kopers")
+    .reset_index()
+    .merge(producten[["item_id", "product"]], on="item_id")
+    .sort_values(["kopers", "item_id"], ascending=[False, True])
+)
+print(populariteit.head(5))
 ```
 
----
-
-### Voorbeelden
-
-#### Streaming
-
-```text
-Films die je mogelijk leuk vindt
+```{python}
+#| label: fig-reco-populariteit
+#| fig-cap: "Producten gerangschikt naar het aantal verschillende kopers vóór de peildatum."
+(ggplot(populariteit, aes(x="reorder(product, kopers)", y="kopers"))
+ + geom_col(fill="#3b82f6")
+ + coord_flip()
+ + labs(title="Populariteit als eenvoudige aanbevelingsbasis", x="Product", y="Aantal kopers")
+ + theme_minimal())
 ```
 
----
-
-#### Retail
-
-```text
-Vaak samen gekocht
-```
-
----
-
-#### Industrie
-
-```text
-Machines met vergelijkbaar gedrag
-```
-
----
-
-#### Documentbeheer
-
-```text
-Gerelateerde documenten
-```
-
----
-
-## Waarom Recommendation Systems?
-
-### Probleem
-
-Dataset:
-
-```text
-100.000 producten
-```
-
----
-
-Gebruiker:
-
-```text
-Wil slechts enkele relevante producten zien
-```
-
----
-
-### Oplossing
-
-Aanbevelingen personaliseren.
-
----
-
-### Resultaat
-
-| Effect | Mogelijk Resultaat |
-|----------|----------|
-| Betere ervaring | ✅ |
-| Meer omzet | ✅ |
-| Lagere zoektijd | ✅ |
-| Hogere betrokkenheid | ✅ |
-
----
-
-## Typen Recommendation Systems
-
-### Overzicht
-
-| Methode | Type |
-|------------|------------|
-| Popularity Based | eenvoudig |
-| Content Based | kenmerken |
-| Collaborative Filtering | gedrag |
-| Hybrid | combinatie |
-| Deep Learning | geavanceerd |
-
----
-
-## Popularity Based Recommendations
-
-### Eenvoudigste Vorm
-
-Toon de populairste items.
-
----
-
-### Voorbeeld
-
-```text
-Top 10 meest bekeken
-```
-
----
-
-### DuckDB
-
-```sql
-SELECT
-    item_id,
-    COUNT(*) AS interactions
-FROM events
-GROUP BY item_id
-ORDER BY interactions DESC;
-```
-
----
-
-### Voordelen
-
-- eenvoudig;
-- snel;
-- weinig data nodig.
-
----
-
-### Nadelen
-
-Niet persoonlijk.
-
----
-
-## Content-Based Recommend*tions
-
-### Idee
-
-Zoek vergelijkbare objecten.
-
----
-
-### Voorbeeld
-
-Film:
-
-```text
-Science Fiction
-```
-
----
-
-Aanbeveling:
-
-```text
-Andere Science Fiction films
-```
-
----
-
-## Gebruik Van Features
-
-Voorbeelden:
-
-| Object | Features |
-|------------|------------|
-| Product | categorie, prijs |
-| Film | genre, lengte |
-| Machine | type, capaciteit |
-| Document | onderwerp, auteur |
-
----
-
-## Content Similarity
-
-### Concept
-
-Items met vergelijkbare kenmerken zijn vergelijkbaar.
-
----
-
-#### Voorbeeld
-
-```text
-Document A
-
-Data Engineering
-Polars
-DuckDB
-```
-
----
-
-```text
-Document B
-
-Data Lakes
-DuckDB
-Analytics
-```
-
----
-
-Veel overlap.
-
----
-
-## Similarity Scores
-
-### Waarde
-
-| Score | Betekenis |
-|------------|------------|
-| 1.0 | identiek |
-| 0.8 | zeer vergelijkbaar |
-| 0.5 | enigszins vergelijkbaar |
-| 0.0 | geen gelijkenis |
-
----
-
-## Collaborative Filtering
-
-### Meest Bekende Methode
-
-Gebaseerd op gedrag.
-
----
-
-Niet:
-
-```text
-Wat is dit?
-```
-
-maar:
-
-```text
-Wie gebruikt dit?
-```
-
----
-
-## Idee
-
-Mensen met vergelijkbaar gedrag krijgen vergelijkbare aanbevelingen.
-
----
-
-### Voorbeeld
-
-Gebruiker A:
-
-```text
-Film X
-Film Y
-Film Z
-```
-
----
-
-Gebruiker B:
-
-```text
-Film X
-Film Y
-Film Z
-Film Q
-```
-
----
-
-Aanbeveling:
-
-```text
-Film Q
-```
-
-voor gebruiker A.
-
----
-
-## User-Based Filtering
-
-### Benadering
-
-Zoek vergelijkbare gebruikers.
-
----
-
-```{mermaid}
-flowchart TD
-    A("Gebruikers") --> B["Gedrag"]
-    B["Gedrag"] --> C["Vergelijkbaarheid"]
-    C["Vergelijkbaarheid"] --> D["Aanbevelingen"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class A actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-
-```
-
----
-
-## Item-Based Filtering
-
-### Benadering
-
-Zoek vergelijkbare objecten.
-
----
-
-```{mermaid}
-flowchart TD
-    A["Objecten"] --> B["Gebruikspatronen"]
-    B["Gebruikspatronen"] --> C["Gelijkenis"]
-    C["Gelijkenis"] --> D["Aanbevelingen"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-
-```
-
----
-
-### Tegenwoordig Vaak Gebruikt
-
-Beter schaalbaar dan user-based benaderingen.
-
----
-
-## Recommendation Matrix
-
-### Interactie Tabel
-
-| User | Item A | Item B | Item C |
-|---------|---------|---------|---------|
-| U1 | 1 | 1 | 0 |
-| U2 | 1 | 0 | 1 |
-| U3 | 0 | 1 | 1 |
-
----
-
-### Doel
-
-Ontbrekende voorkeuren voorspellen.
-
----
-
-## Matrix Factorization
-
-### Idee
-
-Verborgen patronen ontdekken.
-
----
-
-De matrix wordt opgesplitst in:
-
-```text
-Latente factoren
-```
-
----
-
-### Toepassing
-
-Veel gebruikt in:
-
-- Netflix;
-- Spotify;
-- aanbevelingsplatformen.
-
----
-
-## Segmentatie En Recommendations
-
-### Relatie
-
-Segmentatie uit hoofdstuk 36 kan worden gebruikt om:
-
-```text
-Aanbevelingen per segment
-```
-
-te genereren.
-
----
-
-#### Voorbeeld
-
-Cluster:
-
-```text
-Prijsgevoelige gebruikers
-```
-
----
-
-Aanbeveling:
-
-```text
-Budgetproducten
-```
-
----
-
-## Associatieregels
-
-### Veel Gebruikt In Retail
-
-Vraag:
-
-```text
-Welke items worden samen gekocht?
-```
-
----
-
-## Market Basket Analysis
-
-### Voorbeeld
-
-```text
-Brood
-
-Boter
-```
-
-worden vaak samen gekocht.
-
----
-
-### Toepassing
-
-```text
-Aanbevolen producten
-```
-
----
-
-## DuckDB Voor Associatieanalyse
-
-### Basisanalyse
-
-```sql
-SELECT
-    item_id,
-    COUNT(*)
-FROM order_lines
-GROUP BY item_id
-ORDER BY COUNT(*) DESC;
-```
-
----
-
-### Gebruik
-
-Input voor aanbevelingen.
-
----
-
-## Ranking
-
-### Niet Alles Is Even Relevant
-
-Systeem genereert vaak:
-
-```text
-100 mogelijke aanbevelingen
-```
-
----
-
-Probleem:
-
-```text
-Welke tonen we?
-```
-
----
-
-### Ranking
-
-Sorteer op:
-
-- waarschijnlijkheid;
-- relevantie;
-- businesswaarde.
-
----
-
-## Context-Aware Recommendations
-
-### Moderne Systemen
-
-Gebruiken context.
-
----
-
-#### Voorbeelden
-
-| Context | Invloed |
-|------------|------------|
-| Tijdstip | ochtend vs avond |
-| Locatie | regio |
-| Seizoen | winter/zomer |
-| Apparaat | mobiel/desktop |
-
----
-
-## Tijdgebonden Aanbevelingen
-
-### Voorbeeld
-
-```text
-Werkdagen
-```
-
----
-
-versus:
-
-```text
-Weekend
-```
-
----
-
-Kunnen totaal verschillende patronen tonen.
-
----
-
-## Recommendation Pipeline
-
-### Moderne Workflow
-
-```{mermaid}
-flowchart TD
-    A[("Gold Data")] --> B("Feature Engineering")
-    B("Feature Engineering") --> C["Segmentatie"]
-    C["Segmentatie"] --> D["Similarity Scores"]
-    D["Similarity Scores"] --> E["Ranking"]
-    E["Ranking"] --> F["Aanbevelingen"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class B actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## DuckDB Voor Recommendation Pipelines
-
-### Gedragsfeatures
-
-```sql
-SELECT
-    user_id,
-    COUNT(*) AS interactions
-FROM user_events
-GROUP BY user_id;
-```
-
----
-
-### Aggregaties
-
-```sql
-SELECT
-    item_id,
-    AVG(rating)
-FROM ratings
-GROUP BY item_id;
-```
-
----
-
-## Polars Voor Recommendation Features
-
-### Aggregatie
-
-```python
-(
-    df.group_by("user_id")
-      .agg(
-          [
-              pl.count(),
-              pl.col("rating")
-                .mean()
-          ]
-      )
+# Methode 2: content-based aanbevelingen
+
+Bij content-based filtering vergelijken we productkenmerken, bijvoorbeeld categorie en prijs. We maken een eenvoudige representatie met one-hotcategorieën en een gestandaardiseerde prijs. Daarna berekenen we **cosine similarity** tussen productvectoren. Een score heeft alleen betekenis binnen de gekozen representatie en is geen universele maat voor productkwaliteit.
+
+```{python}
+#| label: content-similarity
+# One-hot encoding zet categorieën om in numerieke indicatoren.
+category_features = pd.get_dummies(producten["category"], dtype=float)
+
+# Schaal de prijs, zodat eurobedragen de categorievergelijking niet domineren.
+prijs_z = (producten["price"] - producten["price"].mean()) / producten["price"].std(ddof=0)
+product_features = pd.concat([
+    category_features.reset_index(drop=True),
+    pd.DataFrame({"price_scaled": 0.25 * prijs_z.to_numpy()}),
+], axis=1)
+
+# Bereken de onderlinge gelijkenis van de twaalf producten.
+content_matrix = cosine_similarity(product_features)
+content_similarity = pd.DataFrame(
+    content_matrix, index=producten["item_id"], columns=producten["item_id"]
 )
 ```
 
----
+## Grafiek 2: inhoudelijke gelijkenis
 
-### Waarom Polars?
+```{python}
+#| label: fig-reco-content
+#| fig-cap: "Cosine similarity tussen producten op basis van categorie en geschaalde prijs."
+#| fig-width: 8
+#| fig-height: 6
 
-- snelle aggregaties;
-- feature engineering;
-- grote datasets.
+# Maak een kopie zodat de oorspronkelijke similaritymatrix
+# niet wordt aangepast.
+content_matrix_plot = content_similarity.copy()
 
----
+# Geef de rij- en kolomindex verschillende namen.
+# Dit voorkomt dubbele kolomnamen bij reset_index().
+content_matrix_plot.index.name = "product_a"
+content_matrix_plot.columns.name = "product_b"
 
-## Recommendation Systems In Een Lakehouse
+# Zet de matrix om naar lang formaat.
+# Iedere rij bevat nu twee producten en hun similarityscore.
+content_plot = (
+    content_matrix_plot
+    .stack()
+    .rename("score")
+    .reset_index()
+)
 
-### Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-    C[("Gold")] --> D["Features"]
-    D["Features"] --> E["Recommendation Engine"]
-    E["Recommendation Engine"] --> F["Applicatie"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
+# Visualiseer de onderlinge gelijkenis.
+# Donkerblauw betekent een hogere cosine similarity.
+(
+    ggplot(
+        content_plot,
+        aes(
+            x="factor(product_a)",
+            y="factor(product_b)",
+            fill="score"
+        )
+    )
+    + geom_tile(color="white")
+    + scale_fill_gradient(
+        low="#f8fafc",
+        high="#3b82f6"
+    )
+    + labs(
+        title="Welke producten lijken inhoudelijk op elkaar?",
+        x="Product-ID",
+        y="Product-ID",
+        fill="Gelijkenis"
+    )
+    + theme_minimal()
+    + theme(figure_size=(8, 6))
+)
 ```
 
----
+Een klantprofiel kan worden gemaakt door de productvectoren van eerder gekochte producten samen te vatten. Voor deze kleine oefening gebruiken we het gemiddelde van de content-similarityscores met de eerder gekochte producten.
 
-## Evaluation Metrics
+# Methode 3: item-based collaborative filtering
 
-### Hoe Goed Zijn Aanbevelingen?
+Collaborative filtering gebruikt **aankooppatronen**, niet de productbeschrijving. Twee producten kunnen als vergelijkbaar worden beschouwd wanneer ze vaak door dezelfde klanten worden gekocht, zelfs als ze in verschillende categorieën vallen.
 
----
+```{python}
+#| label: collaborative-similarity
+# Draai de user-itemmatrix om: ieder product wordt een vector van kopers.
+item_vectors = interacties.T.to_numpy(dtype=float)
+collaborative_matrix = cosine_similarity(item_vectors)
+collaborative_similarity = pd.DataFrame(
+    collaborative_matrix, index=producten["item_id"], columns=producten["item_id"]
+)
+```
 
-#### Veelgebruikte Metrics
+De methode is anders dan content-based filtering: een inhoudelijk vergelijkbaar product hoeft niet door dezelfde klanten gekocht te worden. Beide methoden kunnen elkaar aanvullen.
 
-| Metric | Doel |
-|------------|------------|
-| Precision | relevantie |
-| Recall | dekking |
-| CTR | klikratio |
-| Conversion | actie |
-| Revenue | businesswaarde |
+# Market Basket Analysis: samen gekocht
 
----
+Bij Market Basket Analysis kijken we naar **producten binnen dezelfde bestelling**. Alleen het aantal verkopen per product tellen is géén associatieanalyse. Onze synthetische data bevat één item per interactie, dus we illustreren de begrippen met een afzonderlijke kleine set winkelmandjes.
 
-## Cold Start Problem
+- **Support:** aandeel mandjes waarin een combinatie voorkomt.
+- **Confidence:** aandeel mandjes met A waarin ook B voorkomt.
+- **Lift:** confidence gedeeld door de algemene kans op B. Een lift boven 1 betekent dat B vaker samen met A voorkomt dan op basis van de algemene frequentie van B verwacht.
 
-### Groot Uitdaging
+```{python}
+#| label: basket-analysis
+# Een klein fictief voorbeeld van bestellingen met meerdere producten.
+mandjes = {
+    1: {"Koffie", "Melk"}, 2: {"Koffie", "Melk"},
+    3: {"Koffie"}, 4: {"Melk"}, 5: {"Thee", "Melk"},
+    6: {"Koffie", "Melk"}, 7: {"Thee"}, 8: {"Koffie", "Thee"},
+}
+n = len(mandjes)
+p_a = sum("Koffie" in items for items in mandjes.values()) / n
+p_b = sum("Melk" in items for items in mandjes.values()) / n
+support = sum({"Koffie", "Melk"}.issubset(items) for items in mandjes.values()) / n
+confidence = support / p_a
+lift = confidence / p_b
+print(f"Support={support:.3f}, Confidence={confidence:.3f}, Lift={lift:.3f}")
+```
 
-Nieuwe gebruiker.
+Een hoge confidence kan ook ontstaan doordat B sowieso erg populair is. Daarom is lift een nuttige aanvullende maat. Geen van deze maten bewijst een oorzakelijk verband.
 
----
+# Candidate Generation, scoring en ranking
 
-Geen historie.
+Een productiesysteem kan meerdere methoden combineren. Eerst verzamelen we **kandidaten**, daarna berekenen we scores en vervolgens passen we regels toe, zoals beschikbaarheid, diversiteit en het uitsluiten van al gekochte producten. Segmentatie kan extra context bieden, maar is geen verplichte stap.
 
----
+```{mermaid}
+%%| echo: false
+%%| fig-cap: "Een aanbevelingsproces met kandidaatselectie, scoring en uiteindelijke rangschikking."
+flowchart LR
+    A[("Historische interacties en catalogus")] --> B["Candidate Generation"]
+    B --> C["Scoring"]
+    C --> D["Re-ranking en filters"]
+    D --> E[/"Top-3 aanbevelingen"/]
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    class A storage
+    class B,C,D proc
+    class E io
+```
 
-Geen gedrag.
+# Drie producten per klant aanbevelen
 
----
+We maken voor iedere methode een Top-3-lijst. Producten die de klant al vóór de peildatum kocht, worden uitgesloten. De scores zijn **binnen de methode** bruikbaar voor rangschikking; vergelijk de numerieke scores van verschillende methoden niet rechtstreeks.
 
-### Gevolg
+```{python}
+#| label: top3-recommendations
+# De populariteitsscore wordt op item-ID geïndexeerd.
+pop_scores = populariteit.set_index("item_id")["kopers"].reindex(producten["item_id"], fill_value=0)
+alle_items = producten["item_id"].tolist()
 
-Moeilijke aanbevelingen.
+def adviseer(user_id, methode="populariteit", k=3):
+    """Geef maximaal k nog niet gekochte producten voor één klant terug."""
+    gekocht = set(train.loc[train["user_id"] == user_id, "item_id"])
+    kandidaat_items = [item for item in alle_items if item not in gekocht]
 
----
+    if methode == "populariteit":
+        scores = pop_scores.reindex(kandidaat_items).astype(float)
+    else:
+        matrix = content_similarity if methode == "content" else collaborative_similarity
+        # Gemiddelde gelijkenis met de producten die de klant eerder kocht.
+        scores = matrix.loc[kandidaat_items, sorted(gekocht)].mean(axis=1)
 
-### Oplossingen
+    # Sorteer op score en gebruik item-ID voor een reproduceerbare gelijke stand.
+    ranglijst = pd.DataFrame({"item_id": kandidaat_items, "score": scores.to_numpy()})
+    return ranglijst.sort_values(["score", "item_id"], ascending=[False, True]).head(k)
 
-- populariteit;
-- segmentatie;
-- profielinformatie.
+voorbeeldklant = 1
+for methode in ["populariteit", "content", "collaborative"]:
+    aanbevelingen = adviseer(voorbeeldklant, methode)
+    print("\n", methode)
+    print(aanbevelingen.merge(producten[["item_id", "product"]], on="item_id"))
+```
 
----
+# Offline evaluatie met latere aankopen
 
-## Veelgemaakte Fouten
+We houden de latere aankopen strikt buiten de aanbevelingsberekening. Vervolgens controleren we of de Top-3-lijst een product bevat dat later daadwerkelijk is gekocht. Omdat deze oefencase per klant **één** latere aankoop heeft, vallen Hit Rate@3 en Recall@3 hier samen. Bij meerdere relevante producten is dat niet altijd zo.
 
-### Alleen Populaire Items Tonen
+- **Precision@3:** aandeel aanbevolen producten dat relevant bleek.
+- **Recall@3:** aandeel relevante latere producten dat werd aanbevolen.
+- **Hit Rate@3:** aandeel klanten met minstens één relevante aanbeveling.
+- **Catalog Coverage:** aandeel catalogusproducten dat minstens één keer wordt aanbevolen.
 
-Leidt tot weinig personalisatie.
+```{python}
+#| label: evaluation-recommendations
+# Maak de evaluatie voor alle klanten en drie methoden.
+resultaten = []
+for methode in ["populariteit", "content", "collaborative"]:
+    aanbevelingen_totaal = set()
+    precision_scores, recall_scores, hits = [], [], []
+    for user_id in klanten["user_id"]:
+        voorspeld = set(adviseer(int(user_id), methode, k=3)["item_id"])
+        relevant = set(test.loc[test["user_id"] == user_id, "item_id"])
+        raak = len(voorspeld & relevant)
+        aanbevelingen_totaal.update(voorspeld)
+        precision_scores.append(raak / 3)
+        recall_scores.append(raak / len(relevant) if relevant else 0)
+        hits.append(int(raak > 0))
+    resultaten.append({
+        "methode": methode,
+        "precision_at_3": np.mean(precision_scores),
+        "recall_at_3": np.mean(recall_scores),
+        "hit_rate_at_3": np.mean(hits),
+        "catalog_coverage": len(aanbevelingen_totaal) / len(alle_items),
+    })
+evaluatie = pd.DataFrame(resultaten)
+print(evaluatie.round(3))
+```
 
----
+## Grafiek 4: methoden vergelijken
 
-### Geen Cold Start Strategie
+```{python}
+#| label: fig-reco-evaluatie
+#| fig-cap: "Offline evaluatie van drie aanbevelingsmethoden op synthetische latere aankopen."
+evaluatie_lang = evaluatie.melt(
+    id_vars="methode", value_vars=["precision_at_3", "recall_at_3", "catalog_coverage"],
+    var_name="metric", value_name="waarde"
+)
+(ggplot(evaluatie_lang, aes(x="methode", y="waarde", fill="methode"))
+ + geom_col(show_legend=False)
+ + facet_wrap("metric", scales="free_y")
+ + labs(title="Welke methode presteert beter op de oefendata?", x="Methode", y="Score")
+ + theme_minimal()
+ + theme(figure_size=(9, 4)))
+```
 
-Nieuwe gebruikers krijgen slechte aanbevelingen.
+De latere aankopen zijn in deze oefening **niet afhankelijk van het aanbevelingssysteem** gegenereerd. De scores zijn daarom alleen geschikt om de evaluatieprocedure te oefenen. In echte systemen zijn niet-getoonde producten bovendien vaak onbekend in plaats van negatief. Offline evaluatie kan daardoor vertekening bevatten.
 
----
+# Cold Start en hybride aanbevelingen
 
-### Geen Evaluatie
+Een **nieuwe klant** heeft nog geen interacties. Populariteit, context of vrijwillig opgegeven voorkeuren kunnen dan helpen. Een **nieuw product** heeft nog geen kopers en wordt door puur collaborative filtering gemakkelijk gemist; content-based kenmerken kunnen dat opvangen.
 
-Onbekend of aanbevelingen werken.
+Een hybride systeem combineert bijvoorbeeld content- en gedragskandidaten en rangschikt ze opnieuw. Daarbij moet ook aandacht zijn voor beschikbaarheid, diversiteit, actualiteit en het vermijden van een eindeloze voorkeur voor al populaire producten.
 
----
+# Van offline score naar zakelijke waarde
 
-### Verkeerde Features
+Een hoge Precision@3 bewijst niet dat aanbevelingen de omzet verhogen. Daarvoor is een **online experiment** nodig, bijvoorbeeld een A/B-test waarin een bestaande aanbevelingsmethode wordt vergeleken met een nieuwe. Meet niet alleen klikratio, maar ook conversie, marge, klanttevredenheid en mogelijke ongewenste effecten.
 
-Aanbevelingen zijn slechts zo goed als de gebruikte features.
+In productie bewaak je daarnaast de actualiteit van interacties, cataloguswijzigingen, dekking, latency, verschillen tussen klantgroepen en het aantal nieuwe gebruikers en producten. De gekozen methode moet passen bij de hoeveelheid beschikbare gegevens en de eisen aan responstijd.
 
----
+# Veelgemaakte fouten
 
-## Prestatieoverwegingen
+- **Geen aankoop als afwijzing behandelen.** Impliciete feedback is onvolledig.
+- **Populariteit verwarren met associatie.** Productfrequenties zeggen niet welke producten samen gekocht worden.
+- **Toekomstige aankopen gebruiken voor training.** Dit veroorzaakt data leakage.
+- **Al gekochte producten automatisch blijven aanbevelen.** Bepaal bewust of herhaalaankoop wenselijk is.
+- **Alleen offline scores bekijken.** Zakelijke effecten vragen aanvullende online evaluatie.
+- **Geen cold-startstrategie hebben.** Nieuwe klanten en producten hebben andere informatie nodig.
 
-### Grote Datasets
-
-| Taak | Pandas | Polars | DuckDB |
-|------------|---------|---------|---------|
-| Aggregaties | ✅ | ✅✅ | ✅ |
-| Similarity Features | ✅ | ✅✅ | ✅ |
-| Grote datasets | beperkt | ✅ | ✅ |
-| SQL Analyses | ❌ | ❌ | ✅ |
-
----
-
-## Best Practices
+# Best Practices
 
 ::: {.callout-tip}
-
-Begin met eenvoudige aanbevelingen voordat complexe modellen worden ingezet.
-
+- **Begin met een eenvoudige baseline.** Een populariteitsranglijst maakt latere verbeteringen meetbaar.
+- **Scheid geschiedenis en evaluatie chronologisch.** Gebruik alleen informatie die op het aanbevelingsmoment bekend was.
+- **Combineer verschillende signalen bewust.** Content en gedrag vullen elkaar aan, maar hun scores zijn niet automatisch vergelijkbaar.
+- **Filter en rangschik op gebruikscontext.** Houd rekening met beschikbaarheid, diversiteit en eerder gekocht assortiment.
+- **Meet relevantie én bereik.** Precision@K, Recall@K en Catalog Coverage beantwoorden verschillende vragen.
+- **Toets zakelijke waarde in een experiment.** Een goede offline ranglijst garandeert geen hogere conversie.
 :::
 
-::: {.callout-tip}
+# Samenvatting
 
-Gebruik segmentatie als basis voor personalisatie.
+In dit hoofdstuk bouwden we een kleine maar volledige aanbevelingsworkflow. Vanuit een productcatalogus en historische aankopen maakten we populariteits-, content-based en collaborative aanbevelingen, selecteerden we per klant drie producten en vergeleken we de methoden met latere interacties.
 
-:::
+De belangrijkste les is dat **een aanbeveling niet alleen een similarityscore is**. Een bruikbaar systeem combineert goede kandidaatselectie, zorgvuldige ranking, chronologische evaluatie en zakelijke afwegingen. In het volgende hoofdstuk over *Predictive Analytics* onderzoeken we hoe historische gegevens gebruikt kunnen worden om toekomstige uitkomsten te voorspellen.
 
-::: {.callout-tip}
+# Bronnen en technische toelichting
 
-Meet altijd de kwaliteit van aanbevelingen.
+De gegevens en grafieken zijn synthetisch en worden met Python en Plotnine gegenereerd. Het Mermaid-diagram gebruikt de vaste huisstijl; de broncode blijft verborgen.
 
-:::
-
-::: {.callout-tip}
-
-Los het cold-start probleem expliciet op.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor aggregaties en gedragsanalyse.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Polars voor feature engineering en ranking-features.
-
-:::
-
-::: {.callout-tip}
-
-Optimaliseer op businesswaarde, niet alleen op modelnauwkeurigheid.
-
-:::
-
-## Samenvatting
-
-In dit hoofdstuk heb je geleerd:
-
-- wat Recommendation Systems zijn;
-- waarom aanbevelingen waardevol zijn;
-- welke typen aanbevelingssystemen bestaan;
-- hoe Content-Based Filtering werkt;
-- hoe Collaborative Filtering werkt;
-- wat similarity scores zijn;
-- hoe recommendation pipelines worden opgebouwd;
-- wat het cold-start probleem is;
-- hoe DuckDB en Polars worden gebruikt binnen aanbevelingssystemen.
-
-Recommendation Systems vormen een krachtig voorbeeld van toegepaste Data Science. Ze combineren segmentatie, feature engineering, gedragsanalyse en machine learning om gebruikers relevante en waardevolle suggesties te bieden.
-
-In het volgende hoofdstuk behandelen we **Predictive Analytics**, waarin we historische data gebruiken om toekomstige gebeurtenissen, trends en uitkomsten te voorspellen.
+- [Google: recommendation systems en ranking](https://developers.google.com/machine-learning/recommendation/overview/types)
+- [Google: candidate generation en similarity](https://developers.google.com/machine-learning/recommendation/overview/candidate-generation)
+- [Microsoft Recommenders: evaluatiemetrics](https://microsoft-recommenders.readthedocs.io/en/latest/evaluation.html)

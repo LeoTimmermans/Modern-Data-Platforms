@@ -85,6 +85,43 @@ df.group_by(
 | BE | 320000 |
 | DE | 800000 |
 
+::: {.callout-warning}
+
+## Let Op: De Index
+
+In Pandas bevat het resultaat van `groupby()` de groeikolommen als **index**, niet als kolom.
+
+De tabel hierboven toont alleen de waarden; in werkelijkheid staat `country` in de index.
+
+Dat levert terugkerende ergernissen op: joins en exports sluiten de index niet in, en `merge()` op de groeikolom faalt zonder waarschuwing.
+
+Er zijn twee manieren om een platte DataFrame terug te krijgen:
+
+#### Optie 1: reset_index() {.unnumbered}
+
+```python
+df.groupby(
+    "country"
+)["sales"].sum().reset_index()
+```
+
+---
+
+#### Optie 2: as_index=False {.unnumbered}
+
+```python
+df.groupby(
+    "country",
+    as_index=False
+)["sales"].sum()
+```
+
+---
+
+In Polars bestaat dit probleem niet: `group_by().agg()` geeft de groeikolommen altijd als gewone kolommen terug, zonder index.
+
+:::
+
 ---
 
 ## Gemiddelden Per Groep

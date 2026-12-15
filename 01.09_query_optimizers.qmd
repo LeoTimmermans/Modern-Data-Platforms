@@ -4,13 +4,7 @@ title: "Query Optimizers"
 
 ## Query Optimizers
 
-### Wat is een Query Optimizer?
-
-Een optimizer probeert een taak slimmer uit te voeren zonder het resultaat te veranderen.
-
-### Voorbeeld
-
-Gebruiker schrijft:
+Een query optimizer probeert een taak slimmer uit te voeren zonder het resultaat te veranderen. Een voorbeeld maakt dit concreet. De gebruiker schrijft:
 
 ```python
 pl.scan_parquet("sales.parquet")
@@ -18,37 +12,18 @@ pl.scan_parquet("sales.parquet")
   .select(["sales"])
 ```
 
-Optimizer ziet:
-
-- alleen sales nodig
-- alleen NL nodig
-
-Dus worden andere kolommen niet gelezen.
+De optimizer ziet dat alleen de kolom `sales` nodig is en alleen de rijen voor `NL`. Daarom worden de andere kolommen niet gelezen. Twee technieken maken dit mogelijk: predicate pushdown en projection pushdown.
 
 ### Predicate Pushdown
 
-Filter zo vroeg mogelijk toepassen.
+Bij predicate pushdown wordt een filter zo vroeg mogelijk toegepast. De voorwaarde
 
 ```python
 country == "NL"
 ```
 
-wordt al toegepast tijdens het lezen.
+wordt dus al toegepast tijdens het lezen van de data, in plaats van pas nadat alle rijen zijn ingeladen.
 
 ### Projection Pushdown
 
-Alleen benodigde kolommen inladen.
-
-#### Zonder
-
-```text
-100 kolommen lezen
-```
-
-#### Met
-
-```text
-1 kolom lezen
-```
-
-Aanzienlijke snelheidswinst.
+Bij projection pushdown worden alleen de benodigde kolommen ingeladen. Zonder deze optimalisatie worden bijvoorbeeld alle 100 kolommen van een bestand gelezen; met projection pushdown slechts de ene kolom die de query nodig heeft. Dat levert een aanzienlijke snelheidswinst op.

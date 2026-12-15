@@ -16,102 +16,26 @@ In Deel V hebben we geleerd hoe prestaties worden beïnvloed door:
 - partitionering;
 - opslagformaten.
 
-In dit afsluitende hoofdstuk brengen we alle technieken samen in één volledig Performance Engineering-project.
-
-Het doel:
-
-```text
-Een bestaande analytics-omgeving
-
-optimaliseren
-
-van uren
-
-naar minuten
-```
-
-zonder de businesslogica te veranderen.
-
----
+In dit afsluitende hoofdstuk brengen we alle technieken samen in één volledig Performance Engineering-project. Het doel is een bestaande analytics-omgeving te optimaliseren **van uren naar minuten**, zonder de businesslogica te veranderen.
 
 ## Business Case
 
-### Internationale Retailorganisatie
+Het project speelt zich af bij een internationale retailorganisatie. Deze organisatie verwerkt online verkopen, winkelverkopen, marketingdata, voorraaddata en klantdata.
 
-Een organisatie verwerkt:
-
-```text
-Online verkopen
-
-Winkelverkopen
-
-Marketingdata
-
-Voorraaddata
-
-Klantdata
-```
-
----
-
-### Datavolume
-
-Dagelijks:
-
-```text
-500 miljoen transacties
-```
-
----
-
-Historisch:
-
-```text
-20 TB
-```
-
----
+Het datavolume is aanzienlijk. Dagelijks komen er 500 miljoen transacties bij, en de historische dataset beslaat 20 TB.
 
 ## Problemen
 
-### Huidige Situatie
-
-Dagelijkse rapportage:
-
-```text
-4 uur runtime
-```
-
----
-
-Machine Learning Features:
-
-```text
-90 minuten
-```
-
----
-
-Power BI Refresh:
-
-```text
-45 minuten
-```
-
----
-
-### Klachten
+In de huidige situatie heeft de dagelijkse rapportage een runtime van 4 uur. Het berekenen van de Machine Learning-features duurt 90 minuten en een Power BI-refresh kost 45 minuten. De klachten uit de organisatie zijn daarmee goed te verklaren:
 
 - dashboards zijn traag;
 - ETL overschrijdt SLA's;
 - cloudkosten stijgen;
 - onderzoekers wachten te lang.
 
----
-
 ## Doelarchitectuur
 
-### Gewenste Situatie
+De gewenste situatie is een keten waarin brondata als Parquet wordt opgeslagen, gepartitioneerd wordt en via DuckDB en Polars wordt verwerkt tot analytics voor Power BI:
 
 ```{mermaid}
 flowchart TD
@@ -130,17 +54,9 @@ class B storage
 
 ```
 
----
-
 ## Stap 1 - Baseline Meting
 
-### Regel
-
-Nooit optimaliseren zonder meting.
-
----
-
-### Meten
+De eerste regel van performance engineering luidt: **nooit optimaliseren zonder meting.** Daarom leggen we eerst de huidige waarden vast:
 
 | Metric | Huidige Waarde |
 |----------|----------|
@@ -150,80 +66,22 @@ Nooit optimaliseren zonder meting.
 | Storage | 20 TB |
 | Geheugen | 64 GB |
 
----
-
-### Baseline Vastleggen
-
-```text
-Dit wordt het referentiepunt.
-```
-
----
+Deze baseline wordt het referentiepunt waartegen iedere latere optimalisatie wordt afgezet.
 
 ## Stap 2 - Bottleneck Analyse
 
-### Onderzoek
-
-Waar gaat tijd verloren?
-
----
-
-#### Resultaat
-
-```text
-70% I/O
-
-20% CPU
-
-10% Overig
-```
-
----
-
-### Conclusie
-
-Niet CPU.
-
----
-
-Wel:
-
-```text
-Data lezen
-```
-
----
+Vervolgens onderzoeken we waar de tijd verloren gaat. Het resultaat: 70% van de tijd gaat op aan I/O, 20% aan CPU en 10% aan overige zaken. De conclusie is dat de bottleneck niet bij de CPU ligt, maar bij het lezen van data.
 
 ## Stap 3 - Opslag Formaat
 
-### Huidige Situatie
-
-```text
-CSV
-```
-
----
-
-### Problemen
+In de huidige situatie staat de data opgeslagen als CSV. Dat formaat kent een aantal problemen:
 
 - geen compressie;
 - geen metadata;
 - geen pushdown;
 - hoge I/O.
 
----
-
-## Nieuwe Situatie
-
-```text
-Parquet
-```
-
----
-
-### Resultaat
-
-Storage:
+In de nieuwe situatie wordt de data opgeslagen als Parquet. Het resultaat is direct zichtbaar in de benodigde storage:
 
 ```{mermaid}
 flowchart TD
@@ -233,96 +91,28 @@ class A,B proc
 
 ```
 
----
-
-### Eerste Winst
-
-Minder opslag.
-
-Minder netwerkverkeer.
-
----
+De eerste winst is daarmee binnen: minder opslag en minder netwerkverkeer.
 
 ## Stap 4 - Partitionering
 
-### Huidige Structuur
-
-```text
-sales.csv
-```
-
----
-
-### Nieuwe Structuur
-
-```text
-sales/
-
-year=2025/
-
-month=01/
-
-month=02/
-```
-
----
-
-## Query
+De oorspronkelijke structuur bestaat uit één bestand, `sales.csv`. In de nieuwe structuur wordt de data verdeeld over mappen per jaar en maand, zoals `sales/year=2025/month=01/` en `sales/year=2025/month=02/`. Een query kan dan filteren op de partitiekolom:
 
 ```sql
 WHERE year = 2026
 ```
 
----
-
-### Resultaat
-
-Niet:
-
-```text
-20 TB lezen
-```
-
----
-
-Maar:
-
-```text
-500 GB lezen
-```
-
----
+Het resultaat is dat niet langer 20 TB gelezen hoeft te worden, maar slechts 500 GB.
 
 ## Stap 5 - SELECT * Verwijderen
 
-### Oorspronkelijke Query
+De oorspronkelijke query leest alle kolommen:
 
 ```sql
 SELECT *
 FROM sales
 ```
 
----
-
-### Analyse
-
-Tabel bevat:
-
-```text
-120 kolommen
-```
-
----
-
-### Werkelijk Nodig
-
-```text
-6 kolommen
-```
-
----
-
-### Nieuwe Query
+Uit analyse blijkt dat de tabel 120 kolommen bevat, terwijl er werkelijk slechts 6 nodig zijn. De nieuwe query selecteert alleen de benodigde kolommen:
 
 ```sql
 SELECT
@@ -333,23 +123,11 @@ SELECT
 FROM sales
 ```
 
----
-
-## Resultaat
-
-Minder I/O.
-
-Minder geheugen.
-
-Snellere scans.
-
----
+Dit levert minder I/O, minder geheugengebruik en snellere scans op.
 
 ## Stap 6 - DuckDB Introduceren
 
-### Oorspronkelijk
-
-ETL-tool leest:
+Oorspronkelijk leest de ETL-tool CSV-bestanden in met Python en Pandas:
 
 ```{mermaid}
 flowchart TD
@@ -362,9 +140,7 @@ class A storage
 
 ```
 
----
-
-### Nieuwe Situatie
+In de nieuwe situatie voert DuckDB de aggregaties uit op Parquet:
 
 ```{mermaid}
 flowchart TD
@@ -377,9 +153,7 @@ class A storage
 
 ```
 
----
-
-## Voorbeeld
+Een voorbeeld van zo'n aggregatie:
 
 ```sql
 SELECT
@@ -389,130 +163,41 @@ FROM sales
 GROUP BY country;
 ```
 
----
-
-### Winst
-
-Aggregaties direct op Parquet-bestanden.
-
----
+De winst is dat aggregaties direct op de Parquet-bestanden worden uitgevoerd.
 
 ## Stap 7 - Query Profiling
 
-### Tool
+Het gereedschap voor deze stap is:
 
 ```sql
 EXPLAIN ANALYZE
 ```
 
----
-
-### Analyse
-
-Detecteer:
-
-- scans;
-- joins;
-- sorteringen;
-- aggregaties.
-
----
-
-### Doel
-
-Vind duurste operatie.
-
----
+Met de analyse detecteren we scans, joins, sorteringen en aggregaties. Het doel is de duurste operatie te vinden, zodat de optimalisatie gericht kan worden ingezet.
 
 ## Stap 8 - Join Optimalisatie
 
-### Huidige Situatie
-
-```text
-8 joins
-```
-
----
-
-### Analyse
-
-3 joins leveren geen informatie op.
-
----
-
-### Nieuwe Situatie
-
-```text
-5 joins
-```
-
----
-
-### Resultaat
-
-Minder geheugen.
-
-Minder CPU.
-
----
+In de huidige situatie bevat de pipeline 8 joins. Analyse laat zien dat 3 daarvan geen informatie opleveren. In de nieuwe situatie blijven daarom 5 joins over, wat resulteert in minder geheugengebruik en minder CPU-belasting.
 
 ## Stap 9 - Aggregatielaag
 
-### Oorspronkelijk
+Oorspronkelijk leest het dashboard rechtstreeks de transacties, een volume van 500 miljoen records. In de nieuwe situatie worden de benodigde cijfers vooraf berekend:
 
-Dashboard leest transacties.
+- dagomzet;
+- maandomzet;
+- omzet per land.
 
----
-
-#### Volume
-
-```text
-500 miljoen records
-```
-
----
-
-### Nieuwe Situatie
-
-Vooraf berekenen:
-
-```text
-Dagomzet
-
-Maandomzet
-
-Omzet per land
-```
-
----
-
-## Resultaat
-
-Dashboard leest:
-
-```text
-100.000 records
-```
-
-in plaats van:
-
-```text
-500 miljoen
-```
-
----
+Het resultaat is dat het dashboard 100.000 records leest in plaats van 500 miljoen.
 
 ## Stap 10 - Polars Lazy Execution
 
-### Oorspronkelijk
+Oorspronkelijk wordt de data direct ingelezen:
 
 ```python
 pl.read_parquet()
 ```
 
----
-
-### Nieuwe Situatie
+In de nieuwe situatie wordt een lazy scan gebruikt:
 
 ```python
 (
@@ -522,21 +207,11 @@ pl.read_parquet()
 )
 ```
 
----
-
-## Waarom?
-
-Nog geen uitvoering.
-
----
-
-Alle optimalisaties blijven beschikbaar.
-
----
+Op dit moment vindt nog geen uitvoering plaats. Daardoor blijven alle optimalisaties beschikbaar voor de query-optimizer.
 
 ## Stap 11 - Pushdown Optimalisaties
 
-### Filter
+Aan de lazy scan wordt een filter toegevoegd:
 
 ```python
 .filter(
@@ -544,41 +219,11 @@ Alle optimalisaties blijven beschikbaar.
 )
 ```
 
----
-
-### Effect
-
-Polars leest alleen relevante partities.
-
----
-
-## Resultaat
-
-Veel minder data in geheugen.
-
----
+Het effect is dat Polars alleen de relevante partities leest. Het resultaat: veel minder data in het geheugen.
 
 ## Stap 12 - Streaming Execution
 
-### Probleem
-
-Feature Pipeline:
-
-```text
-150 GB
-```
-
----
-
-Server:
-
-```text
-64 GB RAM
-```
-
----
-
-## Oplossing
+De feature-pipeline verwerkt 150 GB aan data, terwijl de server beschikt over 64 GB RAM. De oplossing is streaming execution:
 
 ```python
 .collect(
@@ -586,121 +231,29 @@ Server:
 )
 ```
 
----
-
-### Resultaat
-
-Datasets groter dan RAM verwerken.
-
----
+Hiermee kunnen datasets worden verwerkt die groter zijn dan het beschikbare RAM.
 
 ## Stap 13 - Datatype Optimalisatie
 
-### Analyse
-
-Veel kolommen:
-
-```text
-Int64
-```
-
----
-
-terwijl waarden klein zijn.
-
----
-
-### Nieuwe Typen
-
-```text
-Int16
-
-Int32
-
-Float32
-```
-
----
-
-### Resultaat
-
-35% minder geheugen.
-
----
+Uit analyse blijkt dat veel kolommen als `Int64` zijn opgeslagen, terwijl de waarden klein zijn. Door over te stappen op kleinere typen als `Int16`, `Int32` en `Float32` daalt het geheugengebruik met 35%.
 
 ## Stap 14 - Categoricals
 
-### Probleem
-
-Landnamen duizenden keren opgeslagen.
-
----
-
-#### Voorbeeld
-
-```text
-Netherlands
-```
-
----
-
-### Oplossing
+Landnamen, zoals `Netherlands`, worden duizenden keren opgeslagen. De oplossing is het categorische datatype:
 
 ```python
 pl.Categorical
 ```
 
----
-
-### Resultaat
-
-Aanzienlijke geheugendaling.
-
----
+Het resultaat is een aanzienlijke daling van het geheugengebruik.
 
 ## Stap 15 - Parallel Processing
 
-### Hardware
-
-```text
-16 CPU cores
-```
-
----
-
-### Oorspronkelijk
-
-```text
-1 core effectief benut
-```
-
----
-
-### Nieuwe Situatie
-
-DuckDB + Polars gebruiken:
-
-```text
-16 cores
-```
-
----
-
-### Resultaat
-
-Kortere verwerkingstijden.
-
----
+De hardware beschikt over 16 CPU-cores, maar oorspronkelijk werd effectief slechts 1 core benut. In de nieuwe situatie gebruiken DuckDB en Polars alle 16 cores. Het resultaat is een kortere verwerkingstijd.
 
 ## Stap 16 - Benchmarking
 
-### Metingen Herhalen
-
-Na iedere optimalisatie.
-
----
-
-#### Vergelijk
+Na iedere optimalisatie worden de metingen herhaald en vergeleken met de baseline:
 
 | Stap | Runtime |
 |----------|----------|
@@ -710,11 +263,9 @@ Na iedere optimalisatie.
 | Aggregatielaag | 12 min |
 | DuckDB + Polars | 5 min |
 
----
-
 ## Resultaat
 
-### ETL
+De ETL-runtime daalt van 240 minuten naar 5 minuten:
 
 ```{mermaid}
 flowchart TD
@@ -724,47 +275,11 @@ class A,B proc
 
 ```
 
----
-
-## Machine Learning Pipeline
-
-### Oorspronkelijk
-
-```text
-90 minuten
-```
-
----
-
-### Nieuw
-
-```text
-8 minuten
-```
-
----
-
-## Dashboard Refresh
-
-### Oorspronkelijk
-
-```text
-45 minuten
-```
-
----
-
-### Nieuw
-
-```text
-90 seconden
-```
-
----
+Ook de andere workloads profiteren. De Machine Learning-pipeline gaat van 90 minuten naar 8 minuten, en de dashboard-refresh van 45 minuten naar 90 seconden.
 
 ## Eindarchitectuur
 
-### Volledig Ontwerp
+Het volledige ontwerp combineert cloudopslag, Parquet, partitionering en een medaillonarchitectuur met DuckDB, Polars, aggregaties en een feature store:
 
 ```{mermaid}
 flowchart TD
@@ -786,11 +301,9 @@ class A,B,D storage
 
 ```
 
----
-
 ## Prestatieverbeteringen
 
-### Samenvatting
+De impact van de afzonderlijke optimalisaties is samengevat in de volgende tabel:
 
 | Optimalisatie | Impact |
 |------------|------------|
@@ -804,177 +317,52 @@ class A,B,D storage
 | Parallelisme | ✅✅ |
 | Aggregatielagen | ✅✅✅ |
 
----
-
 ## Financiële Impact
 
-### Cloud Storage
+De optimalisaties hebben ook een financieel effect. De cloud storage daalt van 20 TB naar 6 TB, zoals al zichtbaar werd bij de overstap op Parquet in stap 3.
 
-```{mermaid}
-flowchart TD
-    A["20 TB"] --> B["6 TB"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
-```
-
----
-
-### Compute
-
-Minder runtime.
-
-Minder CPU-uren.
-
----
-
-### Gevolg
-
-Lagere cloudkosten.
-
----
+Aan de compute-kant leidt de kortere runtime tot minder CPU-uren. Het gevolg van beide effecten is lagere cloudkosten.
 
 ## Waarom Werkt Deze Aanpak?
 
-### Belangrijkste Les
+De belangrijkste les van dit project is dat de winst niet komt van **grotere servers**, maar van **slimmere architectuur**.
 
-Niet:
+De aanbevolen moderne performance stack combineert daarom:
 
-```text
-Grotere servers
-```
-
----
-
-Maar:
-
-```text
-Slimmere architectuur
-```
-
----
-
-## Moderne Performance Stack
-
-### Aanbevolen
-
-```text
-Parquet
-
-+
-
-Partitionering
-
-+
-
-DuckDB
-
-+
-
-Polars
-
-+
-
-Lazy Execution
-
-+
-
-Streaming
-
-+
-
-Benchmarking
-```
-
----
+- Parquet;
+- partitionering;
+- DuckDB;
+- Polars;
+- lazy execution;
+- streaming;
+- benchmarking.
 
 ## Veelgemaakte Fouten
 
-### Direct Hardware Toevoegen
-
-Vaak niet nodig.
-
----
-
-### Geen Baseline
-
-Verbeteringen kunnen niet worden aangetoond.
-
----
-
-### Geen Partitionering
-
-Veel onnodige scans.
-
----
-
-### CSV In Productie
-
-Verliest veel optimalisaties.
-
----
-
-### Geen Aggregatielagen
-
-Zware dashboards blijven zwaar.
-
----
+- **Direct hardware toevoegen**: dat is vaak niet nodig.
+- **Geen baseline**: verbeteringen kunnen dan niet worden aangetoond.
+- **Geen partitionering**: dat leidt tot veel onnodige scans.
+- **CSV in productie**: daarmee gaan veel optimalisaties verloren.
+- **Geen aggregatielagen**: zware dashboards blijven dan zwaar.
 
 ## Best Practices
 
 ::: {.callout-tip}
 
-Meet voordat je optimaliseert.
-
-:::
-
-::: {.callout-tip}
-
-Optimaliseer eerst I/O.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Parquet als standaardformaat.
-
-:::
-
-::: {.callout-tip}
-
-Partitioneer datasets op natuurlijke querypatronen.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor analytische workloads.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Polars LazyFrames voor grote datasets.
-
-:::
-
-::: {.callout-tip}
-
-Voer regelmatig benchmarks uit.
-
-:::
-
-::: {.callout-tip}
-
-Denk architecturaal voordat je hardware uitbreidt.
+- Meet voordat je optimaliseert.
+- Optimaliseer eerst I/O.
+- Gebruik Parquet als standaardformaat.
+- Partitioneer datasets op natuurlijke querypatronen.
+- Gebruik DuckDB voor analytische workloads.
+- Gebruik Polars LazyFrames voor grote datasets.
+- Voer regelmatig benchmarks uit.
+- Denk architecturaal voordat je hardware uitbreidt.
 
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je alle technieken uit Deel V gecombineerd tot één volledig Performance Engineering-project.
-
-Je hebt geleerd hoe:
+In dit hoofdstuk heb je alle technieken uit Deel V gecombineerd tot één volledig Performance Engineering-project. Je hebt geleerd hoe:
 
 - bottlenecks worden geïdentificeerd;
 - benchmarks worden uitgevoerd;
@@ -986,26 +374,6 @@ Je hebt geleerd hoe:
 - parallel verwerking CPU-capaciteit benut;
 - aggregatielagen dashboards versnellen.
 
-Hiermee is **Deel V – Performance & Optimization** afgerond.
+Hiermee is **Deel V – Performance & Optimization** afgerond. Je beschikt nu over alle kennis om moderne data-oplossingen niet alleen correct te bouwen, maar ook schaalbaar te maken.
 
-Je beschikt nu over alle kennis om moderne data-oplossingen niet alleen correct te bouwen, maar ook schaalbaar te maken.
-
-De combinatie van:
-
-```text
-Parquet
-+
-DuckDB
-+
-Polars
-+
-Lakehouse Architecturen
-+
-Feature Engineering
-+
-Benchmarking
-+
-Performance Engineering
-```
-
-vormt vandaag de dag de kern van veel moderne analytics-platformen binnen Microsoft Fabric, Databricks, Snowflake, AWS, Azure en cloud-native Data & AI omgevingen.
+De combinatie van Parquet, DuckDB, Polars, lakehouse-architecturen, feature engineering, benchmarking en performance engineering vormt vandaag de dag de kern van veel moderne analytics-platformen binnen Microsoft Fabric, Databricks, Snowflake, AWS, Azure en cloud-native Data & AI omgevingen.

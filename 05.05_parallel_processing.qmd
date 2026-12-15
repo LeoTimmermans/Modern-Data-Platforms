@@ -12,58 +12,13 @@ In de vorige hoofdstukken hebben we gezien hoe prestaties kunnen worden verbeter
 - query-optimalisatie toe te passen;
 - geheugen efficiënter te gebruiken.
 
-Maar moderne processors bevatten nog een belangrijke bron van prestaties:
+Maar moderne processors bevatten nog een belangrijke bron van prestaties: meerdere CPU-cores. Vrijwel iedere moderne laptop, workstation of server beschikt tegenwoordig over 4, 8, 16, 32 of meer cores. Wanneer software slechts één core gebruikt, blijft een groot deel van de beschikbare rekenkracht ongebruikt.
 
-```text
-Meerdere CPU-cores
-```
-
-Vrijwel iedere moderne laptop, workstation of server beschikt tegenwoordig over:
-
-```text
-4
-
-8
-
-16
-
-32
-
-of meer cores
-```
-
-Wanneer software slechts één core gebruikt blijft een groot deel van de beschikbare rekenkracht ongebruikt.
-
-Daarom maken moderne engines zoals:
-
-- DuckDB;
-- Polars;
-- Arrow;
-- Spark;
-
-intensief gebruik van:
-
-```text
-Parallel Processing
-```
-
-en
-
-```text
-Multithreading
-```
-
----
+Daarom maken moderne engines zoals DuckDB, Polars, Arrow en Spark intensief gebruik van **parallel processing** en **multithreading**.
 
 ## Wat Is Parallel Processing?
 
-### Definitie
-
-Parallel Processing betekent dat meerdere taken tegelijkertijd worden uitgevoerd.
-
----
-
-### Sequentiële Verwerking
+Parallel processing betekent dat meerdere taken tegelijkertijd worden uitgevoerd. Bij sequentiële verwerking start een taak pas wanneer de vorige is afgerond:
 
 ```{mermaid}
 flowchart TD
@@ -74,9 +29,7 @@ class A,B,C proc
 
 ```
 
----
-
-### Parallelle Verwerking
+Bij parallelle verwerking lopen de taken naast elkaar en komen hun uitkomsten samen in één resultaat:
 
 ```{mermaid}
 flowchart TD
@@ -90,23 +43,11 @@ class A,B,C proc
 
 ```
 
----
-
-### Voordeel
-
-Minder totale verwerkingstijd.
-
----
+Het voordeel is een kortere totale verwerkingstijd.
 
 ## Wat Is Multithreading?
 
-### Definitie
-
-Multithreading betekent dat één proces meerdere threads gebruikt.
-
----
-
-### Proces
+Multithreading betekent dat één proces meerdere threads gebruikt. Een applicatie kan bijvoorbeeld vier threads starten:
 
 ```{mermaid}
 flowchart TD
@@ -119,212 +60,34 @@ class A,B,C,D,E proc
 
 ```
 
----
-
-### Resultaat
-
-Werk wordt verdeeld over meerdere CPU-cores.
-
----
+Het resultaat is dat het werk wordt verdeeld over meerdere CPU-cores.
 
 ## CPU-Cores
 
-### Single Core
+Een single-core processor voert één taak tegelijk uit; een multi-core processor voert meerdere taken tegelijk uit. Een 8-core processor beschikt bijvoorbeeld over core 1 tot en met core 8, die elk zelfstandig werk kunnen verrichten.
 
-```text
-1 taak tegelijk
-```
+Dit is belangrijk bij grote datasets. Stel dat 100 miljoen records verwerkt moeten worden. Single-threaded gaat alles door één core; multithreaded wordt het werk verdeeld over meerdere cores. Het resultaat is een veel hogere throughput.
 
----
+Bij **hyperthreading** presenteert één fysieke core zich als meerdere logische cores. Een processor met 8 fysieke cores toont zich dan bijvoorbeeld als 16 logische cores. Het voordeel is een betere benutting van CPU-resources.
 
-### Multi Core
+## CPU-Bound Versus I/O-Bound
 
-```text
-Meerdere taken tegelijk
-```
+Niet iedere workload besteedt zijn tijd op dezelfde manier:
 
----
+- **CPU-bound**: de tijd wordt besteed aan berekeningen. Voorbeelden zijn aggregaties, machine learning, joins en statistiek.
+- **I/O-bound**: de tijd wordt besteed aan het lezen van data. Voorbeelden zijn cloud storage, CSV-bestanden en netwerkverkeer.
 
-### Voorbeeld
+Meer threads helpen vooral bij **CPU-bound** workloads.
 
-8-core processor:
+## Data Parallelism En Task Parallelism
 
-```text
-Core 1
+Data parallelism is de meest gebruikte vorm van parallelisme: de data wordt verdeeld over meerdere workers. Een dataset van 100 miljoen records wordt bijvoorbeeld opgesplitst in vier delen van 25 miljoen records. Iedere core verwerkt een eigen deel.
 
-Core 2
-
-Core 3
-
-Core 4
-
-Core 5
-
-Core 6
-
-Core 7
-
-Core 8
-```
-
----
-
-## Waarom Is Dit Belangrijk?
-
-### Grote Dataset
-
-```text
-100 miljoen records
-```
-
----
-
-Single-threaded:
-
-```text
-Alles door één core
-```
-
----
-
-Multithreaded:
-
-```text
-Verdelen over meerdere cores
-```
-
----
-
-### Resultaat
-
-Veel hogere throughput.
-
----
-
-## CPU-Bound versus I/O-Bound
-
-### CPU-Bound
-
-Tijd wordt besteed aan:
-
-```text
-Berekeningen
-```
-
----
-
-#### Voorbeelden
-
-- aggregaties;
-- machine learning;
-- joins;
-- statistiek.
-
----
-
-## I/O-Bound
-
-Tijd wordt besteed aan:
-
-```text
-Data lezen
-```
-
----
-
-#### Voorbeelden
-
-- cloud storage;
-- CSV-bestanden;
-- netwerkverkeer.
-
----
-
-### Belangrijk
-
-Meer threads helpen vooral bij CPU-bound workloads.
-
----
-
-## Data Parallelism
-
-### Meest Gebruikte Vorm
-
-Verdelen van data over meerdere workers.
-
----
-
-#### Voorbeeld
-
-Dataset:
-
-```text
-100 miljoen records
-```
-
----
-
-Verdeling:
-
-```text
-25 miljoen
-
-25 miljoen
-
-25 miljoen
-
-25 miljoen
-```
-
----
-
-### Iedere Core
-
-Verwerkt een eigen deel.
-
----
-
-## Task Parallelism
-
-### Alternatief
-
-Niet de data wordt opgesplitst.
-
-Maar de taken.
-
----
-
-#### Voorbeeld
-
-```text
-Data laden
-
-Feature engineering
-
-Model evaluatie
-```
-
----
-
-Kunnen soms gelijktijdig plaatsvinden.
-
----
+Bij task parallelism wordt niet de data opgesplitst, maar worden de taken opgesplitst. Stappen als data laden, feature engineering en modelevaluatie kunnen soms gelijktijdig plaatsvinden.
 
 ## Parallelisme In DuckDB
 
-### Automatisch
-
-DuckDB gebruikt standaard:
-
-```text
-Multithreading
-```
-
----
-
-### Voorbeeld
-
-Query:
+DuckDB gebruikt standaard multithreading. Bij een query als de volgende verdeelt DuckDB het werk automatisch over meerdere cores:
 
 ```sql
 SELECT
@@ -334,71 +97,17 @@ FROM sales
 GROUP BY country;
 ```
 
----
-
-DuckDB verdeelt het werk over meerdere cores.
-
----
-
-## DuckDB Threads
-
-### Configuratie
+Het aantal gebruikte threads is te configureren:
 
 ```sql
 PRAGMA threads=8;
 ```
 
----
-
-### Controle
-
-Aantal gebruikte threads bepalen.
-
----
-
-### Let Op
-
-Meer threads betekent niet altijd sneller.
-
----
-
-## Waarom Niet?
-
-Bij kleine datasets ontstaat overhead.
-
----
-
-### Voorbeeld
-
-```text
-1.000 records
-```
-
----
-
-Paralleliseren kost mogelijk meer tijd dan het oplevert.
-
----
+Let wel op: meer threads betekent niet altijd sneller. Bij kleine datasets ontstaat overhead; bij bijvoorbeeld 1.000 records kost paralleliseren mogelijk meer tijd dan het oplevert.
 
 ## Parallelisme In Polars
 
-### Standaard Ingebouwd
-
-Polars gebruikt automatisch:
-
-```text
-Multicore execution
-```
-
----
-
-### Voordeel
-
-Veel operaties schalen vrijwel automatisch mee.
-
----
-
-## Voorbeeld
+Ook Polars heeft parallelisme standaard ingebouwd en gebruikt automatisch multicore execution. Veel operaties schalen daardoor vrijwel automatisch mee. Een aggregatie als de volgende verdeelt Polars over meerdere cores:
 
 ```python
 (
@@ -410,284 +119,50 @@ Veel operaties schalen vrijwel automatisch mee.
 )
 ```
 
----
+Polars is snel door de combinatie van Apache Arrow, multithreading en lazy execution. Het resultaat is uitstekende schaalbaarheid.
 
-Polars verdeelt dit over meerdere cores.
+## Parallelle Operaties
 
----
+Niet iedere operatie is even goed te paralleliseren:
 
-## Waarom Polars Snel Is
+- **GroupBy**: bij het groeperen van bijvoorbeeld 500 miljoen records op `country` verwerkt iedere thread een deel van de data. Daarna worden de resultaten samengevoegd.
+- **Aggregaties**: `SUM`, `AVG`, `COUNT`, `MIN` en `MAX` kunnen vaak onafhankelijk worden berekend en zijn daardoor uitstekend schaalbaar.
+- **Joins**: complexer, omdat joins vergelijkingen tussen datasets vereisen. Toch kunnen DuckDB en Polars veel join-operaties parallel uitvoeren.
+- **Sortering**: moeilijker, omdat sorteren een globale ordening vereist.
 
-### Combinatie
+Parallel sorteren verloopt in twee stappen:
 
-```text
-Apache Arrow
+1. Lokale sorteringen per thread.
+2. Samenvoegen van de deelresultaten.
 
-+
-
-Multithreading
-
-+
-
-Lazy Execution
-```
-
----
-
-### Resultaat
-
-Uitstekende schaalbaarheid.
-
----
-
-## Parallel GroupBy
-
-### Voorbeeld
-
-Dataset:
-
-```text
-500 miljoen records
-```
-
----
-
-Groeperen op:
-
-```text
-country
-```
-
----
-
-### Verwerking
-
-Iedere thread verwerkt een deel van de data.
-
----
-
-Daarna worden resultaten samengevoegd.
-
----
-
-## Parallel Aggregaties
-
-### Voorbeeld
-
-```text
-SUM
-
-AVG
-
-COUNT
-
-MIN
-
-MAX
-```
-
----
-
-Kunnen vaak onafhankelijk worden berekend.
-
----
-
-### Gevolg
-
-Uitstekend schaalbaar.
-
----
-
-## Parallel Joins
-
-### Complexer
-
-Joins vereisen:
-
-```text
-Vergelijkingen
-```
-
-tussen datasets.
-
----
-
-### Toch
-
-DuckDB en Polars kunnen veel join-operaties parallel uitvoeren.
-
----
-
-## Parallel Sortering
-
-### Moeilijker
-
-Sorteren vereist globale ordening.
-
----
-
-#### Stap 1
-
-Lokale sorteringen.
-
----
-
-#### Stap 2
-
-Samenvoegen.
-
----
-
-### Daarom
-
-Sorteringen zijn vaak kostbaar.
-
----
+Daarom zijn sorteringen vaak kostbaar.
 
 ## Amdahl's Law
 
-### Belangrijk Principe
+Een belangrijk principe is dat niet alle onderdelen van een programma parallel kunnen worden uitgevoerd. Neem een programma dat voor 80% parallel en voor 20% sequentieel is. Het gevolg is dat oneindig veel cores nooit oneindig veel snelheid opleveren.
 
-Niet alle onderdelen kunnen parallel worden uitgevoerd.
+Dat geeft een theoretische limiet: bij 20% sequentieel werk is de maximale versnelling 5×, ongeacht hoeveel cores beschikbaar zijn.
 
----
+**Benchmarkvoorbeeld.** Een query die op 1 core 120 seconden duurt, kost op 8 cores 20 seconden. De versnelling is dus geen 8×, maar in de praktijk vaak 4× tot 7×.
 
-### Voorbeeld
+## Bottlenecks En Geheugen
 
-Programma:
-
-```text
-80% parallel
-
-20% sequentieel
-```
-
----
-
-### Gevolg
-
-Oneindig veel cores geeft nooit:
-
-```text
-Oneindig veel snelheid
-```
-
----
-
-## Theoretische Limiet
-
-### Voorbeeld
-
-```text
-20% sequentieel
-```
-
----
-
-Maximale versnelling:
-
-```text
-5x
-```
-
----
-
-ongeacht hoeveel cores beschikbaar zijn.
-
----
-
-## Bottlenecks
-
-### Veelvoorkomende Oorzaken
+Veelvoorkomende oorzaken van bottlenecks zijn:
 
 - netwerk;
 - opslag;
 - geheugen;
 - synchronisatie.
 
----
+Het gevolg is dat CPU's wachten.
 
-### Gevolg
+Daarnaast is er een belangrijke afweging met geheugen: meer threads betekent vaak meer geheugenverbruik, omdat iedere worker werkgeheugen nodig heeft.
 
-CPU's wachten.
+## Parallelisme In Moderne Analytics
 
----
+In moderne analytics staat data vaak in OneLake, ADLS of S3, gecombineerd met DuckDB en Polars. Het resultaat is lokale parallelle verwerking van clouddata.
 
-## Hyperthreading
-
-### Wat Is Het?
-
-Eén fysieke core presenteert zich als meerdere logische cores.
-
----
-
-#### Voorbeeld
-
-```text
-8 fysieke cores
-
-16 logische cores
-```
-
----
-
-### Voordeel
-
-Betere benutting van CPU-resources.
-
----
-
-## Parallelisme En Geheugen
-
-### Belangrijke Afweging
-
-Meer threads betekent vaak:
-
-```text
-Meer geheugenverbruik
-```
-
----
-
-### Waarom?
-
-Iedere worker heeft werkgeheugen nodig.
-
----
-
-## Parallelisme En Cloud
-
-### Moderne Analytics
-
-```text
-OneLake
-
-ADLS
-
-S3
-```
-
----
-
-Vaak gecombineerd met:
-
-```text
-DuckDB
-
-Polars
-```
-
----
-
-### Resultaat
-
-Lokale parallelle verwerking van clouddata.
-
----
-
-## Parallelisme En Feature Engineering
-
-### Typische Workflow
+Ook feature engineering is grotendeels uitstekend paralleliseerbaar. Een typische workflow:
 
 ```{mermaid}
 flowchart TD
@@ -701,69 +176,11 @@ class A storage
 
 ```
 
----
-
-Veel feature engineering is uitstekend paralleliseerbaar.
-
----
-
-## Parallelisme En Machine Learning
-
-### Training
-
-Sommige algoritmen profiteren sterk van meerdere cores.
-
----
-
-#### Voorbeelden
-
-- Random Forest;
-- XGBoost;
-- LightGBM.
-
----
-
-### Gevolg
-
-Kortere trainingstijden.
-
----
-
-## Wanneer Helpt Parallelisme Niet?
-
-### Kleine Datasets
-
-```text
-10.000 records
-```
-
----
-
-Overhead kan groter zijn dan de winst.
-
----
-
-## I/O-Bound Workloads
-
-Wanneer gewacht wordt op:
-
-```text
-Netwerk
-
-Disk
-
-Storage
-```
-
----
-
-Meer threads bieden beperkte voordelen.
-
----
+Bij machine learning profiteren sommige algoritmen sterk van meerdere cores tijdens de training, zoals Random Forest, XGBoost en LightGBM. Het gevolg is kortere trainingstijden.
 
 ## DuckDB + Polars
 
-### Moderne Architectuur
+Een moderne architectuur combineert beide engines:
 
 ```{mermaid}
 flowchart TD
@@ -779,97 +196,7 @@ class A storage
 
 ```
 
----
-
-### Waarom Snel?
-
-Beide engines benutten moderne CPU's efficiënt.
-
----
-
-## Benchmark Voorbeeld
-
-### 1 Core
-
-```text
-120 seconden
-```
-
----
-
-### 8 Cores
-
-```text
-20 seconden
-```
-
----
-
-### Versnelling
-
-Geen:
-
-```text
-8×
-```
-
----
-
-Maar vaak:
-
-```text
-4× tot 7×
-```
-
----
-
-## Prestatie Checklist
-
-### Controleer
-
-- gebruikt de tool meerdere cores?
-- is de workload CPU-bound?
-- ontstaan geheugenproblemen?
-- zijn sorteringen noodzakelijk?
-- is de dataset groot genoeg?
-
----
-
-## Veelgemaakte Fouten
-
-### Meer Threads Blind Inzetten
-
-Leidt niet automatisch tot betere prestaties.
-
----
-
-### Kleine Workloads Paralleliseren
-
-Meer overhead dan winst.
-
----
-
-### Geheugen Vergeten
-
-Meer workers gebruiken vaak meer RAM.
-
----
-
-### I/O-Problemen Verwarren Met CPU-Problemen
-
-Extra cores lossen opslagproblemen niet op.
-
----
-
-### Geen Benchmarking
-
-Optimalisaties worden niet gemeten.
-
----
-
-## Moderne Parallelle Analytics Architectuur
-
-### Aanbevolen
+Deze opzet is snel omdat beide engines moderne CPU's efficiënt benutten. De aanbevolen parallelle analytics-architectuur voegt daar partitionering en lazy execution aan toe:
 
 ```{mermaid}
 flowchart TD
@@ -885,55 +212,43 @@ class A storage
 
 ```
 
----
+## Wanneer Helpt Parallelisme Niet?
+
+Parallelisme is niet altijd effectief:
+
+- **Kleine datasets**: bij bijvoorbeeld 10.000 records kan de overhead groter zijn dan de winst.
+- **I/O-bound workloads**: wanneer gewacht wordt op netwerk, disk of storage, bieden meer threads beperkte voordelen.
+
+## Prestatie Checklist
+
+Controleer bij prestatieproblemen:
+
+- gebruikt de tool meerdere cores?
+- is de workload CPU-bound?
+- ontstaan geheugenproblemen?
+- zijn sorteringen noodzakelijk?
+- is de dataset groot genoeg?
+
+## Veelgemaakte Fouten
+
+- **Meer threads blind inzetten**: leidt niet automatisch tot betere prestaties.
+- **Kleine workloads paralleliseren**: meer overhead dan winst.
+- **Geheugen vergeten**: meer workers gebruiken vaak meer RAM.
+- **I/O-problemen verwarren met CPU-problemen**: extra cores lossen opslagproblemen niet op.
+- **Geen benchmarking**: optimalisaties worden niet gemeten.
 
 ## Best Practices
 
 ::: {.callout-tip}
 
-Begrijp eerst of een workload CPU-bound of I/O-bound is.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik tools die multithreading automatisch ondersteunen.
-
-:::
-
-::: {.callout-tip}
-
-Benchmark prestaties met verschillende aantallen threads.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor parallelle query-executie.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Polars voor multithreaded DataFrame-verwerking.
-
-:::
-
-::: {.callout-tip}
-
-Verwacht geen lineaire schaalbaarheid.
-
-:::
-
-::: {.callout-tip}
-
-Controleer altijd geheugenverbruik naast CPU-gebruik.
-
-:::
-
-::: {.callout-tip}
-
-Optimaliseer eerst data en algoritmen voordat hardware wordt uitgebreid.
+- Begrijp eerst of een workload CPU-bound of I/O-bound is.
+- Gebruik tools die multithreading automatisch ondersteunen.
+- Benchmark prestaties met verschillende aantallen threads.
+- Gebruik DuckDB voor parallelle query-executie.
+- Gebruik Polars voor multithreaded DataFrame-verwerking.
+- Verwacht geen lineaire schaalbaarheid.
+- Controleer altijd geheugenverbruik naast CPU-gebruik.
+- Optimaliseer eerst data en algoritmen voordat hardware wordt uitgebreid.
 
 :::
 

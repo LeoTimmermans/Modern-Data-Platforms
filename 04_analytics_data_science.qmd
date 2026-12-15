@@ -1,341 +1,131 @@
 ---
 title: "Inleiding tot Deel IV – Analytics & Data Science"
-subtitle: "Van betrouwbare data naar inzichten, voorspellingen en besluitvorming"
+subtitle: "Van betrouwbare data naar inzichten, voorspellingen en betere beslissingen"
 ---
 
-## Inleiding
+# Van betrouwbare data naar inzichten
 
-In Deel I hebben we de fundamenten gelegd van werken met data.
+In Deel III hebben we geleerd hoe gegevens uit verschillende bronnen kunnen worden verzameld, gecontroleerd en beschikbaar gemaakt. In het afsluitende retailproject bouwden we een gegevensstroom van bronbestanden via Bronze en Silver naar Gold-datasets. We voegden kwaliteitscontroles en monitoring toe, zodat gebruikers niet alleen cijfers ontvangen, maar ook weten hoe die tot stand komen.
 
-In Deel II hebben we geleerd hoe Pandas en Polars kunnen worden gebruikt voor:
+Dat is een belangrijke basis. Toch beantwoordt een betrouwbare dataset op zichzelf nog geen zakelijke vraag. Een overzicht van omzet per land laat bijvoorbeeld zien *waar* de omzet vandaan komt, maar niet automatisch *waarom* sommige regio's beter presteren of *wat* we volgende maand kunnen verwachten.
 
-- [data laden](02.01-loading-data.qmd);
-- data transformeren;
-- [aggregaties](02.07-aggregaties.qmd);
-- [joins](02.09-joins-en-relaties.qmd);
-- [window functions](02.14-window-functies.qmd);
-- [performance-optimalisaties](02.15-lazy-api-en-performance.qmd).
+In Deel IV verschuift de aandacht daarom van het beschikbaar maken van data naar het **onderzoeken, interpreteren en toepassen ervan**. We gebruiken bekende hulpmiddelen zoals Pandas, Polars en DuckDB, maar stellen andere vragen. Niet alleen: *hoe verwerk ik deze gegevens?* Ook: *welke conclusie is gerechtvaardigd, hoe zeker ben ik daarvan en welke beslissing kan dit ondersteunen?*
 
-In Deel III hebben we vervolgens een moderne data-engineeringarchitectuur opgebouwd met:
+# Wat zijn Analytics en Data Science?
 
-- Parquet;
-- DuckDB;
-- Polars;
-- [Data Lakes](03.07-data-lakes.qmd);
-- [Lakehouses](03.08-lakehouse-architectures.qmd);
-- [Medallion Architectures](03.09-medallion-architecture.qmd);
-- [Data Quality](03.11-data-quality-pipelines.qmd);
-- [Orchestration](03.12-orchestration-patterns.qmd).
+**Analytics** richt zich op het onderzoeken en interpreteren van gegevens om vragen te beantwoorden en beslissingen te ondersteunen. Dat kan beschrijvend zijn, zoals het vergelijken van omzet tussen landen, maar ook gericht op verklaren of voorspellen.
 
-Aan het einde van Deel III beschikken we over iets zeer waardevols:
+**Data Science** combineert gegevensanalyse, statistiek en modellering om patronen te onderzoeken en oplossingen te ontwikkelen. Daarbij kunnen voorspellende modellen, segmentaties of aanbevelingen worden gebruikt. Niet ieder Data Science-project hoeft echter een machine-learningmodel op te leveren.
 
-```text
-Betrouwbare data
-```
+De grenzen tussen beide gebieden zijn niet scherp. Ze gebruiken vaak dezelfde gegevens, statistische methoden en programmeertools. Het verschil zit vooral in de onderzoeksvraag en de aanpak die daarvoor nodig is.
 
-Maar betrouwbare data is niet het einddoel.
+| Vraag uit het retailproject | Mogelijke aanpak |
+|---|---|
+| Welke landen leverden de meeste omzet op? | Beschrijvende analyse |
+| Waarom liep de marge in een regio terug? | Verkennende en verklarende analyse |
+| Welke klanten vertonen vergelijkbaar koopgedrag? | Segmentatie |
+| Hoeveel omzet verwachten we volgende maand? | Tijdreeksanalyse of voorspellend model |
+| Welke producten passen mogelijk bij een klant? | Aanbevelingsmodel |
 
-De volgende vraag is:
+## Twee routes vanuit dezelfde gegevens
 
-> Welke inzichten kunnen we uit die data halen?
-
-Daar begint Analytics en Data Science.
-
----
-
-## Van Data Naar Inzicht
-
-Moderne data-platformen bestaan doorgaans uit meerdere lagen.
+De Gold-datasets uit Deel III kunnen zowel analyses als modellen ondersteunen. Beide routes kunnen leiden tot bruikbare inzichten. Machine learning is dus geen verplichte vervolgstap na een dashboard.
 
 ```{mermaid}
+%%| label: fig-data-naar-waarde
+%%| fig-cap: "Analytics en Data Science gebruiken dezelfde betrouwbare gegevens, maar kunnen verschillende vragen beantwoorden."
 flowchart TD
-    A[/"Brondata"/] --> B("Data Engineering")
-    B("Data Engineering") --> C["Betrouwbare Datasets"]
-    C["Betrouwbare Datasets"] --> D["Analytics"]
-    D["Analytics"] --> E["Machine Learning"]
-    E["Machine Learning"] --> F["Business Value"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class B actor
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D,E,F proc
+    A[("Betrouwbare datasets")] --> B["Analytics"]
+    A --> C["Data Science"]
+    B --> D["Inzichten en verklaringen"]
+    C --> E["Modellen en voorspellingen"]
+    D --> F[/"Onderbouwde beslissingen"/]
+    E --> F
 
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    class A storage
+    class B,C,D,E proc
+    class F io
 ```
 
-Deel III richtte zich op:
+# Van onderzoeksvraag naar resultaat
 
-```text
-Betrouwbare datasets
-```
+Een goed analyseproject begint niet met het kiezen van een algoritme. Het begint met een vraag die voor de gebruiker betekenis heeft. Neem de retailer: *waarom neemt de omzet in een bepaalde regio af?* Om die vraag te onderzoeken, moeten we eerst bepalen welke gegevens relevant zijn, wat precies onder omzet wordt verstaan en over welke periode we vergelijken.
 
-Deel IV richt zich op:
+Vervolgens verkennen we de gegevens. Zijn er ontbrekende waarden? Is er een uitzonderlijke piek? Verschilt het aantal orders, de gemiddelde orderwaarde of de productmix? Pas daarna kiezen we passende statistische analyses of modellen.
 
-```text
-Business value
-```
-
----
-
-## Wat Is Analytics?
-
-Analytics is het proces waarbij data wordt onderzocht om:
-
-- patronen te ontdekken;
-- afwijkingen te identificeren;
-- prestaties te meten;
-- beslissingen te ondersteunen.
-
-Voorbeelden:
-
-- Welke klanten leveren de meeste omzet op?
-- Welke producten groeien het snelst?
-- Welke regio presteert het beste?
-- Waar ontstaan afwijkingen?
-- Welke trends zijn zichtbaar?
-
-Analytics richt zich voornamelijk op:
-
-```text
-Begrijpen wat er gebeurde
-```
-
----
-
-## Wat Is Data Science?
-
-Data Science gaat een stap verder.
-
-Naast het begrijpen van historische data probeert Data Science ook:
-
-- voorspellingen te maken;
-- risico's in te schatten;
-- aanbevelingen te genereren;
-- patronen automatisch te ontdekken.
-
-Voorbeelden:
-
-- Welke klanten zullen waarschijnlijk vertrekken?
-- Welke omzet verwachten we volgende maand?
-- Welke producten moeten worden aanbevolen?
-- Welke transacties zijn mogelijk frauduleus?
-
-Data Science richt zich op:
-
-```text
-Voorspellen wat er gaat gebeuren
-```
-
----
-
-## De Moderne Analytics Stack
-
-In moderne organisaties zien we steeds vaker de volgende architectuur:
+De uitkomst moet worden gecontroleerd en uitgelegd. Een opvallend verband is nog geen bewijs voor een oorzaak, en een voorspelling is nooit volledig zeker. Soms blijkt tijdens de evaluatie dat de oorspronkelijke vraag scherper moet worden geformuleerd of dat aanvullende gegevens nodig zijn.
 
 ```{mermaid}
+%%| label: fig-analyseproces
+%%| fig-cap: "Een analyse- en modelleerproces met ruimte om op basis van de uitkomsten eerdere keuzes te herzien."
 flowchart TD
-    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Bronze / Silver / Gold")]
-    C[("Bronze / Silver / Gold")] --> D["DuckDB"]
-    D["DuckDB"] --> E["Polars"]
-    E["Polars"] --> F["Analytics & AI"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
+    A[/"Onderzoeksvraag"/] --> B["Gegevens verkennen"]
+    B --> C["Voorbereiden en controleren"]
+    C --> D["Analyseren of modelleren"]
+    D --> E{"Uitkomst bruikbaar?"}
+    E -->|Ja| F[/"Inzicht en toepassing"/]
+    E -->|Nog niet| G["Vraag of aanpak bijstellen"]
+    G --> B
 
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class A,F io
+    class B,C,D,G proc
+    class E quality
 ```
 
-Waar Deel III eindigde bij de Gold Layer, begint Deel IV juist daar.
+Dit is geen strikt stappenplan dat ieder project op dezelfde manier doorloopt. Het is een manier van denken: begin met een relevante vraag, onderzoek de gegevens zorgvuldig, toets de uitkomst en stel bij waar nodig.
 
----
+# Waarom statistiek belangrijk is
 
-## De Rol Van DuckDB
+Een dataset kan een duidelijk patroon laten zien zonder dat we meteen weten hoe betrouwbaar dat patroon is. Een hogere gemiddelde omzet kan bijvoorbeeld worden veroorzaakt door enkele uitzonderlijk grote orders. Twee variabelen kunnen samen bewegen zonder dat de ene de andere veroorzaakt.
 
-In Deel IV gebruiken we DuckDB voor:
+Statistiek helpt om zulke situaties te begrijpen. We onderzoeken onder andere spreiding, verdelingen, verbanden en onzekerheid. Later in dit deel leren we ook hoe we hypotheses toetsen en resultaten van modellen beoordelen.
 
-- ad-hoc analyses;
-- statistische berekeningen;
-- aggregaties;
-- featuregeneratie;
-- exploratie van grote datasets.
+Het doel is niet om zo veel mogelijk formules te gebruiken. Het doel is om **zorgvuldiger conclusies te trekken**: wat laten de gegevens zien, welke alternatieve verklaringen zijn mogelijk en hoe stevig is de onderbouwing?
 
-Voorbeeld:
+::: {.callout-note title="Een belangrijk onderscheid"}
+Een patroon ontdekken is niet hetzelfde als een oorzaak aantonen. Ook een model met goede prestaties op historische gegevens moet kritisch worden geëvalueerd voordat we het voor beslissingen gebruiken.
+:::
 
-```sql
-SELECT
-    country,
-    AVG(sales),
-    STDDEV(sales)
-FROM sales
-GROUP BY country;
-```
+# De rol van Pandas, Polars en DuckDB
 
-DuckDB is bijzonder geschikt voor:
+De tools uit Deel II en III blijven bruikbaar, maar de nadruk verschuift. We gebruiken ze nu als hulpmiddelen bij onderzoeksvragen in plaats van als doel op zichzelf.
 
-```text
-Analytics op grote datasets
-```
+- **Pandas** is geschikt voor verkennende analyses en samenwerking met het bredere Python-ecosysteem.
+- **Polars** helpt bij het efficiënt voorbereiden, combineren en verrijken van datasets, bijvoorbeeld voor tijdreeksen en modelvariabelen.
+- **DuckDB** maakt het mogelijk om met SQL grote datasets en Parquet-bestanden te onderzoeken en samen te vatten.
 
-zonder infrastructuurcomplexiteit.
+Deze hulpmiddelen hoeven niet achter elkaar in één vaste volgorde te worden uitgevoerd. Afhankelijk van de vraag gebruiken we één tool of combineren we er meerdere. In de volgende hoofdstukken laten we dat aan de hand van concrete analyses zien.
 
----
+# De leerroute door Deel IV
 
-## De Rol Van Polars
+We bouwen onze kennis in vier samenhangende stappen op.
 
-Polars speelt een centrale rol bij:
+## 1. Gegevens begrijpen
 
-- feature engineering;
-- data preparation;
-- time-series analyse;
-- machine-learning workflows.
+We beginnen met *Exploratory Data Analysis* (EDA) en statistische fundamenten. We leren datasets verkennen, samenvatten en beoordelen. Daarna onderzoeken we correlatie, covariantie en hypotheses. Zo ontstaat een basis om waarnemingen niet te snel als conclusies te presenteren.
 
-Voorbeeld:
+## 2. Patronen en veranderingen onderzoeken
 
-```python
-(
-    df.with_columns(
-        pl.col("sales")
-          .rolling_mean(
-              window_size=7
-          )
-    )
-)
-```
+Vervolgens kijken we naar gegevens die door de tijd veranderen, naar onverwachte afwijkingen en naar verschillen tussen groepen. Tijdreeksanalyse en anomaliedetectie helpen om trends en opvallende gebeurtenissen te herkennen.
 
-Polars combineert:
+## 3. Modellen ontwikkelen
 
-- snelheid;
-- schaalbaarheid;
-- expressiviteit.
+Daarna bereiden we gegevens voor op modellen. Bij *feature engineering* maken we bruikbare kenmerken uit bestaande gegevens. We behandelen onder andere segmentatie, aanbevelingen en voorspellende analyses. Daarbij blijft steeds de vraag centraal of het model daadwerkelijk helpt om het oorspronkelijke probleem te beantwoorden.
 
----
+## 4. Modellen beoordelen en toepassen
 
-## De Rol Van Statistiek
+Een model ontwikkelen is niet hetzelfde als een model verantwoord gebruiken. We kijken daarom ook naar machine-learningpipelines, modelevaluatie en het beheren van herbruikbare kenmerken in feature stores. In het afsluitende End-to-End Data Science Project brengen we deze onderdelen samen.
 
-Veel data-projecten mislukken omdat statistische concepten onvoldoende worden begrepen.
+# Wat kun je na dit deel?
 
-Analytics draait niet alleen om tooling.
+Na Deel IV kun je een zakelijke vraag vertalen naar een analyseaanpak, relevante gegevens verkennen en voorbereiden, statistische resultaten interpreteren en passende modellen ontwikkelen en beoordelen. Je leert ook om beperkingen en onzekerheden te benoemen, zodat een uitkomst niet alleen technisch correct is, maar ook begrijpelijk en bruikbaar voor degene die een beslissing moet nemen.
 
-Minstens zo belangrijk zijn:
+De retailcase uit Deel III blijft daarbij een herkenbaar vertrekpunt. We kunnen dezelfde klant-, order- en productgegevens gebruiken om verder te kijken dan de dagelijkse KPI's: naar verschillen tussen klantgroepen, veranderingen in koopgedrag en mogelijke toekomstige ontwikkelingen.
 
-- distributies;
-- correlaties;
-- variatie;
-- onzekerheid;
-- significantie.
-
-Daarom besteden we in dit deel aandacht aan:
-
-```text
-Statistical Foundations
-```
-
-voordat we naar machine learning gaan.
-
----
-
-## Van Exploratie Naar Modellen
-
-De typische workflow van een data scientist ziet er als volgt uit:
-
-```{mermaid}
-flowchart TD
-    A["Exploratory Data Analysis"] --> B["Statistiek"]
-    B["Statistiek"] --> C("Feature Engineering")
-    C("Feature Engineering") --> D["Machine Learning"]
-    D["Machine Learning"] --> E["Evaluatie"]
-    E["Evaluatie"] --> F["Deployment"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class C actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,D,E,F proc
-
-```
-
-Deze structuur vormt ook de opbouw van dit deel.
-
----
-
-## Onderwerpen In Deel IV
-
-In dit deel behandelen we:
-
-- [Exploratory Data Analysis (EDA)](04.01_EDA.qmd) — De eerste analyse van een dataset.
-- [Statistical Foundations](04.02_statistical_foundations.qmd) — Gemiddelden, variantie, distributies en onzekerheid.
-- [Correlation & Covariance](04.03_correlation_covariance.qmd) — Relaties tussen variabelen.
-- [Hypothesis Testing](04.04_hypothesis_testing.qmd) — Van aannames naar statistisch bewijs.
-- [Feature Engineering](04.05_feature_engineering.qmd) — De belangrijkste stap binnen machine learning.
-- [Time Series Analytics](04.06_time_series.qmd) — Trend-, seizoen- en tijdsafhankelijke analyses.
-- [Anomaly Detection](04.07_anomaly_detection.qmd) — Afwijkingen automatisch detecteren.
-- [Segmentatie](04.08_segmentatie.qmd) — Groeperen van gegevens.
-- [Recommendation Systems](04.09_recommandation_systems.qmd) — Aanbevelingssystemen bouwen.
-- [Predictive Analytics](04.10_predictive_analytics.qmd) — Voorspellingen maken op basis van historische data.
-- [Machine Learning Pipelines](04.11_machine_learning_pipelines.qmd) — Van features naar modellen.
-- [Model Evaluation](04.12_model_evaluation.qmd) — Modelkwaliteit meten en vergelijken.
-- [Feature Stores](04.13_feature_stores.qmd) — Features beheren binnen moderne ML-platformen.
-- [End-to-End Data Science Project](04.14_end_to_end_project.qmd) — Een volledig project waarin alle concepten samenkomen.
-
-## Doel Van Deel IV
-
-Na afronding van dit deel kun je:
-
-- datasets exploreren;
-- statistische analyses uitvoeren;
-- correlaties onderzoeken;
-- hypotheses toetsen;
-- features ontwerpen;
-- time-series analyses uitvoeren;
-- afwijkingen detecteren;
-- klantsegmentaties bouwen;
-- voorspellende modellen ontwikkelen;
-- machine-learning pipelines ontwerpen.
-
----
-
-## Van Data Engineer Naar Analytics Engineer
-
-Waar Deel III vooral gericht was op:
-
-```text
-Data verwerken
-```
-
-richt Deel IV zich op:
-
-```text
-Data begrijpen
-```
-
-en uiteindelijk:
-
-```text
-Data gebruiken om betere beslissingen te nemen
-```
-
-Dat vormt de brug tussen Data Engineering en Machine Learning.
-
-## Samenvatting
-
-Deel III eindigde met betrouwbare Gold-datasets.
-
-Deel IV begint met het analyseren van die datasets om:
-
-- inzichten te verkrijgen;
-- patronen te ontdekken;
-- voorspellingen te maken;
-- businesswaarde te creëren.
-
-Hiermee verschuift de focus van:
-
-```text
-Hoe verwerken we data?
-```
-
-naar:
-
-```text
-Wat kunnen we leren van data?
-```
-
-In het volgende hoofdstuk starten we met **Exploratory Data Analysis (EDA)**, de eerste stap van ieder analytics- en data science-project.
+In het volgende hoofdstuk beginnen we met **Exploratory Data Analysis (EDA)**. Dat is een natuurlijke eerste stap: voordat we een conclusie trekken of een model bouwen, moeten we de gegevens leren kennen.

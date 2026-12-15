@@ -1,0 +1,183 @@
+---
+title: "Van Data Science naar Business Value"
+subtitle: "De retailcase als samenhangende zakelijke oplossing"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+---
+
+# Van analyses naar zakelijke waarde
+
+In Deel IV hebben we de retailer vanuit verschillende invalshoeken onderzocht. We analyseerden omzet, ontdekten afwijkingen, ontwikkelden RFM-features, segmenteerden klanten, bouwden productaanbevelingen en voorspelden herhaalaankopen. Ieder hoofdstuk behandelde een eigen vraag en techniek. Nu is de uitdaging anders: **hoe maken we van al deze uitkomsten één samenhangende beslissing, zonder te doen alsof ieder model automatisch waarde oplevert?**
+
+Dit hoofdstuk is bewust geen nieuw technisch project. De code, synthetische data en evaluaties staan al in de voorgaande hoofdstukken. Hier brengen we de inzichten samen en onderzoeken we wat nodig is om ze verantwoord te gebruiken. De genoemde segmenten, scores en voorbeelden zijn illustratief; ze zijn geen gezamenlijk gevalideerd productieresultaat.
+
+# De retailcase als geheel
+
+De retailer heeft verschillende informatiebehoeften. Operationele teams willen begrijpen hoe omzet en vraag veranderen. Marketing wil klantgroepen herkennen en relevante producten tonen. Data Science wil kansen schatten en toetsen of een model voldoende betrouwbaar is. Data Engineering zorgt dat alle betrokkenen dezelfde betrouwbare gegevens kunnen gebruiken.
+
+| Vraag | Analytische bijdrage | Mogelijke zakelijke toepassing |
+|---|---|---|
+| Hoe ontwikkelt de omzet zich? | Tijdreeksanalyse en forecasting | Planning van capaciteit en voorraad |
+| Welke omzetdagen zijn ongebruikelijk? | Anomaly Detection | Onderzoek naar bronfouten of bedrijfsgebeurtenissen |
+| Hoe verschillen klanten? | RFM en segmentatie | Begrijpen van klantgedrag |
+| Welke producten passen bij een klant? | Recommendation Systems | Relevante productpresentatie |
+| Wie bestelt waarschijnlijk opnieuw? | Classificatie en kansscores | Prioritering en planning |
+| Kunnen we voorspellingen vertrouwen? | Model Evaluation | Acceptatie of afwijzing van een model |
+| Zijn kenmerken consistent beschikbaar? | Feature Stores en pipelines | Herhaalbare training en scoring |
+
+Dit zijn geen losse eindproducten. Ze delen definities, entiteiten, tijdstempels en kwaliteitsvereisten. Een inconsistente definitie van een order kan zowel segmentatie, aanbevelingen als voorspellingen beïnvloeden.
+
+# Hoe de analyses elkaar aanvullen
+
+Een klantsegment beschrijft een patroon in historisch gedrag. Een aanbevelingssysteem selecteert producten die relevant kunnen zijn. Een classificatiemodel schat de kans op een toekomstige gebeurtenis. Deze uitkomsten beantwoorden verschillende vragen en mogen niet worden samengevoegd alsof ze dezelfde betekenis hebben.
+
+Neem een klant die als *regelmatige klant* is geclassificeerd. Dat segment vertelt ons iets over eerdere aankopen. Een productaanbeveling vertelt welke producten volgens het gekozen algoritme passen. Een herhaalaankoopkans beschrijft de geschatte kans op een nieuwe bestelling binnen een vooraf bepaalde periode. Geen van deze uitkomsten bewijst dat een korting de klant tot extra aankopen zal bewegen.
+
+::: {.callout-note title="Beschrijven, voorspellen en beïnvloeden"}
+**Segmentatie** beschrijft overeenkomsten, **predictive analytics** schat toekomstige uitkomsten en **experimentele of causale analyse** onderzoekt het effect van een interventie. Een hoge aankoopkans is niet hetzelfde als een hoog verwacht campagne-effect.
+:::
+
+# Eén samenhangende analytics-workflow
+
+Het overzicht hieronder laat zien hoe de analytische producten op dezelfde basis kunnen steunen. Het is een conceptuele samenhang, geen verplicht lineair technisch stappenplan. Niet iedere toepassing heeft een online feature store of complex ML-model nodig.
+
+```{mermaid}
+%%| echo: false
+%%| label: fig-retail-integratie
+%%| fig-cap: "De gedeelde databasis ondersteunt meerdere analyses en zakelijke beslissingen; evaluatie en monitoring leveren feedback."
+flowchart TD
+    A[("Betrouwbare Gold-data")] --> B["Gedeelde featuredefinities"]
+    B --> C["Segmentatie"]
+    B --> D["Aanbevelingen"]
+    B --> E["Voorspellende modellen"]
+    A --> F["Omzet- en anomalieanalyse"]
+    C --> G["Zakelijke afweging"]
+    D --> G
+    E --> G
+    F --> G
+    G --> H[/"Actie of bewust geen actie"/]
+    H --> I["Effectmeting en monitoring"]
+    I --> G
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    class A storage
+    class B,C,D,E,F,G,I proc
+    class H io
+```
+
+De pijlen betekenen niet dat segmentatie verplicht voorafgaat aan aanbevelingen of dat elk model een feature store vereist. Het centrale principe is dat analyses uit dezelfde gecontroleerde gegevensbasis voortkomen en dat de beslissing expliciet wordt geëvalueerd.
+
+# Van voorspelling naar beslissing
+
+Stel dat de retailer maximaal 500 klanten kan benaderen. Het model berekent per klant een kans op herhaalaankoop binnen dertig dagen. Een praktische aanpak is dan om klanten op kans te rangschikken en de eerste 500 te selecteren. Dit is **Top-N-selectie**: het beschikbare budget bepaalt de omvang, niet een willekeurige classificatiedrempel.
+
+Maar een selectie is pas zinvol wanneer duidelijk is wat we willen bereiken. Willen we vooral klanten herkennen die toch al bestellen? Of willen we met een campagne **extra** aankopen realiseren? Voor de eerste vraag zijn rankingmetrics zoals Precision@N, Recall@N en Lift@N bruikbaar. Voor de tweede vraag is een vergelijking met een controlegroep of een andere causale evaluatie nodig.
+
+## Vier stappen in besluitvorming
+
+1. **Voorspellen.** Bereken een kans of verwachte waarde op een duidelijk omschreven tijdstip.
+2. **Selecteren.** Pas capaciteit, kosten, risico en bedrijfsregels toe.
+3. **Handelen.** Voer een aanbeveling, campagne of operationele actie uit, of kies bewust voor geen actie.
+4. **Evalueren.** Onderzoek of de actie daadwerkelijk een gewenst effect had, los van de voorspellende modelscore.
+
+Een marketingactie kan immers geld kosten, klanten onnodig benaderen of een aankoop stimuleren die zonder actie ook zou zijn gedaan. Een modelscore mag daarom niet de enige beslisregel zijn.
+
+# Van klantsegment naar aanbeveling
+
+De segmenten uit hoofdstuk 59 helpen om gedrag op groepsniveau te begrijpen. Productaanbevelingen uit hoofdstuk 60 werken op een fijnmaziger niveau en kunnen per klant verschillen, ook binnen hetzelfde segment.
+
+Een zinvolle combinatie is bijvoorbeeld om de *inhoud* van productaanbevelingen individueel te bepalen, terwijl het segment helpt bij het kiezen van de communicatievorm. Zo kan een incidentele klant een andere toelichting krijgen dan een frequente klant. Of dit werkelijk betere resultaten oplevert, moet worden getest.
+
+::: {.callout-important title="Een modeluitkomst is geen zakelijke instructie"}
+Een klantsegment, similarityscore of voorspelde kans beschrijft informatie volgens een gekozen model. De organisatie moet afzonderlijk bepalen **welke beslissing passend is**, welke risico's acceptabel zijn en hoe het effect wordt vastgesteld.
+:::
+
+# Wanneer is een oplossing productiegeschikt?
+
+De overstap van notebook naar operationeel gebruik vraagt meer dan een hoge evaluatiescore. We kunnen de retailer pas een betrouwbare oplossing aanbieden als de volledige keten beheersbaar is.
+
+| Onderdeel | Vraag vóór ingebruikname |
+|---|---|
+| Businessdoel | Is duidelijk welke beslissing de oplossing ondersteunt? |
+| Datakwaliteit | Zijn bronnen volledig, tijdig en voldoende betrouwbaar? |
+| Featurecorrectheid | Zijn waarden beschikbaar op het werkelijke voorspeltijdstip? |
+| Baseline | Is de oplossing aantoonbaar beter of bruikbaarder dan een eenvoudige regel? |
+| Evaluatie | Is getest op onafhankelijke, relevante perioden en klantgroepen? |
+| Kanskwaliteit | Zijn kansen voldoende gekalibreerd voor hun beoogde gebruik? |
+| Reproduceerbaarheid | Zijn data-, feature-, code- en modelversies vastgelegd? |
+| Uitvoering | Zijn batchfrequentie, eigenaar, herstelprocedure en kosten bekend? |
+| Monitoring | Worden datakwaliteit, drift en prestaties afzonderlijk gevolgd? |
+| Governance | Is vastgelegd wie beslissingen mag nemen en resultaten beoordeelt? |
+
+Een feature store kan helpen bij historische reproduceerbaarheid. Een scikit-learn-pipeline kan consistente preprocessing ondersteunen. Geen van beide vervangt goede brondata, een juiste evaluatieopzet of verantwoord eigenaarschap.
+
+# Wanneer is een model niet de juiste oplossing?
+
+Data Science is geen wedstrijd om het meest geavanceerde algoritme. Soms is een eenvoudige SQL-regel, een dashboard of een regelgebaseerde segmentatie voldoende. Een model kan ook terecht worden afgewezen wanneer de gegevens onvoldoende betrouwbaar zijn, de voorspellende verbetering klein is of de operationele kosten niet opwegen tegen de verwachte waarde.
+
+## Een praktisch besliskader
+
+| Situatie | Verstandige vervolgstap |
+|---|---|
+| De vraag kan met een vaste bedrijfsregel worden opgelost | Begin met die regel als baseline |
+| Er zijn te weinig betrouwbare historische labels | Verbeter eerst de gegevensbasis |
+| Het model presteert niet beter dan de baseline | Gebruik de baseline of heroverweeg de vraag |
+| Kansen zijn onbetrouwbaar voor het gekozen besluit | Onderzoek kalibratie en toepassing |
+| Er is geen duidelijke eigenaar voor operationeel gebruik | Regel eerst eigenaarschap en monitoring |
+| De kosten zijn hoger dan de verwachte waarde | Stop, versimpel of herontwerp |
+| De actie moet extra effect veroorzaken | Ontwerp een experiment of causale evaluatie |
+
+**Stoppen is geen mislukking** wanneer een onderbouwde evaluatie laat zien dat een model geen passende oplossing is. Het voorkomt dat technische complexiteit zonder zakelijke meerwaarde wordt geïntroduceerd.
+
+# Kosten, risico's en verantwoordelijkheid
+
+De waarde van een oplossing hangt af van meer dan de modelprestatie. Ook ontwikkeling, dataverwerking, opslag, modeltraining, monitoring, menselijke controle en onderhoud kosten tijd en geld. Bovendien kunnen verkeerde voorspellingen verschillende gevolgen hebben.
+
+Voor de retailer kan een te hoge omzetvoorspelling tot onnodige voorraad leiden; een te lage voorspelling kan juist tekorten veroorzaken. Bij campagnes kunnen onterechte selecties geld kosten. Daarom moeten acceptatiecriteria en de belangrijkste foutkosten vóór ingebruikname worden vastgelegd.
+
+Dit betekent niet dat iedere zakelijke beslissing volledig in euro's moet worden uitgedrukt. Betrouwbaarheid, klantvertrouwen en de mogelijkheid om een besluit uit te leggen kunnen eveneens randvoorwaarden zijn.
+
+# Een leer- en verbetercyclus
+
+De oplossing is niet klaar zodra een prediction table beschikbaar is. Nieuwe orders leveren later werkelijke uitkomsten op. Daarmee kunnen we toetsen of voorspellingen nog bruikbaar zijn en of acties effect hadden. Verandert het gedrag, dan onderzoeken we eerst de oorzaak voordat we automatisch opnieuw trainen.
+
+Een gezonde verbetercyclus bestaat uit:
+
+1. Gegevens en modeluitkomsten vastleggen.
+2. Werkelijke uitkomsten verzamelen zodra ze beschikbaar zijn.
+3. Modelkwaliteit en zakelijke effecten afzonderlijk evalueren.
+4. Afwijkingen en mogelijke oorzaken onderzoeken.
+5. Een wijziging gecontroleerd testen en documenteren.
+6. Alleen bij aantoonbare meerwaarde een nieuwe versie invoeren.
+
+De verantwoordelijke voor de zakelijke beslissing en de verantwoordelijke voor het model hoeven niet dezelfde persoon te zijn. Wel moeten hun rollen helder zijn.
+
+# Veelgemaakte fouten
+
+- **Alle technieken verplicht willen combineren.** Kies alleen onderdelen die de zakelijke vraag ondersteunen.
+- **Een hoge kans als een gegarandeerd resultaat behandelen.** Een kans blijft onzeker.
+- **Herhaalaankoop voorspellen verwarren met campagne-effect voorspellen.** Voor incrementele waarde is aanvullende evaluatie nodig.
+- **Een model zonder baseline invoeren.** Het is dan onduidelijk of complexiteit iets toevoegt.
+- **Een dashboard als eindpunt beschouwen.** Zonder opvolging en effectmeting ontstaat weinig leerwaarde.
+- **Productiegeschiktheid uitsluitend technisch beoordelen.** Eigenaarschap, kosten en besluitregels horen erbij.
+
+# Best Practices
+
+::: {.callout-tip}
+- **Begin bij de beslissing.** Formuleer eerst welk probleem opgelost moet worden en wie de uitkomst gebruikt.
+- **Hergebruik gecontroleerde definities.** Laat segmentatie, aanbevelingen en voorspellingen steunen op consistente data en features.
+- **Houd voorspelling en interventie uit elkaar.** Een goed rankingmodel bewijst geen extra campagneopbrengst.
+- **Vergelijk met een eenvoudige baseline.** Niet ieder probleem vereist machine learning.
+- **Maak keuzes herleidbaar.** Documenteer peildatum, modelversie, evaluatie en toegepaste bedrijfsregels.
+- **Meet het werkelijke effect.** Combineer modelmonitoring met zakelijke effectmeting.
+- **Durf te stoppen.** Een niet-geïmplementeerd model kan de juiste uitkomst van een zorgvuldig onderzoek zijn.
+:::
+
+# Samenvatting
+
+Deel IV heeft laten zien hoe betrouwbare data kunnen leiden tot analyses, segmenten, aanbevelingen en voorspellingen. Dit hoofdstuk bracht die toepassingen samen in de retailcase, maar zonder de eerdere code of datasets opnieuw uit te voeren.
+
+De belangrijkste les is dat **een model niet het eindproduct is: een onderbouwde beslissing is dat wel**. De waarde ontstaat pas wanneer de uitkomst relevant, reproduceerbaar, verantwoord en toetsbaar is. Hoofdstuk 66 sluit Deel IV af met de bredere lessen en de overgang naar *Performance & Optimization*.

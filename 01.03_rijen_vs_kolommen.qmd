@@ -2,46 +2,8 @@
 title: "Rijen versus Kolommen"
 ---
 
-## Rijen versus Kolommen
+Er bestaan twee fundamenteel verschillende manieren om een tabel op schijf op te slaan: rij voor rij of kolom voor kolom. We nemen als voorbeeld een tabel met de kolommen `klant_id`, `naam` en `omzet` en drie klanten: Jan met een omzet van 100, Marie met 250 en Ahmed met 175.
 
-### De traditionele manier
+**De traditionele manier.** Veel systemen slaan data rij voor rij op. De records `1,Jan,100`, `2,Marie,250` en `3,Ahmed,175` liggen dan achter elkaar, elk met alle kolommen bij elkaar. Wanneer je alleen de omzetkolom nodig hebt, moet het systeem alsnog alle waarden lezen. Dat kost tijd.
 
-Veel systemen slaan data rij voor rij op.
-
-```text
-1,Jan,100
-2,Marie,250
-3,Ahmed,175
-```
-
-Wanneer je alleen de omzetkolom nodig hebt, moet het systeem alsnog alle waarden lezen.
-
-Dat kost tijd.
-
-### Kolomgeoriënteerde opslag
-
-Moderne analytische systemen slaan gegevens op per kolom.
-
-```text
-klant_id
----------
-1
-2
-3
-
-naam
----------
-Jan
-Marie
-Ahmed
-
-omzet
----------
-100
-250
-175
-```
-
-Nu kan uitsluitend de omzetkolom worden gelezen.
-
-Dat is veel efficiënter.
+**Kolomgeoriënteerde opslag.** Moderne analytische systemen slaan gegevens op per kolom. Alle waarden van `klant_id` (1, 2, 3) staan bij elkaar, daarna alle waarden van `naam` (Jan, Marie, Ahmed) en ten slotte alle waarden van `omzet` (100, 250, 175). Nu kan uitsluitend de omzetkolom worden gelezen. **Dat is veel efficiënter.**

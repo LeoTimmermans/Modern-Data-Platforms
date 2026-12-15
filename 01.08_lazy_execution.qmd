@@ -2,15 +2,9 @@
 title: "Lazy Execution"
 ---
 
-## Lazy Execution
+## Wat Is Lazy Execution?
 
-### Wat is lazy execution?
-
-Bij lazy execution wordt eerst een werkplan opgebouwd.
-
-Pas later wordt het uitgevoerd.
-
-### Voorbeeld
+Bij lazy execution wordt eerst een werkplan opgebouwd. Pas later wordt dat plan uitgevoerd. In het volgende voorbeeld wordt nog niets uitgevoerd:
 
 ```python
 query = (
@@ -21,43 +15,20 @@ query = (
 )
 ```
 
-Nog niets uitgevoerd.
-
-Pas hier:
+Pas bij de aanroep van `collect()` start de verwerking:
 
 ```python
 query.collect()
 ```
 
-start de verwerking.
+---
 
-### Waarom?
+## Waarom Lazy Execution?
 
-Het systeem krijgt tijd om:
+Door het werk uit te stellen krijgt het systeem de gelegenheid om:
 
 - operaties samen te voegen;
 - onnodige stappen te verwijderen;
 - efficiëntere uitvoeringsplannen te maken.
 
-### Analogie
-
-Stel dat je boodschappen moet doen.
-
-Eager:
-
-```text
-naar supermarkt
-terug naar huis
-
-naar bakker
-terug naar huis
-```
-
-Lazy:
-
-```text
-eerst plannen
-dan alles in één route uitvoeren
-```
-
-De tweede aanpak is efficiënter.
+**Analogie.** Stel dat je boodschappen moet doen. Bij een *eager* aanpak ga je naar de supermarkt en terug naar huis, en daarna naar de bakker en weer terug naar huis. Bij een *lazy* aanpak plan je eerst en voer je vervolgens alles in één route uit. De tweede aanpak is efficiënter.

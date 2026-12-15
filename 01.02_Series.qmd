@@ -4,11 +4,7 @@ title: "Series"
 
 ## Wat is een Series?
 
-### Definitie
-
-Een Series is één enkele kolom uit een DataFrame.
-
-Bijvoorbeeld:
+Een Series is één enkele kolom uit een DataFrame. De volgende kolom is bijvoorbeeld een Series:
 
 | omzet |
 |---------|
@@ -16,15 +12,11 @@ Bijvoorbeeld:
 | 250 |
 | 175 |
 
-Dit is een Series.
-
 Een DataFrame bestaat dus uit meerdere Series.
 
-### Waarom zijn Series belangrijk?
+## Waarom zijn Series belangrijk?
 
-Veel berekeningen worden uitgevoerd op individuele kolommen.
-
-Voorbeelden:
+Veel berekeningen worden uitgevoerd op individuele kolommen. Voorbeelden zijn:
 
 - gemiddelde omzet;
 - hoogste temperatuur;
@@ -33,13 +25,9 @@ Voorbeelden:
 
 Deze operaties vinden meestal plaats op een Series.
 
-### Pandas
+## Een Series selecteren
 
-```python
-df["omzet"]
-```
-
-### Polars
+In zowel Pandas als Polars selecteer je een Series met dezelfde syntax:
 
 ```python
 df["omzet"]

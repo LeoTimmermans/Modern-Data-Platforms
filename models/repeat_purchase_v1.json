@@ -1,0 +1,16 @@
+{
+  "model_version": "v1",
+  "target": "repeat_30d",
+  "features": [
+    "recency",
+    "frequency",
+    "monetary",
+    "country"
+  ],
+  "training_end": "2025-12-01",
+  "test_start": "2026-01-01",
+  "best_C": 0.1,
+  "random_seed": 62,
+  "python_version": "3.14.3",
+  "sklearn_version": "1.10.0"
+}

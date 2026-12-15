@@ -10,4 +10,13 @@ dependencies = [
     "pandas",
     "numpy",
     "jupyterlab",
+    "matplotlib>=3.11.2",
+    "pyarrow>=26.0.1",
+    "plotnine>=0.15.9",
+    "pytimetk>=2.5.3",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
 ]

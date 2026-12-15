@@ -2,20 +2,9 @@
 title: "Conclusie Van Deel V"
 ---
 
-In de voorgaande hoofdstukken hebben we onderzocht waarom sommige analytics-oplossingen seconden nodig hebben en andere uren.
+In de voorgaande hoofdstukken hebben we onderzocht waarom sommige analytics-oplossingen seconden nodig hebben en andere uren. We hebben gezien dat prestaties niet worden bepaald door één enkele factor, maar door een combinatie van opslag, architectuur, geheugenbeheer, query-optimalisatie, parallelisme en workload-ontwerp.
 
-We hebben gezien dat prestaties niet worden bepaald door één enkele factor, maar door een combinatie van:
-
-- opslag;
-- architectuur;
-- geheugenbeheer;
-- query-optimalisatie;
-- parallelisme;
-- workload-ontwerp.
-
-Een belangrijke les uit dit deel is dat performanceproblemen zelden worden opgelost door simpelweg meer hardware toe te voegen.
-
-Veel grotere winst wordt gerealiseerd door:
+Een belangrijke les uit dit deel is dat performanceproblemen zelden worden opgelost door simpelweg meer hardware toe te voegen. Veel grotere winst wordt gerealiseerd door minder data te lezen, slimmer op te slaan, efficiëntere query's te schrijven en een betere architectuur te kiezen:
 
 ```{mermaid}
 flowchart TD
@@ -27,114 +16,23 @@ class A,B,C,D proc
 
 ```
 
----
-
 ## De Evolutie Van Data Processing
 
-Aan het begin van dit boek lag de focus op:
+Aan het begin van dit boek lag de focus op het kunnen lezen van data. Daarna hebben we geleerd hoe we data kunnen transformeren, vervolgens hoe we data kunnen analyseren en hoe we er voorspellingen mee kunnen maken.
 
-```text
-Data kunnen lezen
-```
-
-Daarna hebben we geleerd hoe we:
-
-```text
-Data kunnen transformeren
-```
-
-Vervolgens:
-
-```text
-Data kunnen analyseren
-```
-
-en:
-
-```text
-Voorspellingen kunnen maken
-```
-
-In dit deel hebben we een nieuwe stap gezet:
-
-```text
-Data op schaal verwerken
-```
-
-Dat onderscheidt experimentele oplossingen van productieomgevingen.
-
----
+In dit deel hebben we een nieuwe stap gezet: data op schaal verwerken. Dat onderscheidt experimentele oplossingen van productieomgevingen.
 
 ## Wat Heb Je Geleerd?
 
-Na afronding van Deel V begrijp je:
+Na afronding van Deel V begrijp je de volgende onderwerpen:
 
-### Performance Fundamentals
-
-- waar bottlenecks ontstaan;
-- hoe I/O prestaties beïnvloedt;
-- waarom geheugen belangrijk is;
-- wanneer CPU daadwerkelijk de beperkende factor is.
-
----
-
-### DuckDB Performance Engineering
-
-- query-optimalisatie;
-- execution plans;
-- pushdown-technieken;
-- partition pruning;
-- aggregatie-optimalisatie.
-
----
-
-### Polars Performance Engineering
-
-- LazyFrames;
-- query-optimalisatie;
-- multithreading;
-- streaming execution;
-- efficiënte DataFrame-verwerking.
-
----
-
-### Memory Optimization
-
-- datatype-optimalisatie;
-- categorische velden;
-- streaming workloads;
-- werken met datasets groter dan RAM.
-
----
-
-### Parallel Processing
-
-- multithreading;
-- work partitioning;
-- schaalbaarheid;
-- CPU-optimalisatie.
-
----
-
-### Benchmarking
-
-- objectief meten;
-- baselines vastleggen;
-- bottlenecks identificeren;
-- optimalisaties valideren.
-
----
-
-### Large Scale Analytics
-
-- Lakehouse Architectures;
-- partitionering;
-- aggregatielagen;
-- semantic layers;
-- feature stores;
-- schaalbare analytics-platformen.
-
----
+- **Performance fundamentals**: waar bottlenecks ontstaan, hoe I/O prestaties beïnvloedt, waarom geheugen belangrijk is en wanneer CPU daadwerkelijk de beperkende factor is.
+- **DuckDB performance engineering**: query-optimalisatie, execution plans, pushdown-technieken, partition pruning en aggregatie-optimalisatie.
+- **Polars performance engineering**: LazyFrames, query-optimalisatie, multithreading, streaming execution en efficiënte DataFrame-verwerking.
+- **Memory optimization**: datatype-optimalisatie, categorische velden, streaming workloads en werken met datasets groter dan RAM.
+- **Parallel processing**: multithreading, work partitioning, schaalbaarheid en CPU-optimalisatie.
+- **Benchmarking**: objectief meten, baselines vastleggen, bottlenecks identificeren en optimalisaties valideren.
+- **Large scale analytics**: Lakehouse Architectures, partitionering, aggregatielagen, semantic layers, feature stores en schaalbare analytics-platformen.
 
 ## De Moderne Analytics Stack
 
@@ -157,134 +55,25 @@ class A,B,C storage
 
 ```
 
-Dit is geen toevallige combinatie.
-
-Deze stack combineert:
-
-- eenvoud;
-- prestaties;
-- schaalbaarheid;
-- lage kosten;
-- flexibiliteit.
-
-Daardoor vormt ze tegenwoordig de basis van veel moderne Data & AI-platformen.
-
----
+Dit is geen toevallige combinatie. Deze stack combineert eenvoud, prestaties, schaalbaarheid, lage kosten en flexibiliteit. Daardoor vormt ze tegenwoordig de basis van veel moderne Data & AI-platformen.
 
 ## De Belangrijkste Les
 
-Misschien is de belangrijkste les van Deel V wel:
-
-```text
-Performance is een ontwerpkeuze.
-```
-
-Veel prestatieproblemen ontstaan niet door technologie.
-
-Ze ontstaan door:
-
-- inefficiënte opslag;
-- onnodige scans;
-- slechte query-ontwerpen;
-- gebrek aan partitionering;
-- duplicatie van data.
+Misschien is de belangrijkste les van Deel V wel: **performance is een ontwerpkeuze.** Veel prestatieproblemen ontstaan niet door technologie. Ze ontstaan door inefficiënte opslag, onnodige scans, slechte query-ontwerpen, gebrek aan partitionering en duplicatie van data.
 
 Goede architectuur voorkomt deze problemen al voordat ze ontstaan.
 
----
-
 ## Van Data Engineer Naar Analytics Architect
 
-Waar eerdere delen zich vooral richtten op:
+Waar eerdere delen zich vooral richtten op de vraag hoe we een oplossing bouwen, richtte Deel V zich op een andere vraag: hoe bouwen we een oplossing die blijft werken wanneer de data 10×, 100× of 1000× groeit?
 
-```text
-Hoe bouwen we een oplossing?
-```
-
-richtte Deel V zich op:
-
-```text
-Hoe bouwen we een oplossing
-die blijft werken wanneer
-de data 10×, 100× of 1000× groeit?
-```
-
-Dat perspectief vormt de overgang van:
-
-```text
-Developer
-```
-
-naar:
-
-```text
-Data Engineer
-```
-
-en uiteindelijk:
-
-```text
-Analytics Architect
-```
-
----
+Dat perspectief vormt de overgang van developer naar data engineer en uiteindelijk naar analytics architect.
 
 ## Vooruitblik
 
-Met Deel V is de technische kern van het boek afgerond.
+Met Deel V is de technische kern van het boek afgerond. Je beschikt nu over kennis van Pandas, Polars, DuckDB, data engineering, Lakehouses, analytics, machine learning en performance engineering.
 
-Je beschikt nu over kennis van:
-
-```text
-Pandas
-
-Polars
-
-DuckDB
-
-Data Engineering
-
-Lakehouses
-
-Analytics
-
-Machine Learning
-
-Performance Engineering
-```
-
-Maar in de praktijk staan veel organisaties nog voor een andere uitdaging:
-
-```text
-Hoe migreren we
-van bestaande oplossingen
-naar deze nieuwe stack?
-```
-
-Veel teams werken vandaag nog met:
-
-- Pandas-only workflows;
-- traditionele databases;
-- Excel-oplossingen;
-- SQL Server ETL-processen;
-- Spark-clusters;
-- verouderde datawarehouses.
-
-De overstap naar:
-
-```text
-Polars
-
-DuckDB
-
-Parquet
-
-Lakehouses
-```
-
-roept nieuwe vragen op.
-
----
+Maar in de praktijk staan veel organisaties nog voor een andere uitdaging: hoe migreren we van bestaande oplossingen naar deze nieuwe stack? Veel teams werken vandaag nog met Pandas-only workflows, traditionele databases, Excel-oplossingen, SQL Server ETL-processen, Spark-clusters en verouderde datawarehouses. De overstap naar Polars, DuckDB, Parquet en Lakehouses roept nieuwe vragen op.
 
 ## Deel VI – Migration Guide
 
@@ -300,57 +89,6 @@ In het volgende deel behandelen we onder andere:
 
 ## Afsluiting
 
-Aan het begin van dit boek stond één vraag centraal:
+Aan het begin van dit boek stond één vraag centraal: hoe kunnen we data efficiënt verwerken, analyseren en benutten? Sindsdien hebben we een complete reis gemaakt van bestanden naar DataFrames, naar data engineering, naar analytics, naar machine learning en uiteindelijk naar schaalbare, productieklare analytics-platformen.
 
-```text
-Hoe kunnen we data
-efficiënt verwerken,
-analyseren en benutten?
-```
-
-Sindsdien hebben we een complete reis gemaakt van:
-
-```text
-Bestanden
-```
-
-naar:
-
-```text
-DataFrames
-```
-
-naar:
-
-```text
-Data Engineering
-```
-
-naar:
-
-```text
-Analytics
-```
-
-naar:
-
-```text
-Machine Learning
-```
-
-en uiteindelijk naar:
-
-```text
-Schaalbare,
-productieklare
-analytics-platformen.
-```
-
-Met die fundering ben je klaar voor de volgende stap:
-
-```text
-Het moderniseren van bestaande
-data-landschappen en workflows.
-```
-
-Dat is precies waar Deel VI mee begint.
+Met die fundering ben je klaar voor de volgende stap: het moderniseren van bestaande data-landschappen en workflows. Dat is precies waar Deel VI mee begint.

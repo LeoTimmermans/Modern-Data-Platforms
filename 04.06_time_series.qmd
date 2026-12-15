@@ -1,954 +1,345 @@
 ---
 title: "Time Series Analytics"
-subtitle: "Trends, seizoenspatronen en forecasting voorbereiden"
+subtitle: "Trends, seizoenspatronen en betrouwbare voorspellingen voorbereiden"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom tijdreeksen anders zijn
 
-Veel analytische datasets bevatten een tijdsdimensie.
+De retailer uit onze doorlopende case heeft inmiddels betrouwbare omzetgegevens en klantkenmerken. Maar een nieuwe vraag vraagt om een andere manier van analyseren: **hoe ontwikkelt de dagelijkse omzet zich, welke patronen keren terug en wat kunnen we morgen verwachten?**
 
-Voorbeelden:
+Bij een tijdreeks is de volgorde van waarnemingen essentieel. De omzet van een zaterdag kan lijken op die van andere zaterdagen; een onverwachte piek kan door een campagne komen; een daling kan tijdelijk of structureel zijn. We onderzoeken daarom niet alleen de waarden, maar ook hun onderlinge afstand in de tijd.
 
-- dagelijkse omzet;
-- websitebezoeken;
-- transacties;
-- voorraadniveaus;
-- energieverbruik;
-- sensordata.
+# De retailcase: dagelijkse omzet
 
-Bij dergelijke datasets is niet alleen belangrijk:
+We gebruiken een reproduceerbare **synthetische** reeks met dagelijkse omzet. De reeks bevat een lichte stijgende trend, een terugkerend weekpatroon en willekeurige schommelingen. De kunstmatige patronen zijn bewust ingebouwd, zodat we de technieken kunnen uitleggen. Ze zijn geen bewijs van werkelijke retailontwikkelingen.
 
-```text
-Wat gebeurde er?
+```{python}
+#| label: setup-ts
+#| include: false
+import numpy as np
+import pandas as pd
+import polars as pl
+import duckdb
+import pytimetk as tk
+from statsmodels.tsa.seasonal import STL
+from plotnine import (
+    ggplot, aes, geom_line, geom_point, geom_col, geom_boxplot,
+    geom_hline, geom_vline, geom_ribbon, facet_wrap, labs,
+    theme_minimal, scale_color_manual, theme
+)
+
+rng = np.random.default_rng(57)
+dates = pd.date_range("2025-01-01", periods=540, freq="D")
+t = np.arange(len(dates))
+weekly = np.where(dates.dayofweek >= 5, 260.0, -100.0)
+yearly = 140 * np.sin(2 * np.pi * t / 365)
+revenue = 2300 + 1.1*t + weekly + yearly + rng.normal(0, 145, len(t))
+daily = pd.DataFrame({"date": dates, "revenue": np.maximum(revenue, 0).round(2)})
+daily = daily.sort_values("date").reset_index(drop=True)
 ```
 
-maar ook:
+De reeks heeft precies één rij per kalenderdag. In echte brondata moet je eerst controleren of datums ontbreken, dubbel voorkomen of door tijdzones verkeerd zijn geïnterpreteerd. Een ontbrekende dag is niet automatisch een dag met nul omzet.
 
-```text
-Wanneer gebeurde het?
+# Tijdreeksen voorbereiden
+
+Een bruikbare tijdreeks heeft een expliciete datumkolom, een bekende frequentie en een duidelijke betekenis per waarneming. We controleren daarom de volgorde en de tussenpozen.
+
+```{python}
+print(daily.head())
+print("Dubbele datums:", daily["date"].duplicated().sum())
+print("Ontbrekende kalenderdagen:", len(pd.date_range(daily.date.min(), daily.date.max(), freq="D").difference(daily.date)))
 ```
 
-Time Series Analytics richt zich op het analyseren van data door de tijd heen.
+PyTimeTK heeft hulpmiddelen voor datum- en frequentiestatistieken. Hier gebruiken we `ts_summary()` om de tijdsstructuur te inspecteren.
 
-Dit vormt de basis van:
-
-- forecasting;
-- demand planning;
-- anomaly detection;
-- capaciteitsplanning;
-- financiële analyses.
-
----
-
-## Wat Is Een Time Series?
-
-### Definitie
-
-Een time series is een reeks waarnemingen die zijn geordend op tijd.
-
----
-
-### Voorbeeld
-
-| Date | Sales |
-|---------|---------|
-| 2026-01-01 | 100 |
-| 2026-01-02 | 120 |
-| 2026-01-03 | 140 |
-
----
-
-### Kenmerk
-
-Volgorde is belangrijk.
-
----
-
-## Time Series Versus Gewone Data
-
-### Gewone Data
-
-| Customer | Sales |
-|------------|------------|
-| Jan | 100 |
-| Marie | 150 |
-
----
-
-### Time Series
-
-| Date | Sales |
-|-----------|-----------|
-| 2026-01-01 | 100 |
-| 2026-01-02 | 150 |
-
----
-
-### Verschil
-
-Tijd introduceert afhankelijkheden tussen observaties.
-
----
-
-## Typische Time Series Use Cases
-
-### Business
-
-- omzetprognoses;
-- voorraadbeheer;
-- budgetplanning;
-- personeelsplanning.
-
----
-
-### Technologie
-
-- monitoring;
-- serverbelasting;
-- netwerkverkeer;
-- incidentdetectie.
-
----
-
-### Industrie
-
-- energieverbruik;
-- sensordata;
-- onderhoudsplanning.
-
----
-
-## Componenten Van Een Time Series
-
-### Overzicht
-
-Een tijdreeks bestaat vaak uit:
-
-```text
-Trend
-
-+
-
-Seasonality
-
-+
-
-Noise
+```{python}
+print(tk.ts_summary(daily, date_column="date", show_progress=False)[[
+    "date_n", "date_start", "date_end"
+]])
 ```
 
----
+Een frequente valkuil is een **onregelmatige reeks** behandelen alsof iedere volgende rij één dag later valt. Een lag van zeven rijen betekent alleen 'vorige week' wanneer er ook daadwerkelijk één waarneming per dag aanwezig is.
 
-## Trend
+# De dagelijkse omzet zichtbaar maken
 
-### Definitie
-
-Langetermijnbeweging.
-
----
-
-### Voorbeeld
-
-```text
-Jaarlijkse omzet stijgt
+```{python}
+#| label: fig-ts-daily
+#| fig-cap: "Dagelijkse omzet in de synthetische retailcase, met trend en terugkerende schommelingen."
+(ggplot(daily, aes(x="date", y="revenue"))
+ + geom_line(color="#3b82f6", alpha=0.75)
+ + labs(title="Dagelijkse omzet", x="Datum", y="Omzet")
+ + theme_minimal())
 ```
 
----
+De lijn laat zowel kortetermijnschommelingen als een langzamere ontwikkeling zien. Een enkele hoge of lage dag is nog geen trend. We moeten onderscheid maken tussen **trend**, **seizoensinvloed** en **resterende variatie**.
 
-#### Visueel
+# Trend en seizoenspatronen
 
-```text
-100
-120
-140
-170
-200
-```
+Een **trend** is een langetermijnontwikkeling. **Seizoensinvloed** is een patroon dat met een herkenbare periode terugkeert, zoals het verschil tussen werkdagen en weekenden. **Ruis** is de resterende variatie die niet door het gekozen patroon wordt verklaard.
 
----
+Een eenvoudige additieve beschrijving is:
 
-### Interpretatie
+$$y_t = T_t + S_t + R_t$$
 
-Structurele groei.
+Hier staat $T_t$ voor trend, $S_t$ voor seizoen en $R_t$ voor de restcomponent. Dit is een **modelkeuze**, geen universele eigenschap van iedere tijdreeks. Wanneer de seizoensschommelingen evenredig groeien met het niveau, kan een andere schaal of een multiplicatieve benadering geschikter zijn.
 
----
+## Weekdagen vergelijken
 
-## Seasonality
-
-### Definitie
-
-Patronen die zich herhalen.
-
----
-
-### Voorbeelden
-
-| Situatie | Patroon |
-|------------|------------|
-| Retail | december piek |
-| Energie | winter piek |
-| Webshops | weekend effect |
-| Horeca | vakanties |
-
----
-
-### Voorbeeld
-
-```text
-Elke december
-
-meer omzet
-```
-
----
-
-## Noise
-
-### Definitie
-
-Willekeurige schommelingen.
-
----
-
-### Voorbeelden
-
-- storingen;
-- weer;
-- toeval;
-- uitzonderlijke gebeurtenissen.
-
----
-
-## Werken Met Datums
-
-### Pandas
-
-```python
-df["date"] = pd.to_datetime(
-    df["date"]
+```{python}
+daily["weekday"] = pd.Categorical(
+    daily["date"].dt.day_name(),
+    categories=["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    ordered=True,
 )
 ```
 
----
+```{python}
+#| label: fig-ts-weekday
+#| fig-cap: "Verdeling van dagelijkse omzet per weekdag; de boxplots tonen mediaan en spreiding."
+(ggplot(daily, aes(x="weekday", y="revenue"))
+ + geom_boxplot(fill="#dbeafe", color="#3b82f6")
+ + labs(title="Is het weekend anders?", x="Weekdag", y="Dagomzet")
+ + theme_minimal()
+ + theme(figure_size=(9, 4)))
+```
 
-### Polars
+Het verschil tussen weekdagen is in deze oefendata ingebouwd. In echte gegevens kunnen feestdagen, campagnes en openingstijden ook invloed hebben. Een boxplot toont het patroon, maar verklaart de oorzaak niet.
 
-```python
-df.with_columns(
-    pl.col("date")
-      .str.to_date()
+# Aggregeren met PyTimeTK
+
+Voor rapportage willen we soms dagelijkse omzet omzetten naar maandtotalen. Gebruik daarbij **volledige kalenderperioden**: alle januari-maanden samenvoegen zou gegevens uit verschillende jaren vermengen.
+
+PyTimeTK biedt `summarize_by_time()` voor zulke tijdsaggregaties. De frequentie `MS` betekent dat de maandperiode wordt aangeduid met de eerste dag van de maand.
+
+```{python}
+monthly = tk.summarize_by_time(
+    data=daily[["date", "revenue"]],
+    date_column="date",
+    value_column="revenue",
+    freq="MS",
+    agg_func="sum",
+    engine="pandas",
 )
+print(monthly.head())
 ```
 
----
+```{python}
+#| label: fig-ts-monthly
+#| fig-cap: "Maandelijkse omzet, waarbij iedere maand als afzonderlijke periode wordt behandeld."
+(ggplot(monthly, aes(x="date", y="revenue"))
+ + geom_line(color="#3b82f6", size=1)
+ + geom_point(color="#f97316", size=2)
+ + labs(title="Maandelijkse omzet", x="Maand", y="Omzet per maand")
+ + theme_minimal())
+```
 
-## Sorteren Op Tijd
+Een maandtotaal is gevoelig voor het aantal kalenderdagen. Vergelijk bij verschillende maandlengten eventueel ook de gemiddelde omzet per dag.
 
-### Belangrijk
+# Voortschrijdende gemiddelden
 
-Time series moeten chronologisch gesorteerd zijn.
+Een *rolling average* is het gemiddelde over een venster dat met de tijd meeschuift. Een venster van zeven **waarnemingen** is bij onze regelmatige dagelijkse reeks gelijk aan zeven dagen. Het maakt het weekpatroon minder dominant, maar kan ook echte plotselinge veranderingen afvlakken.
 
----
+```{python}
+daily["rolling_7"] = daily["revenue"].rolling(window=7, min_periods=7).mean()
+daily["rolling_30"] = daily["revenue"].rolling(window=30, min_periods=30).mean()
+```
 
-### Pandas
-
-```python
-df.sort_values(
-    "date"
+```{python}
+#| label: fig-ts-rolling
+#| fig-cap: "Dagelijkse omzet met een voortschrijdend gemiddelde over zeven en dertig waarnemingen."
+rolling_long = daily.melt(
+    id_vars="date", value_vars=["revenue", "rolling_7", "rolling_30"],
+    var_name="reeks", value_name="waarde"
 )
+(ggplot(rolling_long, aes(x="date", y="waarde", color="reeks"))
+ + geom_line(alpha=0.85)
+ + scale_color_manual(values={"revenue":"#cbd5e1", "rolling_7":"#3b82f6", "rolling_30":"#f97316"})
+ + labs(title="Ruis verminderen zonder de data te vervangen", x="Datum", y="Omzet", color="Reeks")
+ + theme_minimal())
 ```
 
----
+Voor een **voorspelling van de omzet van vandaag** mag het rolling gemiddelde de omzet van vandaag niet bevatten. Gebruik dan eerst een verschuiving van één waarneming en bereken pas daarna het gemiddelde.
 
-### Polars
+# Historische afhankelijkheden en autocorrelatie
 
-```python
-df.sort(
-    "date"
+Een tijdreeks kan samenhangen met eerdere waarden van zichzelf. Dat heet **autocorrelatie**. Bij dagelijkse retailomzet kan de waarde van zeven dagen geleden informatief zijn, omdat dezelfde weekdag terugkeert.
+
+PyTimeTK kan autocorrelatiediagnostiek berekenen. We gebruiken `acf_diagnostics()` en visualiseren de ACF-waarden met Plotnine, zodat de grafische stijl consistent blijft.
+
+```{python}
+acf_result = tk.acf_diagnostics(
+    data=daily[["date", "revenue"]],
+    date_column="date",
+    value_column="revenue",
+    lags=29,
 )
+acf_values = acf_result.loc[
+    (acf_result["metric"] == "ACF") & (acf_result["lag"] > 0)
+].copy()
+print(acf_values[["lag", "value"]].head())
 ```
 
----
+```{python}
+#| label: fig-ts-acf
+#| fig-cap: "Autocorrelatie bij verschillende vertragingen; pieken rond zeven dagen kunnen op een weekpatroon wijzen."
+(ggplot(acf_values, aes(x="lag", y="value"))
+ + geom_col(fill="#3b82f6")
+ + geom_hline(yintercept=0, color="#64748b")
+ + labs(title="Autocorrelatie van dagelijkse omzet", x="Vertraging (dagen)", y="ACF")
+ + theme_minimal())
+```
 
-## Trends Berekenen
+Let op: een trend kan de autocorrelatie verhogen. Een hoge ACF-waarde is daarom niet automatisch bewijs van een afzonderlijk seizoenseffect of van een oorzakelijk verband.
 
-### Aggregatie Per Maand
+# Lag- en kalenderfeatures
 
-#### Pandas
+Een **lag** geeft de waarde van een eerdere waarneming. Een kalenderfeature, zoals de weekdag, is vooraf bekend. Beide kunnen nuttig zijn bij forecasting, zolang de lag ook op het voorspeltijdstip beschikbaar is.
 
-```python
-df.groupby(
-    df["date"]
-      .dt.month
+PyTimeTK biedt `augment_lags()` om zulke historische waarden toe te voegen.
+
+```{python}
+lagged = tk.augment_lags(
+    data=daily[["date", "revenue"]],
+    date_column="date",
+    value_column="revenue",
+    lags=[1, 7],
 )
-["sales"]
-.sum()
+print(lagged.head(9))
 ```
 
----
+Bij meerdere winkels moet je lags **binnen iedere winkel** berekenen. De laatste omzet van winkel A mag niet de vorige omzet van winkel B worden. Bij onregelmatige reeksen betekent een lag van zeven rijen bovendien niet noodzakelijk zeven kalenderdagen.
 
-#### Polars
+Een lead haalt toekomstige waarden op. Die kan bruikbaar zijn om een **trainingslabel** te definiëren, maar niet als invoerfeature wanneer de toekomstige waarde op voorspeltijdstip onbekend is.
 
-```python
-df.group_by(
-    pl.col("date")
-      .dt.month()
+# Trend en seizoen scheiden met STL
+
+Een eenvoudige manier om een tijdreeks te onderzoeken is **STL-decompositie**: *Seasonal-Trend decomposition using LOESS*. We gebruiken een periode van zeven dagen omdat de oefenreeks een weekpatroon heeft. De trend, seizoenscomponent en restcomponent worden geschat uit de volledige reeks.
+
+```{python}
+stl = STL(daily.set_index("date")["revenue"], period=7, robust=True).fit()
+components = pd.DataFrame({
+    "date": daily["date"],
+    "Trend": np.asarray(stl.trend),
+    "Seizoen": np.asarray(stl.seasonal),
+    "Rest": np.asarray(stl.resid),
+})
+components_long = components.melt(id_vars="date", var_name="component", value_name="waarde")
+```
+
+```{python}
+#| label: fig-ts-stl
+#| fig-cap: "STL-decompositie van de synthetische omzetreeks in trend, weekpatroon en restcomponent."
+(ggplot(components_long, aes(x="date", y="waarde"))
+ + geom_line(color="#3b82f6")
+ + facet_wrap("component", scales="free_y", ncol=1)
+ + labs(title="Wat zit er in de tijdreeks?", x="Datum", y="Geschatte component")
+ + theme_minimal()
+ + theme(figure_size=(8, 7)))
+```
+
+Dit is een **beschrijvende analyse achteraf**. De decompositie gebruikt ook latere waarnemingen om vroegere componenten te schatten. Gebruik deze volledige reeksdecompositie daarom niet rechtstreeks als historische modelinput voor een eerlijke backtest.
+
+# Een eenvoudige voorspelling en eerlijke evaluatie
+
+Forecasting vraagt een duidelijk onderscheid tussen **wat al bekend was** en **wat nog voorspeld moest worden**. We nemen de laatste 28 dagen als testperiode en gebruiken de eerdere dagen als trainingsperiode.
+
+Een eenvoudige *seasonal naïve* voorspelling gebruikt de omzet van dezelfde weekdag uit de vorige week. Voor elke testdag is die historische waarde beschikbaar zodra de vorige week is afgerond. Dit is een transparante **baseline**, geen geavanceerd voorspellingsmodel.
+
+```{python}
+test_days = 28
+split_date = daily["date"].iloc[-test_days]
+train = daily.loc[daily["date"] < split_date].copy()
+test = daily.loc[daily["date"] >= split_date].copy()
+
+# Een vaste 7-daagse seizoensbaseline, uitsluitend uit de trainingsperiode.
+last_week = train["revenue"].tail(7).to_numpy()
+test["forecast"] = np.resize(last_week, len(test))
+mae = (test["revenue"] - test["forecast"]).abs().mean()
+print("Train tot:", train["date"].max().date())
+print("Test vanaf:", test["date"].min().date())
+print(f"MAE op de testperiode: {mae:.2f}")
+```
+
+De **Mean Absolute Error (MAE)** is het gemiddelde absolute verschil tussen voorspelling en werkelijkheid. Een lagere MAE is beter, maar de waarde moet worden beoordeeld in verhouding tot de gebruikelijke dagomzet en de zakelijke gevolgen van fouten.
+
+```{python}
+#| label: fig-ts-forecast
+#| fig-cap: "De laatste 28 dagen als testperiode, met werkelijke omzet en een eenvoudige seizoensbaseline."
+forecast_long = test.melt(
+    id_vars="date", value_vars=["revenue", "forecast"],
+    var_name="reeks", value_name="waarde"
 )
-.agg(
-    pl.col("sales")
-      .sum()
+(ggplot(forecast_long, aes(x="date", y="waarde", color="reeks"))
+ + geom_line(size=1)
+ + scale_color_manual(values={"revenue":"#3b82f6", "forecast":"#f97316"})
+ + labs(title="Werkelijke omzet en voorspelde baseline", x="Datum", y="Dagomzet", color="Reeks")
+ + theme_minimal())
+```
+
+Een enkele testperiode zegt nog weinig over de stabiliteit van een model. Voor een serieuzere evaluatie gebruiken we **rolling-origin backtesting**: meerdere opeenvolgende historische afkapmomenten, waarbij het model telkens uitsluitend op oudere gegevens wordt afgestemd.
+
+# Dezelfde tijdsaggregatie met Pandas, Polars en DuckDB
+
+De drie tools kunnen dezelfde maandtotalen berekenen. Belangrijk is dat alle implementaties dezelfde kalenderperioden en dezelfde omzetdefinitie gebruiken.
+
+```{python}
+# Pandas
+pandas_monthly = daily.set_index("date")["revenue"].resample("MS").sum()
+print(pandas_monthly.head())
+
+# Polars
+polars_monthly = (
+    pl.from_pandas(daily[["date", "revenue"]])
+    .sort("date")
+    .group_by_dynamic("date", every="1mo")
+    .agg(pl.col("revenue").sum().alias("revenue"))
 )
+print(polars_monthly.head())
+
+# DuckDB
+print(duckdb.sql("""
+    SELECT date_trunc('month', date) AS month,
+           SUM(revenue) AS revenue
+    FROM daily
+    GROUP BY 1
+    ORDER BY 1
+""").df().head())
 ```
 
----
+Voor een analyse per winkel, land of product moet je bovendien expliciet groeperen op die entiteit. Anders kunnen reeksen van verschillende groepen door elkaar raken.
 
-## Groeipercentages
+# Veelgemaakte fouten
 
-### Month-over-Month
+- **Alleen op maandnummer groeperen.** Daardoor worden verschillende jaren samengevoegd.
+- **Ontbrekende datums automatisch als nul interpreteren.** Eerst de betekenis van ontbrekende waarnemingen onderzoeken.
+- **Rolling windows verwarren met kalenderperioden.** Zeven rijen zijn niet altijd zeven dagen.
+- **Lags zonder sortering of groepering berekenen.** Dat levert verkeerde historische waarden op.
+- **Een centered rolling average als voorspellingsfeature gebruiken.** Die kan toekomstige waarden bevatten.
+- **Een decompositie over de hele reeks gebruiken in een historische backtest.** Dat kan toekomstige informatie lekken.
+- **Train- en testgegevens willekeurig door elkaar splitsen.** Voor forecasting moet de tijdsvolgorde worden gerespecteerd.
+- **Een model beoordelen zonder eenvoudige baseline.** Een complex model moet aantoonbaar meerwaarde leveren.
 
-#### Formule
+# Samenvatting
 
-```text
-(nieuw - oud)
-/
-oud
-```
+Time Series Analytics helpt om veranderingen door de tijd te begrijpen. In de retailcase hebben we dagelijkse omzet gevisualiseerd, weekpatronen onderzocht, maandtotalen gemaakt, voortschrijdende gemiddelden en lags berekend, autocorrelatie bekeken en de reeks in componenten ontleed.
 
----
+Met PyTimeTK konden we gespecialiseerde tijdreeksbewerkingen uitvoeren, terwijl Plotnine zorgde voor consistente grafieken. Pandas, Polars en DuckDB bleven bruikbaar voor dezelfde onderliggende gegevensbewerkingen.
 
-### Pandas
+De belangrijkste les is dat **tijd niet zomaar een extra kolom is**. De volgorde bepaalt welke informatie beschikbaar is, hoe we patronen interpreteren en of een voorspelling eerlijk wordt geëvalueerd. In het volgende hoofdstuk over *Anomaly Detection* onderzoeken we hoe onverwachte afwijkingen in zulke patronen kunnen worden opgespoord.
 
-```python
-df["sales"]
-  .pct_change()
-```
+# Bronnen en technische toelichting
 
----
+De gegevens zijn synthetisch en alle statistische figuren zijn met Python en Plotnine gegenereerd. Er zijn geen AI-afbeeldingen gebruikt.
 
-### Polars
-
-```python
-(
-    pl.col("sales")
-    /
-    pl.col("sales")
-      .shift(1)
-)
-- 1
-```
-
----
-
-## Rolling Windows
-
-### Waarom?
-
-Dagelijkse data kan veel ruis bevatten.
-
----
-
-### Oplossing
-
-Moving averages.
-
----
-
-## 7-Daags Gemiddelde
-
-### Pandas
-
-```python
-df["sales"]
-  .rolling(7)
-  .mean()
-```
-
----
-
-### Polars
-
-```python
-pl.col("sales")
-  .rolling_mean(
-      window_size=7
-  )
-```
-
----
-
-## 30-Daags Gemiddelde
-
-### Gebruik
-
-Langetermijntrends ontdekken.
-
----
-
-#### Polars
-
-```python
-pl.col("sales")
-  .rolling_mean(
-      window_size=30
-  )
-```
-
----
-
-## Rolling Sum
-
-### Gebruik
-
-Cumulatieve activiteit meten.
-
----
-
-#### Pandas
-
-```python
-df["sales"]
-  .rolling(30)
-  .sum()
-```
-
----
-
-#### Polars
-
-```python
-pl.col("sales")
-  .rolling_sum(
-      window_size=30
-  )
-```
-
----
-
-## Lag Features
-
-### Vorige Waarden
-
-Veel forecastingmodellen gebruiken historische punten.
-
----
-
-### Lag 1
-
-#### Polars
-
-```python
-pl.col("sales")
-  .shift(1)
-```
-
----
-
-#### Resultaat
-
-```text
-sales_yesterday
-```
-
----
-
-## Lag 7
-
-### Vorige Week
-
-#### Polars
-
-```python
-pl.col("sales")
-  .shift(7)
-```
-
----
-
-### Waarom?
-
-Veel businessprocessen bevatten weekpatronen.
-
----
-
-## Lag 30
-
-### Vorige Maand
-
-#### Polars
-
-```python
-pl.col("sales")
-  .shift(30)
-```
-
----
-
-### Gebruik
-
-Forecasting modellen.
-
----
-
-## Lead Features
-
-### Toekomstige Waarden
-
-#### Polars
-
-```python
-pl.col("sales")
-  .shift(-1)
-```
-
----
-
-### Belangrijk
-
-Nooit gebruiken tijdens training.
-
----
-
-### Waarom?
-
-Data leakage.
-
----
-
-## Cumulatieve Waarden
-
-### Running Total
-
-#### Pandas
-
-```python
-df["sales"]
-  .cumsum()
-```
-
----
-
-#### Polars
-
-```python
-pl.col("sales")
-  .cum_sum()
-```
-
----
-
-## Kalender Features
-
-### Waarom?
-
-Datums bevatten veel nuttige informatie.
-
----
-
-## Jaar
-
-### Pandas
-
-```python
-df["date"].dt.year
-```
-
----
-
-### Polars
-
-```python
-pl.col("date")
-  .dt.year()
-```
-
----
-
-## Maand
-
-### Pandas
-
-```python
-df["date"].dt.month
-```
-
----
-
-### Polars
-
-```python
-pl.col("date")
-  .dt.month()
-```
-
----
-
-## Weeknummer
-
-### Pandas
-
-```python
-df["date"].dt.isocalendar()
-```
-
----
-
-### Polars
-
-```python
-pl.col("date")
-  .dt.week()
-```
-
----
-
-## Dag Van De Week
-
-### Pandas
-
-```python
-df["date"]
-  .dt.weekday
-```
-
----
-
-### Polars
-
-```python
-pl.col("date")
-  .dt.weekday()
-```
-
----
-
-## Weekend Feature
-
-### Voorbeeld
-
-#### Polars
-
-```python
-(
-    pl.col("date")
-      .dt.weekday()
-      .is_in([5,6])
-)
-```
-
----
-
-#### Resultaat
-
-```text
-is_weekend
-```
-
----
-
-## Seizoensfeatures
-
-### Voorbeeld
-
-```text
-Winter
-
-Lente
-
-Zomer
-
-Herfst
-```
-
----
-
-### Waarom?
-
-Veel patronen zijn seizoensgebonden.
-
----
-
-## Time Series Aggregaties
-
-### Dagelijks
-
-```python
-group_by(date)
-```
-
----
-
-### Wekelijks
-
-```python
-group_by(week)
-```
-
----
-
-### Maandelijks
-
-```python
-group_by(month)
-```
-
----
-
-### Jaarlijks
-
-```python
-group_by(year)
-```
-
----
-
-## DuckDB Voor Time Series
-
-### Dagelijkse Omzet
-
-```sql
-SELECT
-    date,
-    SUM(sales)
-FROM sales
-GROUP BY date
-ORDER BY date;
-```
-
----
-
-## Maandelijkse Omzet
-
-```sql
-SELECT
-    YEAR(date),
-    MONTH(date),
-    SUM(sales)
-FROM sales
-GROUP BY
-    YEAR(date),
-    MONTH(date);
-```
-
----
-
-## Trendanalyse Met DuckDB
-
-### Groei
-
-```sql
-SELECT
-    date,
-    sales
-FROM sales
-ORDER BY date;
-```
-
----
-
-Wordt vaak gecombineerd met window functions.
-
----
-
-## Window Functions Voor Time Series
-
-### Running Total
-
-#### DuckDB
-
-```sql
-SUM(sales)
-OVER(
-    ORDER BY date
-)
-```
-
----
-
-### Rolling Average
-
-```sql
-AVG(sales)
-OVER(
-    ORDER BY date
-)
-```
-
----
-
-## Forecasting Features
-
-### Veelgebruikte Features
-
-| Feature | Voorbeeld |
-|------------|------------|
-| Lag 1 | gisteren |
-| Lag 7 | vorige week |
-| Lag 30 | vorige maand |
-| Rolling Mean | trend |
-| Rolling Std | volatiliteit |
-| Month | seizoen |
-| Weekday | gedragspatroon |
-
----
-
-## Data Leakage
-
-### Grootste Gevaar
-
-Toekomstige informatie gebruiken.
-
----
-
-#### Fout
-
-```python
-shift(-1)
-```
-
-gebruiken als feature.
-
----
-
-#### Waarom?
-
-Model krijgt toegang tot de toekomst.
-
----
-
-## Time Series Workflow
-
-### Moderne Aanpak
-
-```{mermaid}
-flowchart TD
-    A[("Gold Dataset")] --> B["Kalender Features"]
-    B["Kalender Features"] --> C["Lag Features"]
-    C["Lag Features"] --> D["Rolling Features"]
-    D["Rolling Features"] --> E["Forecasting Model"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Time Series In Een Lakehouse
-
-### Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-    C[("Gold")] --> D["DuckDB"]
-    D["DuckDB"] --> E["Forecasting"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
----
-
-## Prestatieoverwegingen
-
-### Grote Tijdreeksen
-
-| Taak | Pandas | Polars | DuckDB |
-|------------|---------|---------|---------|
-| Rolling Windows | ✅ | ✅ | ✅ |
-| Lag Features | ✅ | ✅ | ✅ |
-| Grote datasets | beperkt | ✅ | ✅ |
-| SQL Analyses | ❌ | ❌ | ✅ |
-| Lazy Execution | ❌ | ✅ | ✅ |
-
----
-
-## Veelgemaakte Fouten
-
-### Niet Sorteren
-
-Leidt tot incorrecte lag- en rolling-features.
-
----
-
-### Data Leakage
-
-Meest voorkomende fout bij forecasting.
-
----
-
-### Te Veel Ruis
-
-Gebruik rolling averages om patronen zichtbaar te maken.
-
----
-
-### Alleen Op Dagbasis Kijken
-
-Soms zijn maand- of weekaggregaties beter.
-
----
-
-## Best Practices
-
-::: {.callout-tip}
-
-Sorteer data altijd chronologisch.
-
-:::
-
-::: {.callout-tip}
-
-Maak expliciete kalenderfeatures.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik lag-features voor forecasting.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik rolling gemiddelden om ruis te verminderen.
-
-:::
-
-::: {.callout-tip}
-
-Controleer altijd op seizoenspatronen.
-
-:::
-
-::: {.callout-tip}
-
-Voorkom data leakage bij modeltraining.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor grote tijdreeksanalyses en Polars voor feature engineering.
-
-:::
-
-## Samenvatting
-
-In dit hoofdstuk heb je geleerd:
-
-- wat een time series is;
-- welke componenten een tijdreeks bevat;
-- hoe trends en seizoenspatronen werken;
-- hoe lag- en rolling-features worden gemaakt;
-- hoe kalenderfeatures worden afgeleid;
-- hoe DuckDB en Polars worden gebruikt voor tijdreeksanalyse;
-- hoe forecasting-features worden gebouwd;
-- waarom data leakage een risico vormt.
-
-Time Series Analytics vormt de basis van forecasting, capaciteitsplanning en trendanalyse. Veel machine-learningmodellen voor voorspellingen bouwen uiteindelijk voort op de technieken die in dit hoofdstuk zijn behandeld.
-
-In het volgende hoofdstuk behandelen we **Anomaly Detection**, waarin we leren hoe afwijkende patronen automatisch kunnen worden opgespoord in transacties, sensordata en operationele processen.
+- [PyTimeTK: tijdsaggregaties](https://business-science.github.io/pytimetk/reference/summarize_by_time.html)
+- [PyTimeTK: tijdreeksdiagnostiek](https://business-science.github.io/pytimetk/reference/acf_diagnostics.html)
+- [PyTimeTK: lag-features](https://business-science.github.io/pytimetk/reference/augment_lags.html)
+- [PyTimeTK: API-overzicht](https://business-science.github.io/pytimetk/reference/)

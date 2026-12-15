@@ -5,93 +5,17 @@ subtitle: "Analytische workloads moderniseren zonder bestaande databases te verv
 
 ## Inleiding
 
-Veel organisaties vertrouwen al jarenlang op relationele databases zoals:
+Veel organisaties vertrouwen al jarenlang op relationele databases zoals SQL Server, PostgreSQL, MySQL en Oracle. Deze systemen vormen vaak het hart van operationele processen: ze beheren klanten, orders, facturen, producten en transacties.
 
-- SQL Server;
-- PostgreSQL;
-- MySQL;
-- Oracle.
-
-Deze systemen vormen vaak het hart van operationele processen.
-
-Ze beheren:
-
-- klanten;
-- orders;
-- facturen;
-- producten;
-- transacties.
-
-Wanneer organisaties kennismaken met DuckDB ontstaat daarom vaak de vraag:
-
-```text
-Moeten we onze database vervangen?
-```
-
-In de meeste gevallen is het antwoord:
-
-```text
-Nee.
-```
-
-DuckDB is meestal geen vervanging voor operationele databases.
-
-DuckDB is een aanvulling op bestaande architecturen.
-
-Het is vooral ontworpen voor:
-
-```text
-Analytics
-```
-
-en niet voor:
-
-```text
-Transaction Processing
-```
-
-Dit hoofdstuk onderzoekt hoe organisaties analytische workloads kunnen moderniseren zonder bestaande databases volledig af te bouwen.
-
----
+Wanneer organisaties kennismaken met DuckDB ontstaat daarom vaak de vraag: *moeten we onze database vervangen?* In de meeste gevallen is het antwoord **nee**. DuckDB is meestal geen vervanging voor operationele databases, maar een aanvulling op bestaande architecturen. Het is vooral ontworpen voor analytics, niet voor transaction processing. Dit hoofdstuk onderzoekt hoe organisaties analytische workloads kunnen moderniseren zonder bestaande databases volledig af te bouwen.
 
 ## Het Grootste Misverstand Over DuckDB
 
-Veel mensen vergelijken DuckDB direct met:
-
-```text
-SQL Server
-
-PostgreSQL
-
-MySQL
-```
-
----
-
-Dat is slechts gedeeltelijk correct.
-
-DuckDB is ontworpen voor een andere categorie problemen.
-
----
+Veel mensen vergelijken DuckDB direct met SQL Server, PostgreSQL of MySQL. Dat is slechts gedeeltelijk correct: DuckDB is ontworpen voor een andere categorie problemen.
 
 ## OLTP versus OLAP
 
-### OLTP
-
-Online Transaction Processing.
-
----
-
-Voorbeelden:
-
-- webshop;
-- ERP;
-- CRM;
-- boekhoudsysteem.
-
----
-
-Typische query:
+**OLTP** (Online Transaction Processing) draait om operationele systemen zoals een webshop, ERP, CRM of boekhoudsysteem. De workload bestaat uit veel kleine transacties van veel gebruikers, met real-time updates en vele inserts en updates. Een typische query zoekt één specifieke rij:
 
 ```sql
 SELECT *
@@ -99,33 +23,7 @@ FROM orders
 WHERE order_id = 12345;
 ```
 
----
-
-### Eigenschappen
-
-- veel kleine transacties;
-- veel gebruikers;
-- real-time updates;
-- inserts en updates.
-
----
-
-## OLAP
-
-Online Analytical Processing.
-
----
-
-Voorbeelden:
-
-- dashboards;
-- rapportages;
-- forecasting;
-- data science.
-
----
-
-Typische query:
+**OLAP** (Online Analytical Processing) draait om analyse: dashboards, rapportages, forecasting en data science. Hier domineren grote scans, aggregaties en joins. Een typische query rekent over hele tabellen:
 
 ```sql
 SELECT
@@ -135,50 +33,11 @@ FROM sales
 GROUP BY country;
 ```
 
----
-
-### Eigenschappen
-
-- grote scans;
-- aggregaties;
-- joins;
-- analytics.
-
----
-
 ## Waar Past DuckDB?
 
-DuckDB is ontworpen voor:
+DuckDB is ontworpen voor OLAP, niet voor OLTP. Daarom moet een migratie meestal worden gezien als **analytics moderniseren**, niet als *database vervangen*.
 
-```text
-OLAP
-```
-
----
-
-Niet voor:
-
-```text
-OLTP
-```
-
----
-
-Daarom moet een migratie meestal worden gezien als:
-
-```text
-Analytics moderniseren
-```
-
-en niet als:
-
-```text
-Database vervangen
-```
-
----
-
-## Traditionele Architectuur
+## Traditioneel Versus Modern
 
 Veel organisaties werken ongeveer als volgt:
 
@@ -193,20 +52,9 @@ classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class A,B proc
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class C storage
-
 ```
 
----
-
-Deze architectuur werkt.
-
-Maar brengt vaak kosten en complexiteit met zich mee.
-
----
-
-## Moderne Architectuur
-
-Steeds vaker zien we:
+Deze architectuur werkt, maar brengt vaak kosten en complexiteit met zich mee. Steeds vaker zien we daarom:
 
 ```{mermaid}
 flowchart TD
@@ -217,30 +65,13 @@ classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class C,D proc
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class A,B storage
-
 ```
 
----
-
-### Resultaat
-
-Minder componenten.
-
-Minder complexiteit.
-
-Meer flexibiliteit.
-
----
+Het resultaat: **minder componenten, minder complexiteit, meer flexibiliteit.**
 
 ## Waarom Migreren?
 
-### Prestatieproblemen
-
-Veel analytische query's zijn niet ontworpen voor transactionele databases.
-
----
-
-#### Voorbeeld
+**Prestatieproblemen.** Veel analytische query's zijn niet ontworpen voor transactionele databases. Een eenvoudige aggregatie als:
 
 ```sql
 SELECT
@@ -250,31 +81,11 @@ FROM sales
 GROUP BY customer_id;
 ```
 
----
+wordt op honderden miljoenen records zwaar voor een OLTP-systeem.
 
-Op honderden miljoenen records wordt dit zwaar.
+**Kosten.** Licenties, compute, opslag en onderhoud kunnen voor analytische workloads aanzienlijk oplopen.
 
----
-
-## Kosten
-
-Licenties.
-
-Compute.
-
-Opslag.
-
-Onderhoud.
-
----
-
-Voor analytische workloads kunnen deze kosten aanzienlijk oplopen.
-
----
-
-## Complexe ETL-Landschappen
-
-Veel organisaties hebben:
+**Complexe ETL-landschappen.** Veel organisaties hebben een lange keten van extractie, transformatie en lading:
 
 ```{mermaid}
 flowchart TD
@@ -288,86 +99,23 @@ classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class B,D proc
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class A,C storage
-
 ```
 
----
+De vraag ontstaat: *kan dit eenvoudiger?*
 
-De vraag ontstaat:
+## De Eerste Stap: Exporteren Naar Parquet
 
-```text
-Kan dit eenvoudiger?
-```
+Vaak de veiligste eerste migratiestap. Niet de SQL Server verwijderen, maar de data exporteren naar Parquet.
 
----
+Waarom Parquet? Omdat het compressie, columnar storage, partitionering en interoperabiliteit biedt. Het resultaat: analytics kan buiten de database plaatsvinden.
 
-## Eerste Migratiestap
+## De Database Blijft Bestaan
 
-### Exporteer Naar Parquet
-
-Vaak de veiligste eerste stap.
-
----
-
-Niet:
-
-```text
-SQL Server verwijderen
-```
-
----
-
-Wel:
-
-```text
-Data exporteren
-naar Parquet
-```
-
----
-
-## Waarom Parquet?
-
-Parquet biedt:
-
-- compressie;
-- columnar storage;
-- partitionering;
-- interoperabiliteit.
-
----
-
-### Resultaat
-
-Analytics kan buiten de database plaatsvinden.
-
----
-
-## Database Blijft Bestaan
-
-Belangrijk principe:
-
-```text
-Brondatabase behouden
-```
-
----
-
-DuckDB wordt toegevoegd voor:
-
-```text
-Analyse
-```
-
----
-
-Niet voor operationele transacties.
-
----
+Belangrijk principe: **de brondatabase behouden**. DuckDB wordt toegevoegd voor analyse, niet voor operationele transacties.
 
 ## Analytics Uit De Database Halen
 
-### Traditioneel
+In de traditionele situatie belast iedere dashboardgebruiker dezelfde operationele database:
 
 ```{mermaid}
 flowchart TD
@@ -376,16 +124,9 @@ classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
 class A io
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class B storage
-
 ```
 
----
-
-Iedere gebruiker belast dezelfde database.
-
----
-
-## Moderne Situatie
+In de moderne situatie loopt analytics via Parquet en DuckDB, met **minder druk op operationele systemen**:
 
 ```{mermaid}
 flowchart TD
@@ -398,20 +139,11 @@ classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class C proc
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class A,B storage
-
 ```
-
----
-
-### Resultaat
-
-Minder druk op operationele systemen.
-
----
 
 ## DuckDB Direct Op Parquet
 
-### Voorbeeld
+DuckDB leest direct uit bestanden, zonder dat er een database nodig is:
 
 ```sql
 SELECT
@@ -423,91 +155,17 @@ FROM read_parquet(
 GROUP BY country;
 ```
 
----
-
-### Geen Database Nodig
-
-DuckDB leest direct uit bestanden.
-
----
-
 ## SQL Kennis Blijft Waardevol
 
-Goed nieuws.
-
-Een migratie naar DuckDB betekent niet:
-
-```text
-SQL opnieuw leren
-```
-
----
-
-Integendeel.
-
----
-
-De meeste bestaande kennis blijft bruikbaar.
-
----
-
-#### Voorbeeld
-
-```sql
-SELECT
-```
-
----
-
-```sql
-GROUP BY
-```
-
----
-
-```sql
-JOIN
-```
-
----
-
-werken grotendeels hetzelfde.
-
----
+Goed nieuws: een migratie naar DuckDB betekent niet SQL opnieuw leren. Integendeel — de meeste bestaande kennis blijft bruikbaar. Constructies als `SELECT`, `GROUP BY` en `JOIN` werken grotendeels hetzelfde.
 
 ## Historische Data Migreren
 
-### Populair Patroon
-
-Operationele data blijft in:
-
-```text
-SQL Server
-```
-
----
-
-Historische data verhuist naar:
-
-```text
-Parquet
-```
-
----
-
-### Voordeel
-
-Goedkoper.
-
-Sneller.
-
-Schaalbaarder.
-
----
+Een populair patroon is operationele data in SQL Server laten staan en historische data naar Parquet verhuizen. Het voordeel: goedkoper, sneller en schaalbaarder.
 
 ## Data Lake Strategie
 
-### Moderne Architectuur
+In een moderne architectuur stroomt data van SQL Server via Parquet naar een data lake, waar DuckDB direct op analyseert:
 
 ```{mermaid}
 flowchart TD
@@ -518,134 +176,33 @@ classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class A,D proc
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class B,C storage
-
 ```
 
----
+Analytics wordt daarmee losgekoppeld van operationele systemen.
 
-### Resultaat
+## DuckDB Naast Bestaande Databases
 
-Analytics wordt losgekoppeld van operationele systemen.
+**PostgreSQL.** Een veelvoorkomend scenario: PostgreSQL blijft verantwoordelijk voor transacties, applicaties en updates, terwijl DuckDB analytics, aggregaties en reporting verzorgt. Deze hybride architectuur is vaak ideaal.
 
----
-
-## DuckDB Naast PostgreSQL
-
-### Veelvoorkomend Scenario
-
-PostgreSQL blijft verantwoordelijk voor:
-
-- transacties;
-- applicaties;
-- updates.
-
----
-
-DuckDB verzorgt:
-
-- analytics;
-- aggregaties;
-- reporting.
-
----
-
-### Hybride Architectuur
-
-Vaak ideaal.
-
----
-
-## DuckDB Naast SQL Server
-
-Zelfde gedachte.
-
----
-
-SQL Server beheert:
-
-```text
-Operationele processen
-```
-
----
-
-DuckDB verwerkt:
-
-```text
-Analytische workloads
-```
-
----
+**SQL Server.** Zelfde gedachte: SQL Server beheert de operationele processen, DuckDB verwerkt de analytische workloads.
 
 ## Wanneer Niet Migreren?
 
-### Transactiesystemen
+**Transactiesystemen.** Webshops, ERP- en CRM-systemen blijven meestal in een traditionele database.
 
-Voorbeelden:
-
-- webshop;
-- ERP;
-- CRM.
-
----
-
-Deze blijven meestal in een traditionele database.
-
----
-
-## Veel Schrijfbewerkingen
-
-Wanneer workloads bestaan uit:
-
-```text
-INSERT
-
-UPDATE
-
-DELETE
-```
-
----
-
-is DuckDB meestal niet de primaire oplossing.
-
----
+**Veel schrijfbewerkingen.** Wanneer workloads bestaan uit `INSERT`, `UPDATE` en `DELETE`, is DuckDB meestal niet de primaire oplossing.
 
 ## Wanneer Wel Migreren?
 
-### Analytics
+**Analytics.** Dashboards, forecasting, data science, machine learning en BI.
 
-- dashboards;
-- forecasting;
-- data science;
-- machine learning;
-- BI.
+**Grote historische datasets.** Bijvoorbeeld 100 GB, 500 GB of zelfs 10 TB.
 
----
-
-### Grote Historische Datasets
-
-Bijvoorbeeld:
-
-```text
-100 GB
-
-500 GB
-
-10 TB
-```
-
----
-
-### Data Lakes
-
-DuckDB sluit hier uitstekend op aan.
-
----
+**Data lakes.** DuckDB sluit hier uitstekend op aan.
 
 ## SQL Data Warehouse Migraties
 
-### Oude Situatie
+De oude situatie verplaatst data naar een traditioneel data warehouse:
 
 ```{mermaid}
 flowchart TD
@@ -655,12 +212,9 @@ classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
 class C io
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class A,B storage
-
 ```
 
----
-
-### Nieuwe Situatie
+De nieuwe situatie analyseert direct op Parquet met DuckDB:
 
 ```{mermaid}
 flowchart TD
@@ -672,24 +226,13 @@ classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class B proc
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class A storage
-
 ```
 
----
-
-### Potentiële Voordelen
-
-- minder infrastructuur;
-- minder beheer;
-- meer flexibiliteit.
-
----
+Potentiële voordelen: minder infrastructuur, minder beheer en meer flexibiliteit.
 
 ## DuckDB En Polars
 
-### Moderne Combinatie
-
-Architectuur:
+In deze moderne combinatie verwerkt DuckDB de data met SQL, joins en aggregaties, waarna Polars de feature engineering, transformaties en pipelines verzorgt:
 
 ```{mermaid}
 flowchart TD
@@ -700,54 +243,13 @@ classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class B,C,D proc
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class A storage
-
 ```
-
----
-
-### Verdeling
-
-DuckDB:
-
-- SQL;
-- joins;
-- aggregaties.
-
----
-
-Polars:
-
-- feature engineering;
-- pipelines;
-- transformaties.
-
----
 
 ## Open Standaarden
 
-### Strategisch Belangrijk
+DuckDB gebruikt SQL, Parquet en Arrow — allemaal open standaarden. Dat is strategisch belangrijk: migreren blijft daardoor eenvoudiger.
 
-DuckDB gebruikt:
-
-- SQL;
-- Parquet;
-- Arrow.
-
----
-
-Allemaal open standaarden.
-
----
-
-### Gevolg
-
-Migreren blijft eenvoudiger.
-
----
-
-## Vendor Lock-In Verminderen
-
-Bij klassieke oplossingen zien we vaak:
+Bij klassieke oplossingen staan data, database en analytics vaak binnen één leverancier:
 
 ```{mermaid}
 flowchart TD
@@ -757,12 +259,7 @@ classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class A,C proc
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class B storage
-
 ```
-
-binnen één leverancier.
-
----
 
 DuckDB stimuleert een andere aanpak:
 
@@ -772,190 +269,45 @@ flowchart TD
     B["Open Formaten"] --> C["Open Tools"]
 classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class A,B,C proc
-
 ```
-
----
 
 ## Europese Soevereiniteit
 
-Voor Europese organisaties wordt dit een steeds belangrijker thema.
+Voor Europese organisaties wordt dit een steeds belangrijker thema. Wanneer data wordt opgeslagen als Parquet en verwerkt met DuckDB, Polars en Arrow, blijft de organisatie vrijer in toekomstige keuzes.
 
----
-
-Wanneer data wordt opgeslagen als:
-
-```text
-Parquet
-```
-
-en verwerkt met:
-
-```text
-DuckDB
-
-Polars
-
-Arrow
-```
-
-blijft de organisatie vrijer in toekomstige keuzes.
-
----
-
-### Belangrijk
-
-Niet:
-
-```text
-Welke leverancier gebruiken we?
-```
-
----
-
-Maar:
-
-```text
-Kunnen we later nog wisselen?
-```
-
----
-
-Deze vraag wordt steeds strategischer.
-
----
+De strategische vraag is niet *welke leverancier gebruiken we?*, maar **kunnen we later nog wisselen?** Die vraag wordt steeds strategischer.
 
 ## Migratiestrategie
 
-### Aanbevolen Volgorde
+De aanbevolen volgorde:
 
-#### Stap 1
-
-```text
-Benchmark huidige situatie
-```
-
----
-
-#### Stap 2
-
-```text
-Exporteer naar Parquet
-```
-
----
-
-#### Stap 3
-
-```text
-Analyseer met DuckDB
-```
-
----
-
-#### Stap 4
-
-```text
-Valideer resultaten
-```
-
----
-
-#### Stap 5
-
-```text
-Migreer dashboards
-```
-
----
-
-#### Stap 6
-
-```text
-Breid stapsgewijs uit
-```
-
----
+1. Benchmark de huidige situatie.
+2. Exporteer naar Parquet.
+3. Analyseer met DuckDB.
+4. Valideer resultaten.
+5. Migreer dashboards.
+6. Breid stapsgewijs uit.
 
 ## Veelgemaakte Fouten
 
-### Database Vervangen Zonder Noodzaak
-
-Vaak niet nodig.
-
----
-
-### OLTP En OLAP Verwarren
-
-Leidt tot verkeerde keuzes.
-
----
-
-### Geen Benchmarking
-
-Geen objectieve evaluatie.
-
----
-
-### Alles Tegelijk Migreren
-
-Risicovol.
-
----
-
-### Operationele Workloads Verwaarlozen
-
-De bronomgeving blijft belangrijk.
-
----
+- **Database vervangen zonder noodzaak**: vaak niet nodig.
+- **OLTP en OLAP verwarren**: leidt tot verkeerde keuzes.
+- **Geen benchmarking**: geen objectieve evaluatie.
+- **Alles tegelijk migreren**: risicovol.
+- **Operationele workloads verwaarlozen**: de bronomgeving blijft belangrijk.
 
 ## Best Practices
 
 ::: {.callout-tip}
 
-Zie DuckDB als aanvulling op bestaande databases.
-
-:::
-
-::: {.callout-tip}
-
-Migreer analytische workloads eerst.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Parquet als tussenlaag.
-
-:::
-
-::: {.callout-tip}
-
-Benchmark vóór iedere migratiestap.
-
-:::
-
-::: {.callout-tip}
-
-Maak gebruik van bestaande SQL-kennis.
-
-:::
-
-::: {.callout-tip}
-
-Werk gefaseerd.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik open standaarden om toekomstige migraties eenvoudiger te maken.
-
-:::
-
-::: {.callout-tip}
-
-Ontwerp architecturen die keuzevrijheid behouden.
+- Zie DuckDB als aanvulling op bestaande databases.
+- Migreer analytische workloads eerst.
+- Gebruik Parquet als tussenlaag.
+- Benchmark vóór iedere migratiestap.
+- Maak gebruik van bestaande SQL-kennis.
+- Werk gefaseerd.
+- Gebruik open standaarden om toekomstige migraties eenvoudiger te maken.
+- Ontwerp architecturen die keuzevrijheid behouden.
 
 :::
 

@@ -12,152 +12,32 @@ In de vorige hoofdstukken hebben we gezien hoe:
 - Parquet I/O reduceert;
 - partitionering scans versnelt.
 
-Toch blijft één van de grootste uitdagingen in moderne data-platformen:
-
-```text
-Geheugen
-```
-
-Veel analyses mislukken niet vanwege CPU-beperkingen.
-
-Ze mislukken omdat:
-
-```text
-De dataset
-niet meer in RAM past.
-```
+Toch blijft geheugen één van de grootste uitdagingen in moderne data-platformen. Veel analyses mislukken niet vanwege CPU-beperkingen, maar omdat de dataset niet meer in RAM past.
 
 Dit hoofdstuk behandelt technieken om efficiënt om te gaan met geheugen, zodat datasets kunnen worden verwerkt die veel groter zijn dan het beschikbare werkgeheugen.
 
----
-
 ## Wat Is Memory Optimization?
 
-### Definitie
+Memory Optimization is het minimaliseren van geheugengebruik zonder functionaliteit te verliezen. Het doel is dus niet meer RAM kopen, maar **minder RAM gebruiken**.
 
-Memory Optimization is het minimaliseren van geheugengebruik zonder functionaliteit te verliezen.
-
----
-
-### Doel
-
-Niet:
-
-```text
-Meer RAM kopen
-```
-
----
-
-Maar:
-
-```text
-Minder RAM gebruiken
-```
-
----
-
-## Waarom Geheugen Belangrijk Is
-
-### Voorbeeld
-
-Dataset:
-
-```text
-5 GB
-```
-
----
-
-Beschikbaar geheugen:
-
-```text
-16 GB
-```
-
----
-
-Geen probleem.
-
----
-
-## Grotere Dataset
-
-Dataset:
-
-```text
-150 GB
-```
-
----
-
-Beschikbaar geheugen:
-
-```text
-16 GB
-```
-
----
-
-Probleem.
-
----
+Waarom dat belangrijk is, blijkt uit een eenvoudig voorbeeld. Een dataset van 5 GB op een machine met 16 GB beschikbaar geheugen levert geen probleem op. Een dataset van 150 GB op dezelfde machine met 16 GB geheugen wel.
 
 ## Wat Gebeurt Er Bij Te Weinig Geheugen?
 
-### Gevolgen
+Wanneer het geheugen tekortschiet, treden de volgende gevolgen op:
 
-```text
-Swap gebruik
+- swap-gebruik;
+- trage verwerking;
+- Out-of-Memory-fouten;
+- crashende processen.
 
-Trage verwerking
+Onder Linux kan de kernel processen beëindigen. In Python verschijnt vaak een `MemoryError`.
 
-Out-of-Memory fouten
+## Lees Minder Data
 
-Crashende processen
-```
+De eerste regel van memory optimization is: lees minder data. De grootste winst zit meestal in **minder data laden**, niet in meer geheugen gebruiken.
 
----
-
-### Linux
-
-Kernel kan processen beëindigen.
-
----
-
-### Python
-
-Vaak:
-
-```text
-MemoryError
-```
-
----
-
-## De Eerste Regel
-
-### Lees Minder Data
-
-De grootste winst is meestal:
-
-```text
-Minder data laden
-```
-
----
-
-Niet:
-
-```text
-Meer geheugen gebruiken
-```
-
----
-
-## Alleen Benodigde Kolommen
-
-### Slecht
+**Alleen benodigde kolommen.** De volgende code laadt alle 100 kolommen van het bestand in geheugen:
 
 ```python
 df = pl.read_parquet(
@@ -165,13 +45,7 @@ df = pl.read_parquet(
 )
 ```
 
----
-
-100 kolommen laden.
-
----
-
-## Beter
+Beter is het om lazy te scannen en alleen de benodigde kolommen te selecteren:
 
 ```python
 (
@@ -187,19 +61,9 @@ df = pl.read_parquet(
 )
 ```
 
----
+Het resultaat is minder geheugen en minder I/O.
 
-### Resultaat
-
-Minder geheugen.
-
-Minder I/O.
-
----
-
-## Alleen Benodigde Rijen
-
-### Voorbeeld
+**Alleen benodigde rijen.** Door vroeg te filteren komt er minder data in geheugen terecht:
 
 ```python
 (
@@ -212,133 +76,17 @@ Minder I/O.
 )
 ```
 
----
-
-### Resultaat
-
-Minder data in geheugen.
-
----
-
-## Waarom Parquet Helpt
-
-### CSV
-
-Moet volledig worden gelezen.
-
----
-
-### Parquet
-
-Ondersteunt:
-
-```text
-Column Pruning
-
-Predicate Pushdown
-```
-
----
-
-### Gevolg
-
-Veel minder geheugenverbruik.
-
----
+**Waarom Parquet helpt.** Een CSV-bestand moet volledig worden gelezen. Parquet ondersteunt daarentegen column pruning en predicate pushdown, waardoor het geheugenverbruik veel lager uitvalt.
 
 ## Geheugengebruik Schatten
 
-### Vuistregel
-
-In-memory data gebruikt vaak:
-
-```text
-2×
-
-tot
-
-10×
-
-bestandsgrootte
-```
-
----
-
-### Voorbeeld
-
-CSV:
-
-```text
-5 GB
-```
-
----
-
-Kan in geheugen:
-
-```text
-20 GB+
-```
-
-vereisen.
-
----
+Als vuistregel gebruikt in-memory data vaak 2× tot 10× de bestandsgrootte. Een CSV-bestand van 5 GB kan in geheugen dus 20 GB of meer vereisen.
 
 ## Datatypes Zijn Belangrijk
 
-### Veelgemaakte Fout
+Een veelgemaakte fout is alles op te slaan als `Int64` of `Float64`. Neem een kolom met waarden tussen 0 en 255. Als `Int64` kost iedere waarde 8 bytes, als `UInt8` slechts 1 byte. De kolom wordt daarmee 8× kleiner.
 
-Alles opslaan als:
-
-```python
-Int64
-```
-
-of:
-
-```python
-Float64
-```
-
----
-
-## Voorbeeld
-
-Waarden:
-
-```text
-0-255
-```
-
----
-
-#### Int64
-
-```text
-8 bytes
-```
-
----
-
-#### UInt8
-
-```text
-1 byte
-```
-
----
-
-### Geheugenwinst
-
-```text
-8× kleiner
-```
-
----
-
-## Integer Datatypes
-
-### Overzicht
+De gangbare integer-datatypes:
 
 | Type | Grootte |
 |---------|---------|
@@ -347,136 +95,24 @@ Waarden:
 | Int32 | 4 bytes |
 | Int64 | 8 bytes |
 
----
-
-### Richtlijn
-
-Gebruik het kleinste datatype dat mogelijk is.
-
----
-
-## Float Datatypes
-
-### Vergelijking
+De floating-point-datatypes:
 
 | Type | Grootte |
 |---------|---------|
 | Float32 | 4 bytes |
 | Float64 | 8 bytes |
 
----
+De richtlijn is: gebruik het kleinste datatype dat mogelijk is. Veel analytics-workloads kunnen bijvoorbeeld prima werken met `Float32`.
 
-### Veel Analytics Workloads
+## Strings En Categoricals
 
-Kunnen prima werken met:
+Strings zijn duur: tekst gebruikt veel geheugen. Neem de kolom `country`, waarin duizenden keren de waarde `Netherlands` voorkomt. Zo'n kolom bevat veel dubbele waarden.
 
-```text
-Float32
-```
+De oplossing is `pl.Categorical` te gebruiken in plaats van `Utf8`. Waarden worden dan slechts één keer opgeslagen. Zonder Categorical wordt de volledige tekst meerdere keren opgeslagen (`Nederland`, `Nederland`, `Nederland`); met Categorical staan er alleen compacte codes (`1`, `1`, `1`). Dat is veel compacter.
 
----
+## Lazy Execution En Materialisatie
 
-## Strings Zijn Duur
-
-### Probleem
-
-Tekst gebruikt veel geheugen.
-
----
-
-#### Voorbeeld
-
-```text
-country
-```
-
----
-
-Duizenden keer:
-
-```text
-Netherlands
-```
-
----
-
-### Veel Dubbele Waarden
-
----
-
-## Categoricals
-
-### Oplossing
-
-Gebruik:
-
-```python
-pl.Categorical
-```
-
----
-
-In plaats van:
-
-```python
-Utf8
-```
-
----
-
-### Voordeel
-
-Waarden worden slechts één keer opgeslagen.
-
----
-
-## Voorbeeld
-
-### Zonder Categorical
-
-```text
-Nederland
-
-Nederland
-
-Nederland
-```
-
----
-
-Volledige tekst meerdere keren.
-
----
-
-### Met Categorical
-
-```text
-1
-
-1
-
-1
-```
-
----
-
-Veel compacter.
-
----
-
-## Lazy Execution
-
-### Waarom Belangrijk?
-
-Lazy execution voorkomt:
-
-```text
-Onnodige tussenresultaten
-```
-
----
-
-### Voorbeeld
+Lazy execution voorkomt onnodige tussenresultaten. Na de volgende aanroep is nog geen data geladen:
 
 ```python
 (
@@ -486,41 +122,9 @@ Onnodige tussenresultaten
 )
 ```
 
----
+Eager execution met `pl.read_parquet()` leest daarentegen direct alles in geheugen.
 
-Nog geen data geladen.
-
----
-
-## Eager Execution
-
-### Probleem
-
-```python
-pl.read_parquet()
-```
-
----
-
-leest direct alles in geheugen.
-
----
-
-## Materialisatie
-
-### Wat Is Het?
-
-Een tussenresultaat fysiek opslaan.
-
----
-
-### Probleem
-
-Iedere materialisatie gebruikt extra geheugen.
-
----
-
-## Slecht
+**Materialisatie** is het fysiek opslaan van een tussenresultaat. Iedere materialisatie gebruikt extra geheugen. De volgende aanpak levert meerdere volledige datasets in geheugen op:
 
 ```python
 df1 = ...
@@ -530,15 +134,7 @@ df2 = ...
 df3 = ...
 ```
 
----
-
-### Gevolg
-
-Meerdere volledige datasets.
-
----
-
-## Beter
+Beter is één keten die tot één queryplan leidt:
 
 ```python
 (
@@ -549,78 +145,28 @@ Meerdere volledige datasets.
 )
 ```
 
----
-
-Eén queryplan.
-
----
-
-## Copying Is Duur
-
-### Veelgemaakte Fout
-
-Onnodige kopieën maken.
-
----
-
-#### Voorbeeld
+**Copying is duur.** Een veelgemaakte fout is het maken van onnodige kopieën, wat tot dubbel geheugengebruik leidt:
 
 ```python
 df_copy = df.copy()
 ```
 
----
+**Apache Arrow.** Arrow is efficiënt omdat het columnar geheugen en zero-copy verwerking gebruikt. Het voordeel is minder duplicatie.
 
-### Resultaat
+## Streaming En Chunked Processing
 
-Dubbel geheugengebruik.
-
----
-
-## Apache Arrow
-
-### Waarom Efficiënt?
-
-Arrow gebruikt:
-
-```text
-Columnar geheugen
-
-Zero-copy verwerking
-```
-
----
-
-### Voordeel
-
-Minder duplicatie.
-
----
-
-## Streaming Processing
-
-### Idee
-
-Niet alles in geheugen laden.
-
----
-
-Maar:
+Het idee achter streaming processing is niet alles tegelijk in geheugen te laden, maar de data in opeenvolgende batches te verwerken. Een alternatief is chunked processing: de data in stukken verwerken, bijvoorbeeld per 1 miljoen records. Beide leveren een constante geheugenbelasting op.
 
 ```{mermaid}
 flowchart TD
-    A["Batch"] --> B["Batch"]
-    B["Batch"] --> C["Batch"]
+    A["Batch<br/>1 miljoen records"] --> B["Batch<br/>1 miljoen records"]
+    B["Batch<br/>1 miljoen records"] --> C["Batch<br/>1 miljoen records"]
 classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class A,B,C proc
 
 ```
 
----
-
-## Streaming Met Polars
-
-### Voorbeeld
+In Polars wordt streaming geactiveerd bij het uitvoeren van de query. Dit is bedoeld voor datasets die groter zijn dan RAM:
 
 ```python
 .collect(
@@ -628,221 +174,40 @@ class A,B,C proc
 )
 ```
 
----
+**DuckDB out-of-core processing.** Een groot voordeel van DuckDB is dat het datasets kan verwerken die groter zijn dan het beschikbare geheugen. Dat gebeurt door tijdelijke opslag op schijf, wat grotere schaalbaarheid oplevert.
 
-### Gebruik
+## Sorteringen, Joins En Aggregaties
 
-Datasets groter dan RAM.
-
----
-
-## Chunked Processing
-
-### Alternatief
-
-Verwerk data in stukken.
-
----
-
-#### Voorbeeld
-
-```{mermaid}
-flowchart TD
-    A["1 miljoen records"] --> B["1 miljoen records"]
-    B["1 miljoen records"] --> C["1 miljoen records"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
----
-
-### Voordeel
-
-Constante geheugenbelasting.
-
----
-
-## DuckDB Out-of-Core Processing
-
-### Groot Voordeel
-
-DuckDB kan datasets verwerken die groter zijn dan beschikbaar geheugen.
-
----
-
-### Hoe?
-
-Door tijdelijke opslag op schijf.
-
----
-
-### Resultaat
-
-Grotere schaalbaarheid.
-
----
-
-## Sorteringen
-
-### Geheugenintensief
-
-```sql
-ORDER BY
-```
-
----
-
-vereist vaak:
-
-```text
-Volledige dataset
-```
-
-in geheugen.
-
----
-
-## Top-N Optimalisatie
-
-### Vaak Beter
+**Sorteringen.** Een `ORDER BY` is geheugenintensief en vereist vaak de volledige dataset in geheugen. Een Top-N-query is vaak beter dan een volledige sortering:
 
 ```sql
 ORDER BY sales DESC
 LIMIT 10
 ```
 
----
+**Joins.** Grote joins kunnen enorme tijdelijke structuren creëren. Beperk dat door vooraf te filteren, alleen de benodigde kolommen te selecteren en het aantal rijen te beperken.
 
-In plaats van volledige sortering.
+**Aggregaties.** Aggregaties zijn meestal efficiënt, maar hoge cardinaliteit kan veel geheugen vragen. Een voorbeeld is `GROUP BY customer_id` op honderden miljoenen records.
 
----
-
-## Joins En Geheugen
-
-### Grote Joins
-
-Kunnen enorme tijdelijke structuren creëren.
-
----
-
-### Tips
-
-- filter vooraf;
-- selecteer kolommen;
-- beperk rijen.
-
----
-
-## Aggregaties
-
-### Meestal Efficiënt
-
-Maar:
-
-```text
-hoge cardinaliteit
-```
-
-kan veel geheugen vragen.
-
----
-
-#### Voorbeeld
-
-```text
-GROUP BY customer_id
-```
-
-op honderden miljoenen records.
-
----
-
-## Cardinaliteit
-
-### Definitie
-
-Aantal unieke waarden.
-
----
-
-#### Laag
-
-```text
-country
-```
-
----
-
-#### Hoog
-
-```text
-transaction_id
-```
-
----
-
-### Hoge Cardinaliteit
-
-Meer geheugen.
-
----
+Cardinaliteit is het aantal unieke waarden in een kolom. Een kolom als `country` heeft een lage cardinaliteit, een kolom als `transaction_id` een hoge. Hoe hoger de cardinaliteit, hoe meer geheugen een aggregatie nodig heeft.
 
 ## Partitionering
 
-### Waarom Helpt Dit?
-
-Structuur:
-
-```text
-sales/
-
-year=2025/
-
-year=2026/
-```
-
----
-
-### Query
-
-```text
-2026
-```
-
----
-
-Leest slechts één partitie.
-
----
-
-### Gevolg
-
-Veel minder geheugenverbruik.
-
----
+Partitionering helpt doordat de data in een mapstructuur per sleutelwaarde wordt opgeslagen, bijvoorbeeld `sales/year=2025/` en `sales/year=2026/`. Een query op 2026 leest dan slechts één partitie. Het gevolg is veel minder geheugenverbruik.
 
 ## Memory Profiling
 
-### Meten Is Belangrijk
-
-Controleer:
+Meten is belangrijk. Controleer:
 
 - piekgebruik;
 - geheugenlekken;
 - tijdelijke objecten.
 
----
+Zonder meting optimaliseer je blind.
 
-### Anders
+## Strategieën Voor Grote Datasets
 
-Optimaliseer je blind.
-
----
-
-## DuckDB + Polars
-
-### Moderne Strategie
+**DuckDB + Polars.** Een moderne strategie laat DuckDB de zware aggregaties op Parquet uitvoeren en Polars lazy de features afleiden. Het resultaat is minimaal geheugenverbruik.
 
 ```{mermaid}
 flowchart TD
@@ -857,17 +222,7 @@ class A storage
 
 ```
 
----
-
-### Resultaat
-
-Minimaal geheugenverbruik.
-
----
-
-## Grote Dataset Strategie
-
-### Aanpak
+**Aanpak voor grote datasets.** De technieken uit dit hoofdstuk stapelen zich op: partitionering, pushdown, streaming en lazy execution.
 
 ```{mermaid}
 flowchart TD
@@ -882,57 +237,7 @@ class A storage
 
 ```
 
----
-
-## Memory Checklist
-
-### Controleer
-
-- gebruik ik Parquet?
-- gebruik ik lazy execution?
-- gebruik ik scan_parquet()?
-- selecteer ik te veel kolommen?
-- gebruik ik categoricals?
-- gebruik ik streaming?
-- materialiseer ik te vroeg?
-
----
-
-## Veelgemaakte Fouten
-
-### Alles In Geheugen Laden
-
-Vaak onnodig.
-
----
-
-### CSV Als Werkformaat
-
-Verbruikt meer geheugen.
-
----
-
-### Te Vroeg collect()
-
-Breekt optimalisaties.
-
----
-
-### Stringkolommen Niet Optimaliseren
-
-Onnodig groot geheugenverbruik.
-
----
-
-### Geen Partitionering
-
-Meer data laden dan nodig.
-
----
-
-## Moderne Geheugenarchitectuur
-
-### Aanbevolen
+**Aanbevolen moderne geheugenarchitectuur.** Gecombineerd ontstaat de volgende architectuur:
 
 ```{mermaid}
 flowchart TD
@@ -948,55 +253,38 @@ class A storage
 
 ```
 
----
+## Memory Checklist
+
+Controleer bij iedere pipeline:
+
+- gebruik ik Parquet?
+- gebruik ik lazy execution?
+- gebruik ik `scan_parquet()`?
+- selecteer ik te veel kolommen?
+- gebruik ik categoricals?
+- gebruik ik streaming?
+- materialiseer ik te vroeg?
+
+## Veelgemaakte Fouten
+
+- **Alles in geheugen laden**: vaak onnodig.
+- **CSV als werkformaat**: verbruikt meer geheugen.
+- **Te vroeg `collect()`**: breekt optimalisaties.
+- **Stringkolommen niet optimaliseren**: onnodig groot geheugenverbruik.
+- **Geen partitionering**: meer data laden dan nodig.
 
 ## Best Practices
 
 ::: {.callout-tip}
 
-Optimaliseer eerst datavolume, niet hardware.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Parquet als standaard opslagformaat.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik het kleinste passende datatype.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Categorical voor herhalende tekstwaarden.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik scan_parquet() in plaats van read_parquet() voor grote datasets.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik streaming execution voor datasets groter dan RAM.
-
-:::
-
-::: {.callout-tip}
-
-Minimaliseer tijdelijke DataFrames.
-
-:::
-
-::: {.callout-tip}
-
-Laat DuckDB en Polars samenwerken voor optimale geheugenefficiëntie.
+- Optimaliseer eerst datavolume, niet hardware.
+- Gebruik Parquet als standaard opslagformaat.
+- Gebruik het kleinste passende datatype.
+- Gebruik Categorical voor herhalende tekstwaarden.
+- Gebruik `scan_parquet()` in plaats van `read_parquet()` voor grote datasets.
+- Gebruik streaming execution voor datasets groter dan RAM.
+- Minimaliseer tijdelijke DataFrames.
+- Laat DuckDB en Polars samenwerken voor optimale geheugenefficiëntie.
 
 :::
 

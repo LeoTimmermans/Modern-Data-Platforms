@@ -2,15 +2,11 @@
 title: "Columnar Storage"
 ---
 
-## Columnar Storage
+## Wat betekent columnar?
 
-### Wat betekent columnar?
+Columnar betekent letterlijk: **opslag per kolom in plaats van per rij.** Waarden van dezelfde kolom staan daardoor aaneengesloten op schijf en in het geheugen.
 
-Columnar betekent letterlijk:
-
-> Opslag per kolom in plaats van per rij.
-
-Systemen die hiervoor kiezen:
+Systemen die voor deze opslagvorm kiezen zijn onder meer:
 
 - Apache Arrow
 - Polars
@@ -19,42 +15,20 @@ Systemen die hiervoor kiezen:
 - Snowflake
 - BigQuery
 
-### Waarom is dit sneller?
+---
 
-Stel dat een dataset 100 kolommen bevat.
+## Waarom is dit sneller?
 
-Je hebt slechts twee kolommen nodig.
+Stel dat een dataset 100 kolommen bevat, terwijl je slechts twee kolommen nodig hebt. Een row-based systeem leest dan alle 100 kolommen; een column-based systeem leest alleen de 2 kolommen die nodig zijn. Dat scheelt enorm. Daaruit volgen drie voordelen:
 
-Een row-based systeem leest:
+- **Minder I/O**: er hoeft minder data van schijf gelezen te worden.
+- **Betere compressie**: gelijkaardige waarden staan naast elkaar, waardoor ze beter comprimeren.
+- **Hogere snelheid**: aggregaties worden aanzienlijk sneller.
 
-- 100 kolommen
-
-Een column-based systeem leest:
-
-- 2 kolommen
-
-Dat scheelt enorm.
-
-### Voordelen
-
-#### Minder I/O
-
-Minder data hoeft van schijf gelezen te worden.
-
-#### Betere compressie
-
-Gelijkaardige waarden staan naast elkaar.
-
-Dat comprimeert beter.
-
-#### Hogere snelheid
-
-Aggregaties zoals:
+Dat laatste geldt voor aggregaties zoals:
 
 ```python
 sum()
 mean()
 max()
 ```
-
-worden aanzienlijk sneller.

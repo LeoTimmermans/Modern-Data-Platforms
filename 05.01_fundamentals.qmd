@@ -5,100 +5,17 @@ subtitle: "Waarom sommige analyses seconden duren en andere uren"
 
 ## Inleiding
 
-In de voorgaande delen hebben we geleerd hoe we:
-
--   data laden;
--   transformeren;
--   opslaan;
--   analyseren;
--   voorspellingen maken;
--   machine-learningmodellen bouwen.
-
-Naarmate datasets groeien ontstaat echter een nieuw probleem:
-
-``` text
-Prestaties
-```
-
-Code die uitstekend werkt op:
-
-``` text
-10.000 records
-```
-
-kan volledig vastlopen op:
-
-``` text
-100 miljoen records
-```
-
-Moderne data-platformen besteden daarom veel aandacht aan:
-
-``` text
-Performance Engineering
-```
+In de voorgaande delen hebben we geleerd hoe we data laden, transformeren, opslaan en analyseren, hoe we voorspellingen maken en hoe we machine-learningmodellen bouwen. Naarmate datasets groeien ontstaat echter een nieuw probleem: prestaties. Code die uitstekend werkt op 10.000 records kan volledig vastlopen op 100 miljoen records. Moderne data-platformen besteden daarom veel aandacht aan Performance Engineering.
 
 Dit hoofdstuk vormt de start van Deel V en behandelt de fundamentele principes achter snelle data-analyse.
 
-------------------------------------------------------------------------
-
 ## Waarom Performance Belangrijk Is
 
-### Kleine Dataset
-
-``` text
-10.000 records
-```
-
-------------------------------------------------------------------------
-
-Analyse:
-
-``` text
-0.1 seconde
-```
-
-------------------------------------------------------------------------
-
-## Grote Dataset
-
-``` text
-100 miljoen records
-```
-
-------------------------------------------------------------------------
-
-Dezelfde analyse:
-
-``` text
-10 minuten
-```
-
-of langer.
-
-------------------------------------------------------------------------
-
-### Gevolg
-
-Problemen ontstaan bij:
-
--   dashboards;
--   ETL-processen;
--   machine learning;
--   data science;
--   rapportages.
-
-------------------------------------------------------------------------
+Een analyse op een kleine dataset van 10.000 records duurt ongeveer 0,1 seconde. Dezelfde analyse op een grote dataset van 100 miljoen records kan 10 minuten of langer duren. Dat verschil heeft directe gevolgen voor dashboards, ETL-processen, machine learning, data science en rapportages.
 
 ## Schaalbaarheid
 
-### Definitie
-
-Schaalbaarheid beschrijft hoe een oplossing presteert wanneer de hoeveelheid data groeit.
-
-------------------------------------------------------------------------
-
-### Voorbeeld
+Schaalbaarheid beschrijft hoe een oplossing presteert wanneer de hoeveelheid data groeit. Een voorbeeld:
 
 | Records    | Runtime    |
 |------------|------------|
@@ -107,118 +24,20 @@ Schaalbaarheid beschrijft hoe een oplossing presteert wanneer de hoeveelheid dat
 | 1 miljoen  | 4 seconden |
 | 10 miljoen | 8 seconden |
 
-------------------------------------------------------------------------
-
-### Goede Schaalbaarheid
-
-De groei blijft beheersbaar.
-
-------------------------------------------------------------------------
+Bij goede schaalbaarheid blijft de groei beheersbaar: de data wordt telkens tien keer zo groot, maar de runtime verdubbelt slechts.
 
 ## Waar Gaat Tijd Verloren?
 
-### Overzicht
+Bij data-analyse gaat tijd meestal verloren aan vier bronnen:
 
-Bij data-analyse gaat tijd meestal verloren aan:
-
-``` text
-I/O
-
-CPU
-
-Geheugen
-
-Netwerk
-```
-
-------------------------------------------------------------------------
-
-## I/O
-
-### Input / Output
-
-Data lezen van:
-
--   schijf;
--   netwerk;
--   cloud storage.
-
-------------------------------------------------------------------------
-
-### Vaak De Grootste Bottleneck
-
-Veel systemen wachten vooral op:
-
-``` text
-Data lezen
-```
-
-------------------------------------------------------------------------
-
-## CPU
-
-### Verwerking
-
-Voorbeelden:
-
--   aggregaties;
--   joins;
--   sorteringen;
--   machine learning.
-
-------------------------------------------------------------------------
-
-### Wanneer Belangrijk?
-
-Bij complexe berekeningen.
-
-------------------------------------------------------------------------
-
-## Geheugen
-
-### RAM
-
-Wanneer datasets groter worden dan het beschikbare geheugen ontstaan problemen.
-
-------------------------------------------------------------------------
-
-### Gevolgen
-
-``` text
-Trager
-
-Swapping
-
-Out Of Memory
-```
-
-------------------------------------------------------------------------
-
-## Netwerk
-
-### Cloud Workloads
-
-Bijvoorbeeld:
-
-``` text
-S3
-
-ADLS
-
-OneLake
-```
-
-------------------------------------------------------------------------
-
-### Probleem
-
-Data over het netwerk lezen is doorgaans veel trager dan lokaal geheugen.
-
-------------------------------------------------------------------------
+-   **I/O**: het lezen van data van schijf, netwerk of cloud storage. Dit is vaak de grootste bottleneck; veel systemen wachten vooral op het lezen van data.
+-   **CPU**: de verwerking zelf, zoals aggregaties, joins, sorteringen en machine learning. De CPU wordt vooral belangrijk bij complexe berekeningen.
+-   **Geheugen**: wanneer datasets groter worden dan het beschikbare RAM ontstaan problemen. De verwerking wordt trager, het systeem gaat swappen of loopt vast met een Out Of Memory-fout.
+-   **Netwerk**: bij cloud workloads, bijvoorbeeld op S3, ADLS of OneLake. Data over het netwerk lezen is doorgaans veel trager dan lokaal geheugen.
 
 ## De Performance Pyramide
 
-### Prioriteiten
+Optimalisaties hebben een vaste volgorde van prioriteiten:
 
 ```{mermaid}
 flowchart TD
@@ -230,32 +49,22 @@ class A,B,C,D proc
 
 ```
 
-------------------------------------------------------------------------
-
-### Belangrijk
-
-Hardware is meestal niet de eerste oplossing.
-
-------------------------------------------------------------------------
+**Hardware is meestal niet de eerste oplossing.** De grootste winst zit bovenaan de pyramide.
 
 ## Lees Minder Data
 
-### Grootste Winst
+Vaak ontstaat de grootste snelheidswinst door simpelweg minder data te lezen. Twee technieken staan daarbij centraal: alleen de benodigde kolommen lezen en zo vroeg mogelijk filteren.
 
-Vaak ontstaat een snelheidswinst door minder data te lezen.
+### Projection Pushdown
 
-------------------------------------------------------------------------
-
-#### Slecht
+Projection pushdown betekent dat alleen de benodigde kolommen worden gelezen. Een query die alle kolommen opvraagt, leest onnodig veel data:
 
 ``` sql
 SELECT *
 FROM sales
 ```
 
-------------------------------------------------------------------------
-
-#### Beter
+Beter is het om alleen de kolommen te selecteren die werkelijk nodig zijn:
 
 ``` sql
 SELECT
@@ -264,19 +73,11 @@ SELECT
 FROM sales
 ```
 
-------------------------------------------------------------------------
+Minder kolommen betekent minder I/O.
 
-### Waarom?
+### Predicate Pushdown
 
-Minder kolommen.
-
-Minder I/O.
-
-------------------------------------------------------------------------
-
-## Filter Zo Vroeg Mogelijk
-
-### Slecht
+Daarnaast loont het om zo vroeg mogelijk te filteren. De slechte aanpak leest eerst alles en filtert later:
 
 ```{mermaid}
 flowchart TD
@@ -286,9 +87,7 @@ class A,B proc
 
 ```
 
-------------------------------------------------------------------------
-
-### Goed
+De goede aanpak filtert eerst en leest alleen de nodige data:
 
 ```{mermaid}
 flowchart TD
@@ -298,17 +97,7 @@ class A,B proc
 
 ```
 
-------------------------------------------------------------------------
-
-## Predicate Pushdown
-
-### Wat Is Het?
-
-Filters zo dicht mogelijk bij de bron uitvoeren.
-
-------------------------------------------------------------------------
-
-### Voorbeeld
+Predicate pushdown voert filters zo dicht mogelijk bij de bron uit. In de volgende query wordt het filter op `year` direct bij het lezen toegepast, in plaats van eerst alles te laden en daarna te filteren:
 
 ``` sql
 SELECT *
@@ -316,119 +105,31 @@ FROM sales
 WHERE year = 2026
 ```
 
-------------------------------------------------------------------------
+## Bestandsformaten
 
-In plaats van:
+Het opslagformaat bepaalt in hoge mate hoeveel data een engine moet lezen. Parquet gebruikt columnar storage: het slaat kolommen afzonderlijk op. Daardoor worden alleen de relevante kolommen gelezen. Zijn alleen `country` en `sales` nodig, dan blijven de 50 andere kolommen ongemoeid.
 
-``` text
-Alles laden
+CSV is langzamer, omdat het bestand altijd moet worden geïnterpreteerd. Bovendien bevat CSV geen metadata: geen datatypes, geen compressie en geen statistieken. Dat betekent meer werk voor de query-engine. De formaten verschillen daardoor sterk in prestaties:
 
-Daarna filteren
-```
-
-------------------------------------------------------------------------
-
-## Projection Pushdown
-
-### Wat Is Het?
-
-Alleen benodigde kolommen lezen.
-
-------------------------------------------------------------------------
-
-#### Voorbeeld
-
-``` sql
-SELECT
-    country,
-    revenue
-FROM sales
-```
-
-------------------------------------------------------------------------
-
-In plaats van:
-
-``` sql
-SELECT *
-```
-
-------------------------------------------------------------------------
-
-## Waarom Parquet Snel Is
-
-### Columnar Storage
-
-Parquet slaat kolommen afzonderlijk op.
-
-------------------------------------------------------------------------
-
-#### Gevolg
-
-Alleen relevante kolommen worden gelezen.
-
-------------------------------------------------------------------------
-
-### Voorbeeld
-
-Benodigd:
-
-``` text
-country
-
-sales
-```
-
-------------------------------------------------------------------------
-
-Niet nodig:
-
-``` text
-50 andere kolommen
-```
-
-------------------------------------------------------------------------
-
-## Waarom CSV Langzamer Is
-
-### CSV
-
-Moet altijd worden geïnterpreteerd.
-
-------------------------------------------------------------------------
-
-### Geen Metadata
-
-Geen:
-
--   datatypes;
--   compressie;
--   statistieken.
-
-------------------------------------------------------------------------
-
-### Gevolg
-
-Meer werk voor de query-engine.
-
-------------------------------------------------------------------------
+| Formaat | Performance |
+|---------|-------------|
+| CSV     | ⚠️          |
+| JSON    | ⚠️          |
+| Avro    | ✅          |
+| Parquet | ✅✅        |
+| Delta   | ✅✅        |
+| Iceberg | ✅✅        |
 
 ## DuckDB Optimalisaties
 
-### Waarom DuckDB Snel Is
+DuckDB is snel doordat het verschillende optimalisaties combineert:
 
-DuckDB gebruikt:
+-   **Vectorized execution**: verwerking in batches in plaats van record voor record.
+-   **Parallelisme**: moderne CPU's beschikken vaak over 8, 16, 32 of meer cores, en DuckDB kan automatisch meerdere cores gebruiken.
+-   **Predicate pushdown**: filters worden zo dicht mogelijk bij de bron uitgevoerd.
+-   **Projection pushdown**: alleen de benodigde kolommen worden gelezen.
 
--   vectorized execution;
--   parallelisme;
--   predicate pushdown;
--   projection pushdown.
-
-------------------------------------------------------------------------
-
-## Vectorized Execution
-
-### Klassieke Verwerking
+Bij klassieke verwerking gaat de engine record voor record door de data:
 
 ```{mermaid}
 flowchart TD
@@ -439,9 +140,7 @@ class A,B,C proc
 
 ```
 
-------------------------------------------------------------------------
-
-## Vectorized Verwerking
+Bij vectorized verwerking gebeurt dat per batch:
 
 ```{mermaid}
 flowchart TD
@@ -452,55 +151,11 @@ class A,B,C proc
 
 ```
 
-------------------------------------------------------------------------
-
-### Resultaat
-
-Minder overhead.
-
-Meer CPU-efficiëntie.
-
-------------------------------------------------------------------------
-
-## Parallelisme
-
-### Moderne CPU's
-
-Beschikken vaak over:
-
-``` text
-8
-
-16
-
-32
-
-of meer cores
-```
-
-------------------------------------------------------------------------
-
-### DuckDB
-
-Kan automatisch meerdere cores gebruiken.
-
-------------------------------------------------------------------------
+Het resultaat is minder overhead en meer CPU-efficiëntie.
 
 ## Lazy Execution
 
-### Wat Is Het?
-
-Werk pas uitvoeren wanneer nodig.
-
-------------------------------------------------------------------------
-
-### Polars
-
-Bekend om zijn lazy API.
-
-------------------------------------------------------------------------
-
-#### Voorbeeld
+Lazy execution betekent dat werk pas wordt uitgevoerd wanneer het nodig is. Polars is bekend om zijn lazy API:
 
 ``` python
 (
@@ -513,29 +168,11 @@ Bekend om zijn lazy API.
 )
 ```
 
-------------------------------------------------------------------------
+Deze code voert nog niets uit. Pas bij `.collect()` wordt er gerekend.
 
-### Nog Geen Uitvoering
+## Query Optimization En Explain Plans
 
-Pas bij:
-
-``` python
-.collect()
-```
-
-wordt gerekend.
-
-------------------------------------------------------------------------
-
-## Query Optimization
-
-### Idee
-
-De engine herschrijft het uitvoeringsplan.
-
-------------------------------------------------------------------------
-
-#### Vraag
+Bij query optimization herschrijft de engine het uitvoeringsplan. Voor een vraag als de onderstaande zoekt de engine automatisch een efficiënter plan:
 
 ``` sql
 SELECT
@@ -546,35 +183,7 @@ WHERE year = 2026
 GROUP BY country
 ```
 
-------------------------------------------------------------------------
-
-### Engine
-
-Zoekt automatisch een efficiënter plan.
-
-------------------------------------------------------------------------
-
-## Explain Plans
-
-### Belangrijk
-
-Niet alleen kijken naar:
-
-``` text
-Resultaat
-```
-
-------------------------------------------------------------------------
-
-Maar ook naar:
-
-``` text
-Uitvoeringsplan
-```
-
-------------------------------------------------------------------------
-
-### DuckDB
+Het is daarom belangrijk niet alleen naar het resultaat te kijken, maar ook naar het uitvoeringsplan. In DuckDB gebeurt dat met `EXPLAIN`:
 
 ``` sql
 EXPLAIN
@@ -582,45 +191,9 @@ SELECT *
 FROM sales;
 ```
 
-------------------------------------------------------------------------
-
 ## Joins
 
-### Dure Operaties
-
-Joins behoren vaak tot de zwaarste bewerkingen.
-
-------------------------------------------------------------------------
-
-#### Voorbeeld
-
-``` sql
-customers
-
-JOIN
-
-orders
-```
-
-------------------------------------------------------------------------
-
-### Waarom?
-
-Mogelijk miljoenen vergelijkingen.
-
-------------------------------------------------------------------------
-
-## Veelgemaakte Join Fouten
-
-### Onnodige Kolommen
-
-``` sql
-SELECT *
-```
-
-------------------------------------------------------------------------
-
-### Beter
+Joins behoren vaak tot de zwaarste bewerkingen. Een join zoals `customers JOIN orders` kan miljoenen vergelijkingen vereisen. Een veelgemaakte fout is daarbij onnodige kolommen meenemen met `SELECT *`. Beter is het om alleen de benodigde kolommen te selecteren:
 
 ``` sql
 SELECT
@@ -628,211 +201,29 @@ SELECT
     sales
 ```
 
-------------------------------------------------------------------------
+## Aggregaties En Cardinaliteit
 
-## Aggregaties
-
-### Vaak Efficiënt
-
-Voorbeelden:
-
-``` sql
-SUM()
-
-AVG()
-
-COUNT()
-```
-
-------------------------------------------------------------------------
-
-### Maar
-
-Grote cardinaliteit kan duur worden.
-
-------------------------------------------------------------------------
-
-## Cardinaliteit
-
-### Definitie
-
-Aantal unieke waarden.
-
-------------------------------------------------------------------------
-
-#### Lage Cardinaliteit
-
-``` text
-Landen
-```
-
-------------------------------------------------------------------------
-
-#### Hoge Cardinaliteit
-
-``` text
-Customer IDs
-```
-
-------------------------------------------------------------------------
-
-### Impact
+Aggregaties zoals `SUM()`, `AVG()` en `COUNT()` zijn vaak efficiënt, maar grote cardinaliteit kan ze duur maken. Cardinaliteit is het aantal unieke waarden in een kolom. Landen hebben een lage cardinaliteit; customer IDs hebben een hoge cardinaliteit.
 
 Hoge cardinaliteit maakt veel operaties duurder.
 
-------------------------------------------------------------------------
-
 ## Geheugengebruik
 
-### Algemene Regel
+De algemene regel is: verwerk niet meer data dan nodig. Alles in geheugen laden is een slechte aanpak; beter is het om te werken met scans, batches en lazy execution.
 
-Verwerk niet meer data dan nodig.
+Polars is mede snel omdat het Apache Arrow als geheugenmodel gebruikt. Dat model is compact, cachevriendelijk en efficiënt.
 
-------------------------------------------------------------------------
+## Data Layout En Partitionering
 
-### Slecht
+De structuur van de opslag is belangrijk. Eén bestand van 5 TB is een slechte layout; gepartitioneerde data is beter. Bij partitionering wordt de data verdeeld over mappen, bijvoorbeeld `sales/year=2025/` en `sales/year=2026/`. Het voordeel is dat een query minder bestanden hoeft te lezen.
 
-Alles in geheugen laden.
-
-------------------------------------------------------------------------
-
-### Goed
-
-Werken met:
-
--   scans;
--   batches;
--   lazy execution.
-
-------------------------------------------------------------------------
-
-## Polars En Geheugen
-
-### Waarom Snel?
-
-Polars gebruikt:
-
-``` text
-Apache Arrow
-```
-
-als geheugenmodel.
-
-------------------------------------------------------------------------
-
-### Voordelen
-
--   compact;
--   cachevriendelijk;
--   efficiënt.
-
-------------------------------------------------------------------------
-
-## Data Layout
-
-### Structuur Is Belangrijk
-
-------------------------------------------------------------------------
-
-#### Slecht
-
-``` text
-1 bestand
-
-5 TB
-```
-
-------------------------------------------------------------------------
-
-#### Goed
-
-``` text
-Gepartitioneerde data
-```
-
-------------------------------------------------------------------------
-
-## Partitionering
-
-### Voorbeeld
-
-``` text
-sales/
-
-year=2025/
-
-year=2026/
-```
-
-------------------------------------------------------------------------
-
-### Voordeel
-
-Minder bestanden lezen.
-
-------------------------------------------------------------------------
-
-## Small Files Problem
-
-### Probleem
-
-Miljoenen kleine bestanden.
-
-------------------------------------------------------------------------
-
-#### Bijvoorbeeld
-
-``` text
-500.000 bestanden
-
-van 20 KB
-```
-
-------------------------------------------------------------------------
-
-### Gevolg
-
-Metadata-overhead.
-
-Tragere scans.
-
-------------------------------------------------------------------------
-
-## Bestandsformaten
-
-### Vergelijking
-
-| Formaat | Performance |
-|---------|-------------|
-| CSV     | ⚠️          |
-| JSON    | ⚠️          |
-| Avro    | ✅          |
-| Parquet | ✅✅        |
-| Delta   | ✅✅        |
-| Iceberg | ✅✅        |
-
-------------------------------------------------------------------------
+Het omgekeerde uiterste is het small files problem: miljoenen kleine bestanden, bijvoorbeeld 500.000 bestanden van 20 KB. Het gevolg is metadata-overhead en tragere scans.
 
 ## Benchmarking
 
-### Waarom?
+Optimaliseren zonder meten werkt niet. Meet daarom de runtime, het geheugen, het CPU-gebruik en de I/O.
 
-Optimaliseren zonder meten werkt niet.
-
-------------------------------------------------------------------------
-
-### Meet
-
--   runtime;
--   geheugen;
--   CPU-gebruik;
--   I/O.
-
-------------------------------------------------------------------------
-
-## DuckDB Benchmarks
-
-### Voorbeeld
+In DuckDB kan een benchmark bijvoorbeeld bestaan uit de volgende query, waarbij runtime, aantal rijen en geheugengebruik worden gemeten:
 
 ``` sql
 SELECT
@@ -842,23 +233,9 @@ FROM sales
 GROUP BY country;
 ```
 
-------------------------------------------------------------------------
-
-Meet:
-
-``` text
-Runtime
-
-Rows
-
-Memory
-```
-
-------------------------------------------------------------------------
-
 ## Moderne Performance Stack
 
-### Architectuur
+Een moderne performance stack combineert de besproken bouwstenen tot één architectuur:
 
 ```{mermaid}
 flowchart TD
@@ -873,11 +250,9 @@ class A storage
 
 ```
 
-------------------------------------------------------------------------
-
 ## Prestatie Checklist
 
-### Controleer Altijd
+Controleer bij elke analyse altijd de volgende punten:
 
 -   lees ik te veel data?
 -   gebruik ik `SELECT *`?
@@ -887,74 +262,29 @@ class A storage
 -   gebruik ik pushdown-optimalisaties?
 -   zijn mijn joins efficiënt?
 
-------------------------------------------------------------------------
-
 ## Veelgemaakte Fouten
 
-### CSV Voor Grote Workloads
+De meest voorkomende fouten en hun gevolgen:
 
-Trage verwerking.
-
-------------------------------------------------------------------------
-
-### Geen Partitionering
-
-Te veel I/O.
-
-------------------------------------------------------------------------
-
-### Alles In Geheugen Laden
-
-Onnodig geheugengebruik.
-
-------------------------------------------------------------------------
-
-### SELECT \*
-
-Meer data dan nodig.
-
-------------------------------------------------------------------------
-
-### Te Vroeg Optimaliseren
-
-Meet eerst.
-
-Optimaliseer daarna.
-
-------------------------------------------------------------------------
+-   **CSV voor grote workloads**: trage verwerking.
+-   **Geen partitionering**: te veel I/O.
+-   **Alles in geheugen laden**: onnodig geheugengebruik.
+-   **`SELECT *`**: meer data dan nodig.
+-   **Te vroeg optimaliseren**: meet eerst, optimaliseer daarna.
 
 ## Best Practices
 
-::: callout-tip
-Probeer altijd eerst minder data te lezen.
-:::
+De belangrijkste aanbevelingen uit dit hoofdstuk op een rij:
 
 ::: callout-tip
-Gebruik Parquet als standaard opslagformaat.
-:::
-
-::: callout-tip
-Gebruik partitionering voor grote datasets.
-:::
-
-::: callout-tip
-Gebruik DuckDB voor analytische workloads.
-:::
-
-::: callout-tip
-Gebruik de Lazy API van Polars wanneer mogelijk.
-:::
-
-::: callout-tip
-Meet prestaties voordat optimalisaties worden uitgevoerd.
-:::
-
-::: callout-tip
-Controleer queryplannen met EXPLAIN.
-:::
-
-::: callout-tip
-Voorkom het small-files-probleem.
+-   Probeer altijd eerst minder data te lezen.
+-   Gebruik Parquet als standaard opslagformaat.
+-   Gebruik partitionering voor grote datasets.
+-   Gebruik DuckDB voor analytische workloads.
+-   Gebruik de Lazy API van Polars wanneer mogelijk.
+-   Meet prestaties voordat optimalisaties worden uitgevoerd.
+-   Controleer queryplannen met EXPLAIN.
+-   Voorkom het small-files-probleem.
 :::
 
 ## Samenvatting

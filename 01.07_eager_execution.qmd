@@ -2,17 +2,9 @@
 title: "Eager Execution"
 ---
 
-## Eager Execution
+## Wat betekent eager?
 
-### Wat betekent eager?
-
-Eager betekent:
-
-> Direct uitvoeren.
-
-Bij iedere opdracht wordt onmiddellijk een resultaat geproduceerd.
-
-Voorbeeld:
+Eager betekent: **direct uitvoeren**. Bij iedere opdracht wordt onmiddellijk een resultaat geproduceerd. In het onderstaande voorbeeld wordt de filterbewerking meteen uitgevoerd:
 
 ```python
 result = (
@@ -21,25 +13,21 @@ result = (
 )
 ```
 
-De bewerking wordt meteen uitgevoerd.
-
-### Pandas
-
-Pandas werkt bijna volledig eager.
+Pandas werkt bijna volledig eager. Ook hier levert de opdracht direct een resultaat op:
 
 ```python
 filtered = df[df["omzet"] > 100]
 ```
 
-Direct resultaat.
+## Voor- en nadelen
 
-### Voordelen
+Eager execution heeft een aantal duidelijke voordelen:
 
-- eenvoudig te begrijpen;
-- voorspelbaar gedrag;
-- ideaal voor kleine datasets.
+- **Eenvoud**: het model is eenvoudig te begrijpen.
+- **Voorspelbaarheid**: iedere stap gedraagt zich zoals hij geschreven is.
+- **Kleine datasets**: voor kleine datasets is eager execution ideaal.
 
-### Nadelen
+Daar staan nadelen tegenover:
 
-- geen globale optimalisatie;
-- soms onnodig werk.
+- **Geen globale optimalisatie**: iedere stap wordt los uitgevoerd, zonder zicht op de query als geheel.
+- **Onnodig werk**: er wordt soms werk verricht dat achteraf niet nodig blijkt.

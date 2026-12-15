@@ -1,985 +1,368 @@
 ---
 title: "Exploratory Data Analysis (EDA)"
-subtitle: "De eerste stap van iedere analyse"
+subtitle: "Van een onbekende dataset naar onderbouwde bevindingen"
+format:
+  html:
+    code-fold: false
+jupyter: modern-data-platforms
+execute:
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom eerst verkennen?
 
-Voordat dashboards worden gebouwd, modellen worden getraind of voorspellingen worden gemaakt, moet eerst worden begrepen:
+In Deel III bouwden we voor een retailer een gegevensstroom van operationele systemen naar betrouwbare Gold-datasets. Nu wil het management weten waarom de omzet in Duitsland achterblijft. Een dashboard toont het verschil, maar verklaart het nog niet.
 
-```text
-Wat zit er eigenlijk in de data?
+We beginnen daarom met **Exploratory Data Analysis (EDA)**: gegevens systematisch onderzoeken om hun structuur, verdelingen, afwijkingen en mogelijke verbanden te begrijpen. Het doel is niet meteen een model bouwen, maar eerst bepalen wat de data wel en niet kan vertellen.
+
+Na dit hoofdstuk kun je een dataset inspecteren, ontbrekende waarden en duplicaten onderzoeken, verdelingen visualiseren, groepen en tijdsperioden vergelijken en bevindingen zorgvuldig formuleren.
+
+# De onderzoeksvraag en de oefendata
+
+Onze centrale vraag is: **waardoor lijkt de omzetontwikkeling in Duitsland anders dan die in Nederland en Frankrijk?** We onderzoeken achtereenvolgens het aantal orders, de orderwaarde en de ontwikkeling per maand.
+
+::: {.callout-important title="Oefengegevens, geen echte bedrijfsresultaten"}
+De onderstaande retaildata zijn **synthetisch en uitsluitend voor onderwijsdoeleinden gegenereerd**. De grafieken en uitkomsten zijn dus illustraties, geen bevindingen over een bestaande retailer. Door de vaste random seed krijg je telkens dezelfde oefendata.
+:::
+
+We gebruiken één reproduceerbare dataset in alle voorbeelden. De uitvoerbare Python-cellen maken de data en de grafieken tijdens het renderen van Quarto. Benodigd: `numpy`, `pandas`, `polars`, `duckdb`, `plotnine` en `jupyter`.
+
+```{python}
+#| label: setup-eda
+#| echo: true
+import numpy as np
+import pandas as pd
+import polars as pl
+import duckdb
+import plotnine as p9
+
+rng = np.random.default_rng(42)
+months = pd.date_range("2026-01-01", periods=12, freq="MS")
+rows = []
+order_id = 1
+for month_index, month in enumerate(months):
+    for country, baseline in [("NL", 95), ("DE", 105), ("FR", 70)]:
+        # Kunstmatig scenario: Duitsland krijgt later minder orders.
+        n_orders = baseline - (30 if country == "DE" and month_index >= 7 else 0)
+        for _ in range(n_orders):
+            amount = float(rng.lognormal(mean=4.5, sigma=0.55))
+            rows.append((order_id, month, country, round(amount, 2)))
+            order_id += 1
+
+sales = pd.DataFrame(rows, columns=["order_id", "order_date", "country", "sales"])
+# Eén bewust ontbrekende landcode en één dubbel record voor de EDA-oefening.
+sales.loc[4, "country"] = None
+sales = pd.concat([sales, sales.iloc[[12]]], ignore_index=True)
+print(sales.head())
 ```
 
-Hier begint:
+De `sales`-kolom bevat omzet per order; `order_date` is de maand waarin de order valt. Voor dit oefenvoorbeeld behandelen we alle bedragen als dezelfde valuta. In een echte internationale dataset moet je ook controleren of valuta, btw en retouren vergelijkbaar zijn.
 
-```text
-Exploratory Data Analysis (EDA)
+# Eerste inspectie
+
+Een eerste verkenning beantwoordt vier vragen: hoeveel records zijn er, welke velden zijn aanwezig, welke datatypes zijn ingelezen en zien de eerste waarden er plausibel uit?
+
+```{python}
+print("Rijen en kolommen:", sales.shape)
+print("Kolommen:", sales.columns.tolist())
+print("Datatypes:\n", sales.dtypes)
+print("Eerste rijen:\n", sales.head())
 ```
 
-EDA is het proces van het verkennen, begrijpen en onderzoeken van datasets voordat verdere analyses worden uitgevoerd.
+Let vooral op datums die als tekst zijn ingelezen en bedragen die ten onrechte als strings zijn opgeslagen. Een numerieke berekening kan anders mislukken of een verkeerd resultaat opleveren.
 
-Vrijwel iedere succesvolle:
+Met Polars is dezelfde eerste inspectie mogelijk:
 
-- data-analyse;
-- BI-oplossing;
-- machine-learningpipeline;
-- AI-oplossing;
-
-begint met EDA.
-
----
-
-## Wat Is EDA?
-
-### Definitie
-
-Exploratory Data Analysis is het systematisch onderzoeken van data om:
-
-- patronen te vinden;
-- afwijkingen te detecteren;
-- relaties te ontdekken;
-- hypotheses te vormen;
-- datakwaliteitsproblemen te identificeren.
-
----
-
-### Doel
-
-Niet:
-
-```text
-voorspellen
+```{python}
+sales_pl = pl.from_pandas(sales)
+print(sales_pl.shape)
+print(sales_pl.schema)
+print(sales_pl.head())
 ```
 
-maar eerst:
+# Datakwaliteit onderzoeken
 
-```text
-begrijpen
+In Deel III gebruikten we kwaliteitsregels om te bepalen welke records mogen doorstromen. Bij EDA is de vraag anders: **welke patronen zien we in ontbrekende of dubbele gegevens, en beïnvloeden die onze analyse?**
+
+```{python}
+print("Ontbrekende waarden per kolom:\n", sales.isna().sum())
+print("Dubbele order-ID's:", sales.duplicated(subset=["order_id"]).sum())
 ```
 
----
+Een dubbele `order_id` kan een herhaalde levering zijn, maar ook een legitieme wijziging. Verwijder daarom niet blind alle dubbele rijen. Voor deze oefening nemen we één record per order-ID en laten we orders zonder landcode buiten de vergelijking per land; we registreren wel hoeveel records dat betreft.
 
-### Analytische Workflow
-
-```{mermaid}
-flowchart TD
-    A["Data"] --> B["EDA"]
-    B["EDA"] --> C["Statistiek"]
-    C["Statistiek"] --> D["Machine Learning"]
-    D["Machine Learning"] --> E["Resultaten"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E proc
-
+```{python}
+clean = sales.drop_duplicates(subset=["order_id"]).copy()
+unknown_country = clean["country"].isna().sum()
+analysis = clean.dropna(subset=["country"]).copy()
+print("Orders zonder landcode:", unknown_country)
+print("Orders in landenanalyse:", len(analysis))
 ```
 
----
+::: {.callout-tip title="Documenteer je keuzes"}
+Noteer welke records je uitsluit en waarom. Een uitsluiting kan de uitkomst vertekenen als ontbrekende waarden niet willekeurig over landen of klantgroepen verdeeld zijn.
+:::
 
-## Eerste Verkenning
+# Verdelingen en beschrijvende statistiek
 
-### Wat Bekijk Je Eerst?
+Een gemiddelde is een bruikbare samenvatting, maar vertelt niet hoe bedragen verdeeld zijn. Kijk daarom ook naar de mediaan, kwartielen, minimum en maximum.
 
-Bij een nieuwe dataset wil je meestal weten:
-
-- hoeveel rijen?
-- hoeveel kolommen?
-- welke datatypes?
-- hoeveel missende waarden?
-- welke verdelingen?
-
----
-
-## Dataset Grootte
-
-### Pandas
-
-```python
-df.shape
+```{python}
+print(analysis["sales"].describe())
+print("Mediaan:", analysis["sales"].median())
 ```
 
----
-
-### Polars
-
-```python
-df.shape
-```
-
----
-
-### Resultaat
-
-```text
-(1000000, 15)
-```
-
-betekent:
-
-```text
-1 miljoen rijen
-
-15 kolommen
-```
-
----
-
-## Kolomnamen
-
-### Pandas
-
-```python
-df.columns
-```
-
----
-
-### Polars
-
-```python
-df.columns
-```
-
----
-
-## Datatypes
-
-### Pandas
-
-```python
-df.dtypes
-```
-
----
-
-### Polars
-
-```python
-df.schema
-```
-
----
-
-### Waarom Belangrijk?
-
-Veel fouten ontstaan door:
-
-```text
-sales als string
-
-datum als tekst
-
-ID als float
-```
-
----
-
-## Eerste Records Bekijken
-
-### Pandas
-
-```python
-df.head()
-```
-
----
-
-### Polars
-
-```python
-df.head()
-```
-
----
-
-### Waarom?
-
-Snelle controle op:
-
-- kolommen;
-- waarden;
-- datakwaliteit.
-
----
-
-## Beschrijvende Statistieken
-
-### Overzicht
-
-| Statistiek | Betekenis |
-|------------|------------|
-| Count | aantal waarden |
-| Mean | gemiddelde |
-| Std | standaarddeviatie |
-| Min | minimum |
-| Max | maximum |
-| Quartiles | percentielen |
-
----
-
-### Pandas
-
-```python
-df.describe()
-```
-
----
-
-### Polars
-
-```python
-df.describe()
-```
-
----
-
-## Gemiddelde
-
-### Pandas
-
-```python
-df["sales"].mean()
-```
-
----
-
-### Polars
-
-```python
-df.select(
-    pl.col("sales")
-      .mean()
-)
-```
-
----
-
-### Betekenis
-
-Het centrale niveau van de data.
-
----
-
-## Mediaan
-
-### Waarom Belangrijk?
-
-Gemiddelden kunnen worden beïnvloed door uitschieters.
-
----
-
-#### Voorbeeld
-
-```text
-100
-
-120
-
-130
-
-10000
-```
-
----
-
-#### Gemiddelde
-
-```text
-2587.5
-```
-
----
-
-#### Mediaan
-
-```text
-125
-```
-
----
-
-### Pandas
-
-```python
-df["sales"].median()
-```
-
----
-
-### Polars
-
-```python
-pl.col("sales")
-  .median()
-```
-
----
-
-## Percentielen
-
-### Veel Gebruikt In Analytics
-
-| Percentiel | Beschrijving |
-|------------|------------|
-| 25% | Q1 |
-| 50% | Mediaan |
-| 75% | Q3 |
-| 95% | Hoge waarden |
-| 99% | Extreme waarden |
-
----
-
-### Pandas
-
-```python
-df["sales"]
-  .quantile(0.95)
-```
-
----
-
-### Polars
-
-```python
-pl.col("sales")
-  .quantile(0.95)
-```
-
----
-
-## Distributies
-
-### Waarom?
-
-Niet alle data is gelijk verdeeld.
-
----
-
-#### Voorbeelden
-
-```text
-Normaal verdeeld
-```
-
----
-
-```text
-Scheef verdeeld
-```
-
----
-
-```text
-Bimodaal
-```
-
----
-
-### Belang
-
-Distributies beïnvloeden:
-
-- statistiek;
-- machine learning;
-- forecasting.
-
----
-
-## Frequentieverdelingen
-
-### Categorische Data
-
-#### Pandas
-
-```python
-df["country"]
-  .value_counts()
-```
-
----
-
-#### Polars
-
-```python
-df["country"]
-  .value_counts()
-```
-
----
-
-### Resultaat
-
-| country | count |
-|----------|----------|
-| NL | 50000 |
-| BE | 30000 |
-| DE | 20000 |
-
----
-
-## Top-Waarden
-
-### Meest Voorkomende Waarden
-
-#### Pandas
-
-```python
-df["product"]
-  .value_counts()
-  .head(10)
-```
-
----
-
-#### Polars
-
-```python
-df["product"]
-  .value_counts()
-  .head(10)
-```
-
----
-
-## Missende Waarden
-
-### Waarom Controleren?
-
-Missende waarden zijn één van de grootste oorzaken van analyseproblemen.
-
----
-
-### Pandas
-
-```python
-df.isnull().sum()
-```
-
----
-
-### Polars
-
-```python
-df.null_count()
-```
-
----
-
-### Analyse
-
-Controleer:
-
-```text
-Welke kolommen?
-
-Hoeveel?
-
-Welk percentage?
-```
-
----
-
-## Duplicate Analysis
-
-### Controle
-
-#### Pandas
-
-```python
-df.duplicated().sum()
-```
-
----
-
-#### Polars
-
-```python
-df.is_duplicated().sum()
-```
-
----
-
-### Waarom?
-
-Duplicaten kunnen KPI's verstoren.
-
----
-
-## Unieke Waarden
-
-### Cardinaliteit
-
-#### Pandas
-
-```python
-df["country"]
-  .nunique()
-```
-
----
-
-#### Polars
-
-```python
-pl.col("country")
-  .n_unique()
-```
-
----
-
-### Gebruik
-
-Belangrijk voor:
-
-- segmentatie;
-- modellering;
-- data quality.
-
----
-
-## Outliers
-
-### Wat Zijn Outliers?
-
-Waarden die sterk afwijken van de rest.
-
----
-
-#### Voorbeeld
-
-```text
-100
-
-120
-
-130
-
-150
-
-25000
-```
-
----
-
-### Gevaren
-
-Outliers beïnvloeden:
-
-- gemiddelden;
-- modellen;
-- prognoses.
-
----
-
-## Detectie Met Percentielen
-
-### Pandas
-
-```python
-df["sales"]
-  .quantile(0.99)
-```
-
----
-
-### Polars
-
-```python
-pl.col("sales")
-  .quantile(0.99)
-```
-
----
-
-## Detectie Met IQR
-
-### Formule
-
-```text
-IQR = Q3 - Q1
-```
-
----
-
-### Outlier
-
-```text
-boven Q3 + 1.5 × IQR
-```
-
----
-
-```text
-onder Q1 - 1.5 × IQR
-```
-
----
-
-## Groepsanalyse
-
-### Omzet Per Land
-
-#### Pandas
-
-```python
-df.groupby(
-    "country"
-)["sales"]
-.sum()
-```
-
----
-
-#### Polars
-
-```python
-df.group_by(
-    "country"
-).agg(
-    pl.col("sales")
-      .sum()
-)
-```
-
----
-
-### Waarom?
-
-Vaak ontstaan inzichten juist binnen groepen.
-
----
-
-## DuckDB Voor EDA
-
-### Eerste Analyse
-
-```sql
-SELECT
-    COUNT(*)
-FROM sales;
-```
-
----
-
-### Gemiddelden
-
-```sql
-SELECT
-    AVG(sales)
-FROM sales;
-```
-
----
-
-### Uitschieters
-
-```sql
-SELECT *
-FROM sales
-ORDER BY sales DESC
-LIMIT 20;
-```
-
----
-
-## Correlaties Verkennen
-
-### Eerste Stap
-
-Correlatie betekent:
-
-```text
-veranderen twee variabelen samen?
-```
-
----
-
-#### Voorbeeld
-
-```text
-marketing
-↑
-
-sales
-↑
-```
-
----
-
-### Pandas
-
-```python
-df.corr()
-```
-
----
-
-### Polars
-
-```python
-df.corr()
-```
-
----
-
-### DuckDB
-
-```sql
-SELECT
-    corr(
-        sales,
-        marketing
+## Histogram: hoe zijn orderbedragen verdeeld?
+
+```{python}
+#| label: fig-eda-histogram
+#| fig-cap: "Verdeling van orderwaarden in de synthetische retaildata."
+
+(
+    p9.ggplot(analysis, p9.aes(x="sales"))
+    + p9.geom_histogram(
+        bins=35,
+        fill="#3b82f6",
+        color="white",
+        alpha=0.85
     )
-FROM campaigns;
-```
-
----
-
-## Segmentanalyse
-
-### Voorbeeld
-
-Verdelen van klanten in groepen.
-
----
-
-#### Vraag
-
-```text
-Welke landen genereren de
-hoogste omzet?
-```
-
----
-
-#### Query
-
-```sql
-SELECT
-    country,
-    SUM(sales)
-FROM sales
-GROUP BY country;
-```
-
----
-
-## Tijdsanalyses
-
-### Eerste Verkenning
-
-#### Pandas
-
-```python
-df.groupby(
-    df["date"]
-      .dt.month
-)
-["sales"]
-.sum()
-```
-
----
-
-#### Polars
-
-```python
-df.group_by(
-    pl.col("date")
-      .dt.month()
-)
-.agg(
-    pl.col("sales")
-      .sum()
+    + p9.labs(
+        title="Verdeling van orderwaarden",
+        x="Omzet per order",
+        y="Aantal orders"
+    )
+    + p9.theme_minimal()
+    + p9.theme(figure_size=(8, 4.5))
 )
 ```
 
----
+**Interpretatie:** kijk of de meeste orders rond dezelfde waarde liggen, of de verdeling scheef is en of enkele hoge bedragen opvallen. Bij een rechts-scheve verdeling ligt het gemiddelde vaak boven de mediaan. Dat maakt de mediaan nuttig om de *typische* order te beschrijven.
 
-### Waarom?
+## Boxplot: verschillen tussen landen
 
-Trends worden vaak pas zichtbaar door data in de tijd te bekijken.
+```{python}
+#| label: fig-eda-boxplot
+#| fig-cap: "Verdeling en mogelijke uitschieters van orderwaarden per land."
 
----
-
-## EDA In Een Lakehouse
-
-### Moderne Workflow
-
-```{mermaid}
-flowchart TD
-    A[("Gold Dataset")] --> B["DuckDB"]
-    B["DuckDB"] --> C["EDA"]
-    C["EDA"] --> D["Modellering"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
+(
+    p9.ggplot(
+        analysis,
+        p9.aes(x="country", y="sales")
+    )
+    + p9.geom_boxplot(
+        fill="#93c5fd",
+        color="#1e40af",
+        outlier_color="#f97316",
+        outlier_size=1.8
+    )
+    + p9.labs(
+        title="Spreiding van orderwaarden per land",
+        x="Land",
+        y="Omzet per order"
+    )
+    + p9.theme_minimal()
+    + p9.theme(figure_size=(8, 4.5))
+)
 ```
 
----
+De lijn in de box is de mediaan. De box loopt van het eerste tot het derde kwartiel. Punten buiten de snorren zijn volgens de gebruikte boxplotregel **mogelijke** uitschieters, niet automatisch fouten. Een grote zakelijke bestelling kan bijvoorbeeld volledig terecht zijn.
 
-### Waarom Gold?
+Een veelgebruikte regel is de interkwartielafstand (IQR): `Q3 - Q1`. Waarden buiten `Q1 - 1,5 × IQR` en `Q3 + 1,5 × IQR` verdienen nader onderzoek. De regel is een hulpmiddel, geen bewijs van ongeldige data.
 
-Hier is data:
+# Groepen vergelijken: omzet en aantal orders
 
-- opgeschoond;
-- gevalideerd;
-- verrijkt.
+Voor de managementvraag moeten we onderscheid maken tussen **totale omzet**, **aantal orders** en **gemiddelde orderwaarde**. Een lagere omzet kan immers ontstaan door minder orders, kleinere orders of allebei.
 
----
-
-## EDA Checklist
-
-### Nieuwe Dataset
-
-Controleer:
-
-- aantal rijen;
-- aantal kolommen;
-- datatypes;
-- nullwaarden;
-- duplicaten;
-- distributies;
-- uitbijters;
-- unieke waarden;
-- correlaties;
-- trends.
-
----
-
-## Veelgemaakte Fouten
-
-### Te Vroeg Modelleren
-
-Veel beginners gaan direct naar:
-
-```text
-Machine Learning
+```{python}
+country_summary = (
+    analysis.groupby("country", as_index=False)
+    .agg(orders=("order_id", "count"),
+         revenue=("sales", "sum"),
+         avg_order=("sales", "mean"))
+    .sort_values("revenue", ascending=False)
+)
+print(country_summary.round(2))
 ```
 
-zonder EDA.
+In Polars kan dezelfde samenvatting worden gemaakt:
 
----
-
-### Gemiddelden Blind Vertrouwen
-
-Controleer altijd:
-
-```text
-mediaan
-
-percentielen
-
-outliers
+```{python}
+summary_pl = (
+    pl.from_pandas(analysis)
+    .group_by("country")
+    .agg(
+        pl.len().alias("orders"),
+        pl.col("sales").sum().alias("revenue"),
+        pl.col("sales").mean().alias("avg_order"),
+    )
+    .sort("revenue", descending=True)
+)
+print(summary_pl)
 ```
 
----
+Met DuckDB kan de analyse rechtstreeks op een DataFrame worden uitgevoerd:
 
-### Nullwaarden Negeren
-
-Onvolledige data kan analyses vertekenen.
-
----
-
-### Alleen Naar Totaalwaarden Kijken
-
-Segmentatie levert vaak betere inzichten op.
-
----
-
-## Prestatieoverwegingen
-
-### Grote Datasets
-
-| Tool | Geschikt |
-|------------|------------|
-| Pandas | klein tot middel |
-| Polars | groot |
-| DuckDB | groot |
-| Polars + DuckDB | uitstekend |
-
----
-
-## Moderne Analytics Workflow
-
-### Aanbevolen
-
-```{mermaid}
-flowchart TD
-    A[("Gold Layer")] --> B["DuckDB"]
-    B["DuckDB"] --> C["EDA"]
-    C["EDA"] --> D("Feature Engineering")
-    D("Feature Engineering") --> E["Machine Learning"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class D actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
+```{python}
+print(duckdb.sql("""
+    SELECT country,
+           COUNT(*) AS orders,
+           SUM(sales) AS revenue,
+           AVG(sales) AS avg_order
+    FROM analysis
+    GROUP BY country
+    ORDER BY revenue DESC
+""").df().round(2))
 ```
 
----
+De drie voorbeelden beantwoorden dezelfde vraag. De keuze voor Pandas, Polars of DuckDB hangt af van de gegevens, de gewenste bewerkingen en de werkomgeving, niet van een verplichte volgorde tussen de tools.
 
-## Best Practices
+# Ontwikkeling door de tijd
 
-::: {.callout-tip}
+Een totaalcijfer kan verbergen *wanneer* een verandering begon. Groepeer daarom op een volledige maandperiode, inclusief jaar. Alleen op maandnummer groeperen zou januari van verschillende jaren ten onrechte samenvoegen.
 
-Begin iedere analyse met EDA.
+```{python}
+analysis["month"] = analysis["order_date"].dt.to_period("M").dt.to_timestamp()
+monthly = (
+    analysis.groupby(["month", "country"], as_index=False)
+    .agg(revenue=("sales", "sum"), orders=("order_id", "count"))
+)
+print(monthly.head())
+```
 
-:::
+```{python}
+#| label: fig-eda-trend
+#| fig-cap: "Maandelijkse omzetontwikkeling per land."
 
-::: {.callout-tip}
+(
+    p9.ggplot(
+        monthly,
+        p9.aes(
+            x="month",
+            y="revenue",
+            color="country",
+            group="country"
+        )
+    )
+    + p9.geom_line(size=1.1)
+    + p9.geom_point(size=2)
+    + p9.labs(
+        title="Omzetontwikkeling per land",
+        x="Maand",
+        y="Totale omzet",
+        color="Land"
+    )
+    + p9.scale_color_manual(
+        values={
+            "NL": "#3b82f6",
+            "DE": "#f97316",
+            "FR": "#16a34a"
+        }
+    )
+    + p9.theme_minimal()
+    + p9.theme(
+        figure_size=(9, 4.5),
+        axis_text_x=p9.element_text(rotation=45, ha="right")
+    )
+)
+```
 
-Controleer altijd nullwaarden en duplicaten.
+**Interpretatie:** de oefendata zijn zo gemaakt dat het aantal Duitse orders later in het jaar afneemt. Onderzoek of de lagere omzet inderdaad vooral samenvalt met minder orders of dat ook de gemiddelde orderwaarde verandert. Dat onderscheid is belangrijker dan alleen constateren dat een lijn daalt.
 
-:::
+# Verbanden onderzoeken
 
-::: {.callout-tip}
+Een scatterplot helpt bij de vraag of twee numerieke variabelen samen veranderen. We vergelijken hier per land en maand het aantal orders met de totale omzet.
 
-Bekijk distributies voordat statistische conclusies worden getrokken.
+```{python}
+#| label: fig-eda-scatter
+#| fig-cap: "Samenhang tussen het aantal orders en de maandelijkse omzet."
 
-:::
+(
+    p9.ggplot(
+        monthly,
+        p9.aes(
+            x="orders",
+            y="revenue",
+            color="country"
+        )
+    )
+    + p9.geom_point(
+        size=2.8,
+        alpha=0.8
+    )
+    + p9.labs(
+        title="Relatie tussen ordervolume en omzet",
+        x="Aantal orders per maand",
+        y="Maandelijkse omzet",
+        color="Land"
+    )
+    + p9.scale_color_manual(
+        values={
+            "NL": "#3b82f6",
+            "DE": "#f97316",
+            "FR": "#16a34a"
+        }
+    )
+    + p9.theme_minimal()
+    + p9.theme(figure_size=(8, 4.5))
+)
+```
 
-::: {.callout-tip}
+De samenhang kan numeriek worden samengevat met correlatie:
 
-Gebruik percentielen naast gemiddelden.
+```{python}
+print("Pandas:", monthly[["orders", "revenue"]].corr().round(3))
+print("Polars:", pl.from_pandas(monthly).select(
+    pl.corr("orders", "revenue").alias("correlation")
+))
+print("DuckDB:", duckdb.sql(
+    "SELECT corr(orders, revenue) AS correlation FROM monthly"
+).df())
+```
 
-:::
+**Let op:** een correlatie bewijst geen oorzakelijk verband. Hier is omzet bovendien de som van orderbedragen; een verband met het aantal orders is dus deels ingebouwd in de definitie. Voor verklaringen zijn aanvullende gegevens en gerichtere analyses nodig.
 
-::: {.callout-tip}
+# Bevindingen vastleggen
 
-Gebruik DuckDB voor snelle exploratie van grote datasets.
+EDA is pas nuttig wanneer de uitkomsten worden vertaald naar een helder onderzoeksverslag. Maak onderscheid tussen wat je **waarneemt**, wat je **vermoedt** en wat je **nog moet toetsen**.
 
-:::
+| Onderdeel | Voorbeeld uit de oefencase |
+|---|---|
+| Waarneming | De Duitse maandomzet vertoont later in het jaar een daling. |
+| Mogelijke verklaring | Het aantal orders is lager. |
+| Nog te onderzoeken | Veranderden klantmix, prijzen, retouren of marketingactiviteiten? |
+| Databeperking | De gegevens zijn synthetisch; de landvergelijking sluit records zonder landcode uit. |
+| Vervolgstap | Vergelijk orderaantallen en gemiddelde orderwaarde over dezelfde perioden. |
 
-::: {.callout-tip}
+Een goede conclusie zou hier dus niet zijn: *"Marketing veroorzaakte de omzetdaling."* De beschikbare analyse ondersteunt die uitspraak niet. Een zorgvuldige conclusie beschrijft het waargenomen verschil en welke aanvullende gegevens nodig zijn om mogelijke oorzaken te onderzoeken.
 
-Gebruik Polars voor verdere analyse en feature engineering.
+# EDA-checklist
 
-:::
+Controleer bij een nieuwe dataset minimaal:
 
-::: {.callout-tip}
+- [ ] Onderzoeksvraag en definities zijn duidelijk.
+- [ ] Aantal rijen, kolommen en datatypes zijn gecontroleerd.
+- [ ] Ontbrekende waarden en duplicaten zijn onderzocht.
+- [ ] Gemiddelde, mediaan, spreiding en percentielen zijn bekeken.
+- [ ] Verdelingen en mogelijke uitschieters zijn gevisualiseerd.
+- [ ] Relevante groepen zijn vergeleken.
+- [ ] Tijdanalyses gebruiken volledige perioden.
+- [ ] Verbanden zijn onderzocht zonder causaliteit te veronderstellen.
+- [ ] Uitsluitingen, aannames en beperkingen zijn vastgelegd.
+- [ ] Bevindingen leiden tot concrete vervolgvragen.
 
-Documenteer opvallende bevindingen tijdens EDA.
+# Samenvatting
 
-:::
+Exploratory Data Analysis is meer dan het uitvoeren van `describe()` of het berekenen van gemiddelden. Het is een **onderzoekende werkwijze**: beginnen met een vraag, de data inspecteren, patronen visualiseren, alternatieve verklaringen overwegen en de grenzen van je conclusies aangeven.
 
-## Samenvatting
+In de retailcase hebben we gezien hoe een omzetverschil uiteen kan worden gehaald in orderaantallen, orderwaarden en ontwikkelingen door de tijd. Met histogrammen, boxplots, tijdreeksen en scatterplots kregen de cijfers context. Pandas, Polars en DuckDB bleken daarbij verschillende hulpmiddelen voor hetzelfde analytische doel.
 
-In dit hoofdstuk heb je geleerd:
+In het volgende hoofdstuk verdiepen we de statistische basis achter deze verkenningen: centrum, spreiding, verdelingen en onzekerheid.
 
-- wat Exploratory Data Analysis is;
-- waarom EDA essentieel is;
-- hoe datasets worden verkend;
-- hoe beschrijvende statistieken worden gebruikt;
-- hoe distributies worden onderzocht;
-- hoe outliers worden opgespoord;
-- hoe missende waarden worden geanalyseerd;
-- hoe DuckDB en Polars kunnen worden ingezet voor exploratie;
-- welke controles altijd uitgevoerd moeten worden.
+# Bronnen en technische toelichting
 
-EDA vormt de fundering van iedere analyse. Een goede verkenning van de data voorkomt verkeerde conclusies, verbetert feature engineering en verhoogt de kwaliteit van statistische analyses en machine-learningmodellen.
+De synthetische gegevens zijn uitsluitend voor dit hoofdstuk gegenereerd; er zijn geen externe bedrijfsdata gebruikt. De uitvoerbare grafieken worden bij het renderen met Plotnine opgebouwd. De gebruikte API's en Quarto-syntaxis kunnen worden nagekeken in:
 
-In het volgende hoofdstuk behandelen we **Statistical Foundations**, waarin we de statistische concepten achter analytics en data science uitwerken.
+- [Polars: correlatie tussen kolommen](https://docs.pola.rs/api/python/stable/reference/expressions/api/polars.corr.html)
+- [Polars: DataFrame-methoden](https://docs.pola.rs/api/python/stable/reference/dataframe/index.html)
+- [Quarto: uitvoerbare Python-codeblokken](https://quarto.org/docs/computations/python.html)

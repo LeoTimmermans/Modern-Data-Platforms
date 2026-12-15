@@ -1,991 +1,359 @@
 ---
 title: "Feature Engineering"
-subtitle: "De brug tussen data en machine learning"
+subtitle: "Van historische klantgegevens naar bruikbare modelkenmerken"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Van data naar bruikbare kenmerken
 
-Veel mensen denken dat de kwaliteit van een machine-learningmodel vooral wordt bepaald door:
+In het vorige hoofdstuk onderzochten we met een A/B-test of een nieuwe webshop beter converteert. Nu verschuift de vraag: **welke klanten zullen de komende dertig dagen opnieuw bestellen?** We hebben historische orders, maar een model kan niet zomaar uit een ongestructureerde verzameling transacties leren. Eerst maken we per klant een overzicht van kenmerken die op het voorspeltijdstip bekend zijn.
 
--   het algoritme;
--   de hyperparameters;
--   de hoeveelheid data.
+Dat heet *feature engineering*: bestaande gegevens omzetten in betekenisvolle variabelen voor analyse of modellen. Het belangrijkste ontwerpprincipe is niet hoe ingewikkeld een feature is, maar **of de informatie werkelijk beschikbaar was op het moment van voorspellen**.
 
-In de praktijk blijkt vaak dat de grootste prestatiewinst ontstaat door:
+# De retailcase: een voorspelling op 1 oktober
 
-``` text
-Feature Engineering
+We willen op **1 oktober 2026** voorspellen of een klant in de dertig dagen daarna een bestelling zal plaatsen. Het voorspeltijdstip noemen we de *peildatum*. Voor de kenmerken mogen we uitsluitend transacties van **vóór** die datum gebruiken. De uitkomst, die we later als *target* gebruiken, is of een klant in de daaropvolgende dertig dagen bestelt.
+
+::: {.callout-important title="Fictieve oefendata"}
+De klant- en ordergegevens in dit hoofdstuk worden synthetisch gegenereerd. De grafieken en resultaten zijn uitsluitend bedoeld om de werkwijze te illustreren. Ze zeggen niets over een echte retailer.
+:::
+
+We werken met Pandas voor een leesbare basis, Polars en DuckDB voor vergelijkbare aggregaties en Plotnine voor de grafieken.
+
+```{python}
+#| label: setup-features
+#| include: false
+import numpy as np
+import pandas as pd
+import polars as pl
+import duckdb
+from plotnine import (
+    ggplot, aes, geom_histogram, geom_point, geom_boxplot,
+    labs, theme_minimal, scale_color_manual
+)
+
+rng = np.random.default_rng(56)
+cutoff = pd.Timestamp("2026-10-01")
+customers = pd.DataFrame({
+    "customer_id": np.arange(1, 121),
+    "country": rng.choice(["NL", "DE", "FR"], size=120, p=[0.5, 0.3, 0.2]),
+})
+rows = []
+order_id = 1
+for customer_id in customers["customer_id"]:
+    n = int(rng.integers(2, 19))
+    for day in rng.integers(0, 360, size=n):
+        rows.append((order_id, customer_id,
+                     pd.Timestamp("2026-01-01") + pd.Timedelta(days=int(day)),
+                     round(float(rng.lognormal(4.4, 0.65)), 2)))
+        order_id += 1
+orders = pd.DataFrame(rows, columns=["order_id", "customer_id", "order_date", "sales"])
 ```
 
-Er bestaat een bekende uitspraak binnen Data Science:
-
-``` text
-Better features beat better algorithms.
-```
-
-Feature Engineering is het proces waarbij ruwe data wordt omgezet naar kenmerken die bruikbaar zijn voor:
-
--   machine learning;
--   forecasting;
--   segmentatie;
--   aanbevelingssystemen;
--   anomaly detection.
-
-------------------------------------------------------------------------
-
-## Wat Is Een Feature?
-
-### Definitie
-
-Een feature is een variabele die gebruikt wordt door een model.
-
-------------------------------------------------------------------------
-
-### Voorbeeld
-
-Ruwe data:
-
-| Customer | Birth Date |
-|----------|------------|
-| Jan      | 1985-04-10 |
-
-------------------------------------------------------------------------
-
-### Mogelijke Features
-
-``` text
-Age
-
-Age Group
-
-Generation
-```
-
-------------------------------------------------------------------------
-
-### Waarom?
-
-Modellen leren vaak beter van:
-
-``` text
-Age = 41
-```
-
-dan van:
-
-``` text
-1985-04-10
-```
-
-------------------------------------------------------------------------
-
-## Wat Is Feature Engineering?
-
-### Definitie
-
-Feature Engineering is het creëren, transformeren en selecteren van features.
-
-------------------------------------------------------------------------
-
-### Doel
-
-Van:
-
-``` text
-ruwe data
-```
-
-naar:
-
-``` text
-informatieve variabelen
-```
-
-------------------------------------------------------------------------
-
-### Proces
+## De grens tussen verleden en toekomst
 
 ```{mermaid}
-flowchart TD
-    A["Ruwe Data"] --> B["Features"]
-    B["Features"] --> C["Model"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
+%%| echo: false
+%%| fig-cap: "De peildatum scheidt toegestane historische kenmerken van de latere uitkomst."
+flowchart LR
+    A[/"Historische orders"/] --> B["Selecteer data vóór 1 oktober"]
+    B --> C["Bereken klantkenmerken"]
+    C --> D[("Featurematrix op peildatum")]
+    E[/"Orders vanaf 1 oktober"/] --> F["Bepaal uitkomst komende 30 dagen"]
+    D --> G["Modelontwikkeling"]
+    F --> G
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    class A,E io
+    class B,C,F,G proc
+    class D storage
 ```
 
-------------------------------------------------------------------------
+De uitkomst uit de rechtertak is alleen bedoeld voor het trainen en evalueren van een model. Ze mag nooit worden gebruikt bij het berekenen van kenmerken voor dezelfde peildatum.
 
-## Waarom Is Het Belangrijk?
+# Historische klantkenmerken: RFM
 
-### Voorbeeld
+Een nuttige eerste verzameling kenmerken komt uit **RFM**:
 
-Ruwe dataset:
+- **Recency:** hoeveel dagen zijn verstreken sinds de laatste aankoop?
+- **Frequency:** hoeveel orders plaatste de klant in een afgesproken periode?
+- **Monetary:** hoeveel omzet vertegenwoordigen die orders?
 
-| Customer | Orders |
-|----------|--------|
-| Jan      | 12     |
+Voor ons voorbeeld nemen we de negentig dagen vóór de peildatum. Daardoor vergelijken we klanten over dezelfde periode. Dit is iets anders dan *Customer Lifetime Value*: totale historische omzet is niet automatisch een voorspelling van de toekomstige economische klantwaarde.
 
-------------------------------------------------------------------------
+```{python}
+#| label: calc-rfm
+history = orders.loc[orders["order_date"] < cutoff].copy()
+window_start = cutoff - pd.Timedelta(days=90)
+recent = history.loc[history["order_date"] >= window_start]
 
-Feature:
-
-``` text
-Orders_Last_12M
-```
-
-------------------------------------------------------------------------
-
-Nog beter:
-
-``` text
-Average_Order_Value
-
-Customer_Lifetime_Value
-
-Purchase_Frequency
-```
-
-------------------------------------------------------------------------
-
-### Resultaat
-
-Betere voorspellingen.
-
-------------------------------------------------------------------------
-
-## Soorten Features
-
-### Overzicht
-
-| Type             | Voorbeeld        |
-|------------------|------------------|
-| Numeriek         | omzet            |
-| Categorisch      | land             |
-| Datum            | orderdatum       |
-| Gedrag           | aantal aankopen  |
-| Aggregaties      | omzet per klant  |
-| Tijdsafhankelijk | rolling averages |
-
-------------------------------------------------------------------------
-
-## Numerieke Features
-
-### Direct Gebruik
-
-#### Voorbeelden
-
-``` text
-sales
-
-profit
-
-cost
-```
-
-------------------------------------------------------------------------
-
-### Normalisatie Mogelijk
-
-Wordt later besproken.
-
-------------------------------------------------------------------------
-
-## Categorische Features
-
-### Voorbeeld
-
-| customer | country |
-|----------|---------|
-| Jan      | NL      |
-| Marie    | BE      |
-
-------------------------------------------------------------------------
-
-Veel modellen kunnen tekst niet direct verwerken.
-
-------------------------------------------------------------------------
-
-## One-Hot Encoding
-
-### Input
-
-``` text
-NL
-
-BE
-
-DE
-```
-
-------------------------------------------------------------------------
-
-### Output
-
-| NL  | BE  | DE  |
-|-----|-----|-----|
-| 1   | 0   | 0   |
-| 0   | 1   | 0   |
-| 0   | 0   | 1   |
-
-------------------------------------------------------------------------
-
-### Pandas
-
-``` python
-pd.get_dummies(
-    df["country"]
-)
-```
-
-------------------------------------------------------------------------
-
-### Polars
-
-``` python
-df.to_dummies(
-    columns=["country"]
-)
-```
-
-------------------------------------------------------------------------
-
-## Datumfeatures
-
-### Waarom?
-
-Datums bevatten veel verborgen informatie.
-
-------------------------------------------------------------------------
-
-### Voorbeeld
-
-``` text
-2026-11-13
-```
-
-------------------------------------------------------------------------
-
-### Mogelijke Features
-
-``` text
-Year
-
-Month
-
-Quarter
-
-DayOfWeek
-
-Weekend
-
-Season
-```
-
-------------------------------------------------------------------------
-
-## Jaar
-
-### Polars
-
-``` python
-pl.col("date")
-  .dt.year()
-```
-
-------------------------------------------------------------------------
-
-### Pandas
-
-``` python
-df["date"].dt.year
-```
-
-------------------------------------------------------------------------
-
-## Maand
-
-### Polars
-
-``` python
-pl.col("date")
-  .dt.month()
-```
-
-------------------------------------------------------------------------
-
-### Pandas
-
-``` python
-df["date"].dt.month
-```
-
-------------------------------------------------------------------------
-
-## Weekdag
-
-### Polars
-
-``` python
-pl.col("date")
-  .dt.weekday()
-```
-
-------------------------------------------------------------------------
-
-### Pandas
-
-``` python
-df["date"].dt.weekday
-```
-
-------------------------------------------------------------------------
-
-## Weekend Feature
-
-### Voorbeeld
-
-``` python
-(
-    pl.col("date")
-      .dt.weekday()
-      .is_in([5,6])
-)
-```
-
-------------------------------------------------------------------------
-
-### Resultaat
-
-``` text
-is_weekend
-```
-
-------------------------------------------------------------------------
-
-## Aggregatie Features
-
-### Doel
-
-Historisch gedrag samenvatten.
-
-------------------------------------------------------------------------
-
-### Voorbeeld
-
-Per klant:
-
--   totaal omzet;
--   aantal orders;
--   gemiddelde orderwaarde.
-
-------------------------------------------------------------------------
-
-### Polars
-
-``` python
-df.group_by(
-    "customer_id"
-)
-.agg(
-    [
-        pl.col("sales")
-          .sum(),
-        pl.col("sales")
-          .mean()
-    ]
-)
-```
-
-------------------------------------------------------------------------
-
-## Customer Lifetime Value
-
-### CLV
-
-Populaire feature.
-
-------------------------------------------------------------------------
-
-#### Formule
-
-``` text
-Totale omzet per klant
-```
-
-------------------------------------------------------------------------
-
-### DuckDB
-
-``` sql
-SELECT
-    customer_id,
-    SUM(sales) AS clv
-FROM orders
-GROUP BY customer_id;
-```
-
-------------------------------------------------------------------------
-
-## Frequency Features
-
-### Aantal Orders
-
-#### DuckDB
-
-``` sql
-SELECT
-    customer_id,
-    COUNT(*) AS orders
-FROM orders
-GROUP BY customer_id;
-```
-
-------------------------------------------------------------------------
-
-### Gebruik
-
-Sterke indicator voor klantgedrag.
-
-------------------------------------------------------------------------
-
-## Recency Features
-
-### Laatste Activiteit
-
-#### Vraag
-
-``` text
-Hoe lang geleden was de laatste aankoop?
-```
-
-------------------------------------------------------------------------
-
-### DuckDB
-
-``` sql
-SELECT
-    customer_id,
-    MAX(order_date)
-FROM orders
-GROUP BY customer_id;
-```
-
-------------------------------------------------------------------------
-
-## RFM Analyse
-
-### Veelgebruikte Marketingtechniek
-
-RFM staat voor:
-
-``` text
-Recency
-
-Frequency
-
-Monetary
-```
-
-------------------------------------------------------------------------
-
-### Features
-
-| Feature   | Betekenis       |
-|-----------|-----------------|
-| Recency   | laatste aankoop |
-| Frequency | aantal aankopen |
-| Monetary  | totale waarde   |
-
-------------------------------------------------------------------------
-
-## Ratio Features
-
-### Voorbeeld
-
-Margepercentage
-
-``` text
-profit / sales
-```
-
-------------------------------------------------------------------------
-
-#### Polars
-
-``` python
-(
-    pl.col("profit")
-    /
-    pl.col("sales")
+rfm = (
+    recent.groupby("customer_id")
+    .agg(
+        frequency_90d=("order_id", "count"),
+        monetary_90d=("sales", "sum"),
+        last_order_90d=("order_date", "max"),
     )
-.alias("margin_pct")
-```
-
-------------------------------------------------------------------------
-
-### Waarom?
-
-Ratio's bevatten vaak meer informatie dan absolute waarden.
-
-------------------------------------------------------------------------
-
-## Log Transformaties
-
-### Scheve Verdelingen
-
-Voorbeeld:
-
-``` text
-inkomen
-```
-
-------------------------------------------------------------------------
-
-### Probleem
-
-Zeer scheef verdeeld.
-
-------------------------------------------------------------------------
-
-### Oplossing
-
-``` text
-log(income)
-```
-
-------------------------------------------------------------------------
-
-### Pandas
-
-``` python
-np.log(
-    df["income"]
+    .reset_index()
 )
+features = customers.merge(rfm, on="customer_id", how="left")
+features["frequency_90d"] = features["frequency_90d"].fillna(0).astype(int)
+features["monetary_90d"] = features["monetary_90d"].fillna(0.0)
+features["recency_days"] = (cutoff - features["last_order_90d"]).dt.days
+features["recency_days"] = features["recency_days"].fillna(91).astype(int)
+print(features[["customer_id", "country", "recency_days", "frequency_90d", "monetary_90d"]].head())
 ```
 
-------------------------------------------------------------------------
+Een klant zonder bestelling in de laatste negentig dagen krijgt hier `frequency_90d = 0`, `monetary_90d = 0` en een **bewust gekozen indicatorwaarde** `recency_days = 91`. Die waarde betekent *geen aankoop in dit venster*, niet dat de laatste aankoop precies 91 dagen geleden was. In productie is een afzonderlijke indicator `no_order_90d` vaak nog duidelijker.
 
-### Polars
+## Grafiek 1: hoe recent zijn klanten actief?
 
-``` python
-pl.col("income")
-  .log()
+```{python}
+#| label: fig-feature-recency
+#| fig-cap: "Verdeling van het aantal dagen sinds de laatste aankoop binnen het 90-dagenvenster; 91 betekent geen aankoop in dat venster."
+(ggplot(features, aes(x="recency_days"))
+ + geom_histogram(binwidth=7, fill="#3b82f6", color="white")
+ + labs(title="Recency van klanten", x="Dagen sinds laatste aankoop", y="Aantal klanten")
+ + theme_minimal())
 ```
 
-------------------------------------------------------------------------
+Een piek rond 91 kan dus een gevolg zijn van onze definitie, niet van een plotselinge verandering in klantgedrag. Dit is precies waarom featuredefinities moeten worden vastgelegd.
 
-## Binning
+## Grafiek 2: hoe vaak bestellen klanten?
 
-### Continue Waarden Omzetten
-
-Voorbeeld:
-
-``` text
-Leeftijd
+```{python}
+#| label: fig-feature-frequency
+#| fig-cap: "Aantal orders per klant in de negentig dagen vóór de peildatum."
+(ggplot(features, aes(x="frequency_90d"))
+ + geom_histogram(binwidth=1, fill="#3b82f6", color="white")
+ + labs(title="Bestelfrequentie", x="Orders in 90 dagen", y="Aantal klanten")
+ + theme_minimal())
 ```
 
-------------------------------------------------------------------------
+Het aantal aankopen kan informatief zijn, maar zegt niet alles. Twee klanten met evenveel orders kunnen heel verschillende bedragen besteden.
 
-Naar:
+# Gedrags- en aggregatiefeatures
 
-``` text
-18-25
+We voegen een **gemiddelde orderwaarde** en het **aantal orders in de laatste dertig dagen** toe. Let op dat de dertig dagen hier vóór de peildatum liggen; de toekomstige dertig dagen zijn uitsluitend bedoeld voor het label.
 
-26-35
-
-36-50
-
-50+
-```
-
-------------------------------------------------------------------------
-
-### Waarom?
-
-Soms eenvoudiger voor modellen.
-
-------------------------------------------------------------------------
-
-## Time-Series Features
-
-### Historische Informatie
-
-Tijdreeksen vereisen speciale features.
-
-------------------------------------------------------------------------
-
-## Lag Features
-
-### Vorige Waarde
-
-#### Polars
-
-``` python
-pl.col("sales")
-  .shift(1)
-```
-
-------------------------------------------------------------------------
-
-### Resultaat
-
-``` text
-sales_lag_1
-```
-
-------------------------------------------------------------------------
-
-## Multiple Lags
-
-### Voorbeeld
-
-``` python
-shift(1)
-
-shift(7)
-
-shift(30)
-```
-
-------------------------------------------------------------------------
-
-### Gebruik
-
-Forecasting.
-
-------------------------------------------------------------------------
-
-## Rolling Features
-
-### Moving Average
-
-#### Polars
-
-``` python
-pl.col("sales")
-  .rolling_mean(*)
-```
-
-------------------------------------------------------------------------
-
-### Resultaat
-
-``` text
-sales_7d_avg
-```
-
-------------------------------------------------------------------------
-
-## Cumulatieve Features
-
-### Running Total
-
-#### Polars
-
-``` python
-pl.col("sales")
-  .cum_sum()
-```
-
-------------------------------------------------------------------------
-
-### Gebruik
-
-Trendanalyse.
-
-------------------------------------------------------------------------
-
-## Interaction Fearures
-
-### Variabelen Combineren
-
-Voorbeeld:
-
-``` text
-price × quantity
-```
-
-------------------------------------------------------------------------
-
-### Waarom?
-
-Sommige relaties ontstaan pas in combinatie.
-
-------------------------------------------------------------------------
-
-## Encoding Methoden
-
-### Overzicht
-
-| Methode            | Gebruik               |
-|--------------------|-----------------------|
-| One-Hot            | weinig categorieën    |
-| Label Encoding     | geordende categorieën |
-| Frequency Encoding | veel categorieën      |
-| Target Encoding    | geavanceerd           |
-
-------------------------------------------------------------------------
-
-## Feature Scaling
-
-### Waarom?
-
-Veel modellen zijn gevoelig voor schaalverschillen.
-
-------------------------------------------------------------------------
-
-#### Voorbeeld
-
-``` text
-inkomen = 100000
-
-leeftijd = 35
-```
-
-------------------------------------------------------------------------
-
-### Probleem
-
-Een feature domineert.
-
-------------------------------------------------------------------------
-
-## Normalisatie
-
-### Min-Max
-
-Waarden:
-
-``` text
-0 tot 1
-```
-
-------------------------------------------------------------------------
-
-## Standaardisatie
-
-### Z-Score
-
-Formule:
-
-``` text
-(value - mean)
-/
-std
-```
-
-------------------------------------------------------------------------
-
-### Resultaat
-
-Gemiddelde:
-
-``` text
-0
-```
-
-------------------------------------------------------------------------
-
-Standaarddeviatie:
-
-``` text
-1
-```
-
-------------------------------------------------------------------------
-
-## Feature Selection
-
-### Niet Iedere Feature Is Nuttig
-
-Meer features betekent niet automatisch betere modellen.
-
-------------------------------------------------------------------------
-
-### Problemen
-
--   overfitting;
--   multicollinearity;
--   langere trainingstijden.
-
-------------------------------------------------------------------------
-
-## Correlation-Based Selection
-
-### Idee
-
-Sterk gecorreleerde features verwijderen.
-
-------------------------------------------------------------------------
-
-### Voorbeeld
-
-``` text
-sales
-
-revenue
-
-turnover
-```
-
-------------------------------------------------------------------------
-
-### Vaak Dubbele Informatie
-
-------------------------------------------------------------------------
-
-## DuckDB Voor Feature Engineering
-
-### Aggregatie
-
-``` sql
-SELECT
-    customer_id,
-    SUM(sales),
-    COUNT(*),
-    AVG(sales)
-FROM orders
-GROUP BY customer_id;
-```
-
-------------------------------------------------------------------------
-
-### Waarom?
-
-Veel features ontstaan uit aggregaties.
-
-------------------------------------------------------------------------
-
-## Polars Voor Feature Engineering
-
-### Moderne Workflow
-
-``` python
-(
-    pl.scan_parquet("gold/orders.parquet")
+```{python}
+#| label: calc-behavior
+features["avg_order_value_90d"] = np.where(
+    features["frequency_90d"] > 0,
+    features["monetary_90d"] / features["frequency_90d"].replace(0, np.nan),
+    0.0,
 )
+last_30 = history.loc[history["order_date"] >= cutoff - pd.Timedelta(days=30)]
+counts_30 = last_30.groupby("customer_id").size().rename("frequency_30d")
+features = features.merge(counts_30, on="customer_id", how="left")
+features["frequency_30d"] = features["frequency_30d"].fillna(0).astype(int)
+features["no_order_90d"] = (features["frequency_90d"] == 0).astype(int)
 ```
 
-------------------------------------------------------------------------
+Een verhouding vraagt altijd om een duidelijke definitie. Bij nul orders is de gemiddelde orderwaarde niet werkelijk nul, maar **niet gedefinieerd**. We vullen hier voor een eenvoudige oefenmatrix nul in en bewaren daarom ook de indicator `no_order_90d`. Bij modelontwikkeling moet worden getest of deze keuze zinvol is.
 
-### Voordelen
+## Grafiek 3: recency en omzet samen
 
-| Eigenschap       | Polars |
-|------------------|--------|
-| Lazy             | ✅     |
-| Window Functions | ✅     |
-| Time Series      | ✅     |
-| Multi-core       | ✅     |
+```{python}
+#| label: fig-feature-rfm
+#| fig-cap: "Relatie tussen recentheid en historische omzet, met landen als kleur."
+(ggplot(features, aes(x="recency_days", y="monetary_90d", color="country"))
+ + geom_point(alpha=0.7, size=2)
+ + scale_color_manual(values={"NL":"#3b82f6", "DE":"#f97316", "FR":"#64748b"})
+ + labs(title="Twee kenmerken vertellen meer dan één", x="Recency (dagen)", y="Omzet in 90 dagen", color="Land")
+ + theme_minimal())
+```
 
-------------------------------------------------------------------------
+Dit kan groepen klanten zichtbaar maken, maar toont nog niet of deze kenmerken werkelijk goede voorspellers zijn. Dat onderzoeken we pas met een passend model en een eerlijke evaluatie.
 
-## Feature Engineering in Een Lakehouse
+# Datumfeatures en categorische kenmerken
 
-### Workflow
+Uit datums kunnen onder andere maand, kwartaal en weekdag worden afgeleid. Voor een voorspelling op een vaste peildatum is bijvoorbeeld de maand van de peildatum bekend; de datum van een toekomstige bestelling niet.
+
+Een weekendindicator in **Polars** gebruikt ISO-weekdagen: maandag is 1, zaterdag 6 en zondag 7. De correcte waarden voor weekend zijn dus **6 en 7**.
+
+```{python}
+#| label: date-features
+calendar_example = pl.DataFrame({"date": [pd.Timestamp("2026-09-26").date(), pd.Timestamp("2026-09-28").date()]})
+print(calendar_example.with_columns(
+    pl.col("date").dt.weekday().is_in([6, 7]).alias("is_weekend")
+))
+```
+
+Het land is een **categorische feature**. Een veelgebruikte omzetting is *one-hot encoding*: per land wordt een indicator toegevoegd. Voor modellen moet de lijst met categorieën worden geleerd uit de **trainingsgegevens** en daarna ongewijzigd worden toegepast op test- en productiegegevens. Onbekende categorieën verdienen een vooraf gekozen behandeling.
+
+```{python}
+#| label: encoding-demo
+print(pd.get_dummies(features["country"], prefix="country", dtype=int).head())
+```
+
+Andere technieken, zoals target encoding, vragen extra voorzichtigheid: als de uitkomst van de testset wordt gebruikt bij het maken van de encoding, ontstaat data leakage. Daarom beperken we ons hier tot one-hot encoding.
+
+# Numerieke transformaties en scaling
+
+Sommige kenmerken, zoals omzet, zijn sterk rechts-scheef. Een **logtransformatie** kan de spreiding van grote waarden comprimeren. Voor niet-negatieve waarden is `log1p(x)` handig, omdat nul dan toegestaan is. Negatieve waarden vragen eerst inhoudelijk onderzoek.
+
+```{python}
+#| label: log-features
+features["log_monetary_90d"] = np.log1p(features["monetary_90d"])
+plot_long = pd.concat([
+    features[["monetary_90d"]].rename(columns={"monetary_90d": "waarde"}).assign(schaal="Origineel"),
+    features[["log_monetary_90d"]].rename(columns={"log_monetary_90d": "waarde"}).assign(schaal="log1p"),
+], ignore_index=True)
+```
+
+## Grafiek 4: voor en na transformatie
+
+```{python}
+#| label: fig-feature-log
+#| fig-cap: "De verdeling van historische omzet op de oorspronkelijke schaal en na log1p-transformatie."
+from plotnine import facet_wrap
+(ggplot(plot_long, aes(x="waarde"))
+ + geom_histogram(bins=25, fill="#3b82f6", color="white")
+ + facet_wrap("schaal", scales="free_x", ncol=1)
+ + labs(title="Een transformatie verandert de schaal", x="Waarde", y="Aantal klanten")
+ + theme_minimal())
+```
+
+**Scaling** (bijvoorbeeld standaardiseren) kan belangrijk zijn voor afstandsgebaseerde modellen en sommige lineaire modellen. Bij veel boommodellen is scaling doorgaans minder nodig. Het is dus geen verplichte stap voor ieder model.
+
+Wanneer een scaler gemiddelden of standaarddeviaties leert, moet dat **uitsluitend op de trainingsgegevens** gebeuren. De testset en latere productiegegevens krijgen dezelfde transformatie met de parameters uit training.
+
+# Tijdreeksfeatures: lag en rolling
+
+Voor voorspellingen over tijd kunnen eerdere waarden nuttig zijn. Een **lag** is de vorige waarde van dezelfde reeks. Een **rolling average** vat een venster van eerdere waarnemingen samen.
+
+Bij meerdere winkels of producten zijn twee voorwaarden essentieel:
+
+1. Sorteer chronologisch binnen iedere reeks.
+2. Bereken de verschuiving en het gemiddelde **per reeks**, zodat waarden van verschillende winkels niet door elkaar lopen.
+
+```{python}
+#| label: time-series-features
+series = pl.DataFrame({
+    "store": ["A", "A", "A", "A", "B", "B", "B", "B"],
+    "date": [1, 2, 3, 4, 1, 2, 3, 4],
+    "sales": [10.0, 20.0, 30.0, 40.0, 100.0, 200.0, 300.0, 400.0],
+}).sort(["store", "date"])
+lagged = series.with_columns(
+    pl.col("sales").shift(1).over("store").alias("sales_lag_1"),
+    pl.col("sales").shift(1).rolling_mean(window_size=2).over("store").alias("sales_previous_2_avg"),
+)
+print(lagged)
+```
+
+Hier betekent het venster van 2 **twee voorgaande waarnemingen**, niet automatisch twee kalenderdagen. Bij onregelmatige tijdstippen moet je expliciet een tijdsgebaseerd venster kiezen. Omdat we de huidige omzet willen voorspellen, verschuiven we de reeks **eerst één positie**: anders zou het gemiddelde de te voorspellen waarde zelf bevatten.
+
+# Data leakage voorkomen
+
+Data leakage is een van de gevaarlijkste fouten in feature engineering. Een model kan tijdens ontwikkeling uitzonderlijk goed lijken te presteren doordat het informatie krijgt die op het voorspeltijdstip nog niet bekend was.
+
+Neem onze voorspelling op 1 oktober. Een feature als *totale omzet in 2026* bevat mogelijk bestellingen uit oktober, november en december. Die mogen op 1 oktober niet worden gebruikt.
 
 ```{mermaid}
+%%| echo: false
+%%| fig-cap: "Een juiste featureberekening gebruikt alleen informatie van vóór de peildatum."
 flowchart TD
-    A[("Gold Data")] --> B["DuckDB"]
-    B["DuckDB"] --> C("Feature Engineering")
-    C("Feature Engineering") --> D["Feature Store"]
-    D["Feature Store"] --> E["Machine Learning"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class C actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,D,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
+    A[/"Voorspelling op 1 oktober"/] --> B{"Datum van order?"}
+    B -->|Vóór 1 oktober| C["Toegestaan voor features"]
+    B -->|Vanaf 1 oktober| D["Niet gebruiken als feature"]
+    C --> E[("Featurematrix")]
+    D --> F["Eventueel later gebruiken voor label"]
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A io
+    class B,C quality
+    class D alert
+    class E storage
+    class F proc
 ```
 
-------------------------------------------------------------------------
+## Trainings- en testgegevens scheiden
 
-## Veelgemaakte Fouten
+Bij een echt voorspellingsproject bouwen we meerdere **historische peildata** per klant, bijvoorbeeld elke eerste dag van de maand. Voor elke peildatum worden alleen oudere transacties gebruikt. Vervolgens trainen we op eerdere peildata en evalueren we op latere peildata. Zo bootsen we toekomstige voorspellingen beter na.
 
-### Data Leakage
+Ook encoding, imputatie, scaling en feature selection moeten worden afgestemd op de trainingsgegevens. Gebruik bij voorkeur een preprocessing-pipeline die dezelfde transformaties toepast bij training en voorspelling.
 
-Toekomstige informatie gebruiken tijdens training.
-
-------------------------------------------------------------------------
-
-### Te Veel Features
-
-Meer is niet altijd beter.
-
-------------------------------------------------------------------------
-
-### Geen Domeinkennis Gebruiken
-
-Vaak ontstaan de beste features uit businesskennis.
-
-------------------------------------------------------------------------
-
-### Slechte Datakwaliteit
-
-Features zijn slechts zo goed als de onderliggende data.
-
-------------------------------------------------------------------------
-
-## Prestatieoverwegingen
-
-### Grote Datasets
-
-| Taak                 | Pandas  | Polars | DuckDB |
-|----------------------|---------|--------|--------|
-| Aggregaties          | ✅      | ✅     | ✅     |
-| Window Functions     | ✅      | ✅     | ✅     |
-| Time Series Features | ✅      | ✅     | ✅     |
-| Grote datasets       | beperkt | ✅     | ✅     |
-| SQL Feature Creation | ❌      | ❌     | ✅     |
-
-------------------------------------------------------------------------
-
-## Best Practices
-
-::: callout-tip
-Investeer meer tijd in feature engineering dan in modelkeuze.
+::: {.callout-warning title="Twee soorten leakage"}
+**Tijdlekkage:** een feature bevat informatie van ná het voorspeltijdstip.  
+**Preprocessinglekkage:** een transformatie leert iets uit validatie- of testgegevens voordat het model wordt beoordeeld. Beide kunnen de evaluatie onrealistisch optimistisch maken.
 :::
 
-::: callout-tip
-Begin met eenvoudige features voordat complexe features worden gebouwd.
-:::
+# Features selecteren
 
-::: callout-tip
-Gebruik RFM-features voor klantanalyses.
-:::
+Niet elke nieuwe kolom maakt een model beter. Bij **feature selection** onderzoeken we welke kenmerken informatief, stabiel, beschikbaar en verantwoord zijn. Dat verschilt van feature engineering: daarbij *maken of transformeren* we kenmerken; bij selection *kiezen* we welke we gebruiken.
 
-::: callout-tip
-Gebruik lag- en rolling-features voor tijdreeksen.
-:::
+Een hoge correlatie tussen twee kenmerken kan wijzen op redundantie, maar is geen automatische reden om er één te verwijderen. Kijk ook naar modeltype, interpretatie, ontbrekende waarden, beschikbaarheid bij voorspellen en prestaties op onafhankelijke gegevens. Selectie op basis van een target hoort uitsluitend binnen de trainingsprocedure plaats te vinden.
 
-::: callout-tip
-Controleer op data leakage.
-:::
+# De featurematrix samenstellen
 
-::: callout-tip
-Gebruik DuckDB voor aggregatie-features.
-:::
+De uitkomst is een tabel met **één rij per klant en peildatum**. De kolommen bevatten uitsluitend kenmerken die toen beschikbaar waren. We laten een aantal belangrijke kolommen zien:
 
-::: callout-tip
-Gebruik Polars voor schaalbare feature-engineering pipelines.
-:::
+```{python}
+#| label: final-feature-matrix
+feature_cols = [
+    "customer_id", "country", "recency_days", "frequency_30d",
+    "frequency_90d", "monetary_90d", "avg_order_value_90d",
+    "log_monetary_90d", "no_order_90d"
+]
+feature_matrix = features[feature_cols].copy()
+feature_matrix.insert(1, "as_of_date", cutoff)
+print(feature_matrix.head().round(2))
+assert len(feature_matrix) == customers["customer_id"].nunique()
+assert feature_matrix["customer_id"].is_unique
+```
 
-## Samenvatting
+We hebben nu **kenmerken**, nog geen getraind model. Voor training moet een aparte targetkolom worden berekend uit de periode na de peildatum. Daarna zijn meerdere historische peildata nodig om een geloofwaardige train/test-evaluatie mogelijk te maken.
 
-In dit hoofdstuk heb je geleerd:
+# Dezelfde aggregatie in Polars en DuckDB
 
--   wat feature engineering is;
--   waarom features belangrijker kunnen zijn dan algoritmen;
--   hoe datumfeatures worden gemaakt;
--   hoe aggregatiefeatures werken;
--   wat RFM-analyse is;
--   hoe lag- en rolling-features worden gebruikt;
--   hoe encoding werkt;
--   waarom feature scaling belangrijk is;
--   hoe feature selection wordt toegepast;
--   hoe DuckDB en Polars worden ingezet voor feature engineering.
+De keuze voor een tool verandert de definitie van een feature niet. Hieronder berekenen we dezelfde historische omzet per klant in Polars en DuckDB. De filter op de peildatum staat bewust **vóór** de aggregatie.
 
-Feature Engineering vormt vaak het verschil tussen een gemiddeld en een uitstekend model. Goede features leggen patronen bloot die anders verborgen zouden blijven en vormen daarmee de kern van moderne analytics en machine learning.
+```{python}
+#| label: compare-engines
+orders_pl = pl.from_pandas(orders)
+polars_totals = (
+    orders_pl.filter(pl.col("order_date") < cutoff)
+    .group_by("customer_id")
+    .agg(pl.col("sales").sum().alias("historical_revenue"))
+    .sort("customer_id")
+)
+print(polars_totals.head())
 
-In het volgende hoofdstuk behandelen we **Time Series Analytics**, waarin we trends, seizoenspatronen, forecasting-features en tijdsafhankelijke analyse verder uitwerken
+sql_totals = duckdb.sql("""
+    SELECT customer_id, SUM(sales) AS historical_revenue
+    FROM orders
+    WHERE order_date < TIMESTAMP '2026-10-01'
+    GROUP BY customer_id
+    ORDER BY customer_id
+""").df()
+print(sql_totals.head())
+```
+
+Voor grote datasets kun je dezelfde logica toepassen op Parquet-bestanden. Het belangrijkste is dat de **peildatum, filterregels en definities** in iedere implementatie gelijk blijven.
+
+# Samenvatting
+
+Feature engineering vertaalt ruwe gegevens naar kenmerken die een model kunnen helpen. In de retailcase maakten we onder meer RFM-, gedrags-, datum- en aggregatiefeatures en zagen we hoe logtransformaties, categorische encoding en historische vensters werken.
+
+De belangrijkste les is eenvoudig: **een feature moet niet alleen relevant zijn, maar ook op het voorspeltijdstip beschikbaar zijn**. Pas dan kan een model eerlijk worden getraind en beoordeeld. In het volgende hoofdstuk, *Time Series Analytics*, gaan we dieper in op tijdsafhankelijke patronen, lags en rolling-vensters.
+
+# Bronnen en technische toelichting
+
+De gegevens en statistische grafieken zijn synthetisch en met Python/Plotnine gemaakt. De Mermaid-diagrammen gebruiken de vaste huisstijl; hun broncode wordt in de gerenderde versie verborgen. Er zijn geen AI-gegenereerde afbeeldingen gebruikt.
+
+- [Quarto: code-uitvoer en echo-instellingen](https://quarto.org/docs/computations/execution-options.html)
+- [Polars: ISO-weekdagen](https://docs.pola.rs/api/python/stable/reference/expressions/api/polars.Expr.dt.weekday.html)
+- [Polars: rolling mean](https://docs.pola.rs/api/python/stable/reference/expressions/api/polars.Expr.rolling_mean.html)
+- [scikit-learn: preprocessing en data leakage](https://scikit-learn.org/stable/common_pitfalls.html)

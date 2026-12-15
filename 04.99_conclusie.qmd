@@ -1,422 +1,68 @@
 ---
-title: "Conclusie Van Deel IV"
+title: "Conclusie van Deel IV"
+subtitle: "Van betrouwbare gegevens naar verantwoorde inzichten"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
 ---
 
-In Deel III hebben we geleerd hoe data wordt verzameld, opgeslagen, getransformeerd en beschikbaar gemaakt voor analyse.
+# Van betrouwbare data naar betrouwbare beslissingen
 
-Aan het einde van dat deel beschikten we over:
+Deel IV begon bij een fundamentele vraag: hoe maken we van gegevens inzichten waarop we kunnen vertrouwen? In de hoofdstukken die volgden, onderzochten we data, ontwikkelden we kenmerken, herkenden we patronen en bouwden we modellen. Maar de belangrijkste les is niet dat we steeds meer technieken beheersen. Het is dat iedere analyse alleen waarde heeft wanneer de uitgangspunten helder zijn, de resultaten controleerbaar blijven en de toepassing past bij een echte vraag.
 
-```text
-Betrouwbare data
-```
+De doorlopende retailcase maakte dat concreet. Dezelfde klant- en transactiegegevens konden worden gebruikt om omzetontwikkelingen te begrijpen, klantgedrag te beschrijven, producten aan te bevelen en toekomstige aankopen te voorspellen. De gekozen techniek veranderde per vraag. De eisen aan datakwaliteit, tijdscorrectheid en interpretatie bleven bestaan.
 
-In Deel IV hebben we geleerd hoe die data wordt omgezet in:
+# De belangrijkste inzichten uit Deel IV
 
-```text
-Inzichten
+## Begin met de vraag, niet met het algoritme
 
-Voorspellingen
+Een visualisatie, segmentatie of voorspellend model is een middel. Voordat we een methode kiezen, moeten we weten welke beslissing of welk inzicht nodig is. Een eenvoudige aggregatie kan voldoende zijn; een complex model is niet automatisch beter.
 
-Besluitvorming
-```
+## Begrijp de gegevens voordat je voorspelt
 
-Daarmee hebben we de stap gezet van:
+Exploratieve analyse en statistische grondslagen helpen om verdelingen, ontbrekende waarden, uitschieters en verbanden te herkennen. Correlatie is geen bewijs voor causaliteit. Een opvallend patroon is bovendien niet vanzelf een fout of een kans: context en validatie blijven noodzakelijk.
 
-```text
-Data Engineering
-```
+## Goede features bepalen wat een model kan leren
 
-naar:
+Recency, Frequency en Monetary lieten zien hoe ruwe transacties kunnen worden omgezet naar betekenisvolle kenmerken. Daarbij is niet alleen de berekening belangrijk, maar ook het **voorspeltijdstip**. Een feature die toekomstige informatie bevat, kan indrukwekkende maar onrealistische resultaten opleveren.
 
-```text
-Analytics & Data Science
-```
+## Beoordeel modellen in plaats van alleen scores te verzamelen
 
----
+Een baseline, een onafhankelijke evaluatieperiode en passende maatstaven zijn onmisbaar. Bij regressie kijken we bijvoorbeeld naar de omvang van voorspelfouten; bij classificatie naar de aard van fouten, de rangschikking en de kwaliteit van kansschattingen. Welke maatstaf vooropstaat, hangt af van de zakelijke vraag en de gevolgen van verkeerde voorspellingen.
 
-## Van Data Naar Waarde
+## Maak analyses reproduceerbaar en herbruikbaar
 
-Data op zichzelf heeft beperkte waarde.
+Een werkend notebook is nog geen beheerste oplossing. Pipelines helpen om preprocessing en modeltraining consistent uit te voeren. Feature Stores en versiebeheer helpen om definities en historische waarden terug te vinden. Monitoring maakt zichtbaar wanneer gegevens of resultaten veranderen. Geen enkel hulpmiddel vervangt echter duidelijke verantwoordelijkheden en een zorgvuldige werkwijze.
 
-Pas wanneer data leidt tot betere beslissingen ontstaat echte businesswaarde.
+# Waarom goede features vaak belangrijker zijn dan modelcomplexiteit
 
-Gedurende dit deel hebben we daarom geleerd hoe we:
+Een ingewikkeld algoritme kan geen betrouwbare voorspellingen maken uit verkeerd gedefinieerde of niet-beschikbare kenmerken. Het is daarom verstandig eerst te investeren in begrijpelijke features, juiste historische vensters en een goede baseline. Pas daarna beoordelen we of extra modelcomplexiteit voldoende verbetering oplevert.
 
-- patronen ontdekken;
-- afwijkingen herkennen;
-- gedrag analyseren;
-- segmenten identificeren;
-- voorspellingen maken;
-- machine-learningmodellen ontwikkelen.
+Dat betekent niet dat eenvoudige modellen altijd winnen. Het betekent dat complexiteit een onderbouwde keuze moet zijn. Wanneer een uitgebreider model nauwelijks beter presteert, maar wel moeilijker te onderhouden en uit te leggen is, kan de eenvoudigere oplossing de voorkeur verdienen.
 
----
+# Data Engineering en Data Science versterken elkaar
 
-## De Analytics Reis
+Deel III richtte zich op het betrouwbaar verwerken en beschikbaar maken van data. Deel IV gebruikte die basis voor analyse en modellering. De grens tussen beide is niet absoluut: Data Science stelt eisen aan tijdscorrectheid, beschikbaarheid en kwaliteit; Data Engineering heeft inzicht nodig in de manier waarop gegevens worden gebruikt.
 
-De opbouw van Deel IV volgde bewust dezelfde volgorde als een echt data science-project.
+Een goed georganiseerde samenwerking voorkomt dat teams dezelfde features verschillend berekenen of dat trainingsgegevens niet overeenkomen met de gegevens tijdens productiegebruik. Betrouwbare analyses zijn daarmee niet uitsluitend het resultaat van een goed algoritme, maar van een samenhangende gegevensketen.
 
-We begonnen met:
+# Van technische kwaliteit naar zakelijke betekenis
 
-```text
-Exploratory Data Analysis
-```
+In hoofdstuk 65 brachten we de retailtoepassingen samen en onderzochten we hoe modeluitkomsten kunnen bijdragen aan beslissingen. Die afweging herhalen we hier niet. De bredere les is dat **voorspellen, beslissen en beïnvloeden verschillende stappen zijn**.
 
-om data te begrijpen.
+Een model kan goed voorspellen welke klanten opnieuw bestellen, zonder te bewijzen dat een campagne bij hen extra omzet veroorzaakt. Een technisch correct resultaat kan dus nog steeds onvoldoende zijn om een bepaalde actie te rechtvaardigen. De uiteindelijke waarde vraagt om een expliciet doel, een passende toepassing en een manier om het effect te toetsen.
 
-Daarna onderzochten we:
+# Van werkende naar schaalbare oplossingen
 
-```text
-Statistiek
+Een oplossing die op een kleine oefendataset goed werkt, kan bij grotere volumes andere eisen stellen. Meer data, meer gebruikers en frequentere updates brengen vragen mee over rekentijd, opslag, kosten en betrouwbaarheid.
 
-Correlaties
+Dat vormt de overgang naar **Deel V: Performance & Optimization**. Daar verschuift de aandacht van *wat* een verwerking of model oplevert naar *hoe efficiënt en beheersbaar* de onderliggende systemen dat resultaat kunnen produceren. Denk aan het herkennen van knelpunten, het beperken van onnodig werk en het maken van bewuste afwegingen tussen snelheid, schaalbaarheid en kosten.
 
-Hypothesetoetsing
-```
+Optimalisatie heeft pas betekenis wanneer duidelijk is welke uitkomst behouden moet blijven. Een snellere pipeline die andere of onjuiste resultaten produceert, is geen verbetering.
 
-om objectieve inzichten te verkrijgen.
+# Afsluiting
 
-Vervolgens hebben we geleerd hoe we:
+De belangrijkste opbrengst van Deel IV is een manier van denken: begin met een heldere vraag, onderzoek de gegevens, ontwikkel tijdscorrecte kenmerken, kies een passende methode en toets de resultaten eerlijk. Maak de uitkomsten reproduceerbaar en verbind ze pas daarna aan een besluit.
 
-```text
-Features
-```
-
-bouwen die gegevens geschikt maken voor machine learning.
-
-Daarna zijn we verder gegaan naar:
-
-```text
-Time Series Analytics
-
-Anomaly Detection
-
-Segmentatie
-
-Recommendation Systems
-```
-
-waarbij we patronen en gedrag analyseerden.
-
-Tot slot hebben we voorspellende modellen ontwikkeld en deze ondergebracht in:
-
-```text
-Machine Learning Pipelines
-
-Feature Stores
-
-Productieklaar ontwerp
-```
-
----
-
-## Wat Heb Je Geleerd?
-
-Na afronding van Deel IV kun je:
-
-### Data Verkennen
-
-- datasets onderzoeken;
-- patronen ontdekken;
-- distributies analyseren;
-- datakwaliteit beoordelen.
-
----
-
-### Statistische Analyses Uitvoeren
-
-- gemiddelden interpreteren;
-- correlaties onderzoeken;
-- hypotheses toetsen;
-- onzekerheid begrijpen.
-
----
-
-### Features Ontwerpen
-
-- datums transformeren;
-- aggregaties bouwen;
-- lag-features ontwikkelen;
-- rolling statistics toepassen.
-
----
-
-### Gedrag Analyseren
-
-- anomalieën detecteren;
-- segmenten identificeren;
-- gebruikspatronen ontdekken;
-- aanbevelingen genereren.
-
----
-
-### Voorspellende Oplossingen Bouwen
-
-- regressiemodellen ontwikkelen;
-- classificatiemodellen gebruiken;
-- forecasting-oplossingen ontwerpen;
-- voorspellingen evalueren.
-
----
-
-### Machine Learning Operationaliseren
-
-- pipelines bouwen;
-- modellen beheren;
-- features centraliseren;
-- modelkwaliteit bewaken.
-
----
-
-## Van Beschrijvend Naar Voorspellend
-
-Een belangrijk thema binnen dit deel was de evolutie van analytics.
-
-We begonnen met:
-
-```text
-Descriptive Analytics
-
-Wat gebeurde er?
-```
-
----
-
-Daarna:
-
-```text
-Diagnostic Analytics
-
-Waarom gebeurde het?
-```
-
----
-
-Vervolgens:
-
-```text
-Predictive Analytics
-
-Wat gaat waarschijnlijk gebeuren?
-```
-
----
-
-En uiteindelijk:
-
-```text
-Machine Learning
-
-Hoe kunnen systemen
-zelf patronen ontdekken?
-```
-
----
-
-## De Moderne Analytics Stack
-
-Gedurende Deel IV zijn we steeds teruggekomen op dezelfde moderne stack:
-
-```{mermaid}
-flowchart TD
-    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Bronze / Silver / Gold")]
-    C[("Bronze / Silver / Gold")] --> D["DuckDB"]
-    D["DuckDB"] --> E["Polars"]
-    E["Polars"] --> F["Analytics"]
-    F["Analytics"] --> G["Machine Learning"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E,F,G proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
-Deze architectuur combineert:
-
-- flexibiliteit;
-- schaalbaarheid;
-- snelheid;
-- lage kosten;
-- reproduceerbaarheid.
-
----
-
-## De Belangrijkste Les
-
-Misschien is de belangrijkste les van Deel IV:
-
-```text
-Machine Learning begint niet bij modellen.
-```
-
-Veel succesvolle projecten danken hun resultaten aan:
-
-- goede data;
-- sterke feature engineering;
-- degelijke statistiek;
-- duidelijke businessvragen.
-
-Niet aan steeds complexere algoritmen.
-
-Zoals vaak wordt gezegd:
-
-```text
-Data > Features > Modellen
-```
-
-Een eenvoudig model met uitstekende features presteert vaak beter dan een complex model met slechte features.
-
----
-
-## Van Analist Naar Data Scientist
-
-Aan het begin van Deel IV lag de focus op:
-
-```text
-Begrijpen
-```
-
-Aan het einde van Deel IV ligt de focus op:
-
-```text
-Voorspellen
-```
-
-Je hebt geleerd hoe je van:
-
-```text
-Historische data
-```
-
-komt tot:
-
-```text
-Voorspellende inzichten
-```
-
-die daadwerkelijk gebruikt kunnen worden binnen organisaties.
-
----
-
-## Vooruitblik
-
-Met Deel IV hebben we een complete moderne Analytics- en Data Science-workflow opgebouwd.
-
-Daarmee ontstaat een nieuwe uitdaging:
-
-```text
-Hoe zorgen we ervoor
-dat deze oplossingen
-ook performant blijven?
-```
-
-Een model dat uitstekend werkt op:
-
-```text
-100.000 records
-```
-
-kan vastlopen op:
-
-```text
-100 miljoen records
-```
-
-Een dashboard dat binnen enkele seconden reageert kan veranderen in een rapport dat minuten nodig heeft om te laden.
-
-Daarom verschuift de focus in het volgende deel naar:
-
-```text
-Performance Engineering
-```
-
----
-
-## Deel V – Performance & Optimization
-
-In Deel V behandelen we onder andere:
-
-### Performance & Optimization Fundamentals
-
-De basisprincipes van schaalbare analytics.
-
----
-
-### DuckDB Performance Engineering
-
-Query-optimalisatie en execution plans.
-
----
-
-### Polars Performance Engineering
-
-Lazy execution, pushdown en query-optimalisatie.
-
----
-
-### Memory Optimization
-
-Efficiënt omgaan met RAM en grote datasets.
-
----
-
-### Parallel Processing & Multithreading
-
-Moderne CPU's optimaal benutten.
-
----
-
-### Benchmarking & Performance Testing
-
-Prestaties objectief meten.
-
----
-
-### Large Scale Analytics Patterns
-
-Architecturen voor datasets van honderden gigabytes tot meerdere terabytes.
-
----
-
-### End-to-End Performance Project
-
-Een compleet optimalisatietraject van een moderne analytics-stack.
-
----
-
-## Afsluiting
-
-Deel IV heeft de brug gevormd tussen:
-
-```text
-Data Engineering
-```
-
-en:
-
-```text
-Machine Learning
-```
-
-Je hebt geleerd hoe organisaties data gebruiken om:
-
-- inzichten te verkrijgen;
-- risico's te voorspellen;
-- processen te optimaliseren;
-- betere beslissingen te nemen.
-
-Met deze kennis beschik je over de volledige analytische laag van een moderne data-stack.
-
-In het volgende deel bouwen we daarop voort en leren we hoe dezelfde oplossingen ook efficiënt kunnen blijven functioneren wanneer datasets groeien van duizenden records naar miljarden observaties.
-
-Dat is de stap van:
-
-```text
-Werkende oplossingen
-```
-
-naar:
-
-```text
-Schaalbare oplossingen.
-```
+**Betrouwbare Data Science gaat niet over het toepassen van zoveel mogelijk modellen, maar over het leveren van inzichten die uitlegbaar, toetsbaar en bruikbaar zijn.** Met die basis kunnen we in Deel V onderzoeken hoe dezelfde oplossingen ook bij groeiende volumes efficiënt blijven functioneren.

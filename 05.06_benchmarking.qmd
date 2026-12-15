@@ -14,84 +14,15 @@ In de voorgaande hoofdstukken hebben we gezien hoe prestaties kunnen worden verb
 - partitionering;
 - Parquet.
 
-Maar er bestaat een fundamentele regel binnen Performance Engineering:
+Maar er bestaat een fundamentele regel binnen Performance Engineering: **je kunt niet optimaliseren wat je niet meet.**
 
-```text
-Je kunt niet optimaliseren
-wat je niet meet.
-```
+Veel performanceproblemen worden opgelost op basis van aannames: "deze query voelt langzaam", "deze join lijkt duur", "deze hardware is waarschijnlijk te traag". In professionele omgevingen wordt echter niet gegokt; daar wordt gemeten. Dit proces noemen we Benchmarking en Performance Testing.
 
-Veel performanceproblemen worden opgelost op basis van aannames:
+## Benchmarking En Performance Testing
 
-```text
-Deze query voelt langzaam.
+Benchmarking is het systematisch meten en vergelijken van prestaties. Het doel is niet in de eerste plaats iets sneller maken, maar eerst begrijpen waar tijd verloren gaat. Pas daarna volgt het optimaliseren.
 
-Deze join lijkt duur.
-
-Deze hardware is waarschijnlijk te traag.
-```
-
-In professionele omgevingen wordt echter niet gegokt.
-
-Daar wordt gemeten.
-
-Dit proces noemen we:
-
-```text
-Benchmarking
-```
-
-en
-
-```text
-Performance Testing
-```
-
----
-
-## Wat Is Benchmarking?
-
-### Definitie
-
-Benchmarking is het systematisch meten en vergelijken van prestaties.
-
----
-
-### Doel
-
-Niet:
-
-```text
-Sneller maken
-```
-
----
-
-Maar eerst:
-
-```text
-Begrijpen waar tijd verloren gaat
-```
-
----
-
-### Daarna
-
-```text
-Optimaliseren
-```
-
----
-
-## Wat Is Performance Testing?
-
-### Definitie
-
-Performance Testing onderzoekt hoe een systeem zich gedraagt onder verschillende omstandigheden.
-
----
-
-### Voorbeelden
+Performance Testing onderzoekt hoe een systeem zich gedraagt onder verschillende omstandigheden. De centrale vraag is: hoe presteert het systeem onder belasting? Voorbeelden van zulke omstandigheden zijn:
 
 - grotere datasets;
 - meer gebruikers;
@@ -99,22 +30,9 @@ Performance Testing onderzoekt hoe een systeem zich gedraagt onder verschillende
 - minder geheugen;
 - meer CPU-cores.
 
----
+## Eerst Meten, Dan Optimaliseren
 
-### Vraag
-
-```text
-Hoe presteert het systeem
-onder belasting?
-```
-
----
-
-## Waarom Meten Belangrijk Is
-
-### Situatie
-
-Query:
+Neem de volgende query:
 
 ```sql
 SELECT
@@ -124,60 +42,11 @@ FROM sales
 GROUP BY country;
 ```
 
----
+Het gevoel zegt: deze query is langzaam. De werkelijkheid kan zijn dat 95% van de tijd wordt besteed aan het lezen van data, niet aan de query zelf. Zonder meting wordt dan de verkeerde kant geoptimaliseerd.
 
-### Gevoel
-
-```text
-Deze query is langzaam.
-```
-
----
-
-### Werkelijkheid
-
-Misschien wordt:
-
-```text
-95% van de tijd besteed
-aan het lezen van data
-```
-
----
-
-Niet aan de query zelf.
-
----
-
-## De Wet Van Performance Engineering
-
-### Eerst
-
-```text
-Meten
-```
-
----
-
-### Daarna
-
-```text
-Analyseren
-```
-
----
-
-### Pas Dan
-
-```text
-Optimaliseren
-```
-
----
+Daarom geldt de wet van Performance Engineering: eerst **meten**, daarna **analyseren**, pas dan **optimaliseren**.
 
 ## Wat Moet Je Meten?
-
-### Overzicht
 
 | Metric | Beschrijving |
 |------------|------------|
@@ -188,243 +57,39 @@ Optimaliseren
 | Throughput | records per seconde |
 | Latency | reactietijd |
 
----
+**Runtime.** Dit is de meest gebruikte metric. Query A duurt bijvoorbeeld 5 seconden en Query B 20 seconden; de eerste vergelijking is dan eenvoudig: welke is sneller?
 
-## Runtime
+**CPU-gebruik.** Dit geeft aan hoeveel processorkracht wordt gebruikt, bijvoorbeeld 20% of 95%. Laag CPU-gebruik kan wijzen op een I/O-bottleneck.
 
-### Meest Gebruikte Metric
+**Memory Usage.** Sommige optimalisaties verminderen de runtime, maar verhogen het geheugenverbruik, bijvoorbeeld van 8 GB naar 64 GB. Het is altijd een afweging tussen prestaties en resources.
 
-Voorbeeld:
+**I/O.** Hier meet je hoeveel data wordt gelezen, bijvoorbeeld 2 GB versus 200 GB. Deze metric is vaak belangrijker dan CPU.
 
-```text
-Query A:
+**Throughput.** Het aantal verwerkte records per tijdseenheid, bijvoorbeeld 5 miljoen records per seconde. Throughput wordt vooral gebruikt bij ETL, streaming en analytics.
 
-5 seconden
-```
+**Latency.** De reactietijd, bijvoorbeeld 150 milliseconden. Latency is belangrijk voor API's, dashboards en realtime modellen.
 
----
+## Baselines En De Benchmarkcyclus
 
-```text
-Query B:
+Een baseline-meting wordt altijd eerst uitgevoerd, voordat optimalisaties worden doorgevoerd. Een baseline van bijvoorbeeld 120 seconden runtime wordt later gebruikt als vergelijkingspunt voor iedere verbetering.
 
-20 seconden
-```
-
----
-
-### Eerste Vergelijking
-
-Welke is sneller?
-
----
-
-## CPU Gebruik
-
-### Definitie
-
-Hoeveel processorkracht wordt gebruikt.
-
----
-
-### Voorbeeld
-
-```text
-20%
-```
-
----
-
-of:
-
-```text
-95%
-```
-
----
-
-### Interpretatie
-
-Laag CPU-gebruik kan betekenen:
-
-```text
-I/O bottleneck
-```
-
----
-
-## Memory Usage
-
-### Waarom Belangrijk?
-
-Sommige optimalisaties verminderen runtime.
-
-Maar verhogen geheugenverbruik.
-
----
-
-### Voorbeeld
-
-```text
-8 GB
-```
-
-versus
-
-```text
-64 GB
-```
-
----
-
-### Afweging
-
-Prestaties versus resources.
-
----
-
-## I/O Metingen
-
-### Wat Meten?
-
-Hoeveel data wordt gelezen.
-
----
-
-#### Voorbeeld
-
-```text
-2 GB gelezen
-```
-
----
-
-versus:
-
-```text
-200 GB gelezen
-```
-
----
-
-### Vaak Belangrijker Dan CPU
-
----
-
-## Throughput
-
-### Definitie
-
-Aantal verwerkte records per tijdseenheid.
-
----
-
-#### Voorbeeld
-
-```text
-5 miljoen records/seconde
-```
-
----
-
-### Gebruik
-
-ETL
-
-Streaming
-
-Analytics
-
----
-
-## Latency
-
-### Definitie
-
-Reactietijd.
-
----
-
-#### Voorbeeld
-
-```text
-150 milliseconden
-```
-
----
-
-### Belangrijk Voor
-
-- API's;
-- dashboards;
-- realtime modellen.
-
----
-
-## Baseline Metingen
-
-### Altijd Eerst
-
-Voordat optimalisaties worden uitgevoerd.
-
----
-
-#### Voorbeeld
-
-```text
-Runtime:
-
-120 seconden
-```
-
----
-
-### Baseline
-
-Wordt later gebruikt voor vergelijking.
-
----
-
-## Benchmark Workflow
-
-### Proces
+Daarna volgt een vaste cyclus: vanaf de baseline wordt gemeten, geoptimaliseerd, opnieuw gemeten en vergeleken. De aanbevolen moderne benchmarkstrategie sluit die cyclus af met het documenteren van de resultaten:
 
 ```{mermaid}
 flowchart TD
-    A["Baseline"] --> B["Optimalisatie"]
-    B["Optimalisatie"] --> C["Nieuwe Meting"]
-    C["Nieuwe Meting"] --> D["Vergelijking"]
+    A["Baseline"] --> B["Meten"]
+    B["Meten"] --> C["Optimaliseren"]
+    C["Optimaliseren"] --> D["Meten"]
+    D["Meten"] --> E["Vergelijken"]
+    E["Vergelijken"] --> F["Documenteren"]
 classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
+class A,B,C,D,E,F proc
 
 ```
 
----
+## Herhaalbaarheid En Testomstandigheden
 
-## Herhaalbaarheid
-
-### Belangrijk
-
-Benchmarkresultaten moeten reproduceerbaar zijn.
-
----
-
-### Vermijd
-
-```text
-Vandaag testen
-
-Volgende week vergelijken
-```
-
----
-
-zonder dezelfde omstandigheden.
-
----
-
-## Testomstandigheden
-
-### Documenteer
+Benchmarkresultaten moeten reproduceerbaar zijn. Vermijd daarom vandaag testen en volgende week vergelijken zonder dezelfde omstandigheden. Documenteer bij iedere meting:
 
 - CPU;
 - geheugen;
@@ -432,43 +97,13 @@ zonder dezelfde omstandigheden.
 - DuckDB-versie;
 - Polars-versie.
 
----
+Zonder deze gegevens worden vergelijkingen onbetrouwbaar.
 
-### Anders
+## Micro- En Macrobenchmarks
 
-Vergelijkingen worden onbetrouwbaar.
+Een microbenchmark is een kleine meting die specifieke code vergelijkt, bijvoorbeeld `group_by()` tegen `join()`.
 
----
-
-## Micro Benchmarks
-
-### Kleine Metingen
-
-Bijvoorbeeld:
-
-```python
-group_by()
-```
-
-tegen:
-
-```python
-join()
-```
-
----
-
-### Doel
-
-Specifieke code vergelijken.
-
----
-
-## Macro Benchmarks
-
-### Volledige Workflow
-
-Bijvoorbeeld:
+Een macrobenchmark meet een volledige workflow en is daardoor praktijkgerichter. Bijvoorbeeld:
 
 ```{mermaid}
 flowchart TD
@@ -481,74 +116,15 @@ class A storage
 
 ```
 
----
+## Cold Cache En Warm Cache
 
-### Praktijkgerichter
+Bij de eerste run, de cold cache, staat de data nog niet in de cache. Bestanden worden van schijf gelezen, waardoor deze run vaak trager is. Bij de tweede run, de warm cache, bevinden de bestanden zich al in het geheugen en is de uitvoering vaak veel sneller.
 
----
-
-## Cold Cache
-
-### Eerste Run
-
-Data nog niet in cache.
-
----
-
-#### Situatie
-
-```text
-Bestanden worden
-van schijf gelezen
-```
-
----
-
-### Vaak Trager
-
----
-
-## Warm Cache
-
-### Tweede Run
-
-Bestanden bevinden zich al in geheugen.
-
----
-
-### Vaak Veel Sneller
-
----
-
-## Waarom Dit Belangrijk Is
-
-### Voorbeeld
-
-Eerste run:
-
-```text
-20 seconden
-```
-
----
-
-Tweede run:
-
-```text
-3 seconden
-```
-
----
-
-Beide cijfers kunnen correct zijn.
-
----
+Dit is belangrijk voor de interpretatie van resultaten. De eerste run kan bijvoorbeeld 20 seconden duren en de tweede run 3 seconden. **Beide cijfers kunnen correct zijn**; het gaat erom dat je weet welk scenario je meet.
 
 ## Benchmarking Van DuckDB
 
-### EXPLAIN ANALYZE
-
-Gebruik:
+Voor DuckDB-workloads gebruik je `EXPLAIN ANALYZE`:
 
 ```sql
 EXPLAIN ANALYZE
@@ -559,53 +135,15 @@ FROM sales
 GROUP BY country;
 ```
 
----
-
-### Toont
-
-- operators;
-- runtime;
-- verwerking.
-
----
-
-## DuckDB Profiling
-
-### Query Analyse
-
-Controleer:
-
-```text
-Scan
-
-Filter
-
-Join
-
-Aggregate
-
-Sort
-```
-
----
-
-### Vind De Bottleneck
-
----
+Dit toont de operators, de runtime en de verwerking per stap. Bij het profilen van de query controleer je de operators Scan, Filter, Join, Aggregate en Sort, met als doel de bottleneck te vinden.
 
 ## Benchmarking Van Polars
 
-### Tijd Meten
+In Python meet je de runtime eenvoudig met de module `time`:
 
 ```python
 import time
-```
 
----
-
-#### Voorbeeld
-
-```python
 start = time.time()
 
 ...
@@ -613,163 +151,21 @@ start = time.time()
 end = time.time()
 ```
 
----
+Een goede benchmark voor Polars vergelijkt eager en lazy execution: `read_parquet()` tegen `scan_parquet()`. Meet daarbij niet alleen de runtime, maar ook het geheugen en de CPU.
 
-### Resultaat
+## Partitionering En Joins Testen
 
-Runtime meten.
+Bij het testen van partitionering vergelijk je twee queries: Query 1 op ongepartitioneerde data en Query 2 op gepartitioneerde data. Meet daarbij runtime, geheugen en I/O.
 
----
+Bij join-benchmarking vergelijk je een gewone `JOIN` tegen `JOIN + filters`. Het resultaat is een objectieve prestatievergelijking.
 
-## Lazy Versus Eager
+## Load, Stress En Scalability Testing
 
-### Goede Benchmark
+**Load Testing.** Hierbij wordt steeds meer belasting toegevoegd, bijvoorbeeld 1 miljoen, 10 miljoen en 100 miljoen records. De vraag is: hoe schaalt de oplossing?
 
-Vergelijk:
+**Stress Testing.** Dit is een extreem scenario dat onderzoekt wanneer het systeem breekt, bijvoorbeeld 500 GB Parquet op een machine met 16 GB RAM. Het doel is limieten vinden.
 
-```python
-read_parquet()
-```
-
----
-
-tegen:
-
-```python
-scan_parquet()
-```
-
----
-
-### Meet
-
-- runtime;
-- geheugen;
-- CPU.
-
----
-
-## Partitionering Testen
-
-### Benchmark
-
-Query 1:
-
-```text
-Ongepartitioneerd
-```
-
----
-
-Query 2:
-
-```text
-Gepartitioneerd
-```
-
----
-
-### Meet
-
-```text
-Runtime
-
-Geheugen
-
-I/O
-```
-
----
-
-## Join Benchmarking
-
-### Vergelijk
-
-```sql
-JOIN
-```
-
----
-
-tegen:
-
-```sql
-JOIN + filters
-```
-
----
-
-### Resultaat
-
-Objectieve prestatievergelijking.
-
----
-
-## Load Testing
-
-### Definitie
-
-Steeds meer belasting toevoegen.
-
----
-
-#### Bijvoorbeeld
-
-```text
-1 miljoen records
-
-10 miljoen records
-
-100 miljoen records
-```
-
----
-
-### Vraag
-
-Hoe schaalt de oplossing?
-
----
-
-## Stress Testing
-
-### Extreem Scenario
-
-Wanneer breekt het systeem?
-
----
-
-#### Voorbeeld
-
-```text
-500 GB Parquet
-```
-
----
-
-op:
-
-```text
-16 GB RAM
-```
-
----
-
-### Doel
-
-Limieten vinden.
-
----
-
-## Scalability Testing
-
-### Onderzoek
-
-Wat gebeurt wanneer data groeit?
-
----
-
-#### Voorbeeld
+**Scalability Testing.** Dit onderzoekt wat er gebeurt wanneer data groeit:
 
 | Records | Runtime |
 |------------|------------|
@@ -777,104 +173,22 @@ Wat gebeurt wanneer data groeit?
 | 10 miljoen | 8 sec |
 | 100 miljoen | 85 sec |
 
----
+De analysevraag is of de performance acceptabel meegroeit.
 
-### Analyse
+## Benchmarkinfrastructuur
 
-Groeit performance acceptabel mee?
+De omgeving waarin wordt gebenchmarkt bepaalt mede hoe betrouwbaar de resultaten zijn:
 
----
+- **Lokale machine**: eenvoudig en goedkoop, maar met wisselende resultaten.
+- **Dedicated omgeving**: de productiebenadering, waarbij op vaste hardware wordt gebenchmarkt; dit levert betrouwbaardere resultaten op.
 
-## Benchmarking Infrastructure
+## Benchmarking In De Praktijk
 
-### Lokale Machine
+**DuckDB versus Pandas.** Een voorbeeldbenchmark analyseert 100 miljoen records en meet daarbij runtime, geheugen en CPU. De conclusie wordt dan niet gebaseerd op gevoel, maar op getallen.
 
-Voordelen:
+**Performance dashboard.** In grote omgevingen worden querytijd, CPU, geheugen, I/O en throughput continu gemonitord. Zo worden prestatieproblemen vroegtijdig herkend.
 
-- eenvoudig;
-- goedkoop.
-
----
-
-Nadelen:
-
-- wisselende resultaten.
-
----
-
-## Dedicated Omgeving
-
-### Productiebenadering
-
-Benchmarken op vaste hardware.
-
----
-
-### Voordeel
-
-Betrouwbaardere resultaten.
-
----
-
-## DuckDB Versus Pandas
-
-### Voorbeeld Benchmark
-
-Analyse:
-
-```text
-100 miljoen records
-```
-
----
-
-Meet:
-
-- runtime;
-- geheugen;
-- CPU.
-
----
-
-Niet:
-
-```text
-Gevoel
-```
-
----
-
-Maar:
-
-```text
-Getallen
-```
-
----
-
-## Performance Dashboard
-
-### Grote Omgevingen
-
-Monitor:
-
-- querytijd;
-- CPU;
-- geheugen;
-- I/O;
-- throughput.
-
----
-
-### Waarom?
-
-Vroegtijdig prestatieproblemen herkennen.
-
----
-
-## Benchmarking In Een Lakehouse
-
-### Workflow
+**Lakehouse.** Binnen een lakehouse is benchmarking een vaste stap in de workflow, tussen de verwerking en de optimalisatie:
 
 ```{mermaid}
 flowchart TD
@@ -889,11 +203,9 @@ class A storage
 
 ```
 
----
-
 ## Benchmark Checklist
 
-### Controleer Altijd
+Controleer bij iedere benchmark altijd:
 
 - runtime;
 - geheugen;
@@ -903,105 +215,26 @@ class A storage
 - parallelisme;
 - datasetgrootte.
 
----
-
 ## Veelgemaakte Fouten
 
-### Eén Meting Gebruiken
-
-Resultaten kunnen afwijken.
-
----
-
-### Geen Baseline Vastleggen
-
-Verbeteringen zijn niet aantoonbaar.
-
----
-
-### Cold En Warm Cache Verwarren
-
-Leidt tot misleidende conclusies.
-
----
-
-### Alleen Runtime Meten
-
-Geheugengebruik kan exploderen.
-
----
-
-### Te Vroeg Optimaliseren
-
-Meet eerst.
-
----
-
-## Moderne Benchmark Strategie
-
-### Aanbevolen
-
-```{mermaid}
-flowchart TD
-    A["Baseline"] --> B["Meten"]
-    B["Meten"] --> C["Optimaliseren"]
-    C["Optimaliseren"] --> D["Meten"]
-    D["Meten"] --> E["Vergelijken"]
-    E["Vergelijken"] --> F["Documenteren"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E,F proc
-
-```
-
----
+- **Eén meting gebruiken**: resultaten kunnen afwijken.
+- **Geen baseline vastleggen**: verbeteringen zijn niet aantoonbaar.
+- **Cold en warm cache verwarren**: leidt tot misleidende conclusies.
+- **Alleen runtime meten**: geheugengebruik kan exploderen.
+- **Te vroeg optimaliseren**: meet eerst.
 
 ## Best Practices
 
 ::: {.callout-tip}
 
-Meet eerst voordat je optimaliseert.
-
-:::
-
-::: {.callout-tip}
-
-Documenteer testomstandigheden.
-
-:::
-
-::: {.callout-tip}
-
-Vergelijk altijd met een baseline.
-
-:::
-
-::: {.callout-tip}
-
-Meet zowel runtime als geheugengebruik.
-
-:::
-
-::: {.callout-tip}
-
-Vergelijk cold-cache en warm-cache scenario's.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik EXPLAIN ANALYZE voor DuckDB-workloads.
-
-:::
-
-::: {.callout-tip}
-
-Benchmark met realistische datasets.
-
-:::
-
-::: {.callout-tip}
-
-Optimaliseer op basis van data, niet op basis van aannames.
+- Meet eerst voordat je optimaliseert.
+- Documenteer testomstandigheden.
+- Vergelijk altijd met een baseline.
+- Meet zowel runtime als geheugengebruik.
+- Vergelijk cold-cache en warm-cache scenario's.
+- Gebruik EXPLAIN ANALYZE voor DuckDB-workloads.
+- Benchmark met realistische datasets.
+- Optimaliseer op basis van data, niet op basis van aannames.
 
 :::
 

@@ -5,201 +5,30 @@ subtitle: "Architecturen en ontwerpprincipes voor datasets van honderden gigabyt
 
 ## Inleiding
 
-In de vorige hoofdstukken hebben we geleerd hoe we prestaties kunnen verbeteren met:
+In de vorige hoofdstukken hebben we geleerd hoe we prestaties kunnen verbeteren met DuckDB, Polars, geheugenoptimalisatie, multithreading en benchmarking. Toch ontstaat er vanaf een bepaalde schaal een nieuw vraagstuk: hoe ontwerp je systemen die blijven werken wanneer data blijft groeien?
 
-- DuckDB;
-- Polars;
-- geheugenoptimalisatie;
-- multithreading;
-- benchmarking.
-
-Toch ontstaat er vanaf een bepaalde schaal een nieuw vraagstuk:
-
-```text
-Hoe ontwerp je systemen
-die blijven werken wanneer
-data blijft groeien?
-```
-
-Veel oplossingen functioneren uitstekend op:
-
-```text
-10 GB
-```
-
-maar beginnen onder druk te komen bij:
-
-```text
-1 TB
-```
-
-of:
-
-```text
-100 TB
-```
-
-Large Scale Analytics richt zich daarom niet alleen op:
-
-```text
-Snelle query's
-```
-
-maar vooral op:
-
-```text
-Schaalbare architecturen
-```
-
----
+Veel oplossingen functioneren uitstekend op 10 GB, maar beginnen onder druk te komen bij 1 TB of 100 TB. Large Scale Analytics richt zich daarom niet alleen op snelle query's, maar vooral op **schaalbare architecturen**.
 
 ## Wat Is Large Scale Analytics?
 
-### Definitie
+Large Scale Analytics omvat technieken en architecturen voor het verwerken van zeer grote datasets. Typische datasets variëren van 100 GB via 1 TB en 10 TB tot 100 TB en meer. Het doel is deze datasets efficiënt te analyseren zonder dat prestaties of kosten exploderen.
 
-Large Scale Analytics omvat technieken en architecturen voor het verwerken van zeer grote datasets.
-
----
-
-### Kenmerken
-
-Typische datasets:
-
-```text
-100 GB
-
-1 TB
-
-10 TB
-
-100 TB+
-```
-
----
-
-### Doel
-
-Efficiënt analyseren zonder dat prestaties of kosten exploderen.
-
----
-
-## Wanneer Ontstaan Problemen?
-
-### Kleine Dataset
-
-```text
-5 GB
-```
-
----
-
-Vaak:
-
-```text
-Laptop
-
-+
-DuckDB
-
-+
-Parquet
-```
-
----
-
-Geen probleem.
-
----
-
-## Grote Dataset
-
-```text
-20 TB
-```
-
----
-
-Nieuwe uitdagingen:
-
-- opslag;
-- geheugen;
-- netwerk;
-- beheer;
-- kosten.
-
----
+De problemen ontstaan pas vanaf een bepaalde omvang. Een kleine dataset van 5 GB is vaak goed te verwerken met een laptop, DuckDB en Parquet; dat levert geen probleem op. Bij een grote dataset van 20 TB ontstaan nieuwe uitdagingen op het gebied van opslag, geheugen, netwerk, beheer en kosten.
 
 ## Schaalbaarheid
 
-### Horizontaal
+Er zijn twee manieren om een systeem te laten meegroeien met de data:
 
-Meer machines toevoegen.
+- **Horizontaal schalen**: meer machines toevoegen, bijvoorbeeld node 1, node 2 en node 3.
+- **Verticaal schalen**: een grotere machine gebruiken, met meer RAM, meer CPU en meer storage.
 
----
-
-```text
-Node 1
-
-Node 2
-
-Node 3
-```
-
----
-
-### Verticaal
-
-Grotere machine gebruiken.
-
----
-
-```text
-Meer RAM
-
-Meer CPU
-
-Meer Storage
-```
-
----
-
-## Moderne Realiteit
-
-Voor veel analytics workloads blijkt:
-
-```text
-Slimmere architectuur
-
->
-
-Grotere server
-```
-
----
+Voor veel analytics workloads blijkt in de moderne praktijk echter dat **een slimmere architectuur meer oplevert dan een grotere server**.
 
 ## Het Data Locality Principe
 
-### Belangrijke Regel
+De belangrijke regel luidt: breng berekeningen naar de data, niet data naar berekeningen. Data verplaatsen is namelijk duur.
 
-Breng berekeningen naar de data.
-
-Niet:
-
-```text
-Data naar berekeningen
-```
-
----
-
-### Waarom?
-
-Data verplaatsen is duur.
-
----
-
-## Voorbeeld
-
-### Slecht
+Een slechte aanpak downloadt eerst alle data en voert daarna pas de analyse uit:
 
 ```{mermaid}
 flowchart TD
@@ -209,9 +38,7 @@ class A,B proc
 
 ```
 
----
-
-### Goed
+Een goede aanpak voert de query uit bij de data en stuurt alleen het resultaat terug:
 
 ```{mermaid}
 flowchart TD
@@ -223,11 +50,9 @@ class A proc
 
 ```
 
----
+## Data Lake En Lakehouse
 
-## Data Lake Pattern
-
-### Structuur
+Het Data Lake Pattern verzamelt data uit bronnen in één centrale opslag, waarop vervolgens analytics plaatsvindt:
 
 ```{mermaid}
 flowchart TD
@@ -242,41 +67,7 @@ class B storage
 
 ```
 
----
-
-### Voordelen
-
-- goedkoop;
-- schaalbaar;
-- flexibel.
-
----
-
-## Lakehouse Pattern
-
-### Evolutie
-
-```text
-Data Lake
-
-+
-
-Data Warehouse eigenschappen
-```
-
----
-
-### Resultaat
-
-```text
-Lakehouse
-```
-
----
-
-## Waarom Lakehouses Domineren
-
-### Eigenschappen
+Een Data Lake is goedkoop, schaalbaar en flexibel. Het Lakehouse Pattern is daar een evolutie van: een Data Lake aangevuld met eigenschappen van een Data Warehouse levert een Lakehouse op. Lakehouses domineren omdat ze de volgende eigenschappen combineren:
 
 | Eigenschap | Lakehouse |
 |------------|------------|
@@ -286,11 +77,9 @@ Lakehouse
 | Machine Learning | ✅ |
 | Schaalbaarheid | ✅ |
 
----
-
 ## Medallion Architecture
 
-### Structuur
+In een Medallion Architecture wordt data stapsgewijs verbeterd, via drie lagen:
 
 ```{mermaid}
 flowchart TD
@@ -301,149 +90,25 @@ class A,B,C storage
 
 ```
 
----
+Elke laag heeft een eigen strategie:
 
-### Waarom?
+- **Bronze**: alles bewaren, zonder te optimaliseren of te transformeren. Het doel is de historische waarheid vast te leggen.
+- **Silver**: opschonen, met activiteiten als validatie, standaardisatie en deduplicatie.
+- **Gold**: analytics. Deze laag bevat geoptimaliseerde datasets voor dashboards, ML en rapporten.
 
-Data wordt stapsgewijs verbeterd.
+## Minder Data Verwerken
 
----
+De meest effectieve optimalisatie is minder data verwerken. Volgens het Data Reduction Pattern worden bijvoorbeeld 100 miljard records teruggebracht tot dagelijkse aggregaties. Het resultaat zijn veel kleinere datasets.
 
-## Bronze Strategie
+Het Aggregation Layer Pattern werkt volgens hetzelfde idee: veelgebruikte berekeningen worden vooraf uitgevoerd. Een dashboard leest dan niet miljarden transacties, maar de omzet per dag. Het voordeel is snellere dashboards.
 
-### Opslaan
+Het Materialized Views Pattern slaat veelgebruikte queryresultaten op, zoals de verkopen per dag, in plaats van ze telkens opnieuw te berekenen.
 
-Alles bewaren.
+Het Caching Pattern speelt in op het feit dat veel query's worden herhaald. Een query die de eerste keer 10 seconden duurt, kan door caching de tweede keer in 1 seconde klaar zijn.
 
----
+## Analytische Modellering
 
-Niet optimaliseren.
-
-Niet transformeren.
-
----
-
-### Doel
-
-Historische waarheid.
-
----
-
-## Silver Strategie
-
-### Doel
-
-Opschonen.
-
----
-
-Activiteiten:
-
-- validatie;
-- standaardisatie;
-- deduplicatie.
-
----
-
-## Gold Strategie
-
-### Doel
-
-Analytics.
-
----
-
-Bevat:
-
-```text
-Geoptimaliseerde datasets
-```
-
-voor:
-
-- dashboards;
-- ML;
-- rapporten.
-
----
-
-## Data Reduction Pattern
-
-### Meest Effectieve Optimalisatie
-
-Minder data verwerken.
-
----
-
-#### Voorbeeld
-
-```text
-100 miljard records
-```
-
----
-
-wordt:
-
-```text
-Dagelijkse aggregaties
-```
-
----
-
-### Resultaat
-
-Veel kleinere datasets.
-
----
-
-## Aggregation Layer Pattern
-
-### Idee
-
-Veelgebruikte berekeningen vooraf uitvoeren.
-
----
-
-### Voorbeeld
-
-Niet:
-
-```text
-Miljarden transacties
-```
-
----
-
-Maar:
-
-```text
-Omzet per dag
-```
-
----
-
-### Voordeel
-
-Snellere dashboards.
-
----
-
-## Star Schema Pattern
-
-### Analytische Modellering
-
-```{mermaid}
-flowchart TD
-    A["Fact Table"] --> B["Dimension Tables"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
-```
-
----
-
-### Voorbeeld
+Het Star Schema Pattern is de klassieke vorm van analytische modellering: een centrale fact table verwijst naar dimension tables. In het voorbeeld hieronder verwijst de fact table `Sales` naar de dimensies `Customer`, `Product` en `Date`:
 
 ```{mermaid}
 flowchart TD
@@ -455,418 +120,56 @@ class A,B,C,D proc
 
 ```
 
----
+Een star schema maakt BI-workloads efficiënt. Het Wide Table Pattern is een alternatief: één grote verrijkte tabel. Het voordeel is dat er minder joins nodig zijn; het nadeel is dat er meer opslag nodig is.
 
-### Waarom?
+## Partitionering
 
-Efficiënte BI-workloads.
-
----
-
-## Wide Table Pattern
-
-### Alternatief
-
-Grote verrijkte tabel.
-
----
-
-#### Voordeel
-
-Minder joins.
-
----
-
-#### Nadeel
-
-Meer opslag.
-
----
-
-## Partitioning Pattern
-
-### Belangrijkste Schaalbaarheidstechniek
-
----
-
-#### Structuur
-
-```text
-sales/
-
-year=2026/
-
-month=01/
-```
-
----
-
-### Query
+Partitionering is de belangrijkste schaalbaarheidstechniek. Data wordt opgeslagen in een mappenstructuur zoals `sales/year=2026/month=01/`. Een query met een filter op de partitiekolom leest dan slechts een kleine subset:
 
 ```sql
 WHERE year = 2026
 ```
 
----
+Dit mechanisme heet partition pruning: niet-relevante data wordt overgeslagen. Zonder pruning moet bijvoorbeeld 100 TB gelezen worden, met pruning slechts 2 TB. Dat is een groot verschil.
 
-Leest slechts een kleine subset.
+De keuze van partitiekolommen volgt de querypatronen:
 
----
-
-## Partition Pruning
-
-### Concept
-
-Niet relevante data overslaan.
-
----
-
-#### Zonder
-
-```text
-100 TB lezen
-```
-
----
-
-#### Met
-
-```text
-2 TB lezen
-```
-
----
-
-### Groot Verschil
-
----
-
-## Time-Based Partitioning
-
-### Meest Gebruikt
-
-```text
-year
-
-month
-
-day
-```
-
----
-
-### Waarom?
-
-Veel query's bevatten tijdsfilters.
-
----
-
-## Domain Partitioning
-
-### Voorbeelden
-
-```text
-country
-
-region
-
-business_unit
-```
-
----
-
-### Gebruik
-
-Wanneer deze filters vaak voorkomen.
-
----
+- **Time-based partitioning**: de meest gebruikte vorm, met kolommen als `year`, `month` en `day`. Veel query's bevatten namelijk tijdsfilters.
+- **Domain partitioning**: partitionering op kolommen als `country`, `region` en `business_unit`. Dit is zinvol wanneer deze filters vaak voorkomen.
 
 ## Small Files Problem
 
-### Probleem
+Het small files problem ontstaat wanneer een dataset uit miljoenen bestandjes bestaat, bijvoorbeeld 1 miljoen bestanden van 50 KB. Het gevolg is veel metadata-overhead.
 
-Miljoenen bestandjes.
+De richtlijn is daarom: gebruik liever minder, maar grotere bestanden. Vaak ligt een goede bestandsgrootte tussen 100 MB en 1 GB.
 
----
+## Compute-Storage Separation En Pushdown
 
-#### Voorbeeld
+Moderne cloudarchitecturen scheiden storage en compute. Voor storage worden bijvoorbeeld OneLake, ADLS of S3 gebruikt, voor compute DuckDB, Fabric of Databricks. Het voordeel is dat beide onafhankelijk kunnen schalen.
 
-```text
-1 miljoen bestanden
+Het Pushdown Pattern sluit hierop aan, met als belangrijk principe: laat de storagelaag zoveel mogelijk werk doen. Voorbeelden zijn filters, kolomselecties en partition pruning.
 
-van 50 KB
-```
+## Semantic Layer En Feature Store
 
----
+Het Semantic Layer Pattern heeft als doel één versie van de waarheid. Gebruikers werken met begrippen als Revenue, Margin en Growth, niet met ruwe tabellen.
 
-### Gevolg
+Het Feature Store Pattern vormt de brug van analytics naar machine learning: features worden centraal beheerd. Dat levert hergebruik, consistentie en governance op.
 
-Veel metadata-overhead.
+## Streaming En Lambda
 
----
+Niet alles is batch. Sommige workloads vereisen realtime verwerking, zoals IoT, monitoring, fraudedetectie en observability. Dit is het Streaming Analytics Pattern.
 
-## Oplossing
+De Lambda-architectuur was historisch populair en combineert een batch layer met een realtime layer. Tegenwoordig wordt deze vaak vervangen door Lakehouse-architecturen.
 
-### Richtlijn
+## Data Mesh En Federated Analytics
 
-Gebruik liever:
+Data Mesh is een organisatiemodel waarin data wordt beheerd door domeinen, zoals Finance, Sales en Operations. Elk domein heeft eigen datasets en een eigen verantwoordelijkheid.
 
-```text
-Minder
+Bij Federated Analytics blijft data op meerdere locaties staan; query's combineren de resultaten. Dit wordt vooral gebruikt in grote organisaties.
 
-maar grotere bestanden
-```
+## DuckDB En Polars Op Grote Schaal
 
----
-
-#### Vaak
-
-```text
-100 MB
-
-tot
-
-1 GB
-```
-
----
-
-## Compute-Storage Separation
-
-### Moderne Cloud Architectuur
-
-Storage:
-
-```text
-OneLake
-
-ADLS
-
-S3
-```
-
----
-
-Compute:
-
-```text
-DuckDB
-
-Fabric
-
-Databricks
-```
-
----
-
-### Voordeel
-
-Onafhankelijk schalen.
-
----
-
-## Pushdown Pattern
-
-### Belangrijk Principe
-
-Laat de storagelaag zoveel mogelijk werk doen.
-
----
-
-### Voorbeelden
-
-```text
-Filters
-
-Kolomselecties
-
-Partition pruning
-```
-
----
-
-## Semantic Layer Pattern
-
-### Doel
-
-Eén versie van de waarheid.
-
----
-
-Gebruikers werken met:
-
-```text
-Revenue
-
-Margin
-
-Growth
-```
-
----
-
-Niet met ruwe tabellen.
-
----
-
-## Caching Pattern
-
-### Waarom?
-
-Veel queries worden herhaald.
-
----
-
-#### Eerste Keer
-
-```text
-10 seconden
-```
-
----
-
-#### Tweede Keer
-
-```text
-1 seconde
-```
-
----
-
-### Door Caching
-
----
-
-## Feature Store Pattern
-
-### Analytics
-
-↓
-
-### Machine Learning
-
----
-
-Features worden centraal beheerd.
-
----
-
-### Voordelen
-
-- hergebruik;
-- consistentie;
-- governance.
-
----
-
-## Materialized Views Pattern
-
-### Idee
-
-Veelgebruikte queryresultaten opslaan.
-
----
-
-#### Voorbeeld
-
-```text
-Sales per Day
-```
-
----
-
-In plaats van telkens opnieuw berekenen.
-
----
-
-## Streaming Analytics Pattern
-
-### Niet Alles Is Batch
-
-Sommige workloads vereisen realtime verwerking.
-
----
-
-#### Voorbeelden
-
-- IoT;
-- monitoring;
-- fraude;
-- observability.
-
----
-
-## Lambda Architectuur
-
-### Historisch Populair
-
-```text
-Batch Layer
-
-+
-
-Realtime Layer
-```
-
----
-
-### Tegenwoordig
-
-Vaak vervangen door:
-
-```text
-Lakehouse Architecturen
-```
-
----
-
-## Data Mesh
-
-### Organisatiemodel
-
-Data wordt beheerd door domeinen.
-
----
-
-#### Voorbeeld
-
-```text
-Finance
-
-Sales
-
-Operations
-```
-
----
-
-Eigen datasets.
-
-Eigen verantwoordelijkheid.
-
----
-
-## Federated Analytics
-
-### Concept
-
-Data blijft op meerdere locaties.
-
----
-
-Query's combineren resultaten.
-
----
-
-### Gebruik
-
-Grote organisaties.
-
----
-
-## DuckDB Op Grote Schaal
-
-### Typische Rol
+DuckDB heeft op grote schaal een typische rol bij het aggregeren van Parquet-data:
 
 ```{mermaid}
 flowchart TD
@@ -879,20 +182,9 @@ class A storage
 
 ```
 
----
+De sterke punten van DuckDB zijn SQL, pushdown, Parquet-ondersteuning en lokale analytics.
 
-### Sterke Punten
-
-- SQL;
-- pushdown;
-- Parquet;
-- lokale analytics.
-
----
-
-## Polars Op Grote Schaal
-
-### Typische Rol
+Polars wordt typisch ingezet voor feature engineering via LazyFrames:
 
 ```{mermaid}
 flowchart TD
@@ -907,19 +199,11 @@ class A storage
 
 ```
 
----
-
-### Sterke Punten
-
-- memory efficiency;
-- parallelisme;
-- Arrow.
-
----
+De sterke punten van Polars zijn memory efficiency, parallelisme en Apache Arrow.
 
 ## Moderne Architectuur
 
-### Aanbevolen
+De aanbevolen architectuur brengt de patronen uit dit hoofdstuk samen. Cloud storage bevat Parquet-bestanden, georganiseerd in een Medallion Architecture; DuckDB en Polars verwerken de data voor analytics en machine learning:
 
 ```{mermaid}
 flowchart TD
@@ -936,11 +220,9 @@ class A,B,C storage
 
 ```
 
----
-
 ## Schaalbaarheids Checklist
 
-### Controleer
+Controleer bij het ontwerp de volgende punten:
 
 - gebruik ik Parquet?
 - gebruik ik partitionering?
@@ -950,87 +232,26 @@ class A,B,C storage
 - gebruik ik een semantic layer?
 - zijn workloads reproduceerbaar?
 
----
-
 ## Veelgemaakte Fouten
 
-### Alles In Eén Tabel
-
-Moeilijk schaalbaar.
-
----
-
-### Geen Partitionering
-
-Onnodig veel scans.
-
----
-
-### Te Veel Kleine Bestanden
-
-Metadata-problemen.
-
----
-
-### Geen Gold Layer
-
-Iedere analyse berekent alles opnieuw.
-
----
-
-### Geen Aggregatielagen
-
-Onnodig zware dashboards.
-
----
+- **Alles in één tabel**: moeilijk schaalbaar.
+- **Geen partitionering**: onnodig veel scans.
+- **Te veel kleine bestanden**: metadata-problemen.
+- **Geen Gold layer**: iedere analyse berekent alles opnieuw.
+- **Geen aggregatielagen**: onnodig zware dashboards.
 
 ## Best Practices
 
 ::: {.callout-tip}
 
-Ontwerp voor groei vanaf dag één.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik een Medallion Architecture.
-
-:::
-
-::: {.callout-tip}
-
-Partitioneer datasets op natuurlijke querypatronen.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Parquet als standaard opslagformaat.
-
-:::
-
-::: {.callout-tip}
-
-Voorkom het small-files-probleem.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik aggregatielagen voor veelgebruikte analyses.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor analytische query's.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Polars voor schaalbare data processing en feature engineering.
+- Ontwerp voor groei vanaf dag één.
+- Gebruik een Medallion Architecture.
+- Partitioneer datasets op natuurlijke querypatronen.
+- Gebruik Parquet als standaard opslagformaat.
+- Voorkom het small-files-probleem.
+- Gebruik aggregatielagen voor veelgebruikte analyses.
+- Gebruik DuckDB voor analytische query's.
+- Gebruik Polars voor schaalbare data processing en feature engineering.
 
 :::
 

@@ -5,169 +5,78 @@ subtitle: "Van lokaal script tot cloud-notebook"
 
 ## Inleiding
 
-Data-analyse gebeurt niet in theorie.
+Data-analyse gebeurt niet in theorie. Elke regel code uit dit boek draait ergens: op je eigen laptop, in de browser of op een compute-cluster in de cloud.
 
-Elke regel code uit dit boek draait ergens:
-
-- op je eigen laptop;
-- in de browser;
-- of op een compute-cluster in de cloud.
-
-De keuze van de werkomgeving bepaalt:
-
-- hoe snel je kunt itereren;
-- hoeveel data je kunt verwerken;
-- hoe reproduceerbaar je werk is;
-- hoe makkelijk samenwerken gaat.
-
-Dit hoofdstuk geeft een overzicht van de belangrijkste werkomgevingen en helpt je een bewuste keuze maken.
-
-De kernvraag is niet:
-
-```text
-Welke tool is het beste?
-```
-
-maar:
-
-```text
-Welke omgeving past
-bij mijn taak en mijn data?
-```
+De keuze van de werkomgeving bepaalt hoe snel je kunt itereren, hoeveel data je kunt verwerken, hoe reproduceerbaar je werk is en hoe makkelijk samenwerken gaat. Dit hoofdstuk geeft een overzicht van de belangrijkste werkomgevingen en helpt je een bewuste keuze maken. De kernvraag is niet *welke tool is het beste?*, maar **welke omgeving past bij mijn taak en mijn data?**
 
 ---
 
 ## Scripts versus Notebooks
 
-Er zijn twee manieren om datacode te schrijven.
+Er zijn twee manieren om datacode te schrijven:
 
-```text
-Script
-```
+- **Script**: een bestand dat van boven naar beneden draait. Ideaal voor productiecode en pipelines; versiebeheer en code review zijn eenvoudig.
+- **Notebook**: cellen die je apart kunt uitvoeren. Ideaal voor exploratie en leren; code, output en tekst staan bij elkaar.
 
-- een bestand dat van boven naar beneden draait;
-- ideaal voor productiecode en pipelines;
-- versiebeheer en code review zijn eenvoudig.
+De moderne praktijk combineert beide: notebooks in een volwaardige IDE geven je cellen én tooling zoals debugging, Git-integratie en een variabelenverkenner. Als vuistregel geldt:
 
-```text
-Notebook
-```
-
-- cellen die je apart kunt uitvoeren;
-- ideaal voor exploratie en leren;
-- code, output en tekst staan bij elkaar.
-
-De moderne praktijk combineert beide: notebooks in een volwaardige IDE geven je cellen én tooling zoals debugging, Git-integratie en een variabelenverkenner.
-
-Als vuistregel geldt:
-
-- exploreer in een notebook;
-- breng bewezen code over naar scripts;
-- render rapporten met Quarto.
+1. exploreer in een notebook;
+2. breng bewezen code over naar scripts;
+3. render rapporten met Quarto.
 
 ---
 
 ## Lokale IDE's
 
+Voor lokaal werk zijn drie omgevingen het meest gangbaar: VS Code, Positron en JupyterLab. Ze draaien op je eigen machine en verschillen vooral in hoe sterk ze op productiecode of op exploratie gericht zijn.
+
 ### Visual Studio Code
 
-VS Code is de meest gebruikte code-editor voor datawerk in Python.
+VS Code is de meest gebruikte code-editor voor datawerk in Python. De belangrijkste ingrediënten zijn de Python-extensie, de Jupyter-extensie voor notebooks, integratie met Git, debugging en testing, en een enorm ecosysteem aan extensies, inclusief AI-assistentie.
 
-Belangrijke ingrediënten:
-
-- de Python-extensie;
-- de Jupyter-extensie voor notebooks;
-- integratie met Git, debugging en testing;
-- een enorm ecosysteem aan extensies, inclusief AI-assistentie.
-
-Wanneer kies je VS Code?
-
-- voor productiecode en scripts;
-- wanneer notebooks en projectbestanden samengaan;
-- wanneer je in een team met Git werkt.
+Je kiest VS Code voor productiecode en scripts, wanneer notebooks en projectbestanden samengaan en wanneer je in een team met Git werkt.
 
 ### Positron
 
-Positron is een open-source IDE van Posit, gebouwd speciaal voor data science.
+Positron is een open-source IDE van Posit, gebouwd speciaal voor data science. Het ondersteunt Python én R naast elkaar, heeft een ingebouwde Data Explorer voor DataFrames en aparte panelen voor plots, help en de variabelenomgeving. Daarbij is het lichtgewicht en snel.
 
-Kenmerken:
-
-- ondersteuning voor Python én R naast elkaar;
-- ingebouwde Data Explorer voor DataFrames;
-- aparte panelen voor plots, help en de variabelenomgeving;
-- lichtgewicht en snel.
-
-Wanneer kies je Positron?
-
-- voor interactieve data-analyse;
-- wanneer je zowel in R als in Python werkt;
-- als je een strakke, data-gerichte omgeving wilt zonder ballast.
+Je kiest Positron voor interactieve data-analyse, wanneer je zowel in R als in Python werkt, of als je een strakke, data-gerichte omgeving wilt zonder ballast.
 
 ### JupyterLab en Jupyter Notebook
 
-Jupyter is de klassieke notebookomgeving in de browser.
+Jupyter is de klassieke notebookomgeving in de browser. Notebooks bestaan uit cellen met code, markdown en raw tekst, en er is een rijk ecosysteem van extensies en kernels. Jupyter is de standaard in veel data-sciencecursussen.
 
-Kenmerken:
-
-- cellen met code, markdown en raw tekst;
-- rijk ecosysteem van extensies en kernels;
-- de standaard in veel data-sciencecursussen.
-
-Wanneer kies je JupyterLab?
-
-- voor pure exploratie en prototyping;
-- voor leren en onderwijs;
-- wanneer je snel wilt starten zonder IDE-setup.
+Je kiest JupyterLab voor pure exploratie en prototyping, voor leren en onderwijs, en wanneer je snel wilt starten zonder IDE-setup.
 
 ---
 
 ## Cloud-notebooks
 
+Cloud-notebooks draaien op het platform waar de data staat, zodat je geen eigen infrastructuur hoeft te beheren. De drie belangrijkste zijn Fabric, Databricks en Colab.
+
 ### Microsoft Fabric Notebooks
 
-Fabric Notebooks draaien direct naast het Lakehouse.
+Fabric Notebooks draaien direct naast het Lakehouse. Ze bieden Spark-compute zonder eigen infrastructuur, integratie met OneLake, pipelines en medallion-architectuur, en libraries die op omgevingsniveau in Fabric worden beheerd.
 
-Kenmerken:
-
-- Spark-compute zonder eigen infrastructuur;
-- integratie met OneLake, pipelines en medallion-architectuur;
-- libraries op omgevingsniveau beheerd in Fabric.
-
-Passend bij Deel III: dit is de werkomgeving van de data engineer in een Microsoft-ecosysteem.
+Dit sluit aan bij Deel III: het is de werkomgeving van de data engineer in een Microsoft-ecosysteem.
 
 ### Databricks Notebooks
 
-Databricks Notebooks zijn de standaard in het Databricks Lakehouse-platform.
+Databricks Notebooks zijn de standaard in het Databricks Lakehouse-platform. Ze combineren SQL, Python en Scala in hetzelfde notebook, hebben sterke samenwerkingsfuncties en een directe koppeling met Unity Catalog en dashboards.
 
-Kenmerken:
-
-- SQL, Python en Scala in hetzelfde notebook;
-- sterke samenwerkingsfuncties;
-- directe koppeling met Unity Catalog en dashboards.
-
-Passend bij organisaties die op schaal met een lakehouse werken.
+Ze passen bij organisaties die op schaal met een lakehouse werken.
 
 ### Google Colab
 
-Colab is een gratis notebookomgeving in de browser.
+Colab is een gratis notebookomgeving in de browser. Het geeft toegang tot GPU's en TPU's zonder installatie, is ideaal voor leren en ML-experimenten, en deelt notebooks net als een Google-document.
 
-Kenmerken:
-
-- toegang tot GPU's en TPU's zonder installatie;
-- ideaal voor leren en ML-experimenten;
-- deelt notebooks net als een Google-document.
-
-Let op: voor bedrijfsdata met privacy- of compliance-eisen is Colab meestal niet de juiste plek.
+**Let op:** voor bedrijfsdata met privacy- of compliance-eisen is Colab meestal niet de juiste plek.
 
 ---
 
 ## Virtual Environments
 
-Elk project verdient een eigen Python-omgeving.
-
-Zo voorkom je dat packages van project A project B breken.
-
-Met uv, de moderne package manager:
+Elk project verdient een eigen Python-omgeving. Zo voorkom je dat packages van project A project B breken. Met uv, de moderne package manager:
 
 ```bash
 uv venv
@@ -182,33 +91,25 @@ python -m venv .venv
 pip install pandas polars duckdb
 ```
 
-Voor reproduceerbaarheid:
-
-- pin je versies in een lockfile of requirements-bestand;
-- commit de omgevingsdefinitie, niet de omgeving zelf;
-- documenteer welke Python-versie je gebruikte.
+Voor reproduceerbaarheid pin je je versies in een lockfile of requirements-bestand, commit je de omgevingsdefinitie (niet de omgeving zelf) en documenteer je welke Python-versie je gebruikte.
 
 ---
 
 ## Reproduceren Met Quarto
 
-Quarto combineert tekst, code en output in één document.
+Quarto combineert tekst, code en output in één document:
 
 ```bash
 quarto render rapport.qmd
 ```
 
-Voordelen:
-
-- één bron voor analyse en rapport;
-- rendert naar HTML, PDF, Word en presentaties;
-- forceert dat code en conclusie bij elkaar blijven.
-
-Dit boek is zelf in Quarto geschreven.
+Dat levert één bron voor analyse en rapport op, rendert naar HTML, PDF, Word en presentaties, en forceert dat code en conclusie bij elkaar blijven. Dit boek is zelf in Quarto geschreven.
 
 ---
 
-## Keuzetabel
+## Een Werkomgeving Kiezen
+
+De keuzetabel zet de omgevingen naast elkaar:
 
 | Werkomgeving | Type | Sterk in | Let op |
 |---|---|---|---|
@@ -219,9 +120,7 @@ Dit boek is zelf in Quarto geschreven.
 | Databricks Notebooks | cloud | big data en samenwerking | kosten en complexiteit |
 | Colab | cloud | leren, gratis GPU's | privacy van bedrijfsdata |
 
----
-
-## Beslisboom
+De beslisboom vat de keuze samen in drie vragen:
 
 ```{mermaid}
 flowchart TD
@@ -252,17 +151,7 @@ class A startend
 
 ## Aanbevelingen Voor Dit Boek
 
-Voor alle voorbeelden in dit boek volstaat:
-
-```text
-Laptop + Python + uv + VS Code of Positron
-```
-
-De redenen:
-
-- de datasets zijn klein genoeg voor lokaal werk;
-- pandas, polars en duckdb draaien zonder problemen op een laptop;
-- Quarto maakt van je analyse direct een rapport.
+Voor alle voorbeelden in dit boek volstaat een laptop met Python, uv en VS Code of Positron. De datasets zijn klein genoeg voor lokaal werk, pandas, polars en duckdb draaien zonder problemen op een laptop, en Quarto maakt van je analyse direct een rapport.
 
 Cloud-notebooks worden pas echt relevant bij Deel III, als data engineering op schaal aan bod komt.
 

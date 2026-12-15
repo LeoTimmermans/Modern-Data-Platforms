@@ -1,866 +1,319 @@
 ---
 title: "Feature Stores"
-subtitle: "Features centraal beheren voor analytics en machine learning"
+subtitle: "Historische klantkenmerken betrouwbaar beheren en terugvinden"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom Feature Stores?
 
-In de voorgaande hoofdstukken hebben we geleerd hoe features worden ontwikkeld met:
+In de voorgaande hoofdstukken maakten we RFM-kenmerken en gebruikten we die voor klantsegmentatie en voorspellingen. Maar wanneer verschillende teams onafhankelijk `orders_last_30d` berekenen, ontstaan al snel verschillende definities. Nog gevaarlijker: een model dat op 1 oktober een voorspelling had moeten maken, mag geen bestelling van november gebruiken.
 
-- aggregaties;
-- ratios;
-- lag-features;
-- rolling windows;
-- tijdsafhankelijke kenmerken.
+Een **Feature Store** is daarom meer dan een tabel met modelkolommen. Het is een beheerde voorziening voor featuredefinities, historische waarden, metadata en levering aan training en voorspellingen. De kernvraag is: **welke featurewaarde was voor deze klant op dit voorspeltijdstip beschikbaar?**
 
-In kleine projecten worden deze features vaak direct in notebooks gebouwd.
+# De retailcase: gedeelde RFM-features
 
-Bij grotere organisaties ontstaat echter al snel een probleem:
+We bouwen een kleine, reproduceerbare featurevoorziening met Pandas, DuckDB en Parquet. De data zijn volledig **synthetisch**. De code voor het genereren ervan blijft zichtbaar: we willen kunnen begrijpen hoe de oefengegevens ontstaan.
 
-```text
-Dezelfde feature
-wordt meerdere keren gebouwd.
+```{python}
+#| label: setup-feature-store
+import numpy as np
+import pandas as pd
+import duckdb
+from pathlib import Path
+
+# De seed maakt de oefendata reproduceerbaar.
+rng = np.random.default_rng(64)
+klanten = np.arange(1001, 1021)
+
+# Genereer voor iedere klant fictieve orders over een aantal maanden.
+# Sommige klanten bestellen vaker dan andere; bedragen zijn positief
+# en rechts-scheef verdeeld, zoals bij veel aankoopbedragen.
+orders_rows = []
+order_id = 1
+for klant in klanten:
+    aantal = int(rng.integers(4, 18))
+    for dag in rng.integers(0, 240, size=aantal):
+        orders_rows.append({
+            "order_id": order_id,
+            "customer_id": int(klant),
+            "order_date": pd.Timestamp("2026-01-01") + pd.Timedelta(days=int(dag)),
+            "sales": round(float(rng.lognormal(4.2, 0.45)), 2),
+        })
+        order_id += 1
+orders = pd.DataFrame(orders_rows).sort_values(["customer_id", "order_date"])
+print(orders.head())
 ```
 
-Voorbeelden:
+We gebruiken vier kenmerken: `recency_days`, `orders_last_30d`, `revenue_last_90d` en `average_order_value_90d`. De **entiteit** is `customer_id`. De tijdsgrens is exclusief: een order op de peildatum telt niet mee, omdat die op het begin van die dag nog niet bekend hoeft te zijn.
 
-```text
-Customer Lifetime Value
+# Entiteiten, tijdstempels en definities
+
+Een feature heeft minimaal een naam, datatype, entiteit, tijdsdefinitie en eigenaar nodig. Het onderscheid tussen **event time** (wanneer een gebeurtenis plaatsvond) en **availability time** (wanneer de gegevens beschikbaar kwamen) is cruciaal. Een later binnengekomen of gecorrigeerde order mag niet zomaar worden teruggeschreven in een historische trainingssituatie alsof die toen al bekend was.
+
+Voor de hoofdcase veronderstellen we expliciet dat transacties zonder vertraging beschikbaar kwamen. Bij echte data voegen we een `available_at`-kolom toe en controleren we die eveneens bij historische retrieval.
+
+# Historische featurewaarden berekenen
+
+We maken snapshots op de eerste dag van maart tot en met september. Iedere snapshot bevat uitsluitend orders van vóór de bijbehorende peildatum. Zo ontstaat een featurehistorie met meerdere versies per klant.
+
+```{python}
+#| label: feature-history
+peildata = pd.date_range("2026-03-01", "2026-09-01", freq="MS")
+feature_rows = []
+for peil in peildata:
+    for klant in klanten:
+        # Selecteer uitsluitend de historische orders van deze klant.
+        verleden = orders.loc[
+            (orders.customer_id == klant) & (orders.order_date < peil)
+        ]
+        venster_30 = verleden.loc[verleden.order_date >= peil - pd.Timedelta(days=30)]
+        venster_90 = verleden.loc[verleden.order_date >= peil - pd.Timedelta(days=90)]
+
+        # Ontbrekende historie krijgt een expliciete representatie.
+        laatste = verleden.order_date.max()
+        recency = int((peil - laatste).days) if pd.notna(laatste) else None
+        feature_rows.append({
+            "customer_id": int(klant),
+            "feature_timestamp": peil,
+            "recency_days": recency,
+            "orders_last_30d": int(len(venster_30)),
+            "revenue_last_90d": float(venster_90.sales.sum()),
+            "average_order_value_90d": (
+                float(venster_90.sales.mean()) if len(venster_90) else None
+            ),
+        })
+feature_history = pd.DataFrame(feature_rows)
+print(feature_history.head())
 ```
 
-wordt berekend in:
+Een snapshot is niet hetzelfde als een continu bijgewerkte feature. Wanneer we op 15 oktober een voorspelling maken en de laatste snapshot van 1 oktober gebruiken, is die waarde mogelijk verouderd. Daarom horen ook **updatefrequentie** en maximale ouderdom bij de definitie.
 
-- een dashboard;
-- een churn-model;
-- een recommendation systeem.
+# Point-in-time joins: de juiste historische waarde
 
-Na verloop van tijd ontstaan verschillende definities:
-
-```text
-CLV versie A
-
-CLV versie B
-
-CLV versie C
-```
-
-Met als gevolg:
-
-- inconsistente resultaten;
-- hogere onderhoudskosten;
-- moeilijk reproduceerbare modellen.
-
-Feature Stores zijn ontwikkeld om dit probleem op te lossen.
-
----
-
-## Wat Is Een Feature Store?
-
-### Definitie
-
-Een Feature Store is een centrale opslagplaats voor machine-learningfeatures.
-
----
-
-### Doel
-
-Niet:
-
-```text
-Data opslaan
-```
-
----
-
-Maar:
-
-```text
-Features beheren
-```
-
----
-
-### Vergelijking
-
-#### Data Lake
-
-Bevat:
-
-```text
-Ruwe data
-```
-
----
-
-#### Gold Layer
-
-Bevat:
-
-```text
-Business datasets
-```
-
----
-
-#### Feature Store
-
-Bevat:
-
-```text
-Machine-learningfeatures
-```
-
----
-
-## Waarom Feature Stores?
-
-### Zonder Feature Store
+Stel dat een model voor een klant op 15 juni een voorspelling had moeten doen. Dan selecteren we de laatste featurewaarde met `feature_timestamp <= 15 juni`, nooit die van juli. Dit heet een *point-in-time join*.
 
 ```{mermaid}
+%%| echo: false
+%%| fig-cap: "Een historische peildatum koppelt aan de laatste toen beschikbare featurewaarde."
 flowchart TD
-    A("Team A") --> B["Berekening CLV"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class A actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-
+    A[/"Klant en voorspeltijdstip"/] --> B["Zoek historische snapshots"]
+    B --> C{"Snapshot niet later dan peildatum?"}
+    C -->|Ja| D["Neem meest recente geldige waarde"]
+    C -->|Nee| E["Sluit uit"]
+    D --> F[("Historische trainingsrij")]
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    class A io
+    class B,C,D,E proc
+    class F storage
 ```
 
----
+```{python}
+#| label: point-in-time-duckdb
+# Bouw enkele fictieve voorspeltijdstippen per klant.
+entity_df = pd.DataFrame({
+    "customer_id": [1001, 1001, 1002, 1003],
+    "prediction_time": pd.to_datetime([
+        "2026-05-15", "2026-07-15", "2026-06-20", "2026-08-10"
+    ]),
+})
+
+# DuckDB koppelt per klant de laatste snapshot vóór of op de peildatum.
+# ROW_NUMBER kiest precies één rij, ook bij meerdere historische snapshots.
+training_features = duckdb.sql("""
+    SELECT customer_id, prediction_time, feature_timestamp,
+           recency_days, orders_last_30d, revenue_last_90d,
+           average_order_value_90d
+    FROM (
+        SELECT e.customer_id, e.prediction_time, f.feature_timestamp,
+               f.recency_days, f.orders_last_30d, f.revenue_last_90d,
+               f.average_order_value_90d,
+               ROW_NUMBER() OVER (
+                   PARTITION BY e.customer_id, e.prediction_time
+                   ORDER BY f.feature_timestamp DESC
+               ) AS rn
+        FROM entity_df e
+        LEFT JOIN feature_history f
+          ON e.customer_id = f.customer_id
+         AND f.feature_timestamp <= e.prediction_time
+    ) selected
+    WHERE rn = 1
+    ORDER BY customer_id, prediction_time
+""").df()
+print(training_features)
+assert (training_features.feature_timestamp <= training_features.prediction_time).all()
+```
+
+De assert controleert dat geen **toekomstige snapshot** is gekoppeld. In een echte featurevoorziening controleren we daarnaast of de snapshot niet te oud is en of de onderliggende brongegevens op het historische moment daadwerkelijk beschikbaar waren.
+
+::: {.callout-important title="Point-in-time is meer dan alleen een datumfilter"}
+Een join op `feature_timestamp <= prediction_time` voorkomt het selecteren van latere snapshots. Maar bij vertraagde leveringen of correcties kan de snapshot zelf informatie bevatten die destijds nog niet beschikbaar was. Voor volledige historische reproduceerbaarheid zijn ook beschikbaarheidstijd, bronversies en correctiebeleid van belang.
+:::
+
+# Historische features opslaan met Parquet
+
+Een eenvoudige offline featurevoorziening kan bestaan uit een Parquet-tabel met featurehistorie en een apart register met definities. Voor dit hoofdstuk bewaren we het bestand in een herkenbare projectmap. Quarto kan het bij opnieuw renderen overschrijven; gebruik in productie een beheerd opslag- en versieproces.
+
+```{python}
+#| label: save-feature-history
+feature_dir = Path("data/features")
+feature_dir.mkdir(parents=True, exist_ok=True)
+feature_pad = feature_dir / "customer_rfm_v1.parquet"
+feature_history.to_parquet(feature_pad, index=False)
+print("Featurehistorie opgeslagen:", feature_pad)
+```
+
+# Offline en online featurelevering
+
+Een **offline store** bewaart of ontsluit historische featurewaarden voor training, analyses en batchvoorspellingen. Een **online store** levert actuele waarden per entiteit met lage latency voor realtime voorspellingen. Dit zijn twee manieren om dezelfde logisch gedefinieerde features beschikbaar te stellen, geen twee fundamenteel verschillende soorten features.
+
+Voor onze dagelijkse batchvoorspellingen is een offline voorziening vaak voldoende. Een online store wordt interessant wanneer bijvoorbeeld tijdens een actieve webshopsessie direct een voorspelling nodig is.
 
 ```{mermaid}
+%%| echo: false
+%%| fig-cap: "Featuredefinities verbinden historische training met batch- en realtimegebruik."
 flowchart TD
-    A("Team B") --> B["Berekening CLV"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class A actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-
+    A[("Gold-data")] --> B["Featureberekening"]
+    B --> C["Feature Registry"]
+    B --> D[("Offline historie")]
+    B --> E[("Online actuele waarden")]
+    D --> F["Training en batch scoring"]
+    E --> G["Realtime scoring"]
+    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+    class A,D,E storage
+    class B,C,F,G proc
 ```
 
----
-
-```{mermaid}
-flowchart TD
-    A("Team C") --> B["Berekening CLV"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class A actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-
-```
-
----
-
-### Resultaat
-
-Drie verschillende implementaties.
-
----
-
-## Met Feature Store
-
-```{mermaid}
-flowchart TD
-    A["Feature Store"] --> B["CLV"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
-```
-
----
-
-Alle teams gebruiken dezelfde feature.
-
----
-
-### Voordelen
-
-| Voordeel | Beschrijving |
-|------------|------------|
-| Consistentie | één definitie |
-| Hergebruik | minder werk |
-| Governance | betere controle |
-| Reproduceerbaarheid | modellen herhaalbaar |
-| Schaalbaarheid | centraal beheer |
-
----
-
-## Wat Is Een Feature?
-
-### Voorbeelden
-
-#### Eenvoudig
-
-```text
-Age
-```
-
----
-
-#### Afgeleid
-
-```text
-Customer Lifetime Value
-```
-
----
-
-#### Tijdsgebonden
-
-```text
-Sales Last 30 Days
-```
-
----
-
-#### Geaggregeerd
-
-```text
-Average Order Value
-```
-
----
-
-## Feature Lifecycle
-
-### Overzicht
-
-```{mermaid}
-flowchart TD
-    A["Data"] --> B("Feature Engineering")
-    B("Feature Engineering") --> C["Feature Store"]
-    C["Feature Store"] --> D["Training"]
-    D["Training"] --> E["Predictions"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class B actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,D,E proc
-
-```
-
----
-
-## Offline Features
-
-### Definitie
-
-Features gebruikt tijdens training.
-
----
-
-### Kenmerken
-
-| Eigenschap | Offline |
-|------------|------------|
-| Historisch | ✅ |
-| Groot volume | ✅ |
-| Batchverwerking | ✅ |
-
----
-
-### Voorbeeld
-
-```text
-Omzet laatste 3 jaar
-```
-
----
-
-## Online Features
-
-### Definitie
-
-Features gebruikt tijdens realtime voorspellingen.
-
----
-
-### Kenmerken
-
-| Eigenschap | Online |
-|------------|------------|
-| Lage latency | ✅ |
-| Actueel | ✅ |
-| Realtime | ✅ |
-
----
-
-### Voorbeeld
-
-```text
-Huidige sessieactiviteit
-```
-
----
-
-## Offline versus Online
-
-### Vergelijking
-
-| Eigenschap | Offline | Online |
-|------------|------------|------------|
-| Training | ✅ | ❌ |
-| Realtime voorspellen | ❌ | ✅ |
-| Historie | ✅ | beperkt |
-| Latency | minder belangrijk | zeer belangrijk |
-
----
-
-## Training-Serving Skew
-
-### Groot Probleem
-
-Features tijdens training verschillen van productie.
-
----
-
-### Voorbeeld
-
-Training:
-
-```text
-Gemiddelde omzet
-laatste 12 maanden
-```
-
----
-
-Productie:
-
-```text
-Gemiddelde omzet
-laatste 6 maanden
-```
-
----
-
-### Resultaat
-
-Slechtere voorspellingen.
-
----
-
-## Feature Store Oplossing
-
-### Eén Definitie
-
-Feature wordt één keer gedefinieerd.
-
----
-
-Wordt vervolgens gebruikt voor:
-
-```text
-Training
-
- én
-
- Productie
-```
-
----
-
-## Feature Registry
-
-### Metadata
-
-Feature Stores bewaren niet alleen data.
-
----
-
-Ook:
-
-- eigenaren;
-- definities;
-- versies;
-- beschrijvingen;
-- kwaliteitseisen.
-
----
-
-## Voorbeeld
-
-### Feature
-
-```text
-customer_lifetime_value
-```
-
----
-
-Metadata:
-
-```text
-Owner
-
-Version
-
-Description
-```
-
----
-
-## Feature Versioning
-
-### Waarom?
-
-Features evolueren.
-
----
-
-#### Versie 1
-
-```text
-Totale omzet
-```
-
----
-
-#### Versie 2
-
-```text
-Totale omzet
-minus retouren
-```
-
----
-
-### Gevolg
-
-Versiebeheer nodig.
-
----
-
-## Veelgebruikte Features
-
-### Klanten
-
-```text
-Recency
-
-Frequency
-
-Monetary
-```
-
----
-
-### Producten
-
-```text
-Sales
-
-Margin
-
-Growth Rate
-```
-
----
-
-### Tijdreeksen
-
-```text
-Lag 7
-
-Lag 30
-
-Rolling Mean
-```
-
----
-
-### Applicaties
-
-```text
-Session Length
-
-Clicks
-
-Error Rate
-```
-
----
-
-## Feature Engineering Pipeline
-
-### Workflow
-
-```{mermaid}
-flowchart TD
-    A[("Gold Data")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Aggregaties"]
-    C["Aggregaties"] --> D["Polars"]
-    D["Polars"] --> E["Features"]
-    E["Features"] --> F["Feature Store"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## DuckDB In Feature Stores
-
-### Waarom?
-
-Veel features zijn aggregaties.
-
----
-
-#### Voorbeeld
-
-```sql
-SELECT
-    customer_id,
-    SUM(sales) AS revenue,
-    COUNT(*) AS orders
-FROM orders
-GROUP BY customer_id;
-```
-
----
-
-### Resultaat
-
-Trainingsfeatures.
-
----
-
-## Polars In Feature Stores
-
-### Waarom?
-
-Feature engineering vereist vaak:
-
-- rolling windows;
-- tijdsanalyse;
-- transformaties;
-- joins.
-
----
-
-#### Voorbeeld
-
-```python
-(
-    pl.col("sales")
-      .rolling_mean(30)
+# Actuele waarden voor batch scoring
+
+We selecteren per klant de laatste beschikbare snapshot op een gegeven peildatum. Dat is een andere vraag dan een historische trainingsjoin met verschillende peildata per rij.
+
+```{python}
+#| label: latest-feature-values
+batch_peil = pd.Timestamp("2026-09-15")
+actueel = (
+    feature_history.loc[feature_history.feature_timestamp <= batch_peil]
+    .sort_values(["customer_id", "feature_timestamp"])
+    .drop_duplicates("customer_id", keep="last")
 )
+print(actueel.head())
 ```
 
----
+# Training-serving consistency
 
-### Resultaat
+Een gedeelde definitie vermindert het risico op *training-serving skew*, maar garandeert geen identieke waarden. Verschillen kunnen ontstaan door andere updatefrequenties, tijdzones, late events of afwijkende imputatie.
 
-Nieuwe feature.
+We controleren daarom dezelfde feature op dezelfde peildatum langs twee routes: de opgeslagen snapshot en een nieuwe berekening uit historische orders.
 
----
-
-## Batch Feature Pipelines
-
-### Meest Gebruikt
-
-Workflow:
-
-```{mermaid}
-flowchart TD
-    A["Data Refresh"] --> B["Features Berekenen"]
-    B["Features Berekenen"] --> C["Feature Store Updaten"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
+```{python}
+#| label: consistency-check
+controle_peil = pd.Timestamp("2026-09-01")
+controle_klant = 1001
+snapshot = feature_history.loc[
+    (feature_history.customer_id == controle_klant) &
+    (feature_history.feature_timestamp == controle_peil),
+    "orders_last_30d"
+].iloc[0]
+herberekend = len(orders.loc[
+    (orders.customer_id == controle_klant) &
+    (orders.order_date >= controle_peil - pd.Timedelta(days=30)) &
+    (orders.order_date < controle_peil)
+])
+assert snapshot == herberekend
+print("Consistentie gecontroleerd:", snapshot, "orders")
 ```
 
----
+# Feature Registry en versiebeheer
 
-### Frequentie
+Een register legt vast wat een feature betekent en hoe die wordt beheerd. De definitie is net zo belangrijk als de waarde.
 
-- per uur;
-- dagelijks;
-- wekelijks.
+| Eigenschap | Voorbeeld |
+|---|---|
+| Feature | `orders_last_30d` |
+| Entiteit | `customer_id` |
+| Tijdstempel | `feature_timestamp` |
+| Venster | `[peildatum - 30 dagen, peildatum)` |
+| Datatype | Integer |
+| Eigenaar | Data Engineering |
+| Versie | `v1` |
+| Updatefrequentie | Dagelijks of volgens afgesproken SLA |
+| Kwaliteitsregel | Niet-negatief; unieke klant-peildatum |
 
----
+Een nieuwe versie kan bijvoorbeeld geannuleerde orders uitsluiten. Dat is een **inhoudelijke definitiewijziging**: bewaar de oude versie zolang modellen ervan afhankelijk zijn, en documenteer welke modellen naar de nieuwe versie migreren.
 
-## Realtime Feature Pipelines
+# Datakwaliteit, tijdigheid en monitoring
 
-### Moderne Omgevingen
+Een featurevoorziening moet meer controleren dan ontbrekende waarden. Voor de retailcase zijn relevant: unieke entiteit-peildatumcombinaties, geldige datatypes, niet-negatieve aantallen, actualiteit en verschillen tussen historische en actuele berekeningen.
 
-Gebruik:
-
-```{mermaid}
-flowchart TD
-    A["Events"] --> B["Feature Updates"]
-    B["Feature Updates"] --> C["Realtime Predictions"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
+```{python}
+#| label: feature-quality
+# Controleer de belangrijkste contractregels op de volledige featurehistorie.
+assert not feature_history[["customer_id", "feature_timestamp"]].isna().any().any()
+assert not feature_history.duplicated(["customer_id", "feature_timestamp"]).any()
+assert (feature_history.orders_last_30d >= 0).all()
+assert (feature_history.revenue_last_90d >= 0).all()
+print("Basiscontroles geslaagd voor", len(feature_history), "feature-rijen")
 ```
 
----
+**Feature drift** betekent dat de verdeling van featurewaarden verandert. Dat hoeft niet automatisch tot slechtere modelprestaties te leiden. Monitor daarom afzonderlijk de featurekwaliteit, de verdelingen en de uiteindelijke modelprestaties zodra labels beschikbaar zijn.
 
-### Voorbeelden
+# Feast als beheerde Feature Store
 
-- fraude;
-- aanbevelingen;
-- monitoring.
+Feast is een open-source Feature Store die onder meer featuredefinities, historische retrieval en online featurelevering ondersteunt. De hoofdcase hierboven laat de onderliggende principes zien zonder extra infrastructuur. Bij een grotere omgeving kan een platform als Feast de registratie en levering structureren.
 
----
+Belangrijke begrippen zijn:
 
-## Feature Store Architectuur
+- **Entity:** de sleutel, bijvoorbeeld `customer_id`.
+- **Feature View:** de definitie van een samenhangende groep features en hun bron.
+- **Offline Store:** historische retrieval voor training en batchgebruik.
+- **Online Store:** snelle opvraging van actuele waarden.
+- **Historical Retrieval:** features ophalen zoals ze op een historisch tijdstip beschikbaar waren.
 
-### Overzicht
+Een volledige Feast-configuratie valt buiten deze oefening; de keuze voor een platform hangt af van bestaande infrastructuur, beheerlast en behoefte aan realtime serving.
 
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-    C[("Gold")] --> D("Feature Engineering")
-    D("Feature Engineering") --> E["Feature Store"]
-    E["Feature Store"] --> F["Machine Learning"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class D actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
+# Wanneer is een Feature Store zinvol?
 
-```
+Een centrale featurevoorziening levert vooral waarde wanneer meerdere modellen of teams dezelfde kenmerken gebruiken, definities consistent moeten blijven en historische reproduceerbaarheid belangrijk is. Voor één klein batchmodel kan een goed gedocumenteerde Parquet-tabel met herbruikbare code voldoende zijn. Introduceer een online store pas wanneer de toepassing daadwerkelijk lage latency vereist.
 
----
+# Veelgemaakte fouten
 
-## Data Quality Voor Features
+- **Alleen actuele waarden bewaren.** Historische trainingssituaties zijn dan niet meer reproduceerbaar.
+- **Een gewone join gebruiken voor historische labels.** Toekomstige featurewaarden kunnen in training belanden.
+- **Beschikbaarheidstijd vergeten.** Late events en correcties kunnen alsnog informatie lekken.
+- **Offline en online als verschillende definities behandelen.** Dat vergroot training-serving skew.
+- **Featureversies niet registreren.** Modellen worden afhankelijk van ongedocumenteerde wijzigingen.
+- **Een online store verplicht maken.** Voor batchgebruik kan die onnodige complexiteit toevoegen.
 
-### Belangrijk
-
-Features zijn slechts zo goed als de onderliggende data.
-
----
-
-### Controlepunten
-
-| Controle | Voorbeeld |
-|------------|------------|
-| Nulls | leeftijd |
-| Duplicaten | customer_id |
-| Outliers | omzet |
-| Tijdigheid | update frequentie |
-
----
-
-## Feature Monitoring
-
-### Vragen
-
-- Veranderen distributies?
-- Ontstaan missing values?
-- Wijzigt het gemiddelde?
-- Ontstaan nieuwe categorieën?
-
----
-
-### Waarom?
-
-Feature drift kan modelkwaliteit verminderen.
-
----
-
-## Feature Drift
-
-### Definitie
-
-Kenmerken veranderen in de tijd.
-
----
-
-#### Training
-
-```text
-Gemiddelde omzet = 100
-```
-
----
-
-#### Productie
-
-```text
-Gemiddelde omzet = 500
-```
-
----
-
-### Gevolg
-
-Modellen verouderen.
-
----
-
-## Populaire Feature Store Platforms
-
-### Voorbeelden
-
-| Platform | Gebruik |
-|------------|------------|
-| Feast | Open Source |
-| Databricks Feature Store | Lakehouse |
-| Vertex AI Feature Store | Google |
-| SageMaker Feature Store | AWS |
-| Fabric ML | Microsoft ecosysteem |
-
----
-
-## Feature Stores In Een Lakehouse
-
-### Moderne Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Gold")]
-    C[("Gold")] --> D["Feature Store"]
-    D["Feature Store"] --> E["Training"]
-    E["Training"] --> F["Predictions"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
----
-
-## Governance
-
-### Waarom Belangrijk?
-
-Feature Stores worden vaak gedeeld door:
-
-- data scientists;
-- ML engineers;
-- analytics teams.
-
----
-
-### Behoeften
-
-- eigenaarschap;
-- documentatie;
-- kwaliteitscontrole;
-- versiebeheer.
-
----
-
-## Veelgemaakte Fouten
-
-### Features Alleen In Notebooks Bouwen
-
-Moeilijk herhaalbaar.
-
----
-
-### Geen Centrale Definities
-
-Leidt tot inconsistente modellen.
-
----
-
-### Geen Monitoring
-
-Feature drift blijft onopgemerkt.
-
----
-
-### Geen Versiebeheer
-
-Resultaten kunnen niet worden gereproduceerd.
-
----
-
-### Geen Datakwaliteitscontroles
-
-Slechte features veroorzaken slechte modellen.
-
----
-
-## Prestatieoverwegingen
-
-### Grote Omgevingen
-
-| Onderdeel | Pandas | Polars | DuckDB |
-|------------|---------|---------|---------|
-| Aggregaties | ✅ | ✅✅ | ✅ |
-| Feature Engineering | ✅ | ✅✅ | ✅ |
-| Grote datasets | beperkt | ✅ | ✅ |
-| SQL Workloads | ❌ | ❌ | ✅ |
-| Lazy Execution | ❌ | ✅ | ✅ |
-
----
-
-## Best Practices
+# Best Practices
 
 ::: {.callout-tip}
-
-Definieer features centraal.
-
+- **Definieer features eenduidig.** Leg entiteit, tijdstempel, venster, datatype en eigenaar vast.
+- **Bewaar historie.** Gebruik point-in-time joins voor trainingsdatasets.
+- **Controleer beschikbaarheid.** Houd rekening met vertraagde en gecorrigeerde brongegevens.
+- **Gebruik dezelfde definities voor training en scoring.** Test waar mogelijk identieke peildata langs beide routes.
+- **Registreer versies en afhankelijkheden.** Wijzigingen mogen bestaande modellen niet stilzwijgend veranderen.
+- **Monitor kwaliteit en actualiteit.** Drift is een signaal voor onderzoek, niet automatisch bewijs van prestatieverlies.
+- **Kies infrastructuur naar behoefte.** Begin eenvoudig en voeg online serving toe wanneer nodig.
 :::
 
-::: {.callout-tip}
+# Samenvatting
 
-Gebruik dezelfde featuredefinities voor training en productie.
+Een Feature Store helpt om modelkenmerken centraal, herbruikbaar en historisch correct te beheren. In de retailcase maakten we zichtbare synthetische transacties, berekenden we RFM-featurehistorie, voerden we een point-in-time join uit met DuckDB en sloegen we de resultaten op als Parquet. We controleerden bovendien consistentie, datakwaliteit en de betekenis van featureversies.
 
-:::
+De kern is **de juiste featurewaarde op het juiste tijdstip**, met een reproduceerbare definitie. In het volgende hoofdstuk, *End-to-End Data Science Project*, komen de technieken uit Deel IV samen in één workflow.
 
-::: {.callout-tip}
+# Bronnen
 
-Documenteer eigenaarschap van iedere feature.
+De oefendata zijn synthetisch. De Mermaid-diagrammen gebruiken de vaste huisstijl; hun broncode blijft verborgen.
 
-:::
-
-::: {.callout-tip}
-
-Monitor feature drift continu.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor aggregatie-features.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Polars voor grootschalige feature engineering.
-
-:::
-
-::: {.callout-tip}
-
-Integreer Feature Stores in de bestaande Lakehouse-architectuur.
-
-:::
-
-::: {.callout-tip}
-
-Zie features als producten die onderhouden moeten worden.
-
-:::
-
-## Samenvatting
-
-In dit hoofdstuk heb je geleerd:
-
-- wat een Feature Store is;
-- waarom Feature Stores bestaan;
-- wat het verschil is tussen offline en online features;
-- hoe feature versioning werkt;
-- wat training-serving skew is;
-- hoe feature pipelines worden opgebouwd;
-- wat feature drift is;
-- hoe DuckDB en Polars worden ingezet voor feature management;
-- hoe Feature Stores passen binnen moderne Lakehouse-architecturen.
-
-Feature Stores vormen een belangrijke stap in de volwassenwording van Machine Learning binnen organisaties. Ze zorgen voor consistente, herbruikbare en reproduceerbare features en vormen daarmee de brug tussen Data Engineering, Analytics en MLOps.
-
-In het volgende hoofdstuk sluiten we Deel IV af met een volledig **End-to-End Data Science Project**, waarin Exploratory Data Analysis, Feature Engineering, Predictive Analytics, Machine Learning Pipelines, Model Evaluation en Feature Stores samenkomen in één complete workflow.
+- [Feast: introductie en architectuur](https://docs.feast.dev/)
+- [Feast: point-in-time joins](https://docs.feast.dev/master/getting-started/concepts/point-in-time-joins)

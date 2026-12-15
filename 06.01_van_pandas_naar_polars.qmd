@@ -5,242 +5,54 @@ subtitle: "Van klassieke DataFrames naar moderne, schaalbare data-verwerking"
 
 ## Inleiding
 
-Pandas is jarenlang de onbetwiste standaard geweest voor data-analyse in Python.
+Pandas is jarenlang de onbetwiste standaard geweest voor data-analyse in Python. Voor miljoenen ontwikkelaars was het de eerste kennismaking met DataFrames, filtering, aggregaties, joins, data cleaning en feature engineering. Veel moderne data-projecten zijn erop gebouwd.
 
-Voor miljoenen ontwikkelaars was Pandas de eerste kennismaking met:
+Maar terwijl datasets groter werden en hardware veranderde, werden ook de beperkingen van Pandas steeds zichtbaarder. Daarom onderzoeken organisaties steeds vaker of een migratie naar Polars zinvol is. Dit hoofdstuk helpt bij het beantwoorden van drie vragen: *waarom* migreren, *wanneer* migreren en *hoe* migreren?
 
-- DataFrames;
-- filtering;
-- aggregaties;
-- joins;
-- data cleaning;
-- feature engineering.
-
-Veel moderne data-projecten zijn gebouwd op Pandas.
-
-Maar terwijl datasets groter werden en hardware veranderde, werden ook de beperkingen van Pandas steeds zichtbaarder.
-
-Daarom zien we steeds vaker dat organisaties onderzoeken of een migratie naar:
-
-```text
-Polars
-```
-
-zinvol is.
-
-Dit hoofdstuk helpt bij het beantwoorden van drie vragen:
-
-```text
-Waarom migreren?
-```
-
----
-
-```text
-Wanneer migreren?
-```
-
----
-
-```text
-Hoe migreren?
-```
-
----
-
-## De Belangrijkste Vraag Eerst
-
-Voordat we technische verschillen bespreken is er één belangrijke observatie.
-
-Niet iedere Pandas-oplossing hoeft gemigreerd te worden.
-
----
+Voordat we technische verschillen bespreken staat één observatie centraal: **niet iedere Pandas-oplossing hoeft gemigreerd te worden.**
 
 ## Wanneer Niet Migreren?
 
-### Kleine Datasets
+**Kleine datasets.** Voor datasets van tienduizenden tot honderdduizenden records levert een migratie vaak weinig voordeel op. De investering in tijd en risico weegt niet op tegen de winst.
 
-Bijvoorbeeld:
+**Stabiele oplossingen.** Wanneer een oplossing werkt, onderhouden wordt en voldoende snel is, bestaat er mogelijk geen directe noodzaak om iets te veranderen.
 
-```text
-10.000 records
-
-50.000 records
-
-100.000 records
-```
-
----
-
-Voor dergelijke datasets levert een migratie vaak weinig voordeel op.
-
----
-
-### Stabiele Oplossingen
-
-Wanneer een oplossing:
-
-- werkt;
-- onderhouden wordt;
-- voldoende snel is;
-
-bestaat er mogelijk geen directe noodzaak.
-
----
-
-### Teamkennis
-
-Wanneer een team volledig rond Pandas is georganiseerd kan een migratie extra opleidingskosten veroorzaken.
-
----
+**Teamkennis.** Wanneer een team volledig rond Pandas is georganiseerd, kan een migratie extra opleidingskosten veroorzaken die niet opwegen tegen de baten.
 
 ## Wanneer Wel Migreren?
 
-### Grote Datasets
+**Grote datasets.** Bij workloads van miljoenen tot miljarden records worden de voordelen van Polars vaak duidelijk zichtbaar.
 
-Bijvoorbeeld:
+**Performanceproblemen.** Symptomen die op migratie wijzen zijn lange runtimes, hoog geheugengebruik, trage pipelines en notebook-crashes.
 
-```text
-10 miljoen records
-
-100 miljoen records
-
-1 miljard records
-```
-
----
-
-Hier worden de voordelen van Polars vaak duidelijk zichtbaar.
-
----
-
-### Performance Problemen
-
-Symptomen:
-
-- lange runtimes;
-- hoog geheugengebruik;
-- trage pipelines;
-- notebook-crashes.
-
----
-
-### Moderne Data Pipelines
-
-Wanneer gewerkt wordt met:
-
-- Parquet;
-- DuckDB;
-- Lakehouses;
-- Feature Engineering;
-
-past Polars vaak beter binnen de architectuur.
-
----
+**Moderne datapipelines.** Wanneer gewerkt wordt met Parquet, DuckDB, Lakehouses of feature engineering, past Polars vaak beter binnen de architectuur.
 
 ## Waarom Is Polars Ontstaan?
 
-Polars is niet ontworpen als vervanger van Pandas.
+Polars is niet ontworpen als vervanger van Pandas. Het is ontworpen om problemen op te lossen die moeilijk op te lossen zijn binnen de oorspronkelijke architectuur van Pandas.
 
-Het is ontworpen om problemen op te lossen die moeilijk op te lossen zijn binnen de oorspronkelijke architectuur van Pandas.
-
----
-
-## Oorspronkelijke Wereld Van Pandas
-
-Toen Pandas ontstond:
-
-```text
-Datasets waren kleiner
-
-CPU's hadden minder cores
-
-Cloudplatformen bestonden nauwelijks
-```
-
----
-
-Pandas was een uitstekende oplossing voor die tijd.
-
----
-
-## Moderne Wereld
-
-Vandaag werken organisaties met:
-
-```text
-Parquet
-
-Lakehouses
-
-Multicore CPU's
-
-Cloud Storage
-
-Machine Learning
-```
-
----
-
-Daarvoor zijn andere ontwerpkeuzes nodig.
-
----
+Toen Pandas ontstond waren datasets kleiner, hadden CPU's minder cores en bestonden cloudplatformen nauwelijks. Pandas was een uitstekende oplossing voor die tijd. Vandaag werken organisaties met Parquet, Lakehouses, multicore CPU's, cloud storage en machine learning. Daarvoor zijn andere ontwerpkeuzes nodig.
 
 ## Architectuurvergelijking
 
-### Pandas
+De belangrijkste kenmerken staan naast elkaar:
 
-Belangrijke kenmerken:
-
-- eager execution;
-- voornamelijk single-threaded;
-- NumPy-gebaseerd;
-- veel tijdelijke objecten.
-
----
-
-### Polars
-
-Belangrijke kenmerken:
-
-- lazy execution;
-- multithreading;
-- Apache Arrow;
-- query-optimalisatie.
-
----
+- **Pandas**: eager execution, voornamelijk single-threaded, NumPy-gebaseerd, veel tijdelijke objecten.
+- **Polars**: lazy execution, multithreading, Apache Arrow, query-optimalisatie.
 
 ## Eager Versus Lazy
 
-### Pandas
-
-Iedere stap wordt direct uitgevoerd.
+**Pandas.** Iedere stap wordt direct uitgevoerd:
 
 ```python
 df = df.filter(...)
-```
-
----
-
-```python
 df = df.groupby(...)
-```
-
----
-
-```python
 df = df.sort_values(...)
 ```
 
----
-
 Elke stap kost tijd en geheugen.
 
----
-
-## Polars
-
-Bij lazy execution wordt eerst een plan opgebouwd.
+**Polars.** Bij lazy execution wordt eerst een plan opgebouwd:
 
 ```python
 (
@@ -251,187 +63,67 @@ Bij lazy execution wordt eerst een plan opgebouwd.
 )
 ```
 
----
+Pas bij `collect()` wordt de query uitgevoerd.
 
-Pas bij:
-
-```python
-.collect()
-```
-
-wordt de query uitgevoerd.
-
----
-
-## Waarom Dit Belangrijk Is
-
-Polars kan daardoor:
-
-- filters verplaatsen;
-- kolommen verwijderen;
-- scans minimaliseren;
-- query's herschrijven.
-
----
-
-### Resultaat
-
-Minder werk.
-
-Minder geheugen.
-
-Meer snelheid.
-
----
+Polars kan daardoor filters verplaatsen, kolommen verwijderen, scans minimaliseren en query's herschrijven. Het resultaat: **minder werk, minder geheugen, meer snelheid.**
 
 ## Apache Arrow
 
-Een van de grootste architectuurverschillen.
+Een van de grootste architectuurverschillen zit in de onderliggende datastructuur. Pandas is historisch gebaseerd op NumPy; Polars is gebouwd rond Apache Arrow.
 
----
+Arrow levert efficiëntere geheugenstructuren, columnar processing, zero-copy operaties en betere interoperabiliteit.
 
-### Pandas
+## Geen Index
 
-Historisch gebaseerd op:
+Een minder opvallend maar praktisch voordeel van Polars.
 
-```text
-NumPy
-```
+Pandas koppelt aan ieder DataFrame een **index**. Die index gedraagt zich soms als rijnummer, soms als label, en soms als onzichtbare kolom. Terugkerende ergernissen:
 
----
+- `groupby()` verplaatst groeikolommen naar de index, zodat `reset_index()` of `as_index=False` nodig is;
+- na `concat()` ontstaan dubbele indexwaarden;
+- joins en exports sluiten de index niet in;
+- alignment op index levert onverwachte resultaten bij niet-overlappende labels.
 
-### Polars
-
-Gebouwd rond:
-
-```text
-Apache Arrow
-```
-
----
-
-## Voordelen Van Arrow
-
-- efficiëntere geheugenstructuren;
-- columnar processing;
-- zero-copy operaties;
-- betere interoperabiliteit.
-
----
-
-## Eerste Migratievraag
-
-### Lees Je CSV Bestanden?
-
-Veel Pandas-projecten gebruiken:
+Polars heeft bewust **geen index**. Een kolom is een kolom, en rijen worden op positie geselecteerd wanneer dat nodig is.
 
 ```python
-pd.read_csv()
+df.group_by("country").agg(
+    pl.col("sales").sum()
+)
 ```
 
----
-
-Een eerste moderniseringsstap is vaak:
-
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B[("Parquet")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-
-```
-
----
-
-Nog voordat Polars wordt geïntroduceerd.
-
----
+Het resultaat bevat `country` altijd als gewone kolom. Geen `reset_index()`, geen `as_index=False`, geen dubbele indexwaarden na `concat()`: pipelines gedragen zich daardoor voorspelbaarder, vooral bij groeperen, samenvoegen en exporteren.
 
 ## De Grootste Winst Komt Vaak Van Parquet
 
-Veel teams verwachten dat Polars de grootste verbetering geeft.
-
-In werkelijkheid levert vaak deze stap de meeste winst:
+Veel Pandas-projecten lezen hun data met `pd.read_csv()`. Veel teams verwachten vervolgens dat de overstap naar Polars de grootste verbetering geeft. In werkelijkheid levert de stap van CSV naar Parquet vaak de meeste winst:
 
 ```{mermaid}
 flowchart TD
     A[("CSV")] --> B[("Parquet")]
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class A,B storage
-
 ```
 
----
-
-Daarna:
+En pas daarna volgt de migratie van de code zelf:
 
 ```{mermaid}
 flowchart TD
     A["Pandas"] --> B["Polars"]
 classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class A,B proc
-
 ```
 
----
+Een eerste moderniseringsstap is dus vaak opslagmodernisering, nog voordat Polars wordt geïntroduceerd.
 
 ## API Overeenkomsten
 
-Goed nieuws:
+Goed nieuws: Polars voelt bewust vertrouwd aan voor Pandas-gebruikers. Veel concepten blijven herkenbaar:
 
-Polars voelt bewust vertrouwd aan voor Pandas-gebruikers.
+- **Head**: `df.head()` werkt in beide libraries.
+- **Kolommen selecteren**: `df["sales"]` werkt in beide libraries.
 
----
-
-### Pandas
-
-```python
-df.head()
-```
-
----
-
-### Polars
-
-```python
-df.head()
-```
-
----
-
-## Selecteren Van Kolommen
-
-### Pandas
-
-```python
-df["sales"]
-```
-
----
-
-### Polars
-
-```python
-df["sales"]
-```
-
----
-
-Veel concepten blijven herkenbaar.
-
----
-
-## Nieuwe Denkstijl
-
-De grootste verandering zit niet in syntax.
-
-De grootste verandering zit in denken.
-
----
-
-### Pandas
-
-Vaak:
+De grootste verandering zit daarom niet in syntax, maar in denken. In Pandas werkt men vaak stap voor stap:
 
 ```{mermaid}
 flowchart TD
@@ -439,14 +131,9 @@ flowchart TD
     B["Stap"] --> C["Stap"]
 classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class A,B,C proc
-
 ```
 
----
-
-### Polars
-
-Vaak:
+In Polars denkt men in een volledig plan dat eerst geoptimaliseerd en daarna uitgevoerd wordt:
 
 ```{mermaid}
 flowchart TD
@@ -454,76 +141,19 @@ flowchart TD
     B["Optimaliseren"] --> C["Uitvoeren"]
 classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class A,B,C proc
-
 ```
-
----
 
 ## Veelvoorkomende Migratiepatronen
 
-### Pattern 1
+Vier patronen komen in de praktijk steeds terug.
 
-#### CSV Naar Parquet
+**Pattern 1 — CSV naar Parquet.** Eerst de opslag moderniseren, daarna de code.
 
----
+**Pattern 2 — Nieuwe projecten in Polars.** Bestaande Pandas-projecten blijven bestaan; nieuwe projecten starten in Polars. Een aanpak met laag risico.
 
-Eerst opslag moderniseren.
+**Pattern 3 — Hybride omgeving.** Veel organisaties gebruiken Pandas en Polars naast elkaar. Dat is vaak prima.
 
-Daarna code.
-
----
-
-## Pattern 2
-
-#### Nieuwe Projecten In Polars
-
----
-
-Bestaande Pandas-projecten blijven bestaan.
-
-Nieuwe projecten starten in Polars.
-
----
-
-Laag risico.
-
----
-
-## Pattern 3
-
-#### Hybride Omgeving
-
----
-
-Veel organisaties gebruiken:
-
-```text
-Pandas
-
-+
-
-Polars
-```
-
-naast elkaar.
-
----
-
-### Praktische Realiteit
-
-Dat is vaak prima.
-
----
-
-## Pattern 4
-
-#### DuckDB + Polars
-
-Steeds populairder.
-
----
-
-Architectuur:
+**Pattern 4 — DuckDB plus Polars.** Een combinatie die steeds populairder wordt:
 
 ```{mermaid}
 flowchart TD
@@ -534,40 +164,13 @@ classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class B,C,D proc
 classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
 class A storage
-
 ```
 
----
-
-DuckDB behandelt:
-
-- SQL;
-- aggregaties;
-- joins.
-
----
-
-Polars behandelt:
-
-- feature engineering;
-- transformaties;
-- pipelines.
-
----
+DuckDB behandelt SQL, aggregaties en joins. Polars behandelt feature engineering, transformaties en pipelines.
 
 ## Performance Vergelijking
 
-### Let Op
-
-Migreren uitsluitend voor snelheid is gevaarlijk.
-
----
-
-Altijd eerst meten.
-
----
-
-Gebruik:
+**Let op:** migreren uitsluitend voor snelheid is gevaarlijk. Altijd eerst meten:
 
 ```{mermaid}
 flowchart TD
@@ -575,274 +178,73 @@ flowchart TD
     B["Migratie"] --> C["Benchmark"]
 classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class A,B,C proc
-
 ```
 
----
-
-Nooit:
+Nooit migreren en hopen op winst:
 
 ```{mermaid}
 flowchart TD
     A["Migreren"] --> B["Hopen op winst"]
 classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
 class A,B proc
-
 ```
-
----
 
 ## Teammigratie
 
-### Vaak Onderschat
+Technologie migreren is eenvoudig; mensen migreren is moeilijker. Teammigratie wordt vaak onderschat. Investeer daarom in training, kennisdeling, codevoorbeelden en standaarden.
 
-Technologie migreren is eenvoudig.
+## Anti-Patterns
 
----
+**In Pandas** zie je vaak:
 
-Mensen migreren is moeilijker.
+- **Veel tijdelijke DataFrames**: tussenresultaten als `df1`, `df2`, `df3`, `df4` maken het pad onoverzichtelijk en geheugenintensief.
+- **Grote CSV-workflows**: `read_csv()` op tientallen gigabytes werkt, maar is traag en geheugenintensief.
+- **Alles in geheugen**: niet schaalbaar.
 
----
+**In Polars** is de lijst korter:
 
-### Belangrijk
-
-Investeer in:
-
-- training;
-- kennisdeling;
-- codevoorbeelden;
-- standaarden.
-
----
-
-## Pandas Anti-Patterns
-
-### Veel Tijdelijke DataFrames
-
-```python
-df1
-df2
-df3
-df4
-```
-
----
-
-### Grote CSV Workflows
-
-```python
-read_csv()
-```
-
-op tientallen gigabytes.
-
----
-
-### Alles In Geheugen
-
-Niet schaalbaar.
-
----
-
-## Polars Anti-Patterns
-
-### Alles Eager Gebruiken
-
-Dan wordt een groot voordeel verloren.
-
----
-
-### Te Vroeg Collect()
-
-```python
-.collect()
-```
-
-halverwege pipelines.
-
----
-
-Breekt optimalisaties af.
-
----
+- **Alles eager gebruiken**: dan gaat een groot voordeel verloren.
+- **Te vroeg `collect()`**: een `.collect()` halverwege pipelines breekt optimalisaties af.
 
 ## Migratiestrategie
 
-### Aanbevolen Volgorde
+De aanbevolen volgorde:
 
-#### Stap 1
-
-```text
-Benchmark huidige situatie
-```
-
----
-
-#### Stap 2
-
-```text
-CSV → Parquet
-```
-
----
-
-#### Stap 3
-
-```text
-Kritieke workloads identificeren
-```
-
----
-
-#### Stap 4
-
-```text
-Polars Proof of Concept
-```
-
----
-
-#### Stap 5
-
-```text
-Gefaseerde migratie
-```
-
----
-
-#### Stap 6
-
-```text
-Volledige evaluatie
-```
-
----
+1. Benchmark de huidige situatie.
+2. Migreer opslag: CSV → Parquet.
+3. Identificeer kritieke workloads.
+4. Bouw een Polars proof of concept.
+5. Voer de migratie gefaseerd uit.
+6. Evalueer volledig.
 
 ## Open Standaarden
 
-### Belangrijk Voor De Toekomst
-
-Een migratie naar Polars is meer dan een performance-upgrade.
-
----
-
-Het is vaak onderdeel van een bredere beweging richting:
-
-- Apache Arrow;
-- Parquet;
-- open standaarden;
-- vendor-neutrale architecturen.
-
----
+Een migratie naar Polars is meer dan een performance-upgrade. Het is vaak onderdeel van een bredere beweging richting Apache Arrow, Parquet, open standaarden en vendor-neutrale architecturen.
 
 ## Europese Soevereiniteit
 
-Een interessant effect van de overstap naar technologieën zoals:
-
-- Polars;
-- DuckDB;
-- Arrow;
-- Parquet;
-
-is dat organisaties minder afhankelijk worden van specifieke leveranciers.
-
----
-
-Data blijft opgeslagen in:
-
-```text
-Open formaten
-```
-
----
-
-Daardoor behouden organisaties meer controle over hun:
-
-- data;
-- architectuur;
-- toekomstige migraties.
-
----
+Een interessant effect van de overstap naar technologieën zoals Polars, DuckDB, Arrow en Parquet is dat organisaties minder afhankelijk worden van specifieke leveranciers. Data blijft opgeslagen in open formaten, waardoor organisaties meer controle behouden over hun data, hun architectuur en hun toekomstige migraties.
 
 ## Veelgemaakte Fouten
 
-### Alles Tegelijk Migreren
-
-Te veel risico.
-
----
-
-### Geen Benchmark Uitvoeren
-
-Geen objectieve vergelijking.
-
----
-
-### Alleen Naar Snelheid Kijken
-
-Onderhoudbaarheid blijft belangrijk.
-
----
-
-### Teamadoptie Negeren
-
-Technologie alleen is niet voldoende.
-
----
-
-### Lazy Execution Niet Gebruiken
-
-Belangrijkste voordeel gaat verloren.
-
----
+- **Alles tegelijk migreren**: te veel risico.
+- **Geen benchmark uitvoeren**: geen objectieve vergelijking.
+- **Alleen naar snelheid kijken**: onderhoudbaarheid blijft belangrijk.
+- **Teamadoptie negeren**: technologie alleen is niet voldoende.
+- **Lazy execution niet gebruiken**: het belangrijkste voordeel gaat verloren.
 
 ## Best Practices
 
 ::: {.callout-tip}
 
-Migreer stap voor stap.
-
-:::
-
-::: {.callout-tip}
-
-Begin met opslagmodernisering (Parquet).
-
-:::
-
-::: {.callout-tip}
-
-Benchmark vóór en na iedere migratie.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik LazyFrames wanneer mogelijk.
-
-:::
-
-::: {.callout-tip}
-
-Combineer DuckDB en Polars waar dat logisch is.
-
-:::
-
-::: {.callout-tip}
-
-Investeer in kennisopbouw binnen teams.
-
-:::
-
-::: {.callout-tip}
-
-Bouw nieuwe projecten bij voorkeur direct in Polars.
-
-:::
-
-::: {.callout-tip}
-
-Zie migratie als een architectuurtraject, niet alleen als een codeconversie.
+- Migreer stap voor stap.
+- Begin met opslagmodernisering (Parquet).
+- Benchmark vóór en na iedere migratie.
+- Gebruik LazyFrames wanneer mogelijk.
+- Combineer DuckDB en Polars waar dat logisch is.
+- Investeer in kennisopbouw binnen teams.
+- Bouw nieuwe projecten bij voorkeur direct in Polars.
+- Zie migratie als een architectuurtraject, niet alleen als een codeconversie.
 
 :::
 
@@ -854,6 +256,7 @@ In dit hoofdstuk heb je geleerd:
 - wanneer migratie zinvol is;
 - wanneer migratie niet nodig is;
 - wat de architectuurverschillen zijn tussen Pandas en Polars;
+- waarom Polars bewust geen index gebruikt;
 - hoe lazy execution werkt;
 - hoe Apache Arrow prestaties beïnvloedt;
 - welke migratiepatronen succesvol zijn;
