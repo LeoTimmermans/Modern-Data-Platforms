@@ -2,23 +2,23 @@
 title: "Conclusie van Deel I: De fundamenten verbinden"
 ---
 
-# Van gegevensstructuur naar dataplatform
+## Van gegevensstructuur naar dataplatform
 
 Een modern dataplatform is meer dan een verzameling tools. Het is een samenhang van keuzes over de betekenis van gegevens, hun representatie, de manier waarop berekeningen worden uitgevoerd en de architectuur waarin gegevens beschikbaar blijven. In dit eerste deel hebben we die keuzes stap voor stap onderzocht. Het doel was niet om al een complete pipeline te bouwen, maar om te begrijpen **waarom verschillende technieken bestaan en hoe ze elkaar aanvullen**.
 
-## De logische betekenis komt eerst
+### De logische betekenis komt eerst
 
 We begonnen bij DataFrames, Series, records, kolommen en datatypes. Een tabel krijgt pas analytische betekenis wanneer duidelijk is wat één rij voorstelt. De *grain*, zakelijke sleutels en het schema bepalen welke combinaties en berekeningen verantwoord zijn. **Tidy Data** maakt dit inzicht concreet: variabelen, observaties en observationele eenheden verdienen een herkenbare structuur. Die logische organisatie is onafhankelijk van de fysieke manier waarop waarden worden opgeslagen.
 
 Dit onderscheid voorkomt een fundamentele denkfout: een DataFrame is geen bestandsformaat en een tabelweergave zegt nog niets over het geheugenmodel van de engine.
 
-## Opslag en geheugen beïnvloeden het werk
+### Opslag en geheugen beïnvloeden het werk
 
 Vervolgens vergeleken we row-oriented en columnar storage. Rijgerichte opslag houdt de velden van een record bij elkaar; kolomgerichte opslag groepeert waarden per kolom, vaak binnen grotere groepen records. Het eerste kan goed passen bij het opzoeken en wijzigen van volledige records, het tweede bij analyses die veel rijen maar weinig kolommen nodig hebben. Welke aanpak het best werkt, hangt af van het toegangspatroon, de engine, metadata, compressie en caching.
 
 Apache Arrow liet zien waarom een **gestandaardiseerde geheugenrepresentatie** waardevol is wanneer systemen gegevens uitwisselen. Getypeerde arrays, buffers, schema's en record batches ondersteunen interoperabiliteit. Tegelijk hebben we het onderscheid bewaakt tussen Arrow in het geheugen, Parquet als bestandsformaat en de voorwaarden waaronder zero-copy daadwerkelijk mogelijk is.
 
-## Uitvoering is een afzonderlijke ontwerpkeuze
+### Uitvoering is een afzonderlijke ontwerpkeuze
 
 Een efficiënte opslagindeling garandeert nog geen efficiënte berekening. Vectorisatie maakt het mogelijk om operaties over arrays of kolommen te formuleren zonder iedere waarde expliciet in Python te verwerken. Maar een vectorized API is niet hetzelfde als SIMD, multithreading of parallelisme. Ook tijdelijke resultaten, datatypes en numerieke precisie bepalen wat een implementatie in de praktijk oplevert.
 
@@ -26,13 +26,13 @@ Bij een reeks bewerkingen wordt bovendien de **planning** belangrijk. Eager exec
 
 Daarmee zien we dat opslag, geheugenrepresentatie, berekeningskernels en queryplanning verschillende lagen zijn. Ze beïnvloeden elkaar, maar mogen niet met elkaar worden verward.
 
-## Architectuur verbindt de technische keuzes met de organisatie
+### Architectuur verbindt de technische keuzes met de organisatie
 
 In het laatste hoofdstuk hebben we deze principes geplaatst binnen datawarehouses, datalakes en lakehouses. Die architecturen beantwoorden verschillende vragen over opslag, analytische toegang, tabelbeheer en flexibiliteit. ETL en ELT beschrijven waar transformaties plaatsvinden, niet of een oplossing automatisch betrouwbaar is. Een lakehouse voegt aan flexibele bestandsopslag mogelijkheden voor beheerde tabellen toe; een verzameling Parquet-bestanden is op zichzelf nog geen lakehouse.
 
 De rode draad is dat **betrouwbaarheid ontworpen moet worden**. Gedeelde definities, datakwaliteit, herkomst, toegangsbeheer en reproduceerbaarheid zijn geen vanzelfsprekend gevolg van een productkeuze. Open standaarden kunnen interoperabiliteit en portabiliteit ondersteunen, maar ook metadata, pipelines en bedrijfslogica moeten overdraagbaar zijn wanneer digitale soevereiniteit een doel is.
 
-## De samenhang in één overzicht
+### De samenhang in één overzicht
 
 | Laag | Centrale vraag | Begrippen uit Deel I |
 |---|---|---|
@@ -45,7 +45,7 @@ De rode draad is dat **betrouwbaarheid ontworpen moet worden**. Gedeelde definit
 
 Het overzicht is geen verplicht technologiestackdiagram. Het laat vooral zien welke **vragen** bij een ontwerpbeslissing horen. Een goede oplossing begint bij die vragen en kiest daarna passende componenten.
 
-## Wat nemen we mee?
+### Wat nemen we mee?
 
 Drie uitgangspunten blijven in de rest van het boek terugkomen:
 

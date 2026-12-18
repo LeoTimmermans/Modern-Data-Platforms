@@ -7,13 +7,13 @@ execute:
   message: false
 ---
 
-# Waarom is de manier van rekenen belangrijk?
+## Waarom is de manier van rekenen belangrijk?
 
 In de vorige hoofdstukken leerden we hoe een DataFrame logisch is opgebouwd, hoe kolomgerichte opslag werkt en hoe Apache Arrow waarden in getypeerde buffers kan representeren. Nu onderzoeken we **hoe berekeningen op die waarden worden uitgedrukt en uitgevoerd**. Een retailanalist wil bijvoorbeeld voor iedere orderregel het bedrag na korting berekenen. Dezelfde formule kan met een expliciete Python-loop of met een arraybewerking worden beschreven.
 
 Vectorisatie is niet simpelweg 'alles tegelijk uitvoeren'. In de context van Pandas en NumPy betekent het meestal dat we een bewerking op een reeks waarden formuleren zonder zelf een Python-loop per element te schrijven. De onderliggende bibliotheek kan het itereren vervolgens in gecompileerde code uitvoeren. Of daarbij SIMD, meerdere threads of extra buffers worden gebruikt, hangt af van de implementatie.
 
-# Van een Python-loop naar een arraybewerking
+## Van een Python-loop naar een arraybewerking
 
 Stel dat drie orderregels bedragen van 120, 85 en 200 euro hebben. We berekenen een korting van tien procent. Dit zijn **handmatig gekozen illustratieve gegevens**, geen synthetische steekproef of prestatiebenchmark.
 
@@ -46,7 +46,7 @@ print(na_korting_array)
 
 De expressie `array_bedragen * 0.90` beschrijft **wat** er met de hele array moet gebeuren. De details van de elementgewijze uitvoering worden aan NumPy overgelaten. NumPy-arrays met een homogeen numeriek datatype maken efficiënte bewerkingen in gecompileerde code mogelijk.
 
-# Vier begrippen die we niet moeten verwarren
+## Vier begrippen die we niet moeten verwarren
 
 | Begrip | Betekenis | Wat het niet automatisch betekent |
 |---|---|---|
@@ -57,11 +57,11 @@ De expressie `array_bedragen * 0.90` beschrijft **wat** er met de hele array moe
 
 Ook **batchverwerking** is een afzonderlijk begrip: een engine kan records in blokken verwerken, bijvoorbeeld om geheugenverbruik en overhead te beheersen. Batches kunnen vectorized kernels gebruiken, maar zijn niet synoniem met SIMD.
 
-## Broadcasting
+### Broadcasting
 
 In het NumPy-voorbeeld combineren we een array met één scalar, `0.90`. NumPy gebruikt hiervoor *broadcasting*: de scalar wordt conceptueel op iedere positie toegepast zonder noodzakelijk eerst een volledige array met dezelfde factor te maken. Broadcasting kan efficiënt zijn, maar sommige combinaties van arrayvormen veroorzaken juist grote tussentijdse resultaten. Daarom is ook hier geen algemene snelheids- of geheugenwinst gegarandeerd.
 
-# Vectorisatie in een DataFrame
+## Vectorisatie in een DataFrame
 
 Hetzelfde idee werkt voor numerieke kolommen in Pandas:
 
@@ -80,7 +80,7 @@ print(orders.to_string(index=False))
 
 Dit is een conceptueel voorbeeld, geen uitgebreide Pandas-handleiding. De concrete syntax voor transformaties in Pandas, Polars en DuckDB volgt in Deel II. Polars biedt daarvoor expressies en DuckDB kan vergelijkbare bewerkingen met SQL uitvoeren.
 
-# Waarom kan dit efficiënter zijn?
+## Waarom kan dit efficiënter zijn?
 
 Een array- of kolomexpressie biedt de implementatie gelegenheid om Python-overhead per element te beperken. Bij geschikte numerieke typen kunnen ook aaneengesloten geheugen, cachegedrag en geoptimaliseerde kernels helpen. Maar er zijn grenzen:
 
@@ -94,13 +94,13 @@ Een array- of kolomexpressie biedt de implementatie gelegenheid om Python-overhe
 Een vectorized API zegt iets over hoe een bewerking wordt uitgedrukt, niet precies hoe iedere engine die uitvoert. SIMD, multithreading en het vermijden van kopieën zijn afzonderlijke optimalisaties. Prestatieclaims moeten met reproduceerbare metingen worden onderbouwd.
 :::
 
-# Correctheid vóór snelheid
+## Correctheid vóór snelheid
 
 Bij numerieke verwerking moet de uitkomst centraal staan. In het voorbeeld controleren we met `assert_allclose` of de twee implementaties binnen een geschikte numerieke tolerantie dezelfde waarden opleveren. Dat is belangrijk omdat floating-pointberekeningen afrondingsverschillen kunnen bevatten.
 
 Voor geldbedragen kan het wenselijk zijn om integercenten of decimalen te gebruiken in plaats van binaire floats. Dat is een keuze over **datakwaliteit en precisie**, niet rechtstreeks over vectorisatie.
 
-# Hoe verhoudt dit zich tot Arrow en lazy execution?
+## Hoe verhoudt dit zich tot Arrow en lazy execution?
 
 De samenhang met de omringende hoofdstukken is:
 
@@ -111,7 +111,7 @@ De samenhang met de omringende hoofdstukken is:
 
 Deze concepten vullen elkaar aan, maar zijn niet afhankelijk van precies één tool of leverancier.
 
-# Veelgemaakte fouten
+## Veelgemaakte fouten
 
 - Een vectorized API gelijkstellen aan SIMD of multithreading.
 - Aannemen dat alle `apply`-functies in Pandas gecompileerde kolomkernels gebruiken.
@@ -119,7 +119,7 @@ Deze concepten vullen elkaar aan, maar zijn niet afhankelijk van precies één t
 - Het geheugengebruik van tijdelijke arrays vergeten.
 - Correctheid, datatypes en nullwaarden ondergeschikt maken aan snelheid.
 
-# Best Practices
+## Best Practices
 
 ::: {.callout-tip title="Best Practices voor vectorbewerkingen"}
 - **Formuleer eenvoudige numerieke bewerkingen op array- of kolomniveau** waar dat de leesbaarheid en correctheid verbetert.
@@ -130,13 +130,13 @@ Deze concepten vullen elkaar aan, maar zijn niet afhankelijk van precies één t
 - **Meet in Deel V** met reproduceerbare benchmarks voordat je optimalisaties aanbeveelt.
 :::
 
-# Samenvatting
+## Samenvatting
 
 Vectorisatie laat ons bewerkingen over arrays of kolommen beschrijven zonder voor iedere waarde een expliciete Python-loop te schrijven. Gecompileerde kernels kunnen de overhead beperken, maar SIMD, batchverwerking en parallelisme zijn afzonderlijke mechanismen. De daadwerkelijke winst hangt af van datatype, bewerking, geheugen en implementatie.
 
 Het volgende hoofdstuk gaat over **eager en lazy execution en query optimization**: niet alleen hoe één bewerking wordt uitgevoerd, maar ook hoe een reeks bewerkingen als geheel kan worden gepland.
 
-# Bronnen
+## Bronnen
 
 - [NumPy: broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting)
 - [NumPy: introductie en arrays](https://numpy.org/doc/stable/user/whatisnumpy.html)

@@ -11,13 +11,13 @@ execute:
   message: false
 ---
 
-# Waarom een tabel meer is dan een verzameling waarden
+## Waarom een tabel meer is dan een verzameling waarden
 
 Een retailer registreert klanten, bestellingen en omzet. In een spreadsheet lijken die gegevens eenvoudigweg een rechthoek van cellen. Voor betrouwbare analyses moeten we echter weten wat een rij voorstelt, welke betekenis een kolom heeft en welk datatype bij een waarde hoort. Pas daarna kunnen we goed begrijpen wat een DataFrame is en waarom moderne verwerkingstools ermee werken.
 
 In dit hoofdstuk bekijken we **de logische structuur van tabulaire gegevens**. Hoe rijen en kolommen fysiek in het geheugen of op schijf worden opgeslagen, behandelen we in het volgende hoofdstuk over row-oriented en columnar storage.
 
-# Van records en velden naar een tabel
+## Van records en velden naar een tabel
 
 Stel dat een retailer een overzicht van klanten bijhoudt:
 
@@ -31,7 +31,7 @@ Een **rij** of *record* beschrijft hier één klant. Een **kolom** of *veld* bes
 
 Deze tabel heeft vier kolommen en drie rijen, maar dat is niet de belangrijkste eigenschap. Belangrijker is de **korrelgrootte** (*grain*): één rij per klant. Een tabel met bestellingen zou juist één rij per bestelling kunnen bevatten. Als we beide door elkaar halen, kunnen we verkeerde totalen berekenen.
 
-## Sleutels en rij-identiteit
+### Sleutels en rij-identiteit
 
 `customer_id` is in dit voorbeeld een zakelijke sleutel die iedere klant uniek identificeert. De rijpositie, bijvoorbeeld de eerste of tweede rij, is niet hetzelfde als die sleutel. De positie kan immers veranderen door sorteren of filteren.
 
@@ -39,7 +39,7 @@ Deze tabel heeft vier kolommen en drie rijen, maar dat is niet de belangrijkste 
 Voordat je een dataset analyseert, bepaal je welke entiteit één rij vertegenwoordigt. Een klant, bestelling en orderregel zijn verschillende analyseniveaus. Controleer ook of de bedoelde sleutel werkelijk uniek is. Dit voorkomt onder meer dubbeltellingen na joins.
 :::
 
-# Tidy Data: observaties, variabelen en tabellen
+## Tidy Data: observaties, variabelen en tabellen
 
 Een DataFrame kan technisch correct zijn opgebouwd en toch lastig te analyseren zijn. Dat gebeurt bijvoorbeeld wanneer een variabele in kolomnamen is verstopt, meerdere soorten observaties in één tabel zijn gemengd of dezelfde informatie op verschillende manieren is vastgelegd.
 
@@ -51,7 +51,7 @@ Het principe **Tidy Data**, beschreven door Hadley Wickham, geeft een herkenbare
 
 Deze principes helpen bij het herkennen van de betekenis van rijen en kolommen. Ze vormen geen voorschrift voor de fysieke geheugen- of bestandsindeling.
 
-## Voorbeeld: maanden in kolomnamen
+### Voorbeeld: maanden in kolomnamen
 
 Stel dat de retailer de omzet per klant en maand heeft verzameld:
 
@@ -87,7 +87,7 @@ Een logische indeling kan bestaan uit:
 
 Tidy Data en relationele modellering raken elkaar hier, maar zijn niet identiek. Tidy Data gaat over de structuur van observaties en variabelen voor analyse. Relationele modellering omvat daarnaast onder andere relaties, integriteitsregels en normalisatie.
 
-## Wanneer is een andere vorm geschikter?
+### Wanneer is een andere vorm geschikter?
 
 Een tidy tabel is vaak handig als uitgangspunt voor transformaties, statistische analyse en visualisatie. Toch is een brede tabel niet automatisch verkeerd:
 
@@ -103,7 +103,7 @@ Een lange tabel is niet per definitie tidy, en een brede tabel is niet per defin
 
 In **Deel II, Data Herstructureren**, zetten we dit principe om in concrete bewerkingen zoals *melt*, *pivot* en *unpivot* met Pandas, Polars en DuckDB. Hier is vooral het herkennen van de juiste logische structuur van belang.
 
-# Wat is een DataFrame?
+## Wat is een DataFrame?
 
 Een **DataFrame** is een tweedimensionale, tabulaire gegevensstructuur met rijen en benoemde kolommen. Kolommen kunnen verschillende datatypes bevatten. Een DataFrame maakt het mogelijk om gegevens te selecteren, filteren, transformeren, combineren en aggregeren zonder iedere rij handmatig af te handelen.
 
@@ -111,7 +111,7 @@ De overeenkomst met een Excel-tabel is didactisch handig: beide presenteren gege
 
 Een DataFrame is een **logische abstractie**. Uit de naam DataFrame volgt niet automatisch hoe de gegevens fysiek zijn opgeslagen, hoeveel kopieën worden gemaakt of hoe een berekening wordt uitgevoerd. Pandas en Polars bieden beide een DataFrame-interface, maar hebben niet dezelfde interne implementatie. DuckDB werkt vooral met SQL-tabellen en relaties en kan gegevens ook als DataFrame beschikbaar maken.
 
-# Wat is een Series?
+## Wat is een Series?
 
 Een **Series** vertegenwoordigt één dimensie aan waarden. In Pandas bevat een Series naast waarden ook een index met labels. In Polars is een Series een getypeerde, eendimensionale kolom. Het woord *Series* is dus herkenbaar in beide bibliotheken, maar de precieze semantiek is niet identiek.
 
@@ -125,7 +125,7 @@ De omzetkolom uit onze klantentabel is conceptueel een reeks van drie getallen. 
 | Voorbeeld | `omzet_eur` | Klantenoverzicht |
 | Betekenis | Eén variabele | Een verzameling samenhangende records |
 
-## Een klein, reproduceerbaar voorbeeld
+### Een klein, reproduceerbaar voorbeeld
 
 We gebruiken hier bewust een **handmatig opgegeven miniatuurvoorbeeld** en geen gegenereerde oefendata. Daardoor zijn de waarden eenvoudig te controleren. In latere praktijkhoofdstukken maken we grotere synthetische datasets met zichtbare generatiecode en een toelichtende callout.
 
@@ -162,7 +162,7 @@ print(omzet.to_string(index=False))
 
 In Pandas gebruikt deze Series standaard dezelfde rijlabels als de DataFrame. Dat kan handig zijn bij het uitlijnen van gegevens, maar verdient aandacht wanneer we later verschillende objecten combineren.
 
-# Labels, posities en sleutels
+## Labels, posities en sleutels
 
 Er zijn drie begrippen die gemakkelijk met elkaar worden verward:
 
@@ -185,7 +185,7 @@ print("Kolommen origineel:", klanten.columns.tolist())
 
 Het onderscheid is vooral belangrijk wanneer datasets worden gefilterd, gesorteerd of samengevoegd. De juiste koppeling tussen klanten en orders hoort op zakelijke sleutels te steunen, niet op toevallige rijposities.
 
-# Datatypes en ontbrekende waarden
+## Datatypes en ontbrekende waarden
 
 Een DataFrame bevat meer dan zichtbare waarden. Het schema bepaalt welke bewerkingen mogelijk en betekenisvol zijn.
 
@@ -202,15 +202,15 @@ Een ontbrekende waarde betekent dat informatie niet beschikbaar is of niet van t
 
 Ook is een geldbedrag niet altijd veilig als binaire floating-pointwaarde te behandelen. Voor financiële toepassingen kan een decimaal datatype of een integer in centen geschikter zijn, afhankelijk van de vereiste nauwkeurigheid.
 
-# Hetzelfde concept in Pandas, Polars en DuckDB
+## Hetzelfde concept in Pandas, Polars en DuckDB
 
 De drie tools benaderen tabulaire gegevens vanuit verschillende interfaces. De onderliggende vraag blijft dezelfde: welke kolommen en rijen beschrijven de entiteit?
 
-## Pandas: DataFrame en Series
+### Pandas: DataFrame en Series
 
 Pandas is een toegankelijke manier om tabulaire gegevens programmatisch te verkennen. De voorbeelden hierboven tonen zowel de tweedimensionale DataFrame als de eendimensionale Series.
 
-## Polars: getypeerde kolommen en DataFrames
+### Polars: getypeerde kolommen en DataFrames
 
 Dezelfde klantgegevens kunnen in Polars als DataFrame worden weergegeven. Dit codevoorbeeld is bedoeld voor een omgeving waarin `polars` is geïnstalleerd.
 
@@ -231,7 +231,7 @@ print(klanten_pl.schema)
 
 Het onderscheid met Pandas zit niet in de betekenis van een klantrecord, maar onder meer in het typesysteem, de indexsemantiek en de verwerkingsmogelijkheden. In Deel II vergelijken we de praktische expressies uitgebreider.
 
-## DuckDB: een relationele kijk op dezelfde gegevens
+### DuckDB: een relationele kijk op dezelfde gegevens
 
 DuckDB benadert de gegevens vooral met SQL en relaties. Een queryresultaat kan desgewenst worden omgezet naar een Pandas DataFrame. Ook dit voorbeeld vereist een lokale installatie van `duckdb`.
 
@@ -251,7 +251,7 @@ print(resultaat)
 
 We kiezen hier bewust geen snelheidswinnaar. Voor een technologiekeuze spelen naast de interface ook de aard van de bewerkingen, gegevensvolumes, benodigde integraties en operationele omgeving een rol.
 
-# Een DataFrame is geen opslagformaat
+## Een DataFrame is geen opslagformaat
 
 Een DataFrame is een manier om gegevens te representeren en te bewerken. **CSV** en **Parquet** zijn daarentegen bestandsformaten. **Apache Arrow** beschrijft onder meer een gestandaardiseerde kolomgeoriënteerde geheugenrepresentatie. Deze begrippen horen bij verschillende lagen.
 
@@ -264,7 +264,7 @@ Een DataFrame is een manier om gegevens te representeren en te bewerken. **CSV**
 
 Een DataFrame is daarom niet automatisch columnar opgeslagen, en een CSV-bestand is niet hetzelfde als een DataFrame. In de volgende hoofdstukken bekijken we de fysieke opslag en gegevensuitwisseling.
 
-# Veelgemaakte fouten
+## Veelgemaakte fouten
 
 - **Maanden of andere variabelen onbedoeld in kolomnamen verstoppen.** Controleer of de observatie-eenheid en variabelen expliciet zijn.
 - **Een rijpositie als klant-ID behandelen.** Na sorteren of filteren kan die positie veranderen.
@@ -274,7 +274,7 @@ Een DataFrame is daarom niet automatisch columnar opgeslagen, en een CSV-bestand
 - **Een Pandas-index verwarren met een primaire sleutel.** Indexlabels zijn niet automatisch uniek of zakelijk betekenisvol.
 - **De interne werking van verschillende engines gelijkstellen.** Een vergelijkbare tabelweergave zegt weinig over geheugenlayout of uitvoering.
 
-# Best Practices
+## Best Practices
 
 ::: {.callout-tip title="Best Practices voor tabulaire gegevens"}
 - **Controleer of gegevens tidy zijn voor de beoogde analyse.** Iedere variabele een kolom, iedere observatie een rij en iedere soort observationele eenheid een tabel.
@@ -286,13 +286,13 @@ Een DataFrame is daarom niet automatisch columnar opgeslagen, en een CSV-bestand
 - **Kies implementaties vanuit de vraag.** Vergelijk tools op functionaliteit en context, niet alleen op syntaxis.
 :::
 
-# Samenvatting
+## Samenvatting
 
 Een DataFrame representeert tabulaire gegevens met benoemde kolommen en rijen. Een Series vertegenwoordigt één dimensie aan waarden; de precieze index- en typesemantiek verschilt per bibliotheek. Voor betrouwbare analyses zijn de betekenis van één rij, de zakelijke sleutel en de datatypes minstens zo belangrijk als de zichtbare tabel. **Tidy Data** maakt expliciet hoe variabelen, observaties en observationele eenheden worden georganiseerd, zonder één fysieke opslagvorm voor te schrijven.
 
 De volgende stap is begrijpen **hoe dezelfde logische tabel fysiek kan worden opgeslagen**. Daarvoor vergelijken we row-oriented en columnar storage.
 
-# Bronnen
+## Bronnen
 
 - [Hadley Wickham (2014): Tidy Data, Journal of Statistical Software](https://www.jstatsoft.org/article/view/v059i10/0)
 - [Pandas: introductie tot Series en DataFrames](https://pandas.pydata.org/docs/user_guide/dsintro.html)

@@ -8,13 +8,13 @@ execute:
   message: false
 ---
 
-# Waarom hebben we een gemeenschappelijk geheugenformaat nodig?
+## Waarom hebben we een gemeenschappelijk geheugenformaat nodig?
 
 Een retailer analyseert bestellingen met Pandas, transformeert gegevens met Polars en voert SQL-query's uit met DuckDB. De logische tabellen zijn herkenbaar, maar de interne geheugenrepresentaties hoeven niet gelijk te zijn. Bij uitwisseling kan omzetting nodig zijn, met kosten voor geheugen, verwerkingstijd en soms verlies van datatype-informatie.
 
 In het vorige hoofdstuk zagen we hoe kolomgerichte opslag waarden organiseert. **Apache Arrow** gaat een stap verder: het definieert een gestandaardiseerde, taaloverstijgende kolomgeoriënteerde representatie **in het geheugen**, met afspraken voor datatypes en uitwisseling. Dat helpt systemen samen te werken zonder dat ze allemaal dezelfde engine gebruiken.
 
-# Wat is Apache Arrow?
+## Wat is Apache Arrow?
 
 Apache Arrow is zowel een **open specificatie** als een ecosysteem van implementaties. De specificatie beschrijft onder andere:
 
@@ -25,7 +25,7 @@ Apache Arrow is zowel een **open specificatie** als een ecosysteem van implement
 
 Arrow is dus niet simpelweg een alternatief voor Pandas of een bestandsformaat zoals CSV. Een engine kan Arrow gebruiken om gegevens te ontvangen of uit te wisselen en toch eigen algoritmen en interne structuren toepassen.
 
-# Van tabel naar arrays en buffers
+## Van tabel naar arrays en buffers
 
 Neem drie orderbedragen. Eén waarde ontbreekt:
 
@@ -37,19 +37,19 @@ Neem drie orderbedragen. Eén waarde ontbreekt:
 
 Logisch is dit één tabel met twee kolommen. In Arrow kan iedere kolom worden gerepresenteerd als een **array** met een vast datatype. Een array verwijst naar één of meer geheugenbuffers.
 
-## Waardebuffer en validity bitmap
+### Waardebuffer en validity bitmap
 
 Bij een array van getallen kan een buffer de numerieke waarden bevatten. Een aparte **validity bitmap** kan aangeven welke posities geldig zijn en welke `null` voorstellen. Een bit per positie is daarvoor voldoende. De inhoud van een waardeslot op een nullpositie hoeft geen betekenisvolle waarde te hebben: de bitmap bepaalt of die positie geldig is.
 
 Dat is wezenlijk anders dan ontbrekende waarden altijd voorstellen met bijvoorbeeld nul. Nul kan immers een echte omzet zijn.
 
-## Tekst en variabele lengte
+### Tekst en variabele lengte
 
 Strings hebben niet allemaal dezelfde lengte. Daarom gebruikt een veelvoorkomende Arrow-stringrepresentatie onder andere een buffer met **offsets** en een buffer met de eigenlijke tekstbytes. Zo kan de engine bepalen waar elke string begint en eindigt zonder per waarde een afzonderlijk Python-object nodig te hebben.
 
 Ook geneste typen zoals lijsten en structs hebben gedefinieerde layouts. Dat maakt Arrow bruikbaar voor meer dan eenvoudige numerieke tabellen.
 
-# Schema, RecordBatch en Table
+## Schema, RecordBatch en Table
 
 De drie begrippen hebben verschillende rollen:
 
@@ -62,7 +62,7 @@ De drie begrippen hebben verschillende rollen:
 
 Een Arrow Table hoeft dus niet één enkele aaneengesloten buffer per kolom te bevatten. Chunks en batches maken verwerking van grotere datasets mogelijk.
 
-# Een reproduceerbaar voorbeeld met PyArrow
+## Een reproduceerbaar voorbeeld met PyArrow
 
 We gebruiken een **handmatig samengesteld miniatuurvoorbeeld**, geen willekeurig gegenereerde data. De bedragen zijn illustratief en niet afkomstig uit een werkelijk bedrijf.
 
@@ -95,7 +95,7 @@ print("Buffers aanwezig:", [buffer is not None for buffer in bedragen.buffers()]
 
 Voor dit primitieve arraytype bevat de bufferlijst posities voor de validity bitmap en de waarden. We inspecteren bewust alleen de aanwezigheid van buffers, niet hun geheugenadressen of een vermeende snelheidwinst.
 
-## Gegevens delen met Pandas
+### Gegevens delen met Pandas
 
 PyArrow ondersteunt conversie naar Pandas. Daarbij kunnen datatypes, indexinformatie en geheugenrepresentaties veranderen. **Conversie betekent dus niet automatisch zero-copy.**
 
@@ -112,7 +112,7 @@ print(pandas_orders.dtypes.to_string())
 
 Controleer bij zulke conversies altijd de betekenis van nullwaarden, numerieke precisie, tijdzones en eventuele indexmetadata. De praktische integraties met Pandas, Polars en DuckDB komen later terug in Deel II.
 
-# Wat betekent zero-copy precies?
+## Wat betekent zero-copy precies?
 
 **Zero-copy** betekent dat een ontvanger gegevens kan gebruiken zonder de onderliggende waardebuffers opnieuw te kopiëren. Arrow maakt zulke uitwisseling in bepaalde situaties mogelijk door de gestandaardiseerde geheugenlayout en bijbehorende interfaces.
 
@@ -126,7 +126,7 @@ Maar zero-copy is **geen algemene garantie**. Kopieën of conversies kunnen alsn
 
 Ook bij zero-copy kunnen metadata-objecten of referenties worden aangemaakt. Het is dus nauwkeuriger te spreken over **het vermijden van kopieën van de gegevensbuffers waar de voorwaarden dat toelaten**.
 
-# Arrow, IPC, Parquet en ADBC: verschillende lagen
+## Arrow, IPC, Parquet en ADBC: verschillende lagen
 
 | Technologie | Primair doel | Belangrijk onderscheid |
 |---|---|---|
@@ -137,11 +137,11 @@ Ook bij zero-copy kunnen metadata-objecten of referenties worden aangemaakt. Het
 
 Arrow en Parquet vullen elkaar aan: Parquet kan efficiënt gegevens op schijf bewaren, terwijl Arrow een bruikbare geheugenrepresentatie vormt tijdens verwerking en uitwisseling. Een Parquet-bestand is niet simpelweg een rechtstreeks geheugenbeeld van een Arrow Table.
 
-## Een platformvoorbeeld
+### Een platformvoorbeeld
 
 Ook bij Microsoft Fabric en Power BI is Arrow relevant als technologie achter gegevensconnectiviteit. Voor ondersteunde Power Query-connectoren worden ADBC-drivers ingezet. Dat is een concreet voorbeeld van een open interface in een commercieel platform, niet de bewering dat alle Fabric-workloads Arrow intern op dezelfde manier gebruiken.
 
-# Architectuurafwegingen
+## Architectuurafwegingen
 
 Arrow is aantrekkelijk wanneer meerdere systemen dezelfde getypeerde data moeten kunnen verwerken of uitwisselen. De keuze om Arrow te gebruiken lost echter niet automatisch vragen op over:
 
@@ -153,7 +153,7 @@ Arrow is aantrekkelijk wanneer meerdere systemen dezelfde getypeerde data moeten
 
 Deze verantwoordelijkheden horen bij aanvullende componenten van het dataplatform. Interoperabiliteit vraagt dus zowel een gemeenschappelijk formaat als goede afspraken over betekenis en beheer.
 
-# Veelgemaakte fouten
+## Veelgemaakte fouten
 
 - **Arrow en Parquet gelijkstellen.** Het eerste richt zich onder andere op geheugen en uitwisseling; het tweede op bestandsopslag.
 - **Zero-copy als vanzelfsprekend presenteren.** Het hangt af van datatypes, buffers en API's.
@@ -162,7 +162,7 @@ Deze verantwoordelijkheden horen bij aanvullende componenten van het dataplatfor
 - **Denken dat Arrow een query-engine is.** Arrow levert standaarden en bibliotheken, geen universele uitvoeringsstrategie.
 - **Alleen naar bytes kijken.** Semantiek van datatypes, tijdzones en metadata is even belangrijk.
 
-# Best Practices
+## Best Practices
 
 ::: {.callout-tip title="Best Practices bij Arrow-uitwisseling"}
 - **Maak schema's expliciet** wanneer type-inferentie onbedoelde conversies kan veroorzaken.
@@ -173,13 +173,13 @@ Deze verantwoordelijkheden horen bij aanvullende componenten van het dataplatfor
 - **Beoordeel interoperabiliteit breder dan de API:** schema's, metadata en beheerafspraken moeten aansluiten.
 :::
 
-# Samenvatting
+## Samenvatting
 
 Apache Arrow beschrijft een open, getypeerde kolomgeoriënteerde geheugenrepresentatie en biedt mechanismen voor uitwisseling tussen systemen. Arrays bestaan uit buffers; schema's geven betekenis aan kolommen; record batches en tabellen organiseren meerdere kolommen. Arrow kan onnodige kopieën helpen vermijden, maar alleen wanneer de betrokken systemen en datatypes dat toelaten.
 
 Na de opslagindeling en geheugenrepresentatie volgt de vraag **hoe engines berekeningen over veel waarden efficiënt uitvoeren**. Dat is het onderwerp van het volgende hoofdstuk over vectorisatie.
 
-# Bronnen
+## Bronnen
 
 - [Apache Arrow: introductie en specificaties](https://arrow.apache.org/docs/format/Intro.html)
 - [Apache Arrow: columnar format](https://arrow.apache.org/docs/format/Columnar.html)

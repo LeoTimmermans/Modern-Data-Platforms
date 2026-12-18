@@ -3,7 +3,7 @@ title: "Inleiding tot Deel I: Fundamenten"
 subtitle: "Begrijpen hoe moderne dataplatformen werken"
 ---
 
-# Waarom beginnen we bij de fundamenten?
+## Waarom beginnen we bij de fundamenten?
 
 Een data-analist wil een omzetoverzicht maken. Een data engineer wil dezelfde gegevens betrouwbaar verwerken. Een architect wil weten welke opslagvorm en query-engine daarbij passen. Ze kijken naar dezelfde data, maar stellen verschillende vragen. Om goede keuzes te maken, helpt het om niet alleen de syntaxis van een tool te kennen, maar ook te begrijpen **wat er met de gegevens gebeurt**.
 
@@ -11,13 +11,13 @@ Een tabel lijkt eenvoudig: rijen, kolommen en waarden. Toch bepaalt de manier wa
 
 Dit eerste deel legt daarom het begrippenkader voor de rest van het boek. We beginnen bij de betekenis en structuur van gegevens, volgen de weg naar fysieke opslag en geheugenrepresentatie en onderzoeken vervolgens hoe engines berekeningen plannen en uitvoeren. Tot slot plaatsen we die technieken in de bredere context van moderne data-architecturen.
 
-# Van betekenis naar uitvoering
+## Van betekenis naar uitvoering
 
 Een belangrijk uitgangspunt is dat **logische structuur, fysieke opslag en verwerking verschillende lagen zijn**. Een DataFrame beschrijft hoe we tabulaire gegevens benaderen, maar vertelt op zichzelf niet hoe waarden in het geheugen liggen. Een kolomgericht bestandsformaat bepaalt evenmin automatisch hoe een query wordt uitgevoerd. En een optimizer kan een efficiënter plan kiezen, maar moet de betekenis van de bewerking behouden.
 
 We gebruiken herkenbare voorbeelden uit een retailomgeving, zoals klanten, bestellingen en omzet. Die voorbeelden helpen om abstracte principes concreet te maken. Ze vormen niet automatisch één gezamenlijke productiedataset: waar gegevens fictief zijn, benoemen we hun illustratieve functie en beperkingen.
 
-# De opbouw van Deel I
+## De opbouw van Deel I
 
 De zes hoofdstukken vormen een doorlopende redenering.
 
@@ -30,13 +30,13 @@ De zes hoofdstukken vormen een doorlopende redenering.
 
 De volgorde is bewust gekozen. Eerst bepalen we **wat** gegevens betekenen, daarna **hoe** ze worden gerepresenteerd en verwerkt, en ten slotte **waarom** organisaties verschillende architecturen inzetten.
 
-# Geen wedstrijd tussen tools
+## Geen wedstrijd tussen tools
 
 Pandas, Polars en DuckDB keren in dit boek regelmatig terug. Ze bieden verschillende interfaces en uitvoeringsmodellen, maar de fundamentele vragen zijn vaak vergelijkbaar. We gebruiken ze waar ze een concept verduidelijken, zonder één implementatie als vanzelfsprekend beste keuze te presenteren.
 
 Hetzelfde geldt voor platformen zoals Microsoft Fabric en voor open technologieën zoals Apache Arrow en Parquet. Open standaarden kunnen interoperabiliteit en portabiliteit ondersteunen, maar volledige overdraagbaarheid hangt ook af van metadata, bedrijfslogica, beveiliging en operationele afspraken. De architectuurkeuze begint daarom bij de eisen van de toepassing, niet bij een productnaam.
 
-# Wat hoort bij de volgende delen?
+## Wat hoort bij de volgende delen?
 
 Deel I is **conceptueel**. We gebruiken kleine voorbeelden om principes te verduidelijken, maar bouwen hier nog geen uitgebreide verwerkingspipeline en voeren geen prestatiebenchmark uit.
 
@@ -44,7 +44,7 @@ In **Deel II: Modern Data Processing** passen we de fundamenten praktisch toe me
 
 In **Deel III: Data Engineering** richten we ons op betrouwbare gegevensstromen, opslagformaten, kwaliteitscontroles, orchestration en de operationele inrichting van lakes en lakehouses. De systematische meting en optimalisatie van prestaties behandelen we later in Deel V.
 
-# Het uitgangspunt voor de rest van het boek
+## Het uitgangspunt voor de rest van het boek
 
 Een goede analyse begint niet bij de vraag welke bibliotheek het snelst is. Ze begint bij de vraag wat de gegevens betekenen, welke bewerking nodig is en welke aannames daarbij gelden. Pas daarna kunnen we beoordelen hoe een engine het werk uitvoert en welke architectuur daarbij past.
 
