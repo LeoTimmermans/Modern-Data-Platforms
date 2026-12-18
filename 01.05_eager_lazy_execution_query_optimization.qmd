@@ -1,0 +1,187 @@
+---
+title: "Eager, Lazy Execution en Query Optimization"
+subtitle: "Van bewerkingsopdracht naar een uitvoerbaar queryplan"
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Waarom de volgorde van uitvoering ertoe doet
+
+In de vorige hoofdstukken zagen we hoe gegevens worden gerepresenteerd, opgeslagen, uitgewisseld en in kolombewerkingen verwerkt. Een analyse bestaat meestal niet uit één bewerking, maar uit een reeks stappen: een bestand lezen, rijen filteren, kolommen kiezen en omzet per klant berekenen. De vraag is dan: **voert een engine iedere stap meteen uit, of bekijkt hij eerst de volledige opdracht?**
+
+Dat onderscheid leidt naar *eager execution*, *lazy execution* en queryoptimalisatie. Deze concepten verklaren waarom twee programma's die dezelfde uitkomst berekenen toch verschillend werk kunnen verrichten. Het is geen wedstrijd met één gegarandeerde winnaar: correcte resultaten, begrijpelijkheid en het toegangspatroon blijven leidend.
+
+# Eager execution: het resultaat direct beschikbaar
+
+Bij een eager API wordt een bewerking doorgaans direct uitgevoerd en ontstaat meteen een resultaat. Een volgende stap werkt op dat resultaat. Dat maakt exploreren en tussentijdse controles eenvoudig.
+
+```{python}
+#| label: eager-pandas
+import pandas as pd
+
+# Handmatig samengestelde illustratieve orders, geen productiedata.
+orders = pd.DataFrame({
+    "order_id": [501, 502, 503, 504],
+    "customer_id": [1001, 1002, 1001, 1003],
+    "omzet_eur": [120, 85, 200, 40],
+    "kanaal": ["web", "winkel", "web", "web"],
+})
+
+# Iedere opdracht levert meteen een nieuw resultaat op.
+weborders = orders.loc[orders["kanaal"] == "web"]
+omzet_per_klant = weborders.groupby("customer_id", as_index=False)["omzet_eur"].sum()
+print(omzet_per_klant.to_string(index=False))
+```
+
+Hier kunnen we `weborders` direct inspecteren. Maar een reeks afzonderlijke eager stappen geeft de engine niet noodzakelijk gelegenheid om het complete vervolg te optimaliseren. **Dat betekent niet dat een eager engine helemaal geen optimalisaties uitvoert:** een afzonderlijke operatie kan intern nog steeds geoptimaliseerd zijn.
+
+# Lazy execution: eerst beschrijven, dan uitvoeren
+
+Bij lazy execution bouwen we een beschrijving van de gewenste bewerkingen op. Het resultaat wordt pas berekend wanneer uitvoering wordt aangevraagd, bijvoorbeeld met `collect()` in Polars. Hierdoor kan een engine de stappen als samenhangend geheel bekijken. Polars documenteert deze werkwijze en de mogelijkheid om queryplannen te inspecteren.
+
+Het onderstaande Polars-voorbeeld gebruikt dezelfde gegevens. Het is bewust niet uitvoerbaar gemarkeerd in dit document: voor de uiteindelijke projectrender moet Polars in de projectomgeving aanwezig zijn.
+
+```{python}
+#| label: lazy-polars
+import polars as pl
+
+# Een LazyFrame beschrijft bewerkingen voordat ze worden uitgevoerd.
+orders_pl = pl.DataFrame({
+    "order_id": [501, 502, 503, 504],
+    "customer_id": [1001, 1002, 1001, 1003],
+    "omzet_eur": [120, 85, 200, 40],
+    "kanaal": ["web", "winkel", "web", "web"],
+})
+query = (
+    orders_pl.lazy()
+    .filter(pl.col("kanaal") == "web")
+    .group_by("customer_id")
+    .agg(pl.col("omzet_eur").sum())
+    .sort("customer_id")
+)
+print(query.explain())
+print(query.collect())
+```
+
+De precieze tekst van `explain()` is versieafhankelijk. Het concept is belangrijker dan de exacte opmaak: de engine kan een niet-geoptimaliseerd en een geoptimaliseerd plan onderscheiden.
+
+# De fasen van een query
+
+Een nuttig conceptueel model kent vier stappen:
+
+1. **Opdracht formuleren:** de gebruiker schrijft expressies of SQL.
+2. **Logisch plan maken:** de engine beschrijft operaties zoals scan, filter, projectie, join en aggregatie, zonder alle uitvoeringsdetails vast te leggen.
+3. **Optimaliseren:** de engine probeert een semantisch gelijkwaardig, gunstiger plan te vinden.
+4. **Fysiek plan uitvoeren:** concrete operatoren lezen en verwerken de gegevens.
+
+Niet iedere engine toont deze fasen op dezelfde manier en sommige combineren stappen intern. Het onderscheid tussen **wat** moet gebeuren en **hoe** het gebeurt, blijft wel waardevol.
+
+## Logisch versus fysiek plan
+
+Een logisch plan kan aangeven dat we orders filteren op kanaal en vervolgens omzet per klant optellen. Een fysiek plan bepaalt bijvoorbeeld welke scanoperator wordt gebruikt, hoe aggregaties worden uitgevoerd en hoe tussenresultaten worden beheerd.
+
+DuckDB biedt `EXPLAIN` om een fysiek queryplan te inspecteren; `EXPLAIN ANALYZE` voert de query bovendien uit en toont uitvoeringsinformatie. Die tweede functie is bedoeld voor daadwerkelijke prestatieanalyse in Deel V.
+
+# Belangrijke optimizerregels
+
+## Predicate pushdown
+
+Een filter kan soms zo vroeg mogelijk worden toegepast, bijvoorbeeld al tijdens het lezen van een bestand. Daardoor hoeven minder rijen verder te worden verwerkt. Het resultaat moet daarbij gelijk blijven: een filter mag niet willekeurig voorbij een bewerking worden verplaatst als dat de betekenis verandert.
+
+## Projection pushdown
+
+Wanneer een analyse alleen `customer_id`, `kanaal` en `omzet_eur` nodig heeft, kan de engine proberen de overige kolommen niet in te lezen. Dit sluit direct aan op het hoofdstuk over columnar storage.
+
+## Constant folding
+
+Een constante expressie kan soms vooraf worden uitgerekend. In plaats van dezelfde vaste berekening voor iedere rij uit te voeren, kan de engine het resultaat eenmaal bepalen.
+
+## Join reordering
+
+Bij meerdere joins kan de volgorde van combineren grote invloed hebben op de hoeveelheid tussendata. Een optimizer kan op basis van beschikbare statistieken een geschikte volgorde kiezen, voor zover de joins en hun semantiek die herschikking toelaten.
+
+## Andere afwegingen
+
+Engines kunnen ook overbodige bewerkingen verwijderen, aggregaties anders plannen of geschikte algoritmen kiezen. Welke optimalisaties daadwerkelijk worden toegepast, hangt af van de engine, het queryplan, de statistieken en de bronformaten. **Een optimizer garandeert niet het wereldwijd snelste plan.**
+
+# Een SQL-voorbeeld zonder benchmark
+
+Dezelfde zakelijke vraag kan in DuckDB met SQL worden beschreven. Het voorbeeld is als niet-uitvoerbare cel opgenomen omdat de definitieve validatie in de Quarto-projectomgeving moet plaatsvinden.
+
+```{python}
+#| label: optimizer-duckdb
+import duckdb
+from IPython.display import display, Markdown
+
+# DuckDB kan de eerder gemaakte Pandas DataFrame als bron gebruiken.
+query_sql = """
+    SELECT customer_id, SUM(omzet_eur) AS totale_omzet
+    FROM orders
+    WHERE kanaal = 'web'
+    GROUP BY customer_id
+    ORDER BY customer_id
+"""
+# Voer de query uit.
+resultaat = duckdb.sql(query_sql).df()
+display(resultaat)
+
+# Haal het fysieke queryplan op.
+plan = duckdb.sql("EXPLAIN " + query_sql).fetchall()[0][1]
+
+# Toon het queryplan als een opgemaakt tekstblok.
+display(Markdown(f"```text\n{plan}\n```"))
+```
+
+De SQL-beschrijving specificeert het gewenste resultaat. Het queryplan laat zien welke operatoren DuckDB daarvoor kiest. In Deel II gebruiken we de API's praktisch; in Deel V onderzoeken we plan- en prestatiediagnostiek uitgebreider.
+
+# Wanneer eager en wanneer lazy?
+
+| Situatie | Eager kan passend zijn | Lazy kan passend zijn |
+|---|---|---|
+| Interactief kleine tussenresultaten bekijken | Vaak | Mogelijk, maar vereist materialisatie |
+| Een lange keten van filters, projecties en joins | Mogelijk | Vaak interessant voor globale optimalisatie |
+| Gegevens uit een groot kolomgericht bestand lezen | Afhankelijk van de reader | Kan scans en pushdown combineren |
+| Fouten stap voor stap lokaliseren | Directe tussenresultaten helpen | Queryplan en gerichte materialisatie helpen |
+| Een resultaat meerdere keren hergebruiken | Bestaand object direct beschikbaar | Materialisatie of caching kan nodig zijn |
+
+Lazy is niet per definitie sneller. Planopbouw heeft overhead, sommige bewerkingen zijn niet eenvoudig te optimaliseren en het resultaat moet uiteindelijk alsnog worden berekend. Een eager interface kan bovendien intern een geoptimaliseerde kernel of zelfs een lazy mechanisme gebruiken.
+
+::: {.callout-note title="Optimalisatie moet de betekenis behouden"}
+Een queryoptimizer mag de volgorde of uitvoering veranderen **voor zover het resultaat semantisch gelijk blijft**. Nullwaarden, niet-deterministische functies, sortering, numerieke afronding en gebruikersfuncties kunnen beperkingen opleggen. Een sneller plan dat andere antwoorden oplevert is geen geldige optimalisatie.
+:::
+
+# Veelgemaakte fouten
+
+- **Lazy gelijkstellen aan parallel.** Uitgestelde uitvoering en meerdere CPU-threads zijn verschillende concepten.
+- **Eager als ongeoptimaliseerd beschrijven.** Ook eager bewerkingen kunnen geoptimaliseerde kernels gebruiken.
+- **Aannemen dat een filter altijd kan worden verplaatst.** Semantiek en afhankelijkheden beperken herschikking.
+- **Een logisch plan verwarren met het fysieke plan.** Het eerste beschrijft operaties, het tweede hun uitvoering.
+- **`EXPLAIN` als benchmark gebruiken.** Een planbeschrijving meet niet vanzelf de werkelijke uitvoeringstijd.
+- **Vergeten wanneer materialisatie plaatsvindt.** Het opvragen van een resultaat kan berekening en geheugenallocatie veroorzaken.
+
+# Best Practices
+
+::: {.callout-tip title="Best Practices voor query-uitvoering"}
+- **Beschrijf de gewenste bewerking duidelijk** en houd de betekenis van de gegevens centraal.
+- **Gebruik filters en kolomselecties bewust** zodat engines kansen voor pushdown kunnen benutten.
+- **Inspecteer queryplannen** wanneer de uitvoering onduidelijk is, zonder ze als prestatiebewijs te behandelen.
+- **Materialiseer bewust** wanneer tussenresultaten nodig zijn voor controle of hergebruik.
+- **Controleer correctheid** wanneer je een query herschrijft of optimaliseert.
+- **Meet prestaties reproduceerbaar in Deel V** voordat je conclusies trekt over de snelste aanpak.
+:::
+
+# Samenvatting
+
+Eager execution levert doorgaans direct een resultaat op. Lazy execution bouwt eerst een plan dat later wordt uitgevoerd. Een queryoptimizer kan het plan herschrijven, bijvoorbeeld door filters en kolomselecties eerder toe te passen, en een fysieke planner kiest de concrete operatoren. Deze mechanismen verbinden de eerdere hoofdstukken over opslag, Arrow en vectorisatie met de werking van moderne query-engines.
+
+In het volgende hoofdstuk plaatsen we deze technische principes in een bredere context: **waarom bestaan datawarehouses, datalakes, lakehouses en ETL/ELT-architecturen?**
+
+# Bronnen
+
+- [Polars: eager en lazy API](https://docs.pola.rs/user-guide/concepts/lazy-api/)
+- [Polars: queryplannen inspecteren](https://docs.pola.rs/user-guide/lazy/query-plan/)
+- [Polars: de lazy API gebruiken](https://docs.pola.rs/user-guide/lazy/using/)
+- [DuckDB: EXPLAIN en queryplannen](https://duckdb.org/docs/1.4/guides/meta/explain)
+- [DuckDB: EXPLAIN ANALYZE](https://duckdb.org/docs/1.4/guides/meta/explain_analyze)

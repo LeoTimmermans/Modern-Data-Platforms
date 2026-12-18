@@ -1,0 +1,144 @@
+---
+title: "Vectorisatie en efficiënte verwerking"
+subtitle: "Van elementgewijze Python-loops naar array- en kolombewerkingen"
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Waarom is de manier van rekenen belangrijk?
+
+In de vorige hoofdstukken leerden we hoe een DataFrame logisch is opgebouwd, hoe kolomgerichte opslag werkt en hoe Apache Arrow waarden in getypeerde buffers kan representeren. Nu onderzoeken we **hoe berekeningen op die waarden worden uitgedrukt en uitgevoerd**. Een retailanalist wil bijvoorbeeld voor iedere orderregel het bedrag na korting berekenen. Dezelfde formule kan met een expliciete Python-loop of met een arraybewerking worden beschreven.
+
+Vectorisatie is niet simpelweg 'alles tegelijk uitvoeren'. In de context van Pandas en NumPy betekent het meestal dat we een bewerking op een reeks waarden formuleren zonder zelf een Python-loop per element te schrijven. De onderliggende bibliotheek kan het itereren vervolgens in gecompileerde code uitvoeren. Of daarbij SIMD, meerdere threads of extra buffers worden gebruikt, hangt af van de implementatie.
+
+# Van een Python-loop naar een arraybewerking
+
+Stel dat drie orderregels bedragen van 120, 85 en 200 euro hebben. We berekenen een korting van tien procent. Dit zijn **handmatig gekozen illustratieve gegevens**, geen synthetische steekproef of prestatiebenchmark.
+
+```{python}
+#| label: vectorisatie-python-loop
+bedragen = [120.0, 85.0, 200.0]
+
+# De expliciete Python-loop verwerkt elk bedrag afzonderlijk.
+na_korting_loop = []
+for bedrag in bedragen:
+    na_korting_loop.append(bedrag * 0.90)
+
+print(na_korting_loop)
+```
+
+De code is leesbaar en voor drie waarden prima. Bij grote hoeveelheden waarden moet de Python-interpreter echter telkens opnieuw de lus en de bewerking afhandelen.
+
+```{python}
+#| label: vectorisatie-numpy
+import numpy as np
+
+# NumPy verwerkt de rekenkundige bewerking als arrayexpressie.
+array_bedragen = np.array(bedragen, dtype=np.float64)
+na_korting_array = array_bedragen * 0.90
+
+# Beide implementaties moeten dezelfde uitkomst opleveren.
+np.testing.assert_allclose(na_korting_array, na_korting_loop)
+print(na_korting_array)
+```
+
+De expressie `array_bedragen * 0.90` beschrijft **wat** er met de hele array moet gebeuren. De details van de elementgewijze uitvoering worden aan NumPy overgelaten. NumPy-arrays met een homogeen numeriek datatype maken efficiënte bewerkingen in gecompileerde code mogelijk.
+
+# Vier begrippen die we niet moeten verwarren
+
+| Begrip | Betekenis | Wat het niet automatisch betekent |
+|---|---|---|
+| **Vectorized API** | Een bewerking op een volledige array of kolom formuleren | Dat één CPU-instructie alle waarden verwerkt |
+| **Gecompileerde uitvoering** | Een implementatie voert het werk uit in bijvoorbeeld C of Rust | Dat meerdere CPU-kernen worden gebruikt |
+| **SIMD** | Eén CPU-instructie verwerkt meerdere waarden in geschikte registers | Dat iedere arrayexpressie SIMD gebruikt |
+| **Parallelisme** | Werk wordt verdeeld over meerdere threads of processen | Dat elke vectorbewerking parallel draait |
+
+Ook **batchverwerking** is een afzonderlijk begrip: een engine kan records in blokken verwerken, bijvoorbeeld om geheugenverbruik en overhead te beheersen. Batches kunnen vectorized kernels gebruiken, maar zijn niet synoniem met SIMD.
+
+## Broadcasting
+
+In het NumPy-voorbeeld combineren we een array met één scalar, `0.90`. NumPy gebruikt hiervoor *broadcasting*: de scalar wordt conceptueel op iedere positie toegepast zonder noodzakelijk eerst een volledige array met dezelfde factor te maken. Broadcasting kan efficiënt zijn, maar sommige combinaties van arrayvormen veroorzaken juist grote tussentijdse resultaten. Daarom is ook hier geen algemene snelheids- of geheugenwinst gegarandeerd.
+
+# Vectorisatie in een DataFrame
+
+Hetzelfde idee werkt voor numerieke kolommen in Pandas:
+
+```{python}
+#| label: vectorisatie-pandas
+import pandas as pd
+
+# Eén orderregel per rij; de korting wordt op de hele kolom toegepast.
+orders = pd.DataFrame({
+    "order_id": [501, 502, 503],
+    "bedrag_eur": [120.0, 85.0, 200.0],
+})
+orders["na_korting_eur"] = orders["bedrag_eur"] * 0.90
+print(orders.to_string(index=False))
+```
+
+Dit is een conceptueel voorbeeld, geen uitgebreide Pandas-handleiding. De concrete syntax voor transformaties in Pandas, Polars en DuckDB volgt in Deel II. Polars biedt daarvoor expressies en DuckDB kan vergelijkbare bewerkingen met SQL uitvoeren.
+
+# Waarom kan dit efficiënter zijn?
+
+Een array- of kolomexpressie biedt de implementatie gelegenheid om Python-overhead per element te beperken. Bij geschikte numerieke typen kunnen ook aaneengesloten geheugen, cachegedrag en geoptimaliseerde kernels helpen. Maar er zijn grenzen:
+
+- **Datatypes:** een kolom met willekeurige Python-objecten kan anders worden verwerkt dan een numerieke array.
+- **Tussentijdse resultaten:** meerdere arrayexpressies kunnen extra geheugen alloceren.
+- **Ontbrekende waarden:** nullsemantiek en typeconversies kunnen de uitvoering beïnvloeden.
+- **Bewerkingssoort:** niet iedere string- of gebruikersfunctie profiteert op dezelfde manier van een vectorized API.
+- **Kleine datasets:** overhead kan het verschil in uitvoeringstijd klein of zelfs ongunstig maken.
+
+::: {.callout-note title="Vectorisatie is geen automatische prestatiegarantie"}
+Een vectorized API zegt iets over hoe een bewerking wordt uitgedrukt, niet precies hoe iedere engine die uitvoert. SIMD, multithreading en het vermijden van kopieën zijn afzonderlijke optimalisaties. Prestatieclaims moeten met reproduceerbare metingen worden onderbouwd.
+:::
+
+# Correctheid vóór snelheid
+
+Bij numerieke verwerking moet de uitkomst centraal staan. In het voorbeeld controleren we met `assert_allclose` of de twee implementaties binnen een geschikte numerieke tolerantie dezelfde waarden opleveren. Dat is belangrijk omdat floating-pointberekeningen afrondingsverschillen kunnen bevatten.
+
+Voor geldbedragen kan het wenselijk zijn om integercenten of decimalen te gebruiken in plaats van binaire floats. Dat is een keuze over **datakwaliteit en precisie**, niet rechtstreeks over vectorisatie.
+
+# Hoe verhoudt dit zich tot Arrow en lazy execution?
+
+De samenhang met de omringende hoofdstukken is:
+
+1. **Columnar storage** beschrijft hoe waarden fysiek kunnen worden gegroepeerd.
+2. **Apache Arrow** specificeert onder andere getypeerde kolomarrays en buffers in geheugen.
+3. **Vectorisatie** beschrijft een manier om berekeningen over reeksen waarden te formuleren en efficiënt te laten uitvoeren.
+4. **Lazy execution en queryoptimalisatie** gaan over het plannen en mogelijk herschikken van meerdere bewerkingen voordat ze worden uitgevoerd.
+
+Deze concepten vullen elkaar aan, maar zijn niet afhankelijk van precies één tool of leverancier.
+
+# Veelgemaakte fouten
+
+- Een vectorized API gelijkstellen aan SIMD of multithreading.
+- Aannemen dat alle `apply`-functies in Pandas gecompileerde kolomkernels gebruiken.
+- Een prestatievergelijking met vaste aantallen seconden presenteren zonder benchmarkopzet.
+- Het geheugengebruik van tijdelijke arrays vergeten.
+- Correctheid, datatypes en nullwaarden ondergeschikt maken aan snelheid.
+
+# Best Practices
+
+::: {.callout-tip title="Best Practices voor vectorbewerkingen"}
+- **Formuleer eenvoudige numerieke bewerkingen op array- of kolomniveau** waar dat de leesbaarheid en correctheid verbetert.
+- **Controleer het datatype** voordat je prestaties of uitkomsten interpreteert.
+- **Valideer de uitkomst** tegen een eenvoudig controlevoorbeeld.
+- **Let op tijdelijke arrays** en het mogelijke geheugengebruik van complexe expressies.
+- **Maak onderscheid tussen API, kernel, SIMD en parallelisme** bij technische uitleg.
+- **Meet in Deel V** met reproduceerbare benchmarks voordat je optimalisaties aanbeveelt.
+:::
+
+# Samenvatting
+
+Vectorisatie laat ons bewerkingen over arrays of kolommen beschrijven zonder voor iedere waarde een expliciete Python-loop te schrijven. Gecompileerde kernels kunnen de overhead beperken, maar SIMD, batchverwerking en parallelisme zijn afzonderlijke mechanismen. De daadwerkelijke winst hangt af van datatype, bewerking, geheugen en implementatie.
+
+Het volgende hoofdstuk gaat over **eager en lazy execution en query optimization**: niet alleen hoe één bewerking wordt uitgevoerd, maar ook hoe een reeks bewerkingen als geheel kan worden gepland.
+
+# Bronnen
+
+- [NumPy: broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting)
+- [NumPy: introductie en arrays](https://numpy.org/doc/stable/user/whatisnumpy.html)
+- [Pandas: performanceverbeteringen](https://pandas.pydata.org/docs/user_guide/enhancingperf.html)
+- [Polars: expressies en contexten](https://docs.pola.rs/user-guide/concepts/expressions-and-contexts/)

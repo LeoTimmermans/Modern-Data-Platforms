@@ -1,0 +1,159 @@
+---
+title: "Fundamenten van moderne data-architecturen"
+subtitle: "Van ETL en datawarehouses naar datalakes en lakehouses"
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Waarom bestaan moderne data-architecturen?
+
+Een retailer registreert verkopen in een kassasysteem, bestellingen in een webshop en productgegevens in een afzonderlijke applicatie. Iedere bron is ontworpen voor een eigen proces. Voor een betrouwbaar overzicht van omzet, voorraad en klantgedrag moeten die gegevens echter samenkomen, op dezelfde manier worden geïnterpreteerd en herleidbaar blijven tot hun oorsprong.
+
+De voorgaande hoofdstukken verklaarden hoe tabellen, opslag en query-engines werken. Nu bekijken we **waarom organisaties die bouwstenen combineren tot data-architecturen**. We bespreken ETL en ELT, datawarehouses, datalakes en lakehouses als ontwerpkeuzes, niet als verplichte opeenvolgende generaties. De praktische inrichting, orchestration en governance komen in Deel III aan bod.
+
+# Van brongegevens naar betrouwbare informatie
+
+Een analytisch platform moet meer doen dan bestanden verzamelen. Het moet afspraken ondersteunen over:
+
+- **Betekenis:** wat verstaan we onder omzet, een klant en een bestelling?
+- **Kwaliteit:** welke waarden zijn geldig, volledig en actueel?
+- **Herkomst:** uit welk systeem komt een gegeven en welke bewerkingen zijn toegepast?
+- **Toegang:** wie mag welke gegevens gebruiken?
+- **Actualiteit:** hoe snel moeten wijzigingen beschikbaar zijn?
+- **Kosten en portabiliteit:** welke opslag, rekenkracht en afhankelijkheden zijn acceptabel?
+
+Het onderscheid tussen *operationele verwerking* en *analytische verwerking* is hierbij belangrijk. Een webshop moet één bestelling betrouwbaar afhandelen; een analist wil patronen over veel bestellingen onderzoeken. Deze verschillende eisen kunnen om verschillende systemen vragen.
+
+# ETL en ELT: waar transformeren we gegevens?
+
+**ETL** staat voor *Extract, Transform, Load*: gegevens worden opgehaald, vóór het laden verwerkt en daarna in de doelomgeving geplaatst. **ELT** staat voor *Extract, Load, Transform*: gegevens worden eerst geladen en vervolgens in of nabij de doelomgeving getransformeerd.
+
+| Vraag | ETL | ELT |
+|---|---|---|
+| Waar vindt de belangrijkste transformatie plaats? | Voor het laden in het analytische doel | Na het laden, binnen de doelomgeving |
+| Wanneer worden ruwe gegevens doorgaans beschikbaar? | Niet noodzakelijk in het doel bewaard | Vaak vroeg in de doelomgeving beschikbaar |
+| Mogelijk voordeel | Vroegtijdige validatie en selectie | Hergebruik van ruwe gegevens voor meerdere doeleinden |
+| Belangrijke afweging | Extra verwerkingsstap en beheer | Toegangscontrole, kosten en kwaliteit van ruwe gegevens |
+
+Het verschil is **geen absolute tegenstelling**. Een architectuur kan vóór het laden privacygevoelige velden verwijderen en na het laden aanvullende zakelijke transformaties uitvoeren. ETL en ELT beschrijven vooral de volgorde en plaats van verwerking, niet de kwaliteit van het eindresultaat.
+
+## Retailvoorbeeld
+
+De webshop levert orderregels met een bruto bedrag en een tijdstempel. Een analytische definitie van netto-omzet kan vereisen dat retouren, kortingen en belastingen volgens vastgestelde regels worden verwerkt. Of die verwerking vóór of na het laden plaatsvindt, verandert niets aan de noodzaak van één gedeelde definitie.
+
+::: {.callout-note title="Architectuurkeuze is geen kwaliteitsgarantie"}
+Een ETL- of ELT-pipeline wordt niet automatisch betrouwbaar door de volgorde van de stappen. Datakwaliteit, beveiliging, herhaalbaarheid en monitoring moeten afzonderlijk worden ontworpen.
+:::
+
+# Datawarehouse: gestructureerde gegevens voor analyse
+
+Een **datawarehouse** brengt gegevens samen in een beheerde analytische omgeving, vaak met relationele tabellen en SQL als belangrijke toegangsvorm. Het richt zich op consistente definities en reproduceerbare analyses. Historische gegevens, dimensies en feiten kunnen daarin worden gemodelleerd voor rapportages en BI.
+
+Voor de retailer kan een warehouse bijvoorbeeld een feitentabel met verkopen en dimensies voor klanten, producten en datums bevatten. Het voordeel zit niet alleen in queryprestaties, maar ook in **gedeelde semantiek**: twee rapporten moeten dezelfde omzetdefinitie gebruiken.
+
+Een warehouse is niet per definitie een gesloten of uitsluitend rijgeoriënteerd systeem. Moderne warehouses kunnen kolomgerichte opslag, cloudrekenkracht en open interfaces gebruiken.
+
+# Datalake: flexibele opslag voor uiteenlopende gegevens
+
+Een **datalake** is een opslagarchitectuur waarin gegevens in verschillende vormen kunnen worden bewaard, bijvoorbeeld CSV, JSON, Parquet, afbeeldingen of logs. Het platform kan zowel bronbestanden als voorbereide datasets bevatten.
+
+Dat biedt flexibiliteit: de retailer kan webgebeurtenissen, transacties en productafbeeldingen op één opslagfundament bewaren. Maar opslag alleen levert nog geen betrouwbare datasets op. Zonder afspraken over metadata, toegangsrechten, kwaliteit en levenscyclus kan een lake moeilijk doorzoekbaar en onbetrouwbaar worden.
+
+De termen *schema-on-read* en *schema-on-write* beschrijven verschillende momenten waarop structuur wordt afgedwongen. Ze zijn geen harde scheidslijn tussen alle lakes en warehouses; in de praktijk bestaan mengvormen.
+
+# Lakehouse: lake-opslag met tabelmogelijkheden
+
+Een **lakehouse** combineert flexibele opslag op basis van bestanden met mogelijkheden die we van beheerde analytische tabellen verwachten, zoals schema-afspraken, transacties en efficiënte querytoegang. Open tabelindelingen spelen hierin een belangrijke rol.
+
+Een voorbeeld is **Delta Lake**, dat Parquet-bestanden combineert met een transactielogboek. Die combinatie ondersteunt onder meer consistente wijzigingen en beheer van tabelversies. Andere open tabelformaten, waaronder Apache Iceberg en Apache Hudi, laten zien dat een lakehouse geen exclusief product van één leverancier is.
+
+Belangrijk: **Parquet alleen is geen lakehouse**. Een verzameling kolomgerichte bestanden biedt niet automatisch transacties, catalogisering of beheer van tabelwijzigingen.
+
+## Microsoft Fabric als geïntegreerd platformvoorbeeld
+
+Microsoft Fabric gebruikt OneLake als opslagfundament. Binnen Fabric worden onder meer lakehouse- en warehouse-ervaringen aangeboden; Delta Lake is een belangrijke tabelindeling. Daarmee illustreert Fabric hoe open opslagformaten in een geïntegreerde omgeving kunnen worden gecombineerd met query-engines, pipelines en BI. Dit is één mogelijke implementatie, niet de standaard waartegen alle andere architecturen moeten worden beoordeeld.
+
+# Datawarehouse, datalake en lakehouse vergelijken
+
+| Ontwerpvraag | Datawarehouse | Datalake | Lakehouse |
+|---|---|---|---|
+| Primaire nadruk | Beheerde analytische tabellen | Flexibele opslag van uiteenlopende data | Flexibele opslag plus beheerde tabellen |
+| Veelvoorkomende toegang | SQL en BI | Bestands- en verwerkingsinterfaces | SQL, DataFrames en bestandsinterfaces |
+| Structuur en governance | Vaak sterk geïntegreerd | Moet expliciet worden ingericht | Tabelbeheer en governance combineren |
+| Geschikt voor | Gestandaardiseerde rapportage en analyse | Veelvormige bron- en onderzoeksdata | Gemengde analytische workloads |
+| Let op | Modellering, kosten en afhankelijkheden | Metadata, kwaliteit en beheer | Complexiteit van tabel- en platformintegratie |
+
+Deze vergelijking is **kwalitatief**. Producten verschillen onderling, en dezelfde organisatie kan meerdere architecturen combineren. Het is daarom verstandiger om eisen te formuleren dan om één label als vanzelfsprekend beste keuze te behandelen.
+
+# Een laagmodel voor toenemende datakwaliteit
+
+Veel architecturen onderscheiden brongegevens, gevalideerde gegevens en zakelijke dataproducten. De **medallion architecture** gebruikt hiervoor vaak de namen Bronze, Silver en Gold:
+
+- **Bronze:** brongetrouwe gegevens met herkomstinformatie.
+- **Silver:** gecontroleerde en geharmoniseerde gegevens.
+- **Gold:** gegevens die zijn voorbereid voor een specifieke zakelijke toepassing.
+
+Dit is een **ontwerppatroon**, geen verplichte structuur van ieder lakehouse. In Deel III behandelen we de operationele inrichting en de controles tussen deze lagen. Hier volstaat het inzicht dat betrouwbaarheid ontstaat door expliciete stappen en afspraken.
+
+# Open standaarden en digitale soevereiniteit
+
+De keuze voor een architectuur bepaalt mede hoe eenvoudig gegevens kunnen worden uitgewisseld of gemigreerd. Open formaten zoals Parquet, tabelspecificaties, SQL en uitwisselingsinterfaces zoals Arrow kunnen interoperabiliteit ondersteunen. Toch betekent een open opslagformaat niet dat alle bedrijfslogica, beveiligingsinstellingen en pipelines zonder aanpassing overdraagbaar zijn.
+
+Beoordeel daarom niet alleen de opslagbestanden, maar ook:
+
+- catalogus- en metadatamodellen;
+- toegangsbeheer en identiteit;
+- query- en transformatielogica;
+- operationele afhankelijkheden;
+- kosten van verplaatsen en opnieuw verwerken.
+
+Portabiliteit is een **architectuureigenschap die moet worden ontworpen en getest**, niet slechts een productclaim.
+
+# Hoe kiezen we een passende architectuur?
+
+Begin met de vragen van de gebruikers:
+
+1. Welke bronnen en gegevenstypen moeten beschikbaar zijn?
+2. Welke analyses en rapportages zijn nodig?
+3. Hoe actueel moeten gegevens zijn?
+4. Welke eisen gelden voor kwaliteit, privacy en auditbaarheid?
+5. Welke teams beheren opslag, transformaties en definities?
+6. Hoe belangrijk zijn open formaten, uitwisselbaarheid en beheersbare kosten?
+
+Een organisatie met voornamelijk gestandaardiseerde SQL-rapportages kan andere prioriteiten hebben dan een organisatie die ook logs, beelden en machine-learningdata verwerkt. Beide kunnen terecht tot een andere combinatie van technologieën komen.
+
+# Veelgemaakte fouten
+
+- **Een datalake als vanzelf betrouwbaar beschouwen.** Opslag is niet hetzelfde als governance.
+- **Een lakehouse gelijkstellen aan Parquet-bestanden.** Tabelbeheer en transacties zijn aanvullende eigenschappen.
+- **ETL en ELT als strikt exclusieve keuzes voorstellen.** Hybride verwerkingspatronen zijn mogelijk.
+- **Alle warehouses als verouderd beschouwen.** Moderne warehouses blijven relevant voor beheerde analytics.
+- **Medallion-lagen als verplichte productonderdelen behandelen.** Het is een logisch patroon.
+- **Open formaten gelijkstellen aan volledige portabiliteit.** Ook logica en beheer moeten overdraagbaar zijn.
+
+# Best Practices
+
+::: {.callout-tip title="Best Practices voor architectuurkeuzes"}
+- **Vertrek vanuit zakelijke vragen en kwaliteitseisen**, niet vanuit een productnaam.
+- **Maak definities en grain expliciet** voordat gegevens worden gecombineerd.
+- **Kies ETL of ELT op basis van de plaats van verwerking en beheereisen.** Een combinatie kan passend zijn.
+- **Scheid opslag, tabelbeheer, verwerking en governance** in de architectuurbeschrijving.
+- **Gebruik open standaarden waar ze daadwerkelijk interoperabiliteit ondersteunen.** Test ook de overdraagbaarheid van metadata en pipelines.
+- **Leg ontwerpafwegingen vast** en valideer ze met representatieve workloads voordat je een platform vastlegt.
+:::
+
+# Samenvatting
+
+ETL en ELT beschrijven waar gegevens worden getransformeerd. Een datawarehouse richt zich op beheerde analytische tabellen; een datalake biedt flexibele opslag; een lakehouse combineert flexibele bestandsopslag met beheerde tabelmogelijkheden. Geen van deze benaderingen vervangt de noodzaak van gedeelde definities, datakwaliteit, beveiliging en beheer.
+
+Daarmee sluiten we de conceptuele fundamenten van Deel I af. **Deel II** laat zien hoe we tabulaire gegevens praktisch verwerken met Pandas, Polars en DuckDB. **Deel III** behandelt vervolgens hoe opslag, pipelines, kwaliteitscontroles en orchestration operationeel worden ingericht.
+
+# Bronnen
+
+- [AWS: ETL versus ELT](https://aws.amazon.com/compare/the-difference-between-etl-and-elt/)
+- [Microsoft Learn: opslagopties in Fabric](https://learn.microsoft.com/en-us/fabric/fundamentals/store-data)
+- [Microsoft Learn: Delta Lake in Fabric](https://learn.microsoft.com/nl-nl/fabric/fundamentals/delta-lake-overview)
+- [Microsoft Learn: Fabric Lakehouse en Delta-tabellen](https://learn.microsoft.com/nl-nl/fabric/data-engineering/lakehouse-and-delta-tables)
+- [Databricks: medallion architecture](https://docs.databricks.com/aws/en/lakehouse/medallion)

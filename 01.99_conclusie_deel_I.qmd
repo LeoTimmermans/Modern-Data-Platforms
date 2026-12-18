@@ -1,0 +1,62 @@
+---
+title: "Conclusie van Deel I: De fundamenten verbinden"
+---
+
+# Van gegevensstructuur naar dataplatform
+
+Een modern dataplatform is meer dan een verzameling tools. Het is een samenhang van keuzes over de betekenis van gegevens, hun representatie, de manier waarop berekeningen worden uitgevoerd en de architectuur waarin gegevens beschikbaar blijven. In dit eerste deel hebben we die keuzes stap voor stap onderzocht. Het doel was niet om al een complete pipeline te bouwen, maar om te begrijpen **waarom verschillende technieken bestaan en hoe ze elkaar aanvullen**.
+
+## De logische betekenis komt eerst
+
+We begonnen bij DataFrames, Series, records, kolommen en datatypes. Een tabel krijgt pas analytische betekenis wanneer duidelijk is wat één rij voorstelt. De *grain*, zakelijke sleutels en het schema bepalen welke combinaties en berekeningen verantwoord zijn. **Tidy Data** maakt dit inzicht concreet: variabelen, observaties en observationele eenheden verdienen een herkenbare structuur. Die logische organisatie is onafhankelijk van de fysieke manier waarop waarden worden opgeslagen.
+
+Dit onderscheid voorkomt een fundamentele denkfout: een DataFrame is geen bestandsformaat en een tabelweergave zegt nog niets over het geheugenmodel van de engine.
+
+## Opslag en geheugen beïnvloeden het werk
+
+Vervolgens vergeleken we row-oriented en columnar storage. Rijgerichte opslag houdt de velden van een record bij elkaar; kolomgerichte opslag groepeert waarden per kolom, vaak binnen grotere groepen records. Het eerste kan goed passen bij het opzoeken en wijzigen van volledige records, het tweede bij analyses die veel rijen maar weinig kolommen nodig hebben. Welke aanpak het best werkt, hangt af van het toegangspatroon, de engine, metadata, compressie en caching.
+
+Apache Arrow liet zien waarom een **gestandaardiseerde geheugenrepresentatie** waardevol is wanneer systemen gegevens uitwisselen. Getypeerde arrays, buffers, schema's en record batches ondersteunen interoperabiliteit. Tegelijk hebben we het onderscheid bewaakt tussen Arrow in het geheugen, Parquet als bestandsformaat en de voorwaarden waaronder zero-copy daadwerkelijk mogelijk is.
+
+## Uitvoering is een afzonderlijke ontwerpkeuze
+
+Een efficiënte opslagindeling garandeert nog geen efficiënte berekening. Vectorisatie maakt het mogelijk om operaties over arrays of kolommen te formuleren zonder iedere waarde expliciet in Python te verwerken. Maar een vectorized API is niet hetzelfde als SIMD, multithreading of parallelisme. Ook tijdelijke resultaten, datatypes en numerieke precisie bepalen wat een implementatie in de praktijk oplevert.
+
+Bij een reeks bewerkingen wordt bovendien de **planning** belangrijk. Eager execution levert doorgaans direct tussenresultaten op; lazy execution stelt uitvoering uit en kan de engine gelegenheid geven een groter geheel te optimaliseren. Predicate pushdown, projection pushdown en join reordering zijn voorbeelden van mogelijke planverbeteringen. Een optimizer mag de uitvoering veranderen, maar niet ongemerkt de betekenis van het resultaat.
+
+Daarmee zien we dat opslag, geheugenrepresentatie, berekeningskernels en queryplanning verschillende lagen zijn. Ze beïnvloeden elkaar, maar mogen niet met elkaar worden verward.
+
+## Architectuur verbindt de technische keuzes met de organisatie
+
+In het laatste hoofdstuk hebben we deze principes geplaatst binnen datawarehouses, datalakes en lakehouses. Die architecturen beantwoorden verschillende vragen over opslag, analytische toegang, tabelbeheer en flexibiliteit. ETL en ELT beschrijven waar transformaties plaatsvinden, niet of een oplossing automatisch betrouwbaar is. Een lakehouse voegt aan flexibele bestandsopslag mogelijkheden voor beheerde tabellen toe; een verzameling Parquet-bestanden is op zichzelf nog geen lakehouse.
+
+De rode draad is dat **betrouwbaarheid ontworpen moet worden**. Gedeelde definities, datakwaliteit, herkomst, toegangsbeheer en reproduceerbaarheid zijn geen vanzelfsprekend gevolg van een productkeuze. Open standaarden kunnen interoperabiliteit en portabiliteit ondersteunen, maar ook metadata, pipelines en bedrijfslogica moeten overdraagbaar zijn wanneer digitale soevereiniteit een doel is.
+
+## De samenhang in één overzicht
+
+| Laag | Centrale vraag | Begrippen uit Deel I |
+|---|---|---|
+| Logische gegevensstructuur | Wat betekenen de gegevens? | DataFrame, Series, grain, Tidy Data, schema |
+| Fysieke organisatie | Hoe worden waarden opgeslagen? | Row-oriented, columnar storage, Parquet |
+| Geheugen en uitwisseling | Hoe delen systemen getypeerde gegevens? | Apache Arrow, buffers, nulls, zero-copy |
+| Berekening | Hoe verwerken we reeksen waarden? | Vectorisatie, kernels, SIMD, batches |
+| Queryplanning | Wanneer en in welke volgorde voeren we werk uit? | Eager, lazy, optimizer, logische en fysieke plannen |
+| Data-architectuur | Hoe maken we gegevens duurzaam bruikbaar? | ETL, ELT, warehouse, lake, lakehouse |
+
+Het overzicht is geen verplicht technologiestackdiagram. Het laat vooral zien welke **vragen** bij een ontwerpbeslissing horen. Een goede oplossing begint bij die vragen en kiest daarna passende componenten.
+
+## Wat nemen we mee?
+
+Drie uitgangspunten blijven in de rest van het boek terugkomen:
+
+1. **Correctheid vóór snelheid.** Een snelle berekening op verkeerd geïnterpreteerde gegevens blijft een verkeerd resultaat.
+2. **Begrijp de lagen afzonderlijk én samen.** Een logische tabel, opslagformaat, geheugenrepresentatie en query-engine zijn niet hetzelfde.
+3. **Maak keuzes op basis van eisen en bewijs.** Geen enkele engine, opslagvorm of leverancier is voor iedere workload de beste keuze. Prestatieclaims vragen om reproduceerbare metingen; architectuurclaims om expliciete afwegingen.
+
+# Van begrijpen naar toepassen
+
+Deel I heeft een begrippenkader opgebouwd. In **Deel II: Modern Data Processing** gaan we die kennis gebruiken met Pandas, Polars en DuckDB. We richten een reproduceerbare werkomgeving in, laden en inspecteren gegevens en passen vervolgens selecties, filters, aggregaties, joins, datum- en stringbewerkingen, herstructureringen en windowfuncties toe. Ook de praktische lazy API komt aan bod. Daarbij blijft de vraag steeds: *welke bewerking voeren we uit, welke aannames maken we en waarom past deze aanpak?*
+
+In **Deel III: Data Engineering** verschuift de aandacht naar betrouwbare gegevensstromen en opslagarchitecturen. Daar werken we onder meer ETL/ELT, incremental loading, CDC, partitionering, datakwaliteit, orchestration en lakehousepatronen operationeel uit. De uitgebreide, meetbare prestatieoptimalisatie volgt later in Deel V.
+
+De fundamenten zijn daarmee geen afgesloten theorie. Ze vormen het referentiekader waarmee we in de volgende delen code, datasets en architecturen kritisch kunnen beoordelen. **Eerst begrijpen wat de gegevens betekenen en hoe de systemen werken; daarna doelgericht toepassen.**

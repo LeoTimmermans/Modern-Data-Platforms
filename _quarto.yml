@@ -9,23 +9,14 @@ book:
     - index.qmd
     - part: "Deel I - Fundamanten"
       chapters:
-      - 01_fundamenten.qmd
-      - 01.01_dataframe.qmd
-      - 01.02_Series.qmd
-      - 01.03_rijen_vs_kolommen.qmd
-      - 01.04_columnar_storage.qmd
-      - 01.05_apache_arrow.qmd
-      - 01.06_vectorisatie.qmd
-      - 01.07_eager_execution.qmd
-      - 01.08_lazy_execution.qmd
-      - 01.09_query_optimizers.qmd
-      - 01.10_etl.qmd
-      - 01.11_data_warehouses.qmd
-      - 01.12_data_lakes.qmd
-      - 01.13_lakehouse_architectuur.qmd
-      - 01.14_werkomgeving.qmd
-      - 01.15_samenvatting.qmd
-      - 01.99_conclusie.qmd
+      - 01_00_inleiding_deel_I.qmd
+      - 01.01_dataframes_en_gegevensstructuren.qmd
+      - 01.02_row_oriented_en_columnar_storage.qmd
+      - 01.03_apache_arrow_en_gegevensuitwisseling.qmd
+      - 01.04_vectorisatie_en_efficiente_verwerking.qmd
+      - 01.05_eager_lazy_execution_query_optimization.qmd
+      - 01.06_fundamenten_moderne_data_architecturen.qmd
+      - 01.99_conclusie_deel_I.qmd
     - part: "Deel II - Modern Data Processing"
       chapters:
       - 02_modern_data_processing_pandas_polars_duckdb.qmd

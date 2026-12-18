@@ -1,0 +1,180 @@
+---
+title: "Row-oriented en Columnar Storage"
+subtitle: "Hoe fysieke opslag de verwerking van tabulaire gegevens beïnvloedt"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Van logische tabel naar fysieke opslag
+
+In het vorige hoofdstuk zagen we dat een DataFrame een **logische tabel** met records, kolommen, datatypes en sleutels vertegenwoordigt. Die tabel vertelt ons nog niet hoe de waarden op schijf of in het geheugen zijn georganiseerd. Juist dat verschil kan bepalen hoeveel gegevens een systeem moet lezen, hoe efficiënt het kan comprimeren en hoeveel werk nodig is om een analyse uit te voeren.
+
+Stel dat een retailer miljoenen transacties registreert. De operationele applicatie wil één bestelling opzoeken en bijwerken; een analist wil de totale omzet per maand berekenen. Beide gebruiken dezelfde gegevens, maar vragen om een ander toegangspatroon. Dat verklaart waarom **row-oriented** en **columnar storage** naast elkaar bestaan.
+
+# Twee manieren om dezelfde gegevens te organiseren
+
+We gebruiken een kleine tabel met drie klanten. De waarden zijn uitsluitend een **illustratief, handmatig samengesteld voorbeeld**, geen metingen of representatieve bedrijfsdata.
+
+| klant_id | naam | omzet_eur |
+|---:|---|---:|
+| 1001 | Jansen | 120 |
+| 1002 | De Vries | 85 |
+| 1003 | Bakker | 200 |
+
+De volgende figuur toont dezelfde logische tabel in twee schematische opslagindelingen.
+
+![Schematische vergelijking van rijgerichte en kolomgerichte opslag van dezelfde klantgegevens.](01.02_row_column_storage.png){#fig-row-column-storage fig-alt="Links staan complete klantrecords bij elkaar; rechts zijn de waarden per kolom gegroepeerd."}
+
+::: {.callout-note title="Over de schematische figuur"}
+De figuur toont het **organisatieprincipe**, niet de precieze byte-indeling van een database of bestandsformaat. Werkelijke engines gebruiken aanvullende structuren zoals blokken, pagina's, segmenten, compressie en metadata. Visual in this file was generated with Microsoft Copilot.
+:::
+
+## Row-oriented storage: volledige records bij elkaar
+
+Bij rijgerichte opslag worden waarden die bij één record horen dicht bij elkaar georganiseerd. Conceptueel ziet de reeks er zo uit:
+
+- Record 1001: klant-ID, naam en omzet.
+- Record 1002: klant-ID, naam en omzet.
+- Record 1003: klant-ID, naam en omzet.
+
+Dit is aantrekkelijk wanneer een toepassing **veel velden van één of enkele records** nodig heeft, bijvoorbeeld bij het opzoeken van een bestelling of het wijzigen van klantgegevens. De engine kan daarbij ook indexen, pagina's en buffers inzetten. De fysieke toegang is dus niet simpelweg gelijk aan het lezen van een tekstregel.
+
+Rijgerichte opslag komt veel voor in transactionele systemen, maar de gekozen database, indexen en query bepalen hoe efficiënt een specifieke bewerking werkelijk is.
+
+## Columnar storage: waarden van dezelfde kolom bij elkaar
+
+Bij kolomgerichte opslag worden waarden van één kolom gegroepeerd. Conceptueel ontstaan reeksen zoals:
+
+- `klant_id`: 1001, 1002, 1003.
+- `naam`: Jansen, De Vries, Bakker.
+- `omzet_eur`: 120, 85, 200.
+
+Een analytische query die alleen omzet nodig heeft, hoeft dan in beginsel niet alle naamwaarden op te halen. Dit principe is bijzonder bruikbaar voor scans, filters en aggregaties over veel records en een beperkt aantal kolommen.
+
+Dat betekent **niet** dat een kolomgeoriënteerde engine altijd sneller is. Voor het reconstrueren van volledige records of het verwerken van zeer selectieve updates kunnen extra stappen nodig zijn. Ook zijn bestandsindeling, caching, indexering, compressie en de uitvoering van de query bepalend.
+
+# Waarom kan kolomgerichte opslag efficiënt zijn?
+
+## Minder onnodige gegevens lezen
+
+Stel dat een tabel honderd kolommen bevat, maar een analyse er slechts twee nodig heeft. Een kolomgericht formaat kan de benodigde kolommen selectief lezen. Dit heet **column projection** of **projection pushdown** wanneer de selectie naar de gegevensbron wordt verplaatst.
+
+De daadwerkelijke besparing hangt af van het formaat en de engine. Sommige rijgerichte systemen kunnen via indexen of andere toegangspaden eveneens voorkomen dat volledige records worden gelezen. De eenvoudige vergelijking '100 tegenover 2 kolommen' is dus een illustratie, geen universele I/O-formule.
+
+## Compressie en codering
+
+Kolommen bevatten vaak waarden van hetzelfde datatype en soms veel herhalingen of patronen. Daardoor kunnen encodings zoals dictionary encoding en run-length encoding bruikbaar zijn. Een kolom met landcodes bevat bijvoorbeeld mogelijk steeds dezelfde beperkte verzameling waarden.
+
+Compressie bespaart opslagruimte en kan minder I/O betekenen. Daartegenover staan kosten voor decomprimeren en eventuele conversie. De beste combinatie hangt af van de gegevens en de workload.
+
+## Efficiënte verwerking van kolomwaarden
+
+Wanneer een bewerking veel waarden van dezelfde kolom gebruikt, kunnen engines die waarden in batches verwerken. Dit sluit aan op vectorized execution, dat verderop in Deel I afzonderlijk wordt behandeld.
+
+**Kolomgerichte opslag en vectorisatie zijn verschillende concepten:** de eerste gaat over de organisatie van gegevens, de tweede over hoe berekeningen worden uitgevoerd. Een systeem kan beide combineren, maar het een volgt niet automatisch uit het ander.
+
+# Opslag op schijf en representatie in geheugen
+
+Een belangrijke nuance is dat **fysieke bestandsopslag** en **geheugenrepresentatie** niet hetzelfde zijn.
+
+| Laag | Centrale vraag | Voorbeeld |
+|---|---|---|
+| Logische tabel | Wat betekent iedere rij en kolom? | Klantgegevens met `klant_id` als sleutel |
+| Bestandsformaat | Hoe worden gegevens duurzaam bewaard? | CSV, Parquet |
+| Geheugenrepresentatie | Hoe staan waarden klaar voor verwerking? | Arrays, Arrow-buffers, engine-specifieke structuren |
+| Query-uitvoering | Hoe worden de waarden verwerkt? | Scans, filters, aggregaties en vectorisatie |
+
+Een CSV-bestand heeft een rijgerichte tekstrepresentatie. **Apache Parquet** is een kolomgericht bestandsformaat voor analytische opslag. **Apache Arrow** richt zich onder andere op een gestandaardiseerde kolomgeoriënteerde geheugenrepresentatie. We behandelen Arrow in het volgende hoofdstuk en Parquet uitgebreider bij Data Engineering in Deel III.
+
+Een DataFrame-interface vertelt op zichzelf niet welke fysieke representatie wordt gebruikt. Evenmin betekent het lezen van een Parquet-bestand dat alle verdere bewerkingen noodzakelijk in dezelfde opslagindeling plaatsvinden.
+
+# Columnar storage is vaak gegroepeerd, niet één lange kolom
+
+In de praktijk worden grote datasets vaak opgedeeld in **groepen records**. Binnen zo'n groep worden kolomwaarden samen opgeslagen. Parquet gebruikt bijvoorbeeld *row groups* met afzonderlijke *column chunks*. Daardoor is een Parquet-bestand niet letterlijk één ononderbroken blok per kolom voor de volledige dataset.
+
+Deze indeling maakt verschillende afwegingen mogelijk:
+
+- **Grotere groepen** kunnen compressie en sequentieel lezen ondersteunen.
+- **Kleinere groepen** kunnen selectiever worden overgeslagen, afhankelijk van metadata en filters.
+- **Metadata en statistieken** kunnen een engine helpen bepalen welke groepen relevant zijn.
+
+De ideale groepsgrootte is afhankelijk van gegevensvolume, filters, parallelisme en infrastructuur. Daarom hoort het daadwerkelijk tunen van zulke instellingen thuis in Deel V.
+
+# Een klein voorbeeld: selecteren wat je nodig hebt
+
+De volgende code toont alleen het **logische effect van kolomselectie**. We meten hiermee geen opslagprestaties en doen geen uitspraak over het fysieke geheugenmodel van Pandas.
+
+```{python}
+#| label: row-column-selectie
+import pandas as pd
+
+# Een kleine handmatig samengestelde klantentabel.
+# We gebruiken dezelfde gegevens als in de figuur.
+klanten = pd.DataFrame({
+    "klant_id": [1001, 1002, 1003],
+    "naam": ["Jansen", "De Vries", "Bakker"],
+    "omzet_eur": [120, 85, 200],
+})
+
+# De analyse heeft alleen de omzetkolom nodig.
+# Dit laat zien welke gegevens logisch worden geselecteerd,
+# niet hoeveel bytes daadwerkelijk van schijf worden gelezen.
+omzet = klanten[["omzet_eur"]]
+print(omzet.to_string(index=False))
+print("Totale omzet:", int(omzet["omzet_eur"].sum()))
+```
+
+De uitkomst is een totale omzet van **405 euro** voor deze drie fictieve records. Het interessante is niet de berekening zelf, maar dat de analyse geen klantnamen nodig heeft. Bij grote datasets kan een geschikte opslag- en query-engine die kennis gebruiken om minder gegevens te lezen.
+
+# Welke opslagvorm past bij welke taak?
+
+| Vraag | Rijgerichte opslag vaak aantrekkelijk | Kolomgerichte opslag vaak aantrekkelijk |
+|---|---|---|
+| Eén volledig record opzoeken | Ja, afhankelijk van index en toegangspad | Soms, afhankelijk van engine |
+| Veel records op enkele kolommen analyseren | Minder vanzelfsprekend | Vaak |
+| Veel afzonderlijke records wijzigen | Vaak passend bij transactionele engines | Afhankelijk van mutatiemodel |
+| Grote aggregaties uitvoeren | Mogelijk, afhankelijk van indexen en engine | Vaak passend |
+| Herhaalde waarden comprimeren | Mogelijk | Vaak gunstige mogelijkheden |
+
+Dit is een **kwalitatieve afweging**, geen benchmark. In echte systemen zijn hybride ontwerpen mogelijk. Een platform kan gegevens kolomgericht bewaren, maar toch transactionele functies aanbieden via aanvullende metadata en logbestanden.
+
+## Een platformvoorbeeld: Microsoft Fabric
+
+Microsoft Fabric gebruikt in zijn lakehouse- en warehouse-ervaringen OneLake en Delta-tabellen. Delta Lake combineert onder meer **Parquet-bestanden** met een transactielogboek. Dat laat zien hoe kolomgerichte bestanden kunnen worden opgenomen in een groter systeem met tabelbeheer en transacties. De werking van Delta Lake, OneLake en lakehouses behandelen we later in Deel III.
+
+# Veelgemaakte fouten
+
+- **Een DataFrame gelijkstellen aan columnar storage.** Een DataFrame is eerst een logische interface.
+- **Aannemen dat kolomgerichte opslag altijd sneller is.** Het resultaat hangt af van de workload en het toegangspad.
+- **Opslagformaat verwarren met uitvoering.** Kolomgericht opslaan is niet hetzelfde als vectorized execution.
+- **Denken dat Parquet één aaneengesloten blok per kolom bevat.** Row groups en column chunks zijn onderdeel van de indeling.
+- **De winst van projectie als vast percentage presenteren.** Werkelijke I/O wordt ook bepaald door metadata, indexen, caching en compressie.
+- **Tidy Data verwarren met columnar storage.** Tidy beschrijft de logische organisatie van observaties en variabelen; columnar beschrijft fysieke organisatie.
+
+# Best Practices
+
+::: {.callout-tip title="Best Practices voor opslagkeuzes"}
+- **Begin bij het toegangspatroon.** Analyseer of een toepassing volledige records of enkele kolommen over veel rijen nodig heeft.
+- **Scheid logisch model en fysieke opslag.** Hetzelfde schema kan in verschillende formaten worden bewaard.
+- **Gebruik projectie waar mogelijk.** Vraag alleen kolommen op die de bewerking nodig heeft.
+- **Controleer het effect van compressie en metadata.** Een opslagformaat werkt samen met de query-engine.
+- **Meet voordat je optimaliseert.** Trek geen performanceconclusies uit alleen een conceptueel diagram.
+- **Houd interoperabiliteit in het oog.** Open formaten zoals Parquet kunnen uitwisseling tussen verschillende tools ondersteunen.
+:::
+
+# Samenvatting
+
+Row-oriented en columnar storage organiseren dezelfde logische tabel op verschillende manieren. Rijgerichte opslag houdt gegevens van records bij elkaar; kolomgerichte opslag groepeert waarden per kolom, vaak binnen grotere groepen records. Daardoor kan columnar storage aantrekkelijk zijn voor analyses die veel rijen en weinig kolommen gebruiken. De voordelen hangen echter af van querypatronen, compressie, metadata en engine-implementatie.
+
+Dit hoofdstuk verbindt het logische DataFrame uit het vorige hoofdstuk met de fysieke verwerking van gegevens. In het volgende hoofdstuk bekijken we hoe **Apache Arrow** een gestandaardiseerde kolomgeoriënteerde geheugenrepresentatie mogelijk maakt.
+
+# Bronnen
+
+- [Apache Parquet: overzicht en specificatie](https://parquet.apache.org/docs/overview/)
+- [DuckDB: opslagformaten en Parquet-verwerking](https://duckdb.org/docs/2.0/guides/performance/file_formats)
+- [DuckDB: Parquet row groups en compressie](https://duckdb.org/docs/2.0/data/parquet/tips)
+- [Microsoft Learn: Delta Lake in Microsoft Fabric](https://learn.microsoft.com/nl-nl/fabric/fundamentals/delta-lake-overview)
+
