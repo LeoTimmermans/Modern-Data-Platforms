@@ -1,10 +1,17 @@
+
 project:
   type: book
+  post-render:
+    - python maak_ai_versie.py
+
+jupyter: modern-data-platforms
 
 book:
   title: "Modern Data Platforms"
   subtitle: "Een Praktische Gids voor Data Engineering, Analytics, Machine Learning en AI"
   author: "Leo Timmermans"
+  llms-txt: true
+  site-url: https://www.leotimmermans.nl/naslag
   chapters:
     - index.qmd
     - part: "Deel I - Fundamanten"
@@ -22,17 +29,17 @@ book:
       - 02_modern_data_processing_pandas_polars_duckdb.qmd
       - 02.01-loading-data.qmd
       - 02.02-inspecting-data.qmd
-      - 02.03-selecting-columns.qmd
-      - 02.04-filtering-rows.qmd
-      - 02.05-sorting-and-ranking.qmd
-      - 02.06-creating-columns.qmd
-      - 02.07-aggregaties.qmd
-      - 02.08-groeperen.qmd
-      - 02.09-joins-en-relaties.qmd
-      - 02.10-string-operaties.qmd
-      - 02.11-datum-tijd-operaties.qmd
-      - 02.12-ontbrekende-data-en-null-waarden.qmd
-      - 02.13-data-herstructureren.qmd
+      - 02.03-ontbrekende-data-en-null-waarden.qmd
+      - 02.04-selecting-columns.qmd
+      - 02.05-filtering-rows.qmd
+      - 02.06-sorting-and-ranking.qmd
+      - 02.07-creating-columns.qmd
+      - 02.08-aggregaties.qmd
+      - 02.09-groeperen.qmd
+      - 02.10-joins-en-relaties.qmd
+      - 02.11-data-herstructureren.qmd
+      - 02.12-string-operaties.qmd
+      - 02.13-datum-tijd-operaties.qmd
       - 02.14-window-functies.qmd
       - 02.15-lazy-api-en-performance.qmd
       - 02.99_conclusie.qmd
