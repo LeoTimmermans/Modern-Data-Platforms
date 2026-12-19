@@ -16,3 +16,6 @@ __pycache__/
 .ipynb_checkpoints/
 
 **/*.quarto_ipynb
+_demo_output/
+data/orders_demo.csv
+docs/BOEKSTRUCTUUR.html
