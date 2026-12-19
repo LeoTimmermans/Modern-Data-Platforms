@@ -1,6 +1,7 @@
 ---
 title: "Vectorisatie en efficiënte verwerking"
 subtitle: "Van elementgewijze Python-loops naar array- en kolombewerkingen"
+jupyter: modern-data-platforms
 execute:
   echo: true
   warning: false

@@ -1,890 +1,239 @@
 ---
 title: "Window Functies"
+subtitle: "Context per orderregel zonder de grain te verliezen"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+## Een kengetal naast iedere orderregel
 
-Window Functions behoren tot de krachtigste technieken binnen data-analyse.
+Een retailer wil per orderregel zien welk bedrag de vorige regel van dezelfde klant had, hoe de regel binnen die klant scoort en wat het voortschrijdende totaal is. Een gewone `groupby()` met aggregatie levert één rij per groep op; **windowfuncties** voegen groeps- of volgordeafhankelijke informatie toe terwijl de oorspronkelijke regels behouden blijven. Dat is het centrale verschil met *Aggregaties* en *Groeperen*.
 
-In tegenstelling tot een traditionele aggregatie blijft bij een window function iedere rij behouden.
+Een windowberekening heeft drie mogelijke onderdelen: **partitionering** (welke rijen horen bij elkaar?), **ordening** (wat betekent vorige of eerste?) en **frame** (welke rijen tellen voor deze berekening mee?). Een partition is geen aggregatieresultaat. Een frame kan binnen een partition verschuiven per huidige rij.
 
-Daardoor kun je vragen beantwoorden zoals:
+## Zelfstandig uitvoerbare oefendata
 
-- Wat is de omzetrang van deze klant?
-- Wat is het voortschrijdend gemiddelde?
-- Wat is de cumulatieve omzet?
-- Wat is de hoogste omzet binnen dezelfde regio?
-- Hoeveel procent draagt deze verkoop bij aan het totaal?
-
-Window functions zijn afkomstig uit SQL analytics en worden intensief gebruikt binnen:
-
-- data engineering;
-- business intelligence;
-- financiële analyse;
-- forecasting;
-- machine learning feature engineering.
-
-Polars heeft hiervoor een zeer krachtige expression-engine via:
-
-```python
-.over(...)
-```
-
-## Wat Is Een Window Function?
-
-### Aggregatie
-
-#### Input
-
-| customer | sales |
-|----------|----------|
-| Jan | 100 |
-| Marie | 200 |
-| Tom | 300 |
-
-#### Aggregatie
-
-```python
-sum()
-```
-
-Resultaat:
-
-```text
-600
-```
-
-Alle rijen verdwijnen.
-
----
-
-### Window Function
-
-#### Input
-
-| customer | sales |
-|----------|----------|
-| Jan | 100 |
-| Marie | 200 |
-| Tom | 300 |
-
-#### Window
-
-```python
-sales / total_sales
-```
-
-Resultaat:
-
-| customer | sales | pct |
-|----------|----------|----------|
-| Jan | 100 | 16.7% |
-| Marie | 200 | 33.3% |
-| Tom | 300 | 50.0% |
-
-Alle rijen blijven bestaan.
-
----
-
-## Overzicht Window Functions
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Rank | `rank()` | `rank()` |
-| Dense Rank | `rank(method="dense")` | `rank("dense")` |
-| Row Number | `cumcount()` | `rank("ordinal")` |
-| Running Total | `cumsum()` | `cum_sum()` |
-| Running Mean | `expanding().mean()` | `cum_sum()/row_nr` |
-| Lag | `shift()` | `shift()` |
-| Lead | `shift(-1)` | `shift(-1)` |
-| Rolling Mean | `rolling().mean()` | `rolling_mean()` |
-| Rolling Sum | `rolling().sum()` | `rolling_sum()` |
-| Percent Of Total | custom | expression |
-| Group Window | `groupby().transform()` | `over()` |
-
----
-
-## Ranking
-
-### Basis Ranking
-
-#### Pandas
-
-```python
-df["rank"] = (
-    df["sales"]
-      .rank()
-)
-```
-
-#### Polars
-
-```python
-df.with_columns(
-    pl.col("sales")
-      .rank()
-      .alias("rank")
-)
-```
-
----
-
-### Dense Rank
-
-#### Input
-
-| sales |
-|--------|
-| 300 |
-| 200 |
-| 200 |
-| 100 |
-
----
-
-#### Resultaat
-
-| sales | dense_rank |
-|--------|--------|
-| 300 | 1 |
-| 200 | 2 |
-| 200 | 2 |
-| 100 | 3 |
-
----
-
-#### Pandas
-
-```python
-df["sales"].rank(
-    method="dense"
-)
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .rank("dense")
-```
-
----
-
-### Rang Binnen Groep
-
-#### Pandas
-
-```python
-df.groupby(
-    "country"
-)["sales"]
-.rank()
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .rank()
-  .over("country")
-```
-
----
-
-## Running Totals
-
-### Cumulatieve Som
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Running Total | `cumsum()` | `cum_sum()` |
-
-#### Pandas
-
-```python
-df["sales"]
-  .cumsum()
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .cum_sum()
-```
-
----
-
-### Voorbeeld
-
-#### Input
-
-| month | sales |
-|---------|---------|
-| Jan | 100 |
-| Feb | 150 |
-| Mar | 200 |
-
----
-
-#### Output
-
-| month | sales | running_total |
-|---------|---------|---------|
-| Jan | 100 | 100 |
-| Feb | 150 | 250 |
-| Mar | 200 | 450 |
-
-::: {.callout-warning}
-
-Een cumulatieve som volgt blind de rijvolgorde van de DataFrame.
-
-In het voorbeeld klopt dit omdat de data al op maand is gesorteerd. Zonder sortering telt `cumsum()` de waarden in de volgorde waarin ze toevallig staan.
-
-Twee regels:
-
-- **Sorteer eerst** op de tijdkolom, bijvoorbeeld met `sort_values("date")` in pandas of `df.sort("date")` in polars.
-- **Groepeer per groep** als de totalen per klant, regio of product moeten tellen:
-
-#### Pandas
-
-```python
-df.groupby("country")["sales"].cumsum()
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .cum_sum()
-  .over("country")
-```
-
-Zonder deze twee stappen krijg je getallen die ogenschijnlijk kloppen, maar inhoudelijk niets betekenen.
-
+::: {.callout-note title="Over de oefendata"}
+De zeven orderregels zijn **handmatig samengesteld en fictief**; er is geen toeval of seed. De grain is één rij per orderregel met sleutel (`order_id`, `line_number`). Twee klanten hebben meerdere regels, waaronder twee regels op hetzelfde tijdstip bij klant `1001`. De expliciete volgorde gebruikt daarom ook de orderregelsleutel als tie-breaker. Eén bedrag ontbreekt bewust. De bedragen zijn fictieve hele euro's; berekeningen zijn geen omzet-KPI of prestatiemeting.
 :::
 
----
+```{python}
+#| label: window-bron
+import pandas as pd
+import polars as pl
+import duckdb
 
-## Running Averages
-
-### Cumulatief Gemiddelde
-
-#### Pandas
-
-```python
-df["sales"]
-  .expanding()
-  .mean()
+bron = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504", "000505", "000506"],
+    "line_number": [1, 2, 1, 1, 1, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1001", "1002", "1001", "1003"],
+    "besteld_op": ["2026-04-01 09:00", "2026-04-01 09:00", "2026-04-01 10:00",
+                   "2026-04-02 11:00", "2026-04-03 08:00", "2026-04-04 12:00", "2026-04-02 09:00"],
+    "bedrag_eur": [120, 85, 200, 60, None, 140, 50],
+}
+regels_pd = pd.DataFrame(bron).astype({"order_id": "string", "customer_id": "string", "bedrag_eur": "Int64"})
+regels_pd["besteld_op"] = pd.to_datetime(regels_pd["besteld_op"], format="%Y-%m-%d %H:%M")
+sleutel = ["order_id", "line_number"]
+sorteer = ["customer_id", "besteld_op", "order_id", "line_number"]
+regels_pd = regels_pd.sort_values(sorteer).reset_index(drop=True)
+regels_pl = pl.from_pandas(regels_pd)
+assert not regels_pd.duplicated(sleutel).any()
+print(regels_pd.to_string(index=False))
 ```
 
-#### Polars
+De tijdstippen zijn naïeve oefentijden en dienen hier uitsluitend als sorteerveld. Tijdzoneconversie is al behandeld in *Datum en Tijd Operaties*. In productie moet de bronbetekenis van de tijdstippen eerst vastliggen.
 
-```python
-(
-    pl.col("sales")
-      .cum_sum()
-    /
-    pl.int_range(
-        1,
-        pl.len() + 1
+## Een groepswaarde behouden naast elke rij
+
+We voegen het aantal orderregels per klant toe zonder de tabel samen te vatten. Pandas gebruikt `transform`, Polars een expressie met `over`, en SQL een windowfunctie met `OVER (PARTITION BY ...)`.
+
+```{python}
+#| label: window-partition
+context_pd = regels_pd.assign(
+    regels_per_klant=lambda d: d.groupby("customer_id")["order_id"].transform("size")
+)
+context_pl = regels_pl.with_columns(pl.len().over("customer_id").alias("regels_per_klant"))
+assert context_pd["regels_per_klant"].tolist() == context_pl["regels_per_klant"].to_list()
+assert len(context_pd) == context_pl.height == len(regels_pd)
+print(context_pd.to_string(index=False))
+```
+
+Voor klant `1001` staat op ieder van de vier regels de waarde `4`. De uitkomst heeft nog steeds zeven rijen, niet één rij per klant.
+
+## Ranking en gelijke waarden
+
+Ranking vraagt een expliciete definitie van gelijke bedragen. **Dense ranking** geeft gelijke waarden dezelfde rang en slaat daarna geen rangnummer over. Hier rangschikken we bekende bedragen per klant van hoog naar laag. Nullbedragen krijgen geen rang.
+
+```{python}
+#| label: window-ranking
+rang_pd = regels_pd.assign(
+    rang_bedrag=lambda d: d.groupby("customer_id")["bedrag_eur"].rank(method="dense", ascending=False)
+)
+rang_pl = regels_pl.with_columns(
+    pl.col("bedrag_eur").rank("dense", descending=True).over("customer_id").alias("rang_bedrag")
+)
+assert rang_pd.loc[rang_pd["bedrag_eur"].isna(), "rang_bedrag"].isna().all()
+assert rang_pl.filter(pl.col("bedrag_eur").is_null())["rang_bedrag"].null_count() == 1
+print(rang_pd.to_string(index=False))
+```
+
+Een rang is iets anders dan een unieke rijvolgorde. Voor een eenduidige volgorde bij gelijke waarden zijn extra sorteercriteria nodig. `ROW_NUMBER` en `DENSE_RANK` beantwoorden dus verschillende vragen.
+
+## Lag en lead: vorige en volgende observatie
+
+**Lag** haalt de waarde van de voorgaande rij binnen dezelfde klant op; **lead** die van de volgende rij. Zonder een stabiele sortering kan 'vorige' onduidelijk zijn. De bron is daarom al op klant, tijdstip en samengestelde sleutel gesorteerd.
+
+```{python}
+#| label: window-lag-lead
+verschuiving_pd = regels_pd.assign(
+    vorig_bedrag=lambda d: d.groupby("customer_id")["bedrag_eur"].shift(1),
+    volgend_bedrag=lambda d: d.groupby("customer_id")["bedrag_eur"].shift(-1),
+)
+verschuiving_pl = regels_pl.with_columns(
+    pl.col("bedrag_eur").shift(1).over("customer_id").alias("vorig_bedrag"),
+    pl.col("bedrag_eur").shift(-1).over("customer_id").alias("volgend_bedrag"),
+)
+assert verschuiving_pd["vorig_bedrag"].isna().sum() == verschuiving_pl["vorig_bedrag"].null_count()
+assert verschuiving_pd["volgend_bedrag"].isna().sum() == verschuiving_pl["volgend_bedrag"].null_count()
+print(verschuiving_pd.to_string(index=False))
+```
+
+De eerste regel van iedere klant heeft geen vorige regel. Een ontbrekend bronbedrag kan daarnaast als ontbrekende lagwaarde worden doorgegeven. Dit zijn verschillende oorzaken van nullwaarden.
+
+## Cumulatief totaal: een groeiend frame
+
+Een cumulatieve som gebruikt alle eerdere regels van dezelfde klant **tot en met de huidige rij**. Voor dit voorbeeld behandelen we ontbrekende bedragen niet als nul in de bron; de som telt bekende bedragen, terwijl we de aanwezigheid van nullwaarden apart blijven controleren.
+
+```{python}
+#| label: window-cumulatief
+cumulatief_pd = regels_pd.assign(
+    som_tot_nu=lambda d: d.groupby("customer_id")["bedrag_eur"].transform(lambda s: s.cumsum())
+)
+cumulatief_pl = regels_pl.with_columns(
+    pl.col("bedrag_eur").cum_sum().over("customer_id").alias("som_tot_nu")
+)
+assert cumulatief_pd.loc[0, "som_tot_nu"] == cumulatief_pl["som_tot_nu"][0] == 120
+assert cumulatief_pd.loc[1, "som_tot_nu"] == cumulatief_pl["som_tot_nu"][1] == 205
+print(cumulatief_pd.to_string(index=False))
+```
+
+De cumulatieve uitkomst is afhankelijk van de volgorde. Daarom zijn `ORDER BY` en het windowframe in SQL essentieel.
+
+## Rolling: een vast aantal voorgaande regels
+
+Een rolling gemiddelde met `window=2` gebruikt de huidige en vorige orderregel binnen dezelfde klant. Dat zijn **twee observaties**, niet twee dagen. We eisen hier twee bekende waarden (`min_periods=2`), zodat een onvolledig venster onbekend blijft.
+
+```{python}
+#| label: window-rolling
+rolling_pd = regels_pd.assign(
+    gemiddelde_2=lambda d: d.groupby("customer_id")["bedrag_eur"].transform(
+        lambda s: s.astype("float64").rolling(window=2, min_periods=2).mean()
     )
 )
-```
-
----
-
-## Lag Functions
-
-### Vorige Rij
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Lag 1 | `shift(1)` | `shift(1)` |
-| Lag 2 | `shift(2)` | `shift(2)` |
-| Lag N | `shift(n)` | `shift(n)` |
-
-#### Pandas
-
-```python
-df["sales"].shift(1)
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .shift(1)
-```
-
----
-
-### Gebruik
-
-Veel gebruikt voor:
-
-- groei berekenen;
-- verschillen bepalen;
-- trendanalyse.
-
----
-
-## Lead Functions
-
-### Volgende Rij
-
-#### Pandas
-
-```python
-df["sales"].shift(-1)
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .shift(-1)
-```
-
----
-
-## Verschillen Tussen Rijen
-
-### Delta
-
-#### Pandas
-
-```python
-df["sales"].diff()
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .diff()
-```
-
----
-
-### Groei Percentage
-
-#### Pandas
-
-```python
-df["sales"]
-  .pct_change()
-```
-
-#### Polars
-
-```python
-(
-    pl.col("sales")
-    /
-    pl.col("sales")
-      .shift(1)
+rolling_pl = regels_pl.with_columns(
+    pl.col("bedrag_eur").cast(pl.Float64).rolling_mean(window_size=2, min_samples=2)
+    .over("customer_id").alias("gemiddelde_2")
 )
-- 1
+assert abs(rolling_pd.loc[1, "gemiddelde_2"] - 102.5) < 1e-9
+assert abs(rolling_pl["gemiddelde_2"][1] - 102.5) < 1e-9
+print(rolling_pd.to_string(index=False))
 ```
 
----
+Voor een tijdsvenster van bijvoorbeeld zeven dagen is een tijdgebaseerde windowdefinitie nodig. Dat is niet hetzelfde als `window=7` rijen; uitgebreide tijdreeksvensters volgen in Deel IV.
 
-## Rolling Windows
+## SQL: partition, order en frame expliciet maken
 
-### Moving Average
+DuckDB laat de onderdelen van een windowfunctie duidelijk zien. We vergelijken een groepsaantal, `LAG`, `ROW_NUMBER` en een cumulatieve som. De cumulatieve som gebruikt bewust `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`: zo worden **rijen** meegenomen en niet automatisch alle rijen met dezelfde sorteertijd.
 
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| 7 dagen | `rolling(7)` | `rolling_mean(7)` |
-| 30 dagen | `rolling(30)` | `rolling_mean(30)` |
-
-#### Pandas
-
-```python
-df["sales"]
-  .rolling(7)
-  .mean()
+```{python}
+#| label: window-sql
+con = duckdb.connect(database=":memory:")
+con.register("orderregels", regels_pd)
+window_sql = con.execute("""
+    SELECT order_id, line_number, customer_id, besteld_op, bedrag_eur,
+           COUNT(*) OVER (PARTITION BY customer_id) AS regels_per_klant,
+           ROW_NUMBER() OVER (
+               PARTITION BY customer_id ORDER BY besteld_op, order_id, line_number
+           ) AS volgnummer,
+           LAG(bedrag_eur) OVER (
+               PARTITION BY customer_id ORDER BY besteld_op, order_id, line_number
+           ) AS vorig_bedrag,
+           SUM(bedrag_eur) OVER (
+               PARTITION BY customer_id ORDER BY besteld_op, order_id, line_number
+               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+           ) AS som_tot_nu
+    FROM orderregels
+    ORDER BY customer_id, besteld_op, order_id, line_number
+""").df()
+assert len(window_sql) == len(regels_pd) == 7
+assert window_sql.loc[0, "regels_per_klant"] == 4
+assert window_sql.loc[1, "som_tot_nu"] == 205
+print(window_sql[["order_id", "line_number", "customer_id", "volgnummer", "som_tot_nu"]].to_string(index=False))
+con.close()
 ```
 
-#### Polars
+`PARTITION BY` bepaalt de groep; `ORDER BY` bepaalt de volgorde binnen die groep; `ROWS` bepaalt welke rijen in het frame vallen. Zonder expliciet frame kunnen SQL-standaarden en engines andere standaardframes hanteren, vooral bij gelijke sorteerwaarden.
 
-```python
-pl.col("sales")
-  .rolling_mean(
-      window_size=7
-  )
+## ROWS versus RANGE
+
+Bij `ROWS` gaat het om posities in de gesorteerde reeks. `RANGE` kan juist rijen met dezelfde sorteersleutelwaarde samen behandelen. Omdat twee orderregels van klant `1001` hetzelfde tijdstip hebben, is dit verschil niet alleen theoretisch. Voor een cumulatief bedrag per **orderregel** gebruiken we daarom een stabiele sortering met een expliciet `ROWS`-frame.
+
+## Lazy windowexpressies
+
+Polars kan een windowexpressie opnemen in een lazy plan. Materialisatie gebeurt bij `collect()`. Dit is een API-voorbeeld, geen performancebenchmark.
+
+```{python}
+#| label: window-lazy
+lazy_resultaat = regels_pl.lazy().with_columns(
+    pl.len().over("customer_id").alias("regels_per_klant")
+).collect()
+assert lazy_resultaat.height == regels_pl.height
+assert lazy_resultaat["regels_per_klant"].to_list() == context_pl["regels_per_klant"].to_list()
 ```
 
----
+## Controleer behoud van de orderregel-grain
 
-### Rolling Sum
+Windowfuncties zijn bedoeld om context toe te voegen zonder de oorspronkelijke observaties samen te voegen. Controleer daarom aantallen en de samengestelde sleutel. De berekeningen zelf kunnen nullwaarden introduceren, bijvoorbeeld bij de eerste lag of een onvolledig rolling venster.
 
-#### Pandas
-
-```python
-df["sales"]
-  .rolling(7)
-  .sum()
+```{python}
+#| label: window-controle
+assert len(regels_pd) == len(context_pd) == len(verschuiving_pd) == len(rolling_pd)
+assert not context_pd.duplicated(sleutel).any()
+assert set(map(tuple, context_pd[sleutel].to_numpy())) == set(map(tuple, regels_pd[sleutel].to_numpy()))
+assert regels_pd["bedrag_eur"].equals(context_pd["bedrag_eur"])
+print("Windowresultaten gecontroleerd: orderregel-grain behouden.")
 ```
 
-#### Polars
-
-```python
-pl.col("sales")
-  .rolling_sum(
-      window_size=7
-  )
-```
-
----
-
-### Rolling Maximum
-
-#### Pandas
-
-```python
-df["sales"]
-  .rolling(30)
-  .max()
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .rolling_max(
-      window_size=30
-  )
-```
-
----
-
-## Percent Of Total
-
-### Bijdrage Aan Totaal
-
-#### Pandas
-
-```python
-df["sales"] / (
-    df["sales"].sum()
-)
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-/
-pl.col("sales")
-  .sum()
-```
-
----
-
-### Per Groep
-
-#### Pandas
-
-```python
-df["pct"] = (
-    df["sales"]
-    /
-    df.groupby(
-        "country"
-    )["sales"]
-     .transform(
-         "sum"
-     )
-)
-```
-
-#### Polars
-
-```python
-(
-    pl.col("sales")
-    /
-    pl.col("sales")
-      .sum()
-      .over(
-          "country"
-      )
-)
-```
-
----
-
-## Window Aggregaties
-
-### Gemiddelde Binnen Groep
-
-#### Pandas
-
-```python
-df.groupby(
-    "country"
-)["sales"]
-.transform(
-    "mean"
-)
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .mean()
-  .over(
-      "country"
-  )
-```
-
----
-
-### Maximum Binnen Groep
-
-#### Pandas
-
-```python
-df.groupby(
-    "country"
-)["sales"]
-.transform(
-    "max"
-)
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .max()
-  .over(
-      "country"
-  )
-```
-
----
-
-## Afwijking Van Groepsgemiddelde
-
-### Delta Ten Opzichte Van Gemiddelde
-
-#### Pandas
-
-```python
-df["sales"]
--
-df.groupby(
-    "country"
-)["sales"]
-.transform(
-    "mean"
-)
-```
-
-#### Polars
-
-```python
-pl.col("sales")
--
-pl.col("sales")
-  .mean()
-  .over(
-      "country"
-  )
-```
-
----
-
-## Top-N Binnen Groep
-
-### Hoogste Verkoper Per Land
-
-#### Pandas
-
-```python
-df.groupby(
-    "country"
-)["sales"]
-.rank(
-    ascending=False
-)
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .rank(
-      descending=True
-  )
-  .over(
-      "country"
-  )
-```
-
----
-
-## Cumulatieve Functies
-
-### Overzicht
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Cumulatieve som | `cumsum()` | `cum_sum()` |
-| Cumulatief product | `cumprod()` | `cum_prod()` |
-| Cumulatief max | `cummax()` | `cum_max()` |
-| Cumulatief min | `cummin()` | `cum_min()` |
-
----
-
-## Window Functions Op Tijdreeksen
-
-### Rolling 30-Dagen Gemiddelde
-
-#### Pandas
-
-```python
-df["sales"]
-  .rolling(
-      "30D"
-  )
-  .mean()
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .rolling_mean(
-      window_size=30
-  )
-```
-
----
-
-## Window Functions Met Meerdere Groepen
-
-### Land + Jaar
-
-#### Pandas
-
-```python
-df.groupby(
-    [
-        "country",
-        "year"
-    ]
-)
-["sales"]
-.transform(
-    "mean"
-)
-```
-
-#### Polars
-
-```python
-pl.col("sales")
-  .mean()
-  .over(
-      [
-          "country",
-          "year"
-      ]
-  )
-```
-
----
-
-## Polars Over()
-
-### Belangrijkste Concept
-
-#### Pandas
-
-```python
-groupby()
-.transform()
-```
-
-#### Polars
-
-```python
-.over()
-```
-
-#### Voorbeeld
-
-```python
-pl.col("sales")
-  .sum()
-  .over("country")
-```
-
-Dit behoort tot de krachtigste onderdelen van Polars.
-
----
-
-## Lazy Window Calculations
-
-### Grote Datasets
-
-#### Polars
-
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-    .with_columns(
-        pl.col("sales")
-          .rank()
-          .over(
-              "country"
-          )
-    )
-)
-```
-
-#### Voordelen
-
-- query optimalisatie;
-- minder geheugen;
-- parallelisatie;
-- schaalbaarheid.
-
----
-
-## Prestatieoverwegingen
-
-### Analytische Workloads
-
-| Eigenschap | Pandas | Polars |
-|------------|---------|---------|
-| Ranking | ✅ | ✅ |
-| Running Totals | ✅ | ✅ |
-| Rolling Windows | ✅ | ✅ |
-| Multi-Core | beperkt | ✅ |
-| Lazy Window Functions | ❌ | ✅ |
-| Expression Optimizer | ❌ | ✅ |
-
----
-
-## Veelgemaakte Fouten
-
-### GroupBy Gebruiken Waar Window Nodig Is
-
-#### Aggregatie
-
-```python
-groupby().sum()
-```
-
-verwijdert rijen.
-
-#### Window
-
-```python
-over(...)
-```
-
-behoudt rijen.
-
----
-
-### Rolling En Sortering
-
-Voer rolling windows alleen uit op chronologisch gesorteerde data.
-
----
-
-### Verkeerde Window Grootte
-
-Controleer altijd:
-
-```text
-dagen
-weken
-maanden
-rijen
-```
-
-om interpretatiefouten te voorkomen.
-
----
-
-## Wanneer Gebruik Je Window Functions?
-
-| Vraag | Window Function |
-|---------|---------|
-| Rang bepalen | Rank |
-| Running total | Cum Sum |
-| Vorige waarde | Lag |
-| Volgende waarde | Lead |
-| Voortschrijdend gemiddelde | Rolling Mean |
-| Percentage van totaal | Over |
-| Afwijking van groep | Over + Mean |
-
----
+## Veelgemaakte fouten
+
+- **Een windowfunctie verwarren met een aggregatie.** Een windowresultaat blijft doorgaans op het oorspronkelijke rijniveau.
+- **`LAG` zonder eenduidige sortering toepassen.** Gelijke tijdstippen vragen een tie-breaker.
+- **Een rolling venster van twee rijen als twee dagen interpreteren.** Rij- en tijdvensters verschillen.
+- **De standaardwaarde van een SQL-frame aannemen.** Maak `ROWS` expliciet waar de betekenis dat vereist.
+- **Nullwaarden uit een lag of rolling berekening als bronfouten behandelen.** Ze kunnen ontstaan door de windowgrens.
+- **Een ordernummer als unieke orderregelsleutel gebruiken.** De sleutel is (`order_id`, `line_number`).
 
 ## Best Practices
 
-::: {.callout-tip}
-
-Gebruik window functions wanneer individuele rijen behouden moeten blijven.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik `over()` als standaardpatroon in Polars.
-
-:::
-
-::: {.callout-tip}
-
-Sorteer tijdreeksen voordat rolling windows worden toegepast.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik lag- en lead-functies voor trendanalyses.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik window functies voor dashboards en KPI-berekeningen.
-
+::: {.callout-tip title="Best Practices voor Window Functies"}
+- **Definieer eerst de grain en de partitionering.**
+- **Maak de volgorde deterministisch** met een tie-breaker bij gelijke tijdstippen.
+- **Kies bewust tussen groepsaggregatie en windowcontext.**
+- **Leg de framegrenzen expliciet vast** bij cumulatieve en rolling berekeningen.
+- **Documenteer nullgedrag** bij lag, lead en onvolledige vensters.
+- **Controleer aantallen en de volledige samengestelde sleutel** na iedere transformatie.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd hoe je:
+Windowfuncties berekenen context per rij. We gebruikten partitionering voor groepsaantallen, ranking voor relatieve posities, lag en lead voor aangrenzende observaties en expliciete frames voor cumulatieve en rolling berekeningen. Pandas, Polars en DuckDB bieden verschillende syntaxis, maar dezelfde vragen blijven leidend: **welke rijen horen bij elkaar, in welke volgorde en binnen welk frame?** In het volgende hoofdstuk, **Lazy Execution in de praktijk**, onderzoeken we hoe zulke expressies onderdeel kunnen zijn van een queryplan zonder al vroeg te materialiseren.
 
-- rankings berekent;
-- dense rankings gebruikt;
-- running totals maakt;
-- moving averages berekent;
-- lag- en lead-functies toepast;
-- rolling windows gebruikt;
-- percentages van totalen berekent;
-- groepsvergelijkingen uitvoert;
-- analytische berekeningen uitvoert met `over()`.
+## Bronnen
 
-Window functions behoren tot de krachtigste analytische technieken binnen moderne data-platformen. Vooral het Polars-patroon:
-
-```python
-pl.col(...)
-  .functie(...)
-  .over(...)
-```
-
-vormt een essentieel bouwblok voor schaalbare analyses.
-
-In het volgende hoofdstuk behandelen we **Lazy API & Performance Engineering**, waarin we de grootste architecturale verschillen tussen Pandas en Polars onderzoeken: Apache Arrow, query planning, predicate pushdown, multithreading, streaming execution en lazy optimization.
+- [Pandas: Windowing operations](https://pandas.pydata.org/docs/user_guide/window.html)
+- [Pandas: GroupBy](https://pandas.pydata.org/docs/user_guide/groupby.html)
+- [Polars: Window functions](https://docs.pola.rs/user-guide/expressions/window-functions/)
+- [DuckDB: Window functions](https://duckdb.org/docs/stable/sql/functions/window_functions.html)

@@ -1,789 +1,245 @@
 ---
-title: "Lazy API & Performance Engineering"
+title: "Lazy Execution in de praktijk"
+subtitle: "Scans, queryplannen, pushdown en materialisatie"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+## Van bewerking naar uitvoerbaar plan
 
-Een van de belangrijkste redenen waarom Polars de afgelopen jaren zo populair is geworden, is de focus op prestaties.
+Een retailer wil uit orderregels uitsluitend webbestellingen met een bekend positief bedrag analyseren. Bij een kleine tabel is het eenvoudig alles in te lezen en daarna te filteren. Bij grotere bestanden is het nuttig om eerst de volledige bewerkingsketen te beschrijven, zodat een query-engine kan bepalen welke kolommen en rijen werkelijk nodig zijn. Dit hoofdstuk past de lazy-principes uit Deel I toe, zonder die architectuurtheorie te herhalen.
 
-Bij kleine datasets merk je vaak weinig verschil tussen Pandas en Polars.
+**Eager execution** voert bewerkingen direct uit op beschikbare gegevens. **Lazy execution** bouwt eerst een queryplan op. De uitvoering volgt wanneer het resultaat wordt opgevraagd. Lazy is niet per definitie sneller: het voordeel hangt af van bron, plan, beschikbare optimalisaties en workload. We bekijken het plan en controleren de uitkomst, maar voeren geen benchmark uit.
 
-Bij grotere datasets kunnen de verschillen echter aanzienlijk worden:
+## Oefendata en tijdelijke bestanden
 
-| Datasetgrootte | Pandas | Polars |
-|------------|------------|------------|
-| 10 MB | vergelijkbaar | vergelijkbaar |
-| 100 MB | goed | vaak sneller |
-| 1 GB | merkbaar trager | vaak veel sneller |
-| 10+ GB | beperkt | ontworpen voor dit scenario |
+::: {.callout-note title="Over de oefendata"}
+De zes orderregels zijn **handmatig samengesteld en fictief**. Eén bestelling heeft twee regels; de grain is één rij per orderregel met samengestelde sleutel (`order_id`, `line_number`). Er zijn drie verkoopkanalen, één ontbrekend bedrag en één negatieve waarde. Dit zijn bewust ingebouwde randgevallen voor filteren en aggregatie, geen echte omzetwaarnemingen. Er is geen toeval en dus geen seed. De code schrijft een klein CSV- en Parquet-bestand in een tijdelijke map en verwijdert die map na de demonstratie.
+:::
 
-In dit hoofdstuk onderzoeken we:
+```{python}
+#| label: lazy-bron
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import pandas as pd
+import polars as pl
+import duckdb
 
-- eager versus lazy execution;
-- Apache Arrow;
-- query optimization;
-- predicate pushdown;
-- projection pushdown;
-- multithreading;
-- streaming execution;
-- geheugenbeheer;
-- performance best practices.
+bron = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504", "000505"],
+    "line_number": [1, 2, 1, 1, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003", "1002", "1004"],
+    "kanaal": ["web", "web", "winkel", "web", "partner", "web"],
+    "bedrag_eur": [120, 85, 200, None, -40, 60],
+    "notitie": ["a", "b", "c", "d", "e", "f"],
+}
+regels_pd = pd.DataFrame(bron).astype({
+    "order_id": "string", "customer_id": "string",
+    "kanaal": "string", "bedrag_eur": "Int64"
+})
+assert not regels_pd.duplicated(["order_id", "line_number"]).any()
+werkmap = TemporaryDirectory(prefix="lazy_retail_")
+csv_pad = Path(werkmap.name) / "orderregels.csv"
+parquet_pad = Path(werkmap.name) / "orderregels.parquet"
+regels_pd.to_csv(csv_pad, index=False)
+regels_pd.to_parquet(parquet_pad, index=False)
+print("Oefenbestanden aangemaakt in tijdelijke map.")
+```
 
-## Architectuur Overzicht
+De afhankelijkheden zijn `pandas`, `polars`, `duckdb` en voor Pandas Parquet-uitvoer een Parquet-engine zoals `pyarrow`. De bestandslocaties worden door Python tijdelijk aangemaakt en zijn geen vaste paden binnen het boekproject.
 
-### Fundament
+## Eager en lazy: dezelfde zakelijke vraag
 
-| Eigenschap | Pandas | Polars |
-|------------|---------|---------|
-| Basisimplementatie | NumPy | Apache Arrow |
-| Execution Model | Eager | Eager + Lazy |
-| Multithreading | beperkt | ✅ |
-| Query Optimizer | ❌ | ✅ |
-| Streaming Execution | ❌ | ✅ |
-| Predicate Pushdown | ❌ | ✅ |
-| Projection Pushdown | ❌ | ✅ |
+We selecteren webregels met een bekend positief bedrag en berekenen hun som. In Pandas voeren we de stappen direct uit. In Polars beschrijven we dezelfde logica als LazyFrame. Beide resultaten moeten overeenkomen.
 
----
-
-## Eager Execution
-
-### Wat Is Eager Execution?
-
-Bij eager execution wordt iedere opdracht onmiddellijk uitgevoerd.
-
-#### Pandas
-
-```python
-df = pd.read_csv(
-    "sales.csv"
-)
-
-df = df[
-    df["sales"] > 100
+```{python}
+#| label: lazy-vergelijking
+web_pd = regels_pd.loc[
+    (regels_pd["kanaal"] == "web") & (regels_pd["bedrag_eur"] > 0),
+    ["order_id", "line_number", "bedrag_eur"]
 ]
-
-df = df.sort_values(
-    "sales"
+som_pd = int(web_pd["bedrag_eur"].sum())
+plan_pl = (
+    pl.scan_parquet(parquet_pad)
+    .filter((pl.col("kanaal") == "web") & (pl.col("bedrag_eur") > 0))
+    .select("order_id", "line_number", "bedrag_eur")
 )
+resultaat_pl = plan_pl.collect()
+assert som_pd == 265
+assert resultaat_pl.height == len(web_pd) == 3
+assert resultaat_pl["bedrag_eur"].sum() == som_pd
 ```
 
-Elke stap wordt direct uitgevoerd.
+Het LazyFrame is een beschrijving van een berekening. `collect()` vraagt het resultaat op als DataFrame. Dat is een expliciet **materialisatiepunt**.
 
----
+## Lazy scans: CSV tegenover Parquet
 
-### Polars Eager
+Met `scan_csv()` en `scan_parquet()` beschrijven we een bestandsbron zonder direct alle data als DataFrame te materialiseren. CSV bevat tekstuele waarden waarvoor een schema moet worden afgeleid of opgegeven; Parquet bewaart getypeerde kolommen. We maken de CSV-typen hier expliciet, zodat de voorbeelden niet afhankelijk zijn van type-inferentie.
 
-#### Polars
-
-```python
-df = pl.read_csv(
-    "sales.csv"
-)
-
-df = df.filter(
-    pl.col("sales") > 100
-)
-
-df = df.sort("sales")
+```{python}
+#| label: lazy-scans
+schema_csv = {
+    "order_id": pl.String, "line_number": pl.Int64,
+    "customer_id": pl.String, "kanaal": pl.String,
+    "bedrag_eur": pl.Int64, "notitie": pl.String,
+}
+scan_csv = pl.scan_csv(csv_pad, schema_overrides=schema_csv)
+scan_parquet = pl.scan_parquet(parquet_pad)
+assert scan_csv.select(pl.len()).collect().item() == 6
+assert scan_parquet.select(pl.len()).collect().item() == 6
 ```
 
-Ook hier wordt iedere stap onmiddellijk uitgevoerd.
+Een scan maakt pushdown mogelijk, maar bewijst niet dat iedere bron dezelfde optimalisaties ondersteunt. Het queryplan laat zien welke bewerkingen naar de scan zijn verplaatst.
 
----
+## Predicate pushdown en projection pushdown
 
-### Eigenschappen
+**Predicate pushdown** probeert een filter zo vroeg mogelijk uit te voeren. **Projection pushdown** beperkt de kolommen die voor de berekening nodig zijn. Beide kunnen onnodige verwerking voorkomen, maar de exacte uitvoering hangt af van de bron en engine.
 
-| Eigenschap | Eager |
-|------------|------------|
-| Direct resultaat | ✅ |
-| Eenvoudig te begrijpen | ✅ |
-| Debuggen | eenvoudig |
-| Query optimalisatie | ❌ |
-
----
-
-## Lazy Execution
-
-### Wat Is Lazy Execution?
-
-Bij lazy execution wordt eerst een uitvoeringsplan opgebouwd.
-
-Pas later wordt het plan uitgevoerd.
-
----
-
-### Voorbeeld
-
-#### Polars
-
-```python
+```{python}
+#| label: lazy-pushdown
 query = (
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-    .filter(
-        pl.col("sales") > 100
-    )
-    .group_by(
-        "country"
-    )
-    .agg(
-        pl.col("sales")
-          .sum()
-    )
+    pl.scan_parquet(parquet_pad)
+    .filter(pl.col("kanaal") == "web")
+    .select("order_id", "bedrag_eur")
 )
+print("Niet-geoptimaliseerd plan:\n", query.explain(optimized=False))
+print("Geoptimaliseerd plan:\n", query.explain())
+assert query.collect().height == 4
 ```
 
-Nog niets uitgevoerd.
+Lees de uitvoer van `explain()` van bron naar resultaat. Zoek naar een scan met een selectievoorwaarde en een beperkte projectie. De exacte tekst van het plan kan tussen Polars-versies veranderen; daarom controleren we hier de uitkomst, niet een letterlijke planstring.
 
----
+## Schema controleren vóór materialisatie
 
-### Uitvoering
+Een lazy plan heeft een voorspelbaar schema nodig. Met `collect_schema()` kunnen we kolomnamen en typen inspecteren zonder het volledige resultaat op te vragen. Dat is geen vervanging voor datakwaliteitscontroles op de waarden.
 
-#### Polars
-
-```python
-query.collect()
+```{python}
+#| label: lazy-schema
+schema = plan_pl.collect_schema()
+assert set(schema.names()) == {"order_id", "line_number", "bedrag_eur"}
+print(schema)
 ```
 
-Nu pas wordt het werk uitgevoerd.
+Een schemafout kan vroeg zichtbaar worden, maar sommige fouten zijn pas bij uitvoering of bij specifieke waarden vast te stellen.
 
----
+## Meerdere bewerkingen in één plan
 
-### Waarom Belangrijk?
+We kunnen filteren, een afgeleide kolom maken en daarna aggregeren zonder tussentijds te materialiseren. De uitkomst heeft nu één rij: de grain verandert van orderregel naar een globale samenvatting, zoals behandeld in *Aggregaties*.
 
-De optimizer ziet de volledige query.
-
-Daardoor kunnen optimalisaties worden toegepast.
-
----
-
-## Apache Arrow
-
-### Wat Is Arrow?
-
-Apache Arrow is een kolomgeoriënteerd geheugenformaat.
-
-Het vormt de basis van:
-
-- Polars
-- DuckDB
-- DataFusion
-- Spark (gedeeltelijk)
-- Snowflake ecosystemen
-
----
-
-### Voordelen
-
-| Eigenschap | Voordeel |
-|------------|------------|
-| Kolomopslag | minder I/O |
-| SIMD | snellere berekeningen |
-| Compact geheugen | minder RAM |
-| Zero-copy | minder conversies |
-
----
-
-### Arrow Versus Row-Based
-
-#### Traditioneel
-
-```text
-1 Jan 100
-2 Marie 250
-3 Tom 300
-```
-
----
-
-#### Arrow
-
-```text
-id:
-1
-2
-3
-
-name:
-Jan
-Marie
-Tom
-
-sales:
-100
-250
-300
-```
-
-Aggregaties worden hierdoor efficiënter.
-
----
-
-## Query Optimizer
-
-### Wat Doet Een Optimizer?
-
-De optimizer probeert exact hetzelfde resultaat te produceren met minder werk.
-
-#### Input
-
-```python
-scan_parquet()
-.filter(...)
-.select(...)
-```
-
-#### Output
-
-Een efficiënter uitvoeringsplan.
-
----
-
-## Predicate Pushdown
-
-### Definitie
-
-Filters zo vroeg mogelijk toepassen.
-
----
-
-#### Gebruiker
-
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-    .filter(
-        pl.col("country")
-        == "NL"
-    )
-)
-```
-
----
-
-#### Optimizer
-
-```text
-Lees alleen records
-waar country = NL
-```
-
----
-
-### Voordeel
-
-Minder:
-
-- disk reads;
-- geheugenverbruik;
-- CPU.
-
----
-
-## Projection Pushdown
-
-### Definitie
-
-Alleen benodigde kolommen lezen.
-
----
-
-#### Gebruiker
-
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
+```{python}
+#| label: lazy-keten
+samenvatting_pl = (
+    pl.scan_parquet(parquet_pad)
+    .filter((pl.col("kanaal") == "web") & (pl.col("bedrag_eur") > 0))
+    .with_columns((pl.col("bedrag_eur") * 2).alias("dubbel_bedrag"))
     .select(
-        "sales"
+        pl.len().alias("orderregels"),
+        pl.col("bedrag_eur").sum().alias("som_bekend"),
+        pl.col("dubbel_bedrag").sum().alias("dubbele_som"),
     )
+    .collect()
 )
+assert samenvatting_pl.height == 1
+assert samenvatting_pl["orderregels"][0] == 3
+assert samenvatting_pl["som_bekend"][0] == 265
+assert samenvatting_pl["dubbele_som"][0] == 530
 ```
 
----
+De verdubbelde som is alleen een controle van de expressieketen. Het is geen zakelijke omzetmaat.
 
-#### Optimizer
+## DuckDB: SQL-plan en uitvoering
 
-```text
-Laad alleen sales
+DuckDB voert SQL-query's uit via een query-engine. `EXPLAIN` geeft inzicht in het plan; `execute(...).df()` vraagt een gematerialiseerd resultaat op. We gebruiken dezelfde Parquet-bron en een expliciete query.
+
+```{python}
+#| label: lazy-duckdb
+con = duckdb.connect(database=":memory:")
+query_sql = """
+    SELECT COUNT(*) AS orderregels, SUM(bedrag_eur) AS som_bekend
+    FROM read_parquet(?)
+    WHERE kanaal = 'web' AND bedrag_eur > 0
+"""
+plan_sql = con.execute("EXPLAIN " + query_sql, [str(parquet_pad)]).fetchall()
+print("DuckDB-plan:\n", plan_sql[0][1])
+uitkomst_sql = con.execute(query_sql, [str(parquet_pad)]).df()
+assert int(uitkomst_sql.loc[0, "orderregels"]) == 3
+assert int(uitkomst_sql.loc[0, "som_bekend"]) == 265
+con.close()
 ```
 
-in plaats van:
+Een DuckDB SQL-plan is niet identiek aan een Polars LazyFrame. Beide maken wel duidelijk dat de bewerkingslogica eerst als query kan worden geanalyseerd voordat het resultaat wordt opgevraagd.
 
-```text
-Laad alle kolommen
+## Materialisatie en hergebruik
+
+Een LazyFrame is geen gegarandeerd opgeslagen resultaat. Een tweede `collect()` kan dezelfde berekening opnieuw uitvoeren. Als meerdere vervolgstappen exact dezelfde tussenuitkomst nodig hebben, kan bewust materialiseren zinvol zijn. Dat is een afweging tussen herberekening, geheugen en reproduceerbaarheid.
+
+```{python}
+#| label: lazy-materialisatie
+basis = pl.scan_parquet(parquet_pad).filter(pl.col("kanaal") == "web")
+# Eén expliciet materialisatiepunt voor twee vervolgvraagstukken.
+basis_df = basis.collect()
+aantal = basis_df.height
+som = basis_df.select(pl.col("bedrag_eur").sum()).item()
+assert aantal == 4
+assert som == 265
 ```
 
----
+De som telt bekende bedragen. De ontbrekende waarde blijft onbekend, ook al levert de som van de bekende waarden een getal op.
 
-### Voordeel
+## Eager stappen in een lazy keten
 
-Sterke snelheidswinst bij brede datasets.
+Sommige bewerkingen vereisen dat het uitvoerschema uit de data wordt bepaald, zoals een pivot met onbekende uitvoerkolommen. Dan kan een expliciete overgang van lazy naar eager passend zijn. We houden deze demonstratie klein; de uitgebreide pivot-uitleg staat in *Data Herstructureren*.
 
----
-
-## Multithreading
-
-### CPU Cores
-
-Pandas gebruikt vaak één execution thread.
-
-Polars verdeelt werk automatisch over meerdere cores.
-
----
-
-### Voorbeeld
-
-Stel:
-
-```text
-8 CPU cores
+```{python}
+#| label: lazy-grens
+klein = pl.scan_parquet(parquet_pad).select("order_id", "kanaal").collect()
+per_order = klein.group_by("order_id").agg(pl.col("kanaal").first().alias("kanaal"))
+assert per_order.height == 5
 ```
 
-beschikbaar.
+Dit voorbeeld markeert bewust een grens tussen een lazy scan en een eager vervolg. Niet iedere stap hoeft lazy te zijn om een begrijpelijke en betrouwbare pipeline te bouwen.
 
----
-
-#### Pandas
-
-```text
-1 core
+```{python}
+#| label: lazy-opruimen
+#| include: false
+# verwijder de tijdelijke oefenbestanden
+assert csv_pad.exists() and parquet_pad.exists()
+werkmap.cleanup()
+assert not csv_pad.exists() and not parquet_pad.exists()
+print("Tijdelijke oefenbestanden verwijderd.")
 ```
 
----
-
-#### Polars
-
-```text
-tot 8 cores
-```
-
----
-
-### Wanneer Merkbaar?
-
-Voor:
-
-- aggregaties;
-- joins;
-- sorteringen;
-- scans;
-- group by-operaties.
-
----
-
-## Streaming Execution
-
-### Wat Is Streaming?
-
-Bij streaming hoeft niet alle data tegelijk in geheugen aanwezig te zijn.
-
----
-
-#### Traditioneel
-
-```{mermaid}
-flowchart TD
-    A["Lees volledige dataset"] --> B["Verwerk dataset"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
-```
-
----
-
-#### Streaming
-
-```{mermaid}
-flowchart TD
-    A["Chunk 1"] --> B["Chunk 2"]
-    B["Chunk 2"] --> C["Chunk 3"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
----
-
-### Polars
-
-```python
-.collect(
-    streaming=True
-)
-```
-
----
-
-### Gebruik
-
-Interessant voor:
-
-- grote CSV-bestanden;
-- grote Parquet-lakes;
-- ETL-processen.
-
----
-
-## Memory Usage
-
-### Geheugenverbruik
-
-| Taak | Pandas | Polars |
-|------------|------------|------------|
-| Geheugen schatten | `memory_usage()` | `estimated_size()` |
-
-#### Pandas
-
-```python
-df.memory_usage(
-    deep=True
-)
-```
-
----
-
-#### Polars
-
-```python
-df.estimated_size()
-```
-
----
-
-## Benchmarkpatronen
-
-### CSV Lezen
-
-| Operatie | Pandas | Polars |
-|------------|------------|------------|
-| CSV scan | goed | vaak sneller |
-| Parquet scan | goed | vaak sneller |
-| Lazy scan | ❌ | ✅ |
-| Projection pushdown | ❌ | ✅ |
-
----
-
-## Optimaliseren Van ETL Pipelines
-
-### Minder Goed
-
-```python
-read file
-
-filter
-
-filter
-
-filter
-
-group
-```
-
----
-
-### Beter
-
-```python
-scan file
-
-combine filters
-
-group
-
-collect
-```
-
----
-
-#### Polars
-
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-    .filter(
-        (
-            pl.col("country")
-            == "NL"
-        )
-        &
-        (
-            pl.col("sales")
-            > 100
-        )
-    )
-    .group_by(
-        "country"
-    )
-    .agg(
-        pl.col("sales")
-          .sum()
-    )
-)
-```
-
----
-
-## Inspecteren Van Query Plannen
-
-### Explain
-
-#### Polars
-
-```python
-query.explain()
-```
-
----
-
-### Waarom Nuttig?
-
-Geeft inzicht in:
-
-- pushdown optimalisaties;
-- joins;
-- scans;
-- aggregaties;
-- uitvoeringsvolgorde.
-
----
-
-## Lazy Versus Eager
-
-### Vergelijking
-
-| Eigenschap | Eager | Lazy |
-|------------|------------|------------|
-| Direct resultaat | ✅ | ❌ |
-| Eenvoudig | ✅ | iets complexer |
-| Query optimalisatie | ❌ | ✅ |
-| Grote data | beperkt | uitstekend |
-| Productie ETL | minder geschikt | zeer geschikt |
-
----
-
-## Wanneer Gebruik Je Lazy?
-
-### Aanbevolen
-
-| Situatie | Lazy |
-|-----------|-----------|
-| Parquet lake | ✅ |
-| ETL pipelines | ✅ |
-| Grote joins | ✅ |
-| Grote aggregaties | ✅ |
-| Experimenten | optioneel |
-| Notebook exploratie | optioneel |
-
----
-
-## Wanneer Is Pandas Nog Steeds Een Goede Keuze?
-
-### Geschikte Scenario's
-
-| Situatie | Pandas |
-|-----------|-----------|
-| Kleine datasets | ✅ |
-| Bestaande codebases | ✅ |
-| Legacy systemen | ✅ |
-| Wetenschappelijk ecosysteem | ✅ |
-| Jupyter exploratie | ✅ |
-
----
-
-## DuckDB + Polars
-
-### Moderne Architectuur
-
-Steeds vaker zie je:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D["Machine Learning"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-### Waarom?
-
-DuckDB:
-
-- SQL-engine
-
-Polars:
-
-- transformaties
-- feature engineering
-- analytics
-
----
-
-## Veelgemaakte Fouten
-
-### CSV Gebruiken Als Data Lake
-
-Vermijd:
-
-```text
-100 CSV-bestanden
-```
-
-Gebruik liever:
-
-```text
-Parquet
-```
-
----
-
-### Alles In Geheugen Laden
-
-#### Minder Goed
-
-```python
-read_parquet()
-```
-
----
-
-#### Beter
-
-```python
-scan_parquet()
-```
-
----
-
-### Apply Misbruiken
-
-#### Minder Goed
-
-```python
-apply(...)
-```
-
----
-
-#### Beter
-
-```python
-expressions
-```
-
----
-
-## Prestatie Checklist
-
-### Voor Productie
-
-Controleer:
-
-- gebruik je Parquet?
-- gebruik je lazy execution?
-- gebruik je pushdown?
-- filter je vroeg?
-- selecteer je alleen benodigde kolommen?
-- vermijd je Python loops?
-- vermijd je apply?
-
----
-
-## Wanneer Gebruik Je Wat?
-
-| Scenario | Aanbevolen |
-|------------|------------|
-| Exploratie notebook | Pandas of Polars |
-| ETL pipeline | Polars |
-| Grote datalake | Polars |
-| SQL analytics | DuckDB |
-| ML feature engineering | Polars |
-| Legacy omgeving | Pandas |
-| Moderne data stack | Polars + DuckDB |
-
----
+## Veelgemaakte fouten
+
+- **Een LazyFrame behandelen als reeds berekende data.** `collect()` is een uitvoerings- en materialisatiepunt.
+- **Aannemen dat lazy altijd sneller is.** Het effect is afhankelijk van workload en plan.
+- **`read_*` en `scan_*` verwarren.** Een scan beschrijft een bron voor een lazy query.
+- **Planuitvoer letterlijk vastleggen als stabiele API.** Plannen kunnen per versie veranderen.
+- **De grain na aggregatie niet opnieuw definiëren.** Een samenvatting is geen orderregeltabel.
+- **Tijdelijke bestanden in het project laten staan.** Gebruik gecontroleerde locaties en opruimstappen.
 
 ## Best Practices
 
-::: {.callout-tip}
-
-Gebruik Parquet als standaard opslagformaat.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik `scan_parquet()` in plaats van `read_parquet()` voor grote datasets.
-
-:::
-
-::: {.callout-tip}
-
-Combineer filters zodat de optimizer maximaal voordeel heeft.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik expressions in plaats van Python loops.
-
-:::
-
-::: {.callout-tip}
-
-Controleer queryplannen met:
-
-```python
-.explain()
-```
-
+::: {.callout-tip title="Best Practices voor Lazy Execution"}
+- **Begin met de zakelijke vraag** en schrijf de volledige bewerkingsketen uit.
+- **Gebruik scans waar mogelijk** wanneer de bron en het gewenste resultaat dat ondersteunen.
+- **Inspecteer het geoptimaliseerde queryplan** om pushdown en projecties te begrijpen.
+- **Maak materialisatiepunten expliciet** en motiveer hergebruik van tussenresultaten.
+- **Controleer schema, grain, nullwaarden en resultaten** onafhankelijk van de planweergave.
+- **Reserveer prestatieclaims voor gemeten benchmarks** met gedocumenteerde condities in Deel V.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Lazy execution maakt het mogelijk om een bewerkingsketen als plan te beschrijven voordat het resultaat wordt berekend. We gebruikten Polars-scans, bekeken geoptimaliseerde en niet-geoptimaliseerde plannen, pasten filters en projecties toe en vergeleken de uitkomst met Pandas en DuckDB. De belangrijkste les is dat **een queryplan een middel is om correcte en begrijpelijke verwerking te organiseren**, niet op zichzelf een bewijs van betere prestaties. Daarmee sluiten we de praktische bewerkingen van Deel II af en bereiden we de overgang naar betrouwbare gegevensstromen in Deel III voor.
 
-- wat eager execution is;
-- wat lazy execution is;
-- hoe Apache Arrow werkt;
-- wat predicate pushdown doet;
-- wat projection pushdown doet;
-- hoe query optimalisatie werkt;
-- waarom multithreading belangrijk is;
-- hoe streaming execution werkt;
-- hoe geheugenverbruik kan worden gereduceerd;
-- wanneer Pandas of Polars de beste keuze is.
+## Bronnen
 
-Hiermee is Deel II afgerond.
-
-Je beschikt nu over een complete Pandas ↔ Polars referentie met:
-
-- Loading Data
-- Inspecting Data
-- Selecting Columns
-- Filtering Rows
-- Sorting & Ranking
-- Creating Columns
-- Aggregations
-- Group By Operations
-- Joins & Relationships
-- String Operations
-- Date & Time Operations
-- Missing Data & Null Handling
-- Reshaping Data
-- Window Functions
-- Lazy API & Performance Engineering
-
-Deze hoofdstukken vormen samen het praktische naslagwerk voor dagelijks gebruik van Pandas en Polars.
+- [Polars: Using the lazy API](https://docs.pola.rs/user-guide/lazy/using/)
+- [Polars: Optimizations](https://docs.pola.rs/user-guide/lazy/optimizations/)
+- [Polars: Query plan](https://docs.pola.rs/user-guide/lazy/query-plan/)
+- [Polars: Query execution](https://docs.pola.rs/user-guide/lazy/execution/)
+- [DuckDB: EXPLAIN](https://duckdb.org/docs/stable/guides/meta/explain.html)

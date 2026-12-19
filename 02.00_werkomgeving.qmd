@@ -1,0 +1,281 @@
+---
+title: "Werkomgeving inrichten met uv"
+subtitle: "Reproduceerbaar Python-projectbeheer voor Pandas, Polars, DuckDB en Quarto"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Waarom de werkomgeving onderdeel is van de analyse
+
+Een retailer berekent omzet per klant. De berekening werkt op de laptop van de analist, maar bij een collega ontbreekt een bibliotheek of wijkt de uitvoer af. Zelfs correcte code is dan onvoldoende: de interpreter, pakketversies, Jupyter-kernel, projectmap en invoerbestanden bepalen mede of het resultaat reproduceerbaar is.
+
+In Deel I onderzochten we de conceptuele fundamenten. In Deel II passen we die toe met Pandas, Polars en DuckDB. Daarom richten we eerst een beheerde Python-omgeving in. **We kiezen uv als standaardwerkwijze**: niet omdat iedere andere aanpak onjuist is, maar omdat projectconfiguratie, afhankelijkheden, lockfile en uitvoering zo in één samenhangende workflow passen.
+
+Dit hoofdstuk gaat uit van een bestaand **Quarto-boekproject op Windows met PowerShell**. De commando's zijn bedoeld om vanuit de hoofdmap van het project uit te voeren. Voer initialisatie- of installatiecommando's niet opnieuw uit als het project al correct is ingericht.
+
+## De onderdelen van onze omgeving
+
+| Onderdeel | Rol | In het project |
+|---|---|---|
+| `uv` | Beheert Python, dependencies en projectomgeving | Op de computer geïnstalleerd |
+| `pyproject.toml` | Beschrijft het Python-project en de directe afhankelijkheden | In versiebeheer |
+| `uv.lock` | Legt de opgeloste pakketversies vast | In versiebeheer |
+| `.python-version` | Kan de gewenste Python-versie vastleggen | In versiebeheer |
+| `.venv/` | De lokaal beheerde virtuele omgeving | Niet in versiebeheer |
+| Jupyter-kernel | Verbindt uitvoerbare QMD-cellen met de projectinterpreter | Geregistreerd op de computer |
+| `_quarto.yml` | Bepaalt de opbouw en uitvoer van het boek | In versiebeheer |
+
+`pyproject.toml` en `uv.lock` hebben verschillende functies. Het eerste legt vast **welke afhankelijkheden het project vraagt**; het tweede bevat de exacte opgeloste versies voor reproduceerbare installatie. De lokale `.venv`-map kan opnieuw worden opgebouwd en hoort niet te worden gedeeld als bronbestand.
+
+## Stap 1: controleer uv en de projectmap
+
+Open PowerShell in de hoofdmap van het Quarto-project. Controleer eerst:
+
+```powershell
+uv --version
+quarto --version
+Get-Location
+Test-Path .\pyproject.toml
+```
+
+Als uv ontbreekt, kan het op Windows bijvoorbeeld via WinGet worden geïnstalleerd:
+
+```powershell
+winget install --id=astral-sh.uv -e
+```
+
+Open daarna zo nodig een nieuwe terminal en controleer `uv --version` opnieuw. Voor andere installatievormen en besturingssystemen verwijzen we naar de officiële uv-documentatie.
+
+::: {.callout-important title="Eerst bestaande projectbestanden controleren"}
+Het project is mogelijk geen leeg project. Controleer vóór initialisatie of `pyproject.toml`, `uv.lock`, `.python-version` en `.venv` al bestaan. Maak zo nodig een back-up en vergelijk de huidige afhankelijkheden. We vervangen geen bestaande projectconfiguratie zonder die te begrijpen.
+:::
+
+## Stap 2: een bestaand Quarto-project initialiseren
+
+**Alleen wanneer er nog geen `pyproject.toml` bestaat**, initialiseren we een niet als Python-package bedoeld project:
+
+```powershell
+uv init --no-package
+```
+
+Dit is passend voor een boek met QMD-bestanden en Python-voorbeelden: we hoeven het boek zelf niet als Python-bibliotheek te publiceren. Als al een `pyproject.toml` bestaat, slaan we deze stap over en beheren we dat bestaande project met uv.
+
+Een eenvoudige projectstructuur kan er zo uitzien:
+
+```text
+Modern-Data-Platforms/
+  _quarto.yml
+  pyproject.toml
+  uv.lock
+  .python-version
+  .venv/                 # Lokaal; niet committen
+  02_modern_data_processing_pandas_polars_duckdb.qmd
+  02.00_werkomgeving.qmd
+  02.01-loading-data.qmd
+  data/
+```
+
+Dit is een **voorbeeld**, geen inventaris van de werkelijke projectbestanden. De lockfile en omgeving ontstaan zodra uv het project oplost of synchroniseert.
+
+## Stap 3: Python-versie bewust kiezen
+
+Gebruik een Python-versie die door de benodigde bibliotheken wordt ondersteund en die voor het project is getest. Een bestaande `.python-version` moet niet achteloos worden vervangen. Als er nog geen versie is vastgelegd, kan de projectbeheerder na compatibiliteitscontrole een versie kiezen en pinnen, bijvoorbeeld:
+
+```powershell
+# Voorbeeld: alleen gebruiken als Python 3.12 voor dit project is gekozen.
+uv python pin 3.12
+```
+
+De gekozen versie is een **projectbesluit**, geen universele aanbeveling om altijd Python 3.12 te gebruiken. Controleer ook de `requires-python`-instelling in `pyproject.toml`. Een pin voor de lokale interpreter en een toegestane versiereeks in projectmetadata hebben verschillende rollen.
+
+## Stap 4: afhankelijkheden declareren
+
+Voeg de bibliotheken toe die in de praktische verwerking terugkomen:
+
+```powershell
+uv add pandas polars duckdb pyarrow
+uv add --dev ipykernel jupyter
+```
+
+`uv add` past de projectconfiguratie en de lockfile aan. Pandas, Polars en DuckDB vormen de drie terugkerende engines. PyArrow ondersteunt onder meer gegevensuitwisseling; Jupyter en ipykernel zijn nodig voor de notebookachtige uitvoeringsworkflow.
+
+Voor de latere delen van het boek kunnen aanvullende pakketten nodig zijn. Voeg die **pas toe wanneer hun hoofdstukken worden gevalideerd** en leg de reden voor de dependency vast. Een boek met veel hoofdstukken hoeft niet iedere denkbare bibliotheek vooraf te installeren.
+
+### Wat staat in pyproject.toml?
+
+Een vereenvoudigde illustratie van de projectmetadata is:
+
+```toml
+[project]
+name = "modern-data-platforms"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "duckdb",
+  "pandas",
+  "polars",
+  "pyarrow",
+]
+
+[dependency-groups]
+dev = ["ipykernel", "jupyter"]
+```
+
+Dit voorbeeld toont de **structuur**, niet de exacte inhoud die uv op jouw computer zal genereren. De werkelijk opgeloste versies staan in `uv.lock`; wijzig die lockfile niet handmatig. Als het project een andere Python-versie vereist, moeten de voorbeeldmetadata daarop worden afgestemd.
+
+## Stap 5: synchroniseren en uitvoeren
+
+Synchroniseer de omgeving met de projectbestanden:
+
+```powershell
+uv sync
+```
+
+Voer Python vervolgens uit via uv:
+
+```powershell
+uv run python -c "import sys; print(sys.executable)"
+uv run python -c "import pandas, polars, duckdb, pyarrow; print('Imports geslaagd')"
+```
+
+Zo hoeft de gebruiker de virtuele omgeving niet telkens handmatig te activeren. `uv run` voert een commando uit in de beheerde projectcontext. Wanneer je juist wilt controleren of de bestaande lockfile zonder aanpassing bruikbaar is, kun je bij een gecontroleerde herstel- of CI-workflow een passende locked/frozen-optie toepassen; controleer daarbij bewust de gewenste synchronisatiesemantiek.
+
+### Een omgeving op een andere computer herstellen
+
+Wanneer `pyproject.toml`, `uv.lock` en de gekozen Python-versie beschikbaar zijn, kan een collega de projectomgeving opnieuw opbouwen. Het is verstandig daarbij eerst de vereiste Python-versie en platformcompatibiliteit te controleren. Een lockfile maakt versies reproduceerbaar, maar neemt verschillen in besturingssysteem, architectuur, systeemlibraries of externe gegevens niet volledig weg.
+
+## Stap 6: een Jupyter-kernel voor Quarto registreren
+
+Quarto moet de juiste Python-interpreter gebruiken. Voor dit boek behouden we de kernelnaam `modern-data-platforms`.
+
+```powershell
+uv run python -m ipykernel install --user --name modern-data-platforms --display-name "Python (Modern Data Platforms)"
+```
+
+Controleer daarna de registratie:
+
+```powershell
+uv run jupyter kernelspec list
+```
+
+De YAML-frontmatter van uitvoerbare Python-hoofdstukken bevat:
+
+```yaml
+---
+title: "Voorbeeldhoofdstuk"
+jupyter: modern-data-platforms
+---
+```
+
+De kernelnaam verwijst naar een lokaal geregistreerde kernelspec. **Controleer na het verplaatsen of opnieuw opbouwen van `.venv` of die kernelspec nog naar de juiste interpreter wijst.** De naam alleen bewijst niet dat Quarto dezelfde omgeving gebruikt als `uv run`.
+
+::: {.callout-note title="Quarto en uv hebben verschillende verantwoordelijkheden"}
+uv beheert de Python-projectomgeving. Quarto bouwt het document en laat de code uitvoeren via de gekozen kernel. Een correcte `uv.lock` garandeert dus nog niet dat een verkeerd ingestelde Jupyter-kernel automatisch wordt hersteld.
+:::
+
+## Stap 7: controleer de actieve omgeving
+
+De volgende Python-cel is bedoeld om in het gerenderde hoofdstuk te draaien. De uitvoer bevat de versies van de **werkelijke projectomgeving** en wordt daarom niet vooraf vastgezet.
+
+```{python}
+#| label: uv-omgeving-controleren
+import sys
+import pandas as pd
+import polars as pl
+import duckdb
+import pyarrow as pa
+
+# Het interpreterpad is de belangrijkste controle op de gebruikte kernel.
+print("Python:", sys.version.split()[0])
+print("Interpreter:", sys.executable)
+print("Pandas:", pd.__version__)
+print("Polars:", pl.__version__)
+print("DuckDB:", duckdb.__version__)
+print("PyArrow:", pa.__version__)
+```
+
+Controleer of het interpreterpad naar de `.venv` van het boekproject verwijst. Als dat niet zo is, onderzoek dan eerst de kernelspec en de geselecteerde Python-omgeving voordat je code of packages verandert.
+
+## Stap 8: dezelfde uitkomst in drie tools
+
+We gebruiken drie handmatig gekozen bedragen. Dit is **illustratieve oefendata**, geen steekproef uit een werkelijke retailer. De controle bewijst dat de drie engines voor deze eenvoudige aggregatie dezelfde uitkomst opleveren, niet dat ze even snel zijn.
+
+```{python}
+#| label: uv-drie-engines
+bedragen = [120, 85, 200]
+
+pandas_totaal = int(pd.Series(bedragen).sum())
+polars_totaal = int(
+    pl.DataFrame({"bedrag": bedragen})
+    .select(pl.col("bedrag").sum())
+    .item()
+)
+duckdb_totaal = int(
+    duckdb.sql(
+        "SELECT SUM(bedrag) FROM (VALUES (120), (85), (200)) AS t(bedrag)"
+    ).fetchall()[0][0]
+)
+
+assert pandas_totaal == polars_totaal == duckdb_totaal == 405
+print("Gecontroleerde totale omzet:", pandas_totaal)
+```
+
+Bij een andere uitkomst moeten we eerst de invoer, datatypes en bewerking vergelijken. We trekken uit deze miniatuurcontrole geen conclusies over schaalbaarheid of prestaties.
+
+## Stap 9: Quarto renderen
+
+Wanneer de kernel goed staat ingesteld, renderen we gericht het hoofdstuk:
+
+```powershell
+quarto render 02.00_werkomgeving.qmd --to html
+```
+
+Een PDF-render kan afzonderlijk worden uitgevoerd:
+
+```powershell
+quarto render 02.00_werkomgeving.qmd --to pdf
+```
+
+De Python-cellen worden door Quarto via de opgegeven kernel uitgevoerd. Een geslaagde hoofdstukrender is een eerste controle; het hele boek en andere uitvoerformaten moeten later afzonderlijk worden gevalideerd.
+
+## Bestanden, versiebeheer en veiligheid
+
+Bewaar in versiebeheer bij voorkeur de QMD-bronnen, `_quarto.yml`, `pyproject.toml`, `uv.lock` en de afgesproken Python-versie. Houd `.venv/`, caches, tijdelijke uitvoer en secrets buiten versiebeheer. Gebruik voor invoerbestanden waar mogelijk relatieve paden vanuit een gedocumenteerde projectstructuur.
+
+Een lockfile is geen beveiligingsaudit. Controleer afhankelijkheden bij updates en wijzig versies bewust. De mogelijkheid om een omgeving opnieuw op te bouwen betekent evenmin dat externe data, toegangsrechten of services automatisch beschikbaar zijn.
+
+## Veelgemaakte fouten
+
+- **`uv init` uitvoeren in een al beheerd project.** Controleer eerst of `pyproject.toml` bestaat.
+- **`uv add` verwarren met een tijdelijke installatie.** Het wijzigt projectafhankelijkheden; gebruik dat bewust.
+- **Alleen op de kernelnaam vertrouwen.** Inspecteer ook het interpreterpad.
+- **`.venv/` committen.** De omgeving is lokaal en wordt uit de projectbeschrijving hersteld.
+- **`uv.lock` verwijderen omdat `pyproject.toml` al bestaat.** Daarmee verlies je de vastgelegde resolutie.
+- **Een geslaagde import als volledige validatie beschouwen.** Invoerbestanden, uitvoer en projectrender vragen aanvullende controles.
+- **Bij een bestaande omgeving zonder plan versies bijwerken.** Vergelijk wijzigingen in configuratie en lockfile.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor uv-projectbeheer"}
+- **Gebruik één herkenbare projectroot** voor Quarto en uv.
+- **Beheer dependencies declaratief** met `uv add` en `pyproject.toml`.
+- **Bewaar `uv.lock` in versiebeheer** en beoordeel updates bewust.
+- **Gebruik `uv run` voor projectgebonden commando's** en controleer de Jupyter-kernel afzonderlijk.
+- **Pin een geteste Python-versie** en documenteer platformafhankelijkheden.
+- **Valideer stapsgewijs:** imports, een kleine controleberekening, hoofdstukrender en uiteindelijk boekrender.
+:::
+
+## Samenvatting
+
+Met uv beheren we de Python-omgeving van het boek als één reproduceerbaar project. `pyproject.toml` beschrijft de afhankelijkheden, `uv.lock` legt de opgeloste versies vast, `uv sync` bouwt de omgeving op en `uv run` voert commando's in de projectcontext uit. Voor Quarto controleren we daarnaast expliciet de Jupyter-kernel. Daarmee ligt de praktische basis voor het volgende hoofdstuk: **Data Laden**.
+
+## Bronnen
+
+- [uv: werken met projecten](https://docs.astral.sh/uv/guides/projects/)
+- [uv: installatie](https://docs.astral.sh/uv/getting-started/installation/)
+- [uv: Jupyter-integratie](https://docs.astral.sh/uv/guides/integration/jupyter/)
+- [Quarto: Python en kernels](https://quarto.org/docs/computations/python.html)
+- [Quarto: uitvoeringsopties](https://quarto.org/docs/computations/execution-options)

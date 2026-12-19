@@ -1,0 +1,216 @@
+---
+title: "Rijen Filteren"
+subtitle: "Gericht observaties selecteren zonder de betekenis van orderregels te verliezen"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Van kolomselectie naar rijselectie
+
+Een retailer wil alleen webshoporderregels bekijken, of regels met een bedrag boven een bepaalde grens. In het vorige hoofdstuk selecteerden we kolommen: dat is *projectie*. Nu selecteren we **rijen op basis van voorwaarden**: een *filter* of *selectiepredicaat*. De structuur van de gegevens verandert daarbij niet automatisch. De grain blijft één rij per orderregel en de sleutel blijft de combinatie (`order_id`, `line_number`).
+
+Het onderscheid is belangrijk. Als een bestelling twee regels bevat en slechts één regel voldoet aan het filter, blijft één orderregel over. Dat betekent niet dat de andere regel of de volledige bestelling ongeldig is. De betekenis van het resultaat hangt af van de gekozen voorwaarde.
+
+## Een reproduceerbare retailcase
+
+We gebruiken zes fictieve orderregels van vijf bestellingen. Bestelling `000501` heeft twee regels, zodat zichtbaar wordt wat filteren op regelniveau betekent. Eén bedrag ontbreekt bewust; een negatief bedrag is mogelijk een correctie, maar zonder aanvullende context weten we dat niet.
+
+::: {.callout-note title="Over de oefendata"}
+Deze records zijn handmatig samengesteld voor onderwijsdoeleinden. Ze vertegenwoordigen geen echte klanten of transacties. De datums, bedragen en verkoopkanalen zijn gekozen om verschillende filtergevallen te tonen; er worden geen uitspraken over werkelijke omzet of prestaties uit afgeleid.
+:::
+
+```{python}
+#| label: filteren-oefendata
+import pandas as pd
+import polars as pl
+import duckdb
+
+regels = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504", "000505"],
+    "line_number": [1, 2, 1, 1, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003", "1002", "1004"],
+    "order_date": ["2026-01-05", "2026-01-05", "2026-01-06", "2026-01-07", "2026-01-07", "2026-01-08"],
+    "bedrag_eur": [120, 85, 200, None, -40, 60],
+    "kanaal": ["web", "web", "winkel", "web", "partner", "web"],
+}
+orders_pd = pd.DataFrame(regels).astype({"order_id": "string", "customer_id": "string", "bedrag_eur": "Int64"})
+orders_pd["order_date"] = pd.to_datetime(orders_pd["order_date"], format="%Y-%m-%d")
+orders_pl = pl.from_pandas(orders_pd)
+assert not orders_pd.duplicated(["order_id", "line_number"]).any()
+print(orders_pd.to_string(index=False))
+```
+
+## Eén voorwaarde: verkoopkanaal
+
+In Pandas maken we een booleaanse conditie en gebruiken we `.loc`. Polars heeft `filter()` met een expressie; DuckDB gebruikt SQL `WHERE`. De zakelijke betekenis is identiek: alleen de orderregels met kanaal `web` blijven over.
+
+```{python}
+#| label: filteren-eenvoudig
+web_pd = orders_pd.loc[orders_pd["kanaal"] == "web"].copy()
+web_pl = orders_pl.filter(pl.col("kanaal") == "web")
+con = duckdb.connect(database=":memory:")
+con.register("orders", orders_pd)
+web_sql = con.execute("SELECT * FROM orders WHERE kanaal = 'web' ORDER BY order_id, line_number").df()
+assert len(web_pd) == web_pl.height == len(web_sql) == 4
+print(web_pd[["order_id", "line_number", "kanaal"]].to_string(index=False))
+```
+
+De twee regels van bestelling `000501` blijven afzonderlijk bestaan. Een filter voegt ze niet samen en maakt van een orderregel geen bestelling.
+
+## Vergelijkingen en grenzen
+
+Een numerieke filtervoorwaarde kan `>`, `>=`, `<`, `<=` of `==` gebruiken. Het verschil tussen `>` en `>=` is inhoudelijk relevant bij grenswaarden. Hier kiezen we **minstens 100 euro**.
+
+```{python}
+#| label: filteren-grenswaarde
+hoog_pd = orders_pd.loc[orders_pd["bedrag_eur"] >= 100]
+hoog_pl = orders_pl.filter(pl.col("bedrag_eur") >= 100)
+hoog_sql = con.execute("SELECT * FROM orders WHERE bedrag_eur >= 100 ORDER BY order_id, line_number").df()
+assert len(hoog_pd) == hoog_pl.height == len(hoog_sql) == 2
+assert set(zip(hoog_pd.order_id, hoog_pd.line_number)) == {("000501", 1), ("000502", 1)}
+```
+
+Een ontbrekend bedrag voldoet niet aan deze vergelijking. Dat is iets anders dan bewijzen dat het bedrag lager is dan 100 euro.
+
+## Voorwaarden combineren met EN en OF
+
+Met **EN** moeten beide voorwaarden gelden. Met **OF** is één voorwaarde voldoende. In Pandas gebruiken we `&` en `|` met haakjes rond iedere vergelijking. In Polars combineren we expressies op vergelijkbare wijze; SQL gebruikt `AND` en `OR`.
+
+```{python}
+#| label: filteren-combinaties
+en_pd = orders_pd.loc[(orders_pd["kanaal"] == "web") & (orders_pd["bedrag_eur"] >= 100)]
+en_pl = orders_pl.filter((pl.col("kanaal") == "web") & (pl.col("bedrag_eur") >= 100))
+en_sql = con.execute("SELECT * FROM orders WHERE kanaal = 'web' AND bedrag_eur >= 100").df()
+assert len(en_pd) == en_pl.height == len(en_sql) == 1
+
+of_pd = orders_pd.loc[(orders_pd["kanaal"] == "web") | (orders_pd["bedrag_eur"] >= 100)]
+of_pl = orders_pl.filter((pl.col("kanaal") == "web") | (pl.col("bedrag_eur") >= 100))
+of_sql = con.execute("SELECT * FROM orders WHERE kanaal = 'web' OR bedrag_eur >= 100").df()
+assert len(of_pd) == of_pl.height == len(of_sql) == 5
+```
+
+De plaats van haakjes verdient aandacht, vooral bij langere expressies. Maak een complexe zakelijke voorwaarde liever expliciet dan compact maar onleesbaar.
+
+## Meerdere toegestane waarden
+
+Voor een selectie van meerdere verkoopkanalen is een lidmaatschapscontrole duidelijker dan een lange reeks OF-vergelijkingen.
+
+```{python}
+#| label: filteren-lidmaatschap
+toegestaan = ["web", "winkel"]
+selectie_pd = orders_pd.loc[orders_pd["kanaal"].isin(toegestaan)]
+selectie_pl = orders_pl.filter(pl.col("kanaal").is_in(toegestaan))
+selectie_sql = con.execute("SELECT * FROM orders WHERE kanaal IN ('web', 'winkel')").df()
+assert len(selectie_pd) == selectie_pl.height == len(selectie_sql) == 5
+```
+
+Het feit dat `partner` niet in deze selectie voorkomt, maakt dat kanaal niet automatisch ongeldig. Het is alleen uitgesloten door onze analytische keuze.
+
+## Datums filteren
+
+Datums moeten als datumtype zijn geïnterpreteerd. We gebruiken hier een halfopen interval: **vanaf 6 januari tot, maar niet inclusief, 8 januari 2026**. Deze vorm voorkomt verwarring over het eindpunt en is ook bruikbaar wanneer tijdstippen aan datums worden toegevoegd.
+
+```{python}
+#| label: filteren-datums
+vanaf = pd.Timestamp("2026-01-06")
+tot = pd.Timestamp("2026-01-08")
+datum_pd = orders_pd.loc[(orders_pd["order_date"] >= vanaf) & (orders_pd["order_date"] < tot)]
+datum_pl = orders_pl.filter((pl.col("order_date") >= pl.date(2026, 1, 6)) & (pl.col("order_date") < pl.date(2026, 1, 8)))
+datum_sql = con.execute("SELECT * FROM orders WHERE order_date >= DATE '2026-01-06' AND order_date < DATE '2026-01-08'").df()
+assert len(datum_pd) == datum_pl.height == len(datum_sql) == 3
+```
+
+Bij echte tijdstempels moeten tijdzones en de definitie van de bedrijfsdag vooraf worden vastgelegd. Dat onderwerp werken we verder uit bij *Datum & Tijd Operaties*.
+
+## Nullwaarden vragen een expliciete keuze
+
+Een ontbrekend bedrag is niet gelijk aan nul en voldoet niet automatisch aan een gewone vergelijking. Gebruik expliciete controles om onbekende waarden te onderzoeken.
+
+```{python}
+#| label: filteren-null
+onbekend_pd = orders_pd.loc[orders_pd["bedrag_eur"].isna()]
+onbekend_pl = orders_pl.filter(pl.col("bedrag_eur").is_null())
+onbekend_sql = con.execute("SELECT * FROM orders WHERE bedrag_eur IS NULL").df()
+assert len(onbekend_pd) == onbekend_pl.height == len(onbekend_sql) == 1
+```
+
+Een Pandas-masker met een nullable boolean kan een onbekende uitkomst bevatten; bij indexeren wordt die niet als `True` behandeld. In SQL geldt eveneens dat `NULL` niet met `= NULL` wordt getest. Gebruik `IS NULL` en leg vast of onbekende waarden in het eindresultaat moeten worden opgenomen.
+
+## Filteren op orderregels versus bestellingen
+
+Hier zit een belangrijk modelleeronderscheid. **Een bestelling met minstens één webshopregel** is niet hetzelfde als **alleen de webshopregels van die bestelling**. In de huidige oefendata heeft iedere bestelling één kanaal, maar in een andere bron kunnen kanaalwaarden op regelniveau verschillen. De vraag bepaalt of we regels selecteren of eerst bestellingen identificeren en vervolgens alle bijbehorende regels terughalen.
+
+```{python}
+#| label: filteren-bestelling
+# Identificeer bestellingen met ten minste één webregel en behoud vervolgens
+# alle regels van die bestellingen. De samengestelde orderregelsleutel blijft intact.
+web_orders = orders_pd.loc[orders_pd["kanaal"] == "web", "order_id"].unique()
+alle_regels_web_orders = orders_pd.loc[orders_pd["order_id"].isin(web_orders)]
+assert not alle_regels_web_orders.duplicated(["order_id", "line_number"]).any()
+assert len(alle_regels_web_orders) == 4
+```
+
+Dit voorbeeld laat het onderscheid in de bewerking zien, ook al levert het met deze specifieke oefendata dezelfde vier regels op. Een voorbeeld met gemengde kanalen binnen één bestelling zou andere uitkomsten geven. We verzinnen die extra gegevens hier niet stilzwijgend.
+
+## Lazy filteren
+
+Een Polars-filter kan als onderdeel van een lazy plan worden beschreven. Het resultaat ontstaat bij `collect()`; op een scan van bestanden kan een engine proberen voorwaarden vroeg toe te passen.
+
+```{python}
+#| label: filteren-lazy
+lazy_web = orders_pl.lazy().filter(pl.col("kanaal") == "web")
+resultaat = lazy_web.collect()
+assert resultaat.height == 4
+print(resultaat.select("order_id", "line_number", "kanaal"))
+con.close()
+```
+
+Dit voorbeeld gebruikt al geladen gegevens en toont daarom geen gemeten I/O-besparing. De praktische uitvoering van lazy plannen behandelen we later in Deel II; benchmarks en optimalisatie horen bij Deel V.
+
+## Controleer wat een filter verandert
+
+Na een filter hoort het aantal rijen hoogstens gelijk te blijven, terwijl het schema en de grain behouden blijven. Controleer de volledige samengestelde sleutel en vergelijk de gekozen records met de zakelijke voorwaarde.
+
+```{python}
+#| label: filteren-controle
+assert len(web_pd) <= len(orders_pd)
+assert web_pd.columns.tolist() == orders_pd.columns.tolist()
+assert not web_pd.duplicated(["order_id", "line_number"]).any()
+assert web_pd["kanaal"].eq("web").all()
+print("Webfilter gecontroleerd:", len(web_pd), "orderregels")
+```
+
+## Veelgemaakte fouten
+
+- **Projectie en filtering verwarren.** Kolomselectie en rijselectie beantwoorden verschillende vragen.
+- **`order_id` als unieke orderregelsleutel behandelen.** Gebruik (`order_id`, `line_number`).
+- **EN en OF zonder haakjes combineren.** De resulterende voorwaarde kan anders zijn dan bedoeld.
+- **Ontbrekende bedragen als nul behandelen.** Dat is een zakelijke beslissing, geen standaardfilterregel.
+- **Een datumgrens onduidelijk formuleren.** Leg vast of het eindpunt inclusief is.
+- **Een gefilterde orderregelset interpreteren als volledige bestellingen.** De grain blijft op regelniveau.
+- **Een lazy filter als bewezen snelheidswinst presenteren.** Dat vraagt metingen met echte bronnen.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Rijen Filteren"}
+- **Formuleer de zakelijke vraag eerst** en vertaal die daarna naar een conditie.
+- **Behoud de volledige orderregelsleutel** zodat resultaten controleerbaar blijven.
+- **Maak grenswaarden en nullbeleid expliciet** voordat je records uitsluit.
+- **Gebruik leesbare voorwaarden en controleer aantallen** na iedere betekenisvolle filterstap.
+- **Maak onderscheid tussen orderregel- en bestellingsniveau** wanneer je resultaten interpreteert.
+- **Gebruik lazy filters waar passend**, maar vermijd ongefundeerde performanceclaims.
+:::
+
+## Samenvatting
+
+Rijen filteren betekent observaties selecteren op basis van een expliciete voorwaarde. Pandas, Polars en DuckDB drukken dezelfde bedoeling uit met respectievelijk booleaanse maskers, expressies en SQL `WHERE`. De grootste valkuil is niet de syntaxis, maar het vergeten van de grain: een filter op orderregels levert geen volledige bestellingen op. In het volgende hoofdstuk, **Sorteren & Rangordes**, bepalen we hoe de geselecteerde gegevens worden geordend.
+
+## Bronnen
+
+- [Pandas: indexing en booleaanse selectie](https://pandas.pydata.org/docs/user_guide/indexing.html)
+- [Pandas: nullable boolean](https://pandas.pydata.org/docs/user_guide/boolean.html)
+- [Polars: basisexpressies](https://docs.pola.rs/user-guide/expressions/basic-operations/)
+- [DuckDB: WHERE](https://duckdb.org/docs/stable/sql/query_syntax/where.html)

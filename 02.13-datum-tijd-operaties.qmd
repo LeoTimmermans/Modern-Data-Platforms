@@ -1,0 +1,274 @@
+---
+title: "Datum en Tijd Operaties"
+subtitle: "Parsing, tijdzones, tijdsverschillen en tijdvensters"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Waarom een tijdstip meer is dan een tekstwaarde
+
+Een retailer registreert bestellingen in UTC, maar rapporteert per Nederlandse kalenderdag. Een bestelling rond middernacht kan daardoor op een andere lokale datum vallen dan op de UTC-datum. Ook een ontbrekende leverdatum of een overgang naar zomer- en wintertijd kan de interpretatie van levertijden beïnvloeden. Na *String Operaties* zetten we tekst om naar echte datum- en tijdtypen en gebruiken we die typen bewust.
+
+We onderscheiden een **datum** (kalenderdag), een **tijdstip** (moment met eventuele tijdzone), een **duur** (verstreken tijd) en een **kalenderperiode** (bijvoorbeeld een maand). Die begrippen zijn niet uitwisselbaar. De voorbeelden tonen Pandas, Polars en DuckDB, zonder uitgebreide tijdreeksmodellering uit Deel IV te herhalen.
+
+## Oefendata en afspraken
+
+::: {.callout-note title="Over de oefendata"}
+De vijf orderregels zijn **handmatig samengestelde fictieve gegevens**. De grain is één rij per orderregel en de samengestelde sleutel is (`order_id`, `line_number`). De tijdstippen zijn bewust rond een maandgrens en de Nederlandse overgang naar zomertijd gekozen; één leverdatum ontbreekt. Alle tijdstipstrings in de hoofdcase zijn **UTC** en bevatten de aanduiding `Z`. Er is geen toeval of seed. De bedragen zijn illustratief en de datums zijn geen werkelijke orderregistraties of prestatiemetingen.
+:::
+
+```{python}
+#| label: tijd-bron
+import pandas as pd
+import polars as pl
+import duckdb
+from datetime import datetime, timezone, timedelta
+
+bron = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504"],
+    "line_number": [1, 2, 1, 1, 1],
+    "besteld_utc": ["2026-03-28T22:30:00Z", "2026-03-28T23:30:00Z",
+                    "2026-03-29T01:30:00Z", "2026-03-31T22:30:00Z",
+                    "2026-04-01T10:00:00Z"],
+    "geleverd_utc": ["2026-03-30T10:30:00Z", None,
+                      "2026-03-30T11:30:00Z", "2026-04-02T09:30:00Z",
+                      "2026-04-02T10:00:00Z"],
+    "bedrag_eur": [120, 85, 200, 40, 60],
+}
+regels_pd = pd.DataFrame(bron).astype({"order_id": "string"})
+sleutel = ["order_id", "line_number"]
+assert not regels_pd.duplicated(sleutel).any()
+print(regels_pd[sleutel + ["besteld_utc", "geleverd_utc"]].to_string(index=False))
+```
+
+## Parsing: van tekst naar tijdstip
+
+Parsing betekent dat een tekst volgens een afgesproken formaat wordt geïnterpreteerd als een datum of tijdstip. `utc=True` maakt de tijdzone expliciet. Een ongeldige bronwaarde mag niet ongemerkt als een geldige datum worden behandeld.
+
+```{python}
+#| label: tijd-parsing
+regels_pd["besteld_op"] = pd.to_datetime(regels_pd["besteld_utc"], utc=True)
+regels_pd["geleverd_op"] = pd.to_datetime(regels_pd["geleverd_utc"], utc=True)
+regels_pl = pl.from_pandas(regels_pd)
+assert str(regels_pd["besteld_op"].dt.tz) == "UTC"
+assert int(regels_pd["geleverd_op"].isna().sum()) == 1
+assert regels_pl["geleverd_op"].null_count() == 1
+```
+
+Bij invoer zonder tijdzone moet eerst worden vastgesteld of de bron UTC of lokale tijd bedoelt. Een tijdzone achteraf toevoegen is niet hetzelfde als een bestaand tijdstip naar een andere zone omrekenen.
+
+## Tijdzoneconversie en lokale kalenderdag
+
+We converteren de UTC-tijdstippen naar `Europe/Amsterdam`. De eerste drie regels illustreren dat lokale datums en kloktijden rond de zomertijdwisseling kunnen verschillen van UTC.
+
+```{python}
+#| label: tijd-zones
+regels_pd["besteld_nl"] = regels_pd["besteld_op"].dt.tz_convert("Europe/Amsterdam")
+regels_pd["lokale_datum"] = regels_pd["besteld_nl"].dt.date
+regels_pl = regels_pl.with_columns(
+    pl.col("besteld_op").dt.convert_time_zone("Europe/Amsterdam").alias("besteld_nl")
+).with_columns(pl.col("besteld_nl").dt.date().alias("lokale_datum"))
+assert str(regels_pd.loc[1, "lokale_datum"]) == "2026-03-29"
+assert regels_pl["lokale_datum"][1] == regels_pd.loc[1, "lokale_datum"]
+print(regels_pd[sleutel + ["besteld_op", "besteld_nl", "lokale_datum"]].to_string(index=False))
+```
+
+Een lokale kalenderdag is een **rapportagekeuze**. Voor technische opslag en vergelijking bewaren we het oorspronkelijke UTC-tijdstip. Een vaste offset van één of twee uur is geen veilige vervanging voor een IANA-tijdzone.
+
+## Localiseren is niet converteren
+
+Bij **localiseren** krijgt een tijdstip zonder tijdzone een interpretatie in een bepaalde zone. Bij **converteren** verandert de weergegeven kloktijd, terwijl het onderliggende moment gelijk blijft. Ambigue of niet-bestaande lokale tijden tijdens een klokovergang vragen een expliciet beleid.
+
+```{python}
+#| label: tijd-localiseren
+naief = pd.Timestamp("2026-03-28 12:00:00")
+lokaal = naief.tz_localize("Europe/Amsterdam")
+als_utc = lokaal.tz_convert("UTC")
+assert lokaal.hour == 12
+assert als_utc.hour == 11
+```
+
+We kiezen bewust een ondubbelzinnig tijdstip. In productie horen regels voor de herhaalde wintertijd-uren en de overgeslagen zomertijd-uren bij het datacontract.
+
+## Onderdelen van een datum afleiden
+
+Jaar, maand en kalenderdag kunnen handig zijn voor rapportages. De juiste bron hiervoor is de **lokale tijd** als de KPI op Nederlandse kalenderdagen is gebaseerd.
+
+```{python}
+#| label: tijd-onderdelen
+regels_pd["jaar_nl"] = regels_pd["besteld_nl"].dt.year
+regels_pd["maand_nl"] = regels_pd["besteld_nl"].dt.month
+regels_pl = regels_pl.with_columns(
+    pl.col("besteld_nl").dt.year().alias("jaar_nl"),
+    pl.col("besteld_nl").dt.month().alias("maand_nl"),
+)
+assert regels_pd["maand_nl"].tolist() == regels_pl["maand_nl"].to_list()
+```
+
+Een maandnummer zonder jaar is niet uniek. Voor een maandrapport hoort het jaar dus bij de groepssleutel.
+
+### PyTimeTK voor kalenderkenmerken
+
+PyTimeTK biedt `augment_timeseries_signature()`, waarmee automatisch 29 datum- en tijdgerelateerde kenmerken kunnen worden toegevoegd. Denk aan jaar, kwartaal, maand, weekdag en indicatoren voor periodegrenzen. [\[business-s....github.io\]](https://business-science.github.io/pytimetk/reference/augment_timeseries_signature.html)
+
+Dit is nuttig wanneer een analyse veel kalenderkenmerken nodig heeft.
+
+Een compacte demonstratie volstaat:
+```{python}
+#| label: pytimetk-augment_timeseries_signature
+import pytimetk as tk
+# Gebruik de lokale rapportagedatum als uitgangspunt.
+kalender_pd = regels_pd[
+    ["order_id", "line_number", "lokale_datum"]
+].copy()
+
+kalender_pd["lokale_datum"] = pd.to_datetime(kalender_pd["lokale_datum"])
+
+kalender_verrijkt = tk.augment_timeseries_signature(
+    data=kalender_pd,
+    date_column="lokale_datum"
+)
+print(kalender_verrijkt.to_string(index=False))
+```
+
+**Belangrijke nuance:** meer kenmerken zijn niet automatisch beter. Voeg alleen kalenderkenmerken toe die relevant zijn voor de analyse.
+
+## Tijdsverschillen en ontbrekende leveringen
+
+Een levertijd is een **duur** tussen twee tijdstippen. We berekenen die in UTC, zodat een overgang naar zomer- of wintertijd niet als extra of ontbrekend verstreken uur wordt geteld.
+
+```{python}
+#| label: tijd-duur
+regels_pd["levertijd_uren"] = (
+    regels_pd["geleverd_op"] - regels_pd["besteld_op"]
+).dt.total_seconds() / 3600
+regels_pl = regels_pl.with_columns(
+    (pl.col("geleverd_op") - pl.col("besteld_op")).dt.total_hours().alias("levertijd_uren")
+)
+assert int(regels_pd["levertijd_uren"].isna().sum()) == 1
+assert regels_pl["levertijd_uren"].null_count() == 1
+assert abs(regels_pd.loc[0, "levertijd_uren"] - regels_pl["levertijd_uren"][0]) < 1e-9
+```
+
+De ontbrekende leverdatum blijft onbekend. Een onbekende levertijd mag niet als nul uur worden geïnterpreteerd.
+
+## Tijdvensters met een exclusieve bovengrens
+
+Voor een maandselectie is een halfopen interval vaak helder: **vanaf het begin, tot maar niet inclusief het begin van de volgende maand**. Daarmee hoeven we geen laatste seconde of maximale tijdprecisie te raden.
+
+```{python}
+#| label: tijd-venster
+
+# Definieer maart als een halfopen interval
+# in de Nederlandse tijdzone.
+start = pd.Timestamp(
+    "2026-03-01",
+    tz="Europe/Amsterdam"
+)
+
+einde = pd.Timestamp(
+    "2026-04-01",
+    tz="Europe/Amsterdam"
+)
+
+# Pandas
+maart_pd = regels_pd.loc[
+    (regels_pd["besteld_nl"] >= start) &
+    (regels_pd["besteld_nl"] < einde)
+]
+
+# Polars
+maart_pl = regels_pl.filter(
+    (pl.col("besteld_nl") >= start.to_pydatetime()) &
+    (pl.col("besteld_nl") < einde.to_pydatetime())
+)
+
+# Controleer beide implementaties.
+assert len(maart_pd) == maart_pl.height == 3
+
+print("Orderregels in maart:", len(maart_pd))
+```
+
+Het tijdvenster bevat drie orderregels.
+
+De bestelling van 31 maart 2026 om 22:30 UTC valt in Nederland op 1 april 2026 om 00:30 CEST. Deze orderregel behoort daarom tot april en niet tot maart.
+
+Dit illustreert waarom de rapportagetijdzone bepalend is voor de indeling in kalenderperioden.
+
+Een halfopen interval (`>= start` en `< einde`) zorgt ervoor dat een tijdstip precies op de periodegrens slechts aan één periode wordt toegewezen.
+
+## Datum- en tijdoperaties in DuckDB
+
+DuckDB biedt SQL-bewerkingen voor tijdstippen. We gebruiken expliciet de tijdzone `Europe/Amsterdam` bij het bepalen van de lokale kalenderdatum en vergelijken die met Pandas.
+
+```{python}
+#| label: tijd-duckdb
+con = duckdb.connect(database=":memory:")
+con.register("orderregels", regels_pd)
+resultaat_sql = con.execute("""
+    SELECT order_id, line_number,
+           CAST(besteld_op AT TIME ZONE 'Europe/Amsterdam' AS DATE) AS lokale_datum,
+           date_part('year', besteld_op AT TIME ZONE 'Europe/Amsterdam') AS jaar_nl
+    FROM orderregels
+    ORDER BY order_id, line_number
+""").df()
+assert len(resultaat_sql) == len(regels_pd)
+assert resultaat_sql["lokale_datum"].astype(str).tolist() == regels_pd["lokale_datum"].astype(str).tolist()
+print(resultaat_sql.to_string(index=False))
+con.close()
+```
+
+De SQL-uitkomst hangt af van de juiste interpretatie van `TIMESTAMPTZ` en de tijdzoneconversie. Test daarom altijd grensgevallen en controleer de ingestelde sessie- en brontijdzones.  
+
+Voor analyses over opeenvolgende tijdsintervallen bieden
+Pandas en Polars aanvullende mogelijkheden, zoals
+`resample()` en `group_by_dynamic()`. Deze behandelen
+we uitgebreider bij de tijdreeksanalyses in Deel IV.
+
+## Controleer datums en grain
+
+Een datumtransformatie mag geen orderregels toevoegen of verwijderen. Controleer bovendien ontbrekende tijdstippen, onmogelijke negatieve duren en het onderscheid tussen UTC en lokale rapportagedatums.
+
+```{python}
+#| label: tijd-controle
+assert len(regels_pd) == regels_pl.height == 5
+assert not regels_pd.duplicated(sleutel).any()
+assert regels_pd["geleverd_op"].isna().sum() == 1
+assert (regels_pd["levertijd_uren"].dropna() >= 0).all()
+print("Datum- en tijdtransformaties gecontroleerd; grain behouden.")
+```
+
+## Veelgemaakte fouten
+
+- **Een tekstwaarde als betrouwbaar tijdstip behandelen.** Parse en valideer het datatype.
+- **Een naïef tijdstip converteren zonder bronafspraak.** Eerst moet de oorspronkelijke tijdzone bekend zijn.
+- **Een vaste UTC-offset gebruiken voor Nederlandse lokale tijd.** Zomer- en wintertijd maken dat onbetrouwbaar.
+- **Levertijden uit lokale kloktijden aftrekken zonder tijdzonecontext.** Gebruik consistente tijdstippen.
+- **Een maand filteren met een inclusieve laatste seconde.** Een halfopen interval is duidelijker.
+- **Ontbrekende datums vervangen door een fictieve datum zonder betekenis.** Houd onbekend herkenbaar.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Datum en Tijd Operaties"}
+- **Bewaar bron- en UTC-tijdstippen** en maak de rapportagetijdzone expliciet.
+- **Onderscheid datum, tijdstip, duur en kalenderperiode** in schema's en KPI-definities.
+- **Gebruik IANA-tijdzones** voor lokale tijd in plaats van vaste offsets.
+- **Test klokovergangen, maandgrenzen en ontbrekende datums.**
+- **Gebruik halfopen tijdvensters** voor reproduceerbare periodefilters.
+- **Controleer de samengestelde sleutel en de aantallen** na transformaties.
+:::
+
+## Samenvatting
+
+Datum- en tijdoperaties vragen meer dan parsing. We hebben UTC-tijdstippen omgezet naar Nederlandse lokale tijd, het verschil tussen localiseren en converteren verduidelijkt, levertijden berekend en halfopen tijdvensters toegepast. De belangrijkste keuze is steeds **welke tijdsbetekenis de bron heeft en welke tijdzone de analyse nodig heeft**. In het volgende hoofdstuk, **Window Functies**, gebruiken we ordening en vensters om context per record te berekenen zonder de oorspronkelijke grain automatisch te verliezen.
+
+## Bronnen
+
+- [Pandas: Time series / date functionality](https://pandas.pydata.org/docs/user_guide/timeseries.html)
+- [Polars: Parsing](https://docs.pola.rs/user-guide/transformations/time-series/parsing/)
+- [Polars: Time zones](https://docs.pola.rs/user-guide/transformations/time-series/timezones/)
+- [Polars: Filtering](https://docs.pola.rs/user-guide/transformations/time-series/filter/)
+- [DuckDB: Timestamp functions](https://duckdb.org/docs/stable/sql/functions/timestamp.html)

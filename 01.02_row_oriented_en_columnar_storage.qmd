@@ -154,7 +154,7 @@ Microsoft Fabric gebruikt in zijn lakehouse- en warehouse-ervaringen OneLake en 
 - **De winst van projectie als vast percentage presenteren.** Werkelijke I/O wordt ook bepaald door metadata, indexen, caching en compressie.
 - **Tidy Data verwarren met columnar storage.** Tidy beschrijft de logische organisatie van observaties en variabelen; columnar beschrijft fysieke organisatie.
 
-# Best Practices
+## Best Practices
 
 ::: {.callout-tip title="Best Practices voor opslagkeuzes"}
 - **Begin bij het toegangspatroon.** Analyseer of een toepassing volledige records of enkele kolommen over veel rijen nodig heeft.

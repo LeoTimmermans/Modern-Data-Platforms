@@ -1,0 +1,392 @@
+---
+title: "Joins en Relaties"
+subtitle: "Sleutels, cardinaliteit en gecontroleerd combineren van tabellen"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Waarom een join meer vraagt dan een gedeelde kolom
+
+Een retailer wil bij iedere orderregel de klantnaam en productnaam tonen. De gegevens staan terecht in afzonderlijke tabellen, maar moeten voor deze analyse worden gecombineerd. Een join verbindt records volgens een expliciete relatie. Als de sleutels niet uniek zijn waar dat wel verwacht wordt, kan een join rijen vermenigvuldigen en bedragen dubbel laten meetellen.
+
+Na *Groeperen* keren we terug naar detailgegevens. We leggen eerst de relaties en de verwachte **cardinaliteit** vast, kiezen daarna een joinsoort en controleren ten slotte of het resultaat de bedoelde grain behoudt. De voorbeelden gebruiken Pandas, Polars en DuckDB; de principes zijn niet afhankelijk van één engine.
+
+## Het relationele model van de retailcase
+
+We onderscheiden vier observationele eenheden: klanten, bestellingen, orderregels en producten. Een klant kan meerdere bestellingen plaatsen, een bestelling meerdere regels bevatten en een product in meerdere orderregels voorkomen. Een orderregel wordt uniek geïdentificeerd door **(`order_id`, `line_number`)**, niet door `order_id` alleen. `customer_id` hoort in dit model bij de bestelling; het wordt niet als onafhankelijke orderregelidentificatie gebruikt.
+
+Een compact **ERD (Entity Relationship Diagram)** is hier nuttig: het maakt de sleutels en één-op-veelrelaties zichtbaar vóór de code. Het diagram is een logisch model, geen beschrijving van fysieke opslag of een productie-implementatie.
+
+```{mermaid}
+%%| echo: false
+%%{init: {
+  "theme": "base",
+  "themeCSS": "
+    .er.entityBox {
+      fill: #17365D !important;
+      stroke: #8BA6BF !important;
+    }
+    .er.entityLabel {
+      fill: #FFFFFF !important;
+      font-weight: bold;
+    }
+    .er.attributeBoxOdd {
+      fill: #EFF6FC !important;
+    }
+    .er.attributeBoxEven {
+      fill: #FFFFFF !important;
+    }
+    .er.attributeBoxOdd,
+    .er.attributeBoxEven {
+      stroke: #8BA6BF !important;
+    }
+  "
+}}%%
+erDiagram
+    CUSTOMERS ||--o{ ORDERS : plaatst
+    ORDERS ||--|{ ORDER_LINES : bevat
+    PRODUCTS ||--o{ ORDER_LINES : komt_voor_in
+
+    CUSTOMERS {
+        string customer_id PK
+        string customer_name
+    }
+
+    ORDERS {
+        string order_id PK
+        string customer_id FK
+    }
+
+    ORDER_LINES {
+        string order_id PK,FK
+        int line_number PK
+        string product_id FK
+        int bedrag_eur
+    }
+
+    PRODUCTS {
+        string product_id PK
+        string product_name
+    }
+```
+
+De kraaienpoot aan de veelzijde betekent dat één record aan meerdere records in de andere tabel kan zijn gekoppeld. In `ORDER_LINES` vormen `order_id` en `line_number` **samen** de primaire sleutel. De ERD-verbinding tussen Orders en OrderLines is dus één-op-veel, ook al komt `order_id` in de orderregeltabel herhaald voor.
+
+## Zelfstandig uitvoerbare oefendata
+
+::: {.callout-note title="Over de oefendata"}
+De tabellen zijn handmatig samengestelde, **fictieve** retailgegevens. Er is geen toeval of seed gebruikt. We modelleren drie klanten, drie bestellingen, vier orderregels en drie producten. Eén bestelling heeft twee regels; één product heeft geen orderregel; één klant heeft geen bestelling. Deze patronen maken inner-, left- en anti-joins controleerbaar. Bedragen zijn fictieve hele euro's en vormen geen gevalideerde omzetadministratie. Alle sleutels zijn in het basisvoorbeeld gevuld; nullsleutels worden later afzonderlijk besproken.
+:::
+
+```{python}
+#| label: joins-bron
+import pandas as pd
+import polars as pl
+import duckdb
+
+customers_pd = pd.DataFrame({
+    "customer_id": ["1001", "1002", "1003"],
+    "customer_name": ["Klant A", "Klant B", "Klant C"],
+}).astype({"customer_id": "string"})
+orders_pd = pd.DataFrame({
+    "order_id": ["000501", "000502", "000503"],
+    "customer_id": ["1001", "1002", "1001"],
+}).astype({"order_id": "string", "customer_id": "string"})
+lines_pd = pd.DataFrame({
+    "order_id": ["000501", "000501", "000502", "000503"],
+    "line_number": [1, 2, 1, 1],
+    "product_id": ["P101", "P102", "P101", "P102"],
+    "bedrag_eur": [120, 85, 200, 40],
+}).astype({"order_id": "string", "product_id": "string"})
+products_pd = pd.DataFrame({
+    "product_id": ["P101", "P102", "P103"],
+    "product_name": ["Product A", "Product B", "Product C"],
+}).astype({"product_id": "string"})
+
+customers_pl = pl.from_pandas(customers_pd)
+orders_pl = pl.from_pandas(orders_pd)
+lines_pl = pl.from_pandas(lines_pd)
+products_pl = pl.from_pandas(products_pd)
+assert customers_pd["customer_id"].is_unique
+assert orders_pd["order_id"].is_unique
+assert products_pd["product_id"].is_unique
+assert not lines_pd.duplicated(["order_id", "line_number"]).any()
+print(lines_pd.to_string(index=False))
+```
+
+## Cardinaliteit vóór de join controleren
+
+Bij een **many-to-one**-join mogen meerdere linkerrijen naar één rechterrij verwijzen. Een orderregel koppelen aan Orders via `order_id` is many-to-one; Orders koppelen aan Customers via `customer_id` eveneens. Als een dimensietabel dubbele sleutels bevat, kan de join meer rijen opleveren dan de bron.
+
+```{python}
+#| label: joins-validatie
+# Pandas controleert met validate de verwachte relatie.
+regels_met_orders_pd = lines_pd.merge(orders_pd, on="order_id", how="left", validate="many_to_one")
+regels_met_orders_pl = lines_pl.join(orders_pl, on="order_id", how="left", validate="m:1")
+assert len(regels_met_orders_pd) == regels_met_orders_pl.height == len(lines_pd) == 4
+assert not regels_met_orders_pd.duplicated(["order_id", "line_number"]).any()
+```
+
+Een join is niet automatisch veilig omdat de code uitvoert. De validatie maakt de verwachte cardinaliteit tot een expliciete controle.
+
+## Inner join en left join
+
+Een **inner join** behoudt alleen matches aan beide zijden. Een **left join** behoudt alle linkerrijen en voegt rechts nullwaarden toe wanneer geen match bestaat. We tonen dit met Customers en Orders: klant `1003` heeft geen bestelling.
+
+```{python}
+#| label: joins-inner-left
+inner_pd = customers_pd.merge(orders_pd, on="customer_id", how="inner", validate="one_to_many")
+left_pd = customers_pd.merge(orders_pd, on="customer_id", how="left", validate="one_to_many")
+inner_pl = customers_pl.join(orders_pl, on="customer_id", how="inner", validate="1:m")
+left_pl = customers_pl.join(orders_pl, on="customer_id", how="left", validate="1:m")
+assert len(inner_pd) == inner_pl.height == 3
+assert len(left_pd) == left_pl.height == 4
+assert left_pd["order_id"].isna().sum() == 1
+```
+
+De left join heeft hier vier rijen, hoewel Customers slechts drie rijen bevat: klant `1001` heeft twee bestellingen. **De grain van de uitvoer is niet langer één rij per klant.** Dat is een verwacht gevolg van de één-op-veelrelatie, geen duplicaatfout.
+
+## Right join en full outer join
+
+Een **right join** behoudt alle rechterrijen. Een **full outer join** behoudt rijen van beide kanten, ook zonder match. We gebruiken Products en OrderLines, zodat product `P103` zonder verkoopregel zichtbaar blijft.
+
+```{python}
+#| label: joins-right-full
+
+# Controleer vooraf of de productsleutel uniek is.
+assert products_pd["product_id"].is_unique
+assert products_pl["product_id"].is_unique().all()
+
+# Pandas: right en full outer join.
+right_pd = lines_pd.merge(
+    products_pd,
+    on="product_id",
+    how="right",
+    validate="many_to_one"
+)
+
+full_pd = lines_pd.merge(
+    products_pd,
+    on="product_id",
+    how="outer",
+    validate="many_to_one",
+    indicator=True
+)
+
+# Polars: right en full join.
+# De cardinaliteit is hierboven afzonderlijk gecontroleerd.
+right_pl = lines_pl.join(
+    products_pl,
+    on="product_id",
+    how="right"
+)
+
+full_pl = lines_pl.join(
+    products_pl,
+    on="product_id",
+    how="full",
+    coalesce=True
+)
+
+# Controleer de verwachte resultaten.
+assert len(right_pd) == right_pl.height == 5
+assert len(full_pd) == full_pl.height == 5
+
+# Product P103 heeft geen bijbehorende orderregel.
+assert int((full_pd["_merge"] == "right_only").sum()) == 1
+assert full_pl.filter(pl.col("product_id") == "P103").height == 1
+```
+
+### Cardinaliteitsvalidatie bij outer joins
+
+Niet iedere data-engine ondersteunt dezelfde combinatie van joinsoorten
+en cardinaliteitscontroles. Bij Pandas kunnen we de verwachte relatie
+rechtstreeks met `validate` controleren. Bij Polars wordt
+`validate="m:1"` in de gebruikte versie niet ondersteund voor een
+right join.
+
+Daarom controleren we vooraf of `product_id` uniek is in de
+producttabel. Na de join controleren we bovendien het aantal
+resultaatrijen en de aanwezigheid van niet-gematchte producten.
+
+Deze aanpak maakt de controle minder afhankelijk van de specifieke
+joinimplementatie.
+
+In ons voorbeeld heeft product `P103` geen bijbehorende orderregel.
+Het extra productrecord heeft daardoor geen orderregelsleutel.
+
+**Het resultaat van een full outer join is daarom niet automatisch
+een zuivere orderregeltabel.** Voor verdere analyses op orderregelniveau
+moeten we de populatie opnieuw afbakenen.
+
+## Semi join en anti join
+
+Een **semi join** selecteert linkerrijen waarvoor rechts een match bestaat, zonder rechterkolommen toe te voegen. Een **anti join** selecteert juist de linkerrijen zonder match. Hiermee onderzoeken we bijvoorbeeld welke producten nog niet in orderregels voorkomen.
+
+```{python}
+#| label: joins-semi-anti
+gebruikte_ids = lines_pd["product_id"].dropna().unique()
+semi_pd = products_pd.loc[products_pd["product_id"].isin(gebruikte_ids)]
+anti_pd = products_pd.loc[~products_pd["product_id"].isin(gebruikte_ids)]
+semi_pl = products_pl.join(lines_pl.select("product_id").unique(), on="product_id", how="semi")
+anti_pl = products_pl.join(lines_pl.select("product_id").unique(), on="product_id", how="anti")
+assert len(semi_pd) == semi_pl.height == 2
+assert len(anti_pd) == anti_pl.height == 1
+assert anti_pd.iloc[0]["product_id"] == "P103"
+```
+
+Dit voorbeeld laat zien waarom een anti join nuttiger kan zijn dan een left join gevolgd door een ingewikkelde selectie: de zakelijke vraag is expliciet 'welke producten hebben geen match?'.
+
+## Joins met samengestelde sleutels
+
+Wanneer een andere tabel informatie per **orderregel** bevat, moet de join beide sleutelvelden gebruiken. Alleen `order_id` koppelen zou alle regels van dezelfde bestelling met elkaar kunnen combineren.
+
+```{python}
+#| label: joins-samengesteld
+status_pd = pd.DataFrame({
+    "order_id": ["000501", "000501", "000502", "000503"],
+    "line_number": [1, 2, 1, 1],
+    "status": ["gereed", "open", "gereed", "open"],
+}).astype({"order_id": "string"})
+status_pl = pl.from_pandas(status_pd)
+sleutel = ["order_id", "line_number"]
+met_status_pd = lines_pd.merge(status_pd, on=sleutel, how="left", validate="one_to_one")
+met_status_pl = lines_pl.join(status_pl, on=sleutel, how="left", validate="1:1")
+assert len(met_status_pd) == met_status_pl.height == 4
+assert not met_status_pd.duplicated(sleutel).any()
+```
+
+De sleutel van de orderregel blijft behouden. Bij een foutieve join op alleen `order_id` zou bestelling `000501` vier combinaties kunnen opleveren in plaats van twee regels.
+
+## Rijvermenigvuldiging expliciet aantonen
+
+We demonstreren die fout bewust in een aparte variabele en gebruiken het resultaat niet voor bedragen of KPI's.
+
+```{python}
+#| label: joins-fout-demonstratie
+fout_pd = lines_pd.merge(status_pd, on="order_id", how="inner")
+assert len(fout_pd) == 6  # Twee regels x twee statussen bij 000501
+assert len(fout_pd) > len(lines_pd)
+print("Bronregels:", len(lines_pd), "Foutieve joinregels:", len(fout_pd))
+```
+
+Een extra rij na een join kan legitiem zijn als de bedoelde relatie één-op-veel is. Hier is de uitbreiding onjuist, omdat de status bij een **orderregel** hoort en niet bij een bestelling. Controleer daarom eerst de betekenis van de sleutels, niet alleen het aantal rijen.
+
+## Nullsleutels en ontbrekende matches
+
+De behandeling van nullsleutels verschilt per engine. Pandas kan nullsleutels met elkaar matchen, terwijl standaard SQL-gelijkheid `NULL = NULL` niet als waar behandelt. Bij Polars is het matchen van nullsleutels een expliciete keuze. Gebruik voor zakelijke sleutels bij voorkeur een voorafgaande kwaliteitscontrole en leg het nullbeleid vast.
+
+```{python}
+#| label: joins-null-sleutels
+links = pd.DataFrame({"sleutel": pd.Series(["A", pd.NA], dtype="string"), "links": [1, 2]})
+rechts = pd.DataFrame({"sleutel": pd.Series(["A", pd.NA], dtype="string"), "rechts": [10, 20]})
+resultaat_pd = links.merge(rechts, on="sleutel", how="inner")
+con = duckdb.connect(database=":memory:")
+con.register("links", links)
+con.register("rechts", rechts)
+resultaat_sql = con.execute("SELECT * FROM links INNER JOIN rechts ON links.sleutel = rechts.sleutel").df()
+assert len(resultaat_pd) == 2
+assert len(resultaat_sql) == 1
+con.close()
+```
+
+De twee uitkomsten zijn niet zonder meer uitwisselbaar. Voor een datacontract moet expliciet worden bepaald of onbekende sleutels überhaupt aan elkaar gekoppeld mogen worden.
+
+## Joins in DuckDB SQL
+
+SQL maakt de relaties zichtbaar via `JOIN ... ON`. We combineren OrderLines met Orders en Customers, en behouden alle orderregels. De volgorde van joins volgt het logische model uit het ERD.
+
+```{python}
+#| label: joins-duckdb
+con = duckdb.connect(database=":memory:")
+con.register("order_lines", lines_pd)
+con.register("orders", orders_pd)
+con.register("customers", customers_pd)
+con.register("products", products_pd)
+rapport_sql = con.execute("""
+    SELECT l.order_id, l.line_number, o.customer_id,
+           c.customer_name, l.product_id, p.product_name, l.bedrag_eur
+    FROM order_lines AS l
+    LEFT JOIN orders AS o ON l.order_id = o.order_id
+    LEFT JOIN customers AS c ON o.customer_id = c.customer_id
+    LEFT JOIN products AS p ON l.product_id = p.product_id
+    ORDER BY l.order_id, l.line_number
+""").df()
+assert len(rapport_sql) == len(lines_pd) == 4
+assert not rapport_sql.duplicated(["order_id", "line_number"]).any()
+assert rapport_sql["customer_name"].notna().all()
+print(rapport_sql.to_string(index=False))
+con.close()
+```
+
+Hier blijft de grain één rij per orderregel, omdat alle rechtertabellen uniek zijn op de gebruikte joinsleutels. Dit is een gevolg van het model en de gecontroleerde sleutels, niet van de keuze voor een left join alleen.
+
+## Een praktische joincontrole
+
+Een betrouwbare joincontrole combineert drie vragen: **zijn de rechter- of linkersleutels uniek waar dat moet, hoeveel records matchen niet, en blijft de bedoelde grain behouden?**
+
+```{python}
+#| label: joins-eindcontrole
+# Valideer primaire sleutels en referenties zonder bronrecords te verwijderen.
+assert orders_pd["order_id"].is_unique
+assert customers_pd["customer_id"].is_unique
+assert products_pd["product_id"].is_unique
+assert not lines_pd.duplicated(["order_id", "line_number"]).any()
+assert lines_pd["order_id"].isin(orders_pd["order_id"]).all()
+assert orders_pd["customer_id"].isin(customers_pd["customer_id"]).all()
+assert lines_pd["product_id"].isin(products_pd["product_id"]).all()
+assert len(rapport_sql) == len(lines_pd)
+```
+
+Bij productiegegevens horen daarnaast controles op onverwachte nullsleutels, cardinaliteit, ontbrekende matches en veranderingen in aantallen. Operationele quality gates komen terug in Deel III.
+
+## Lazy joins en de afbakening van performance
+
+Polars kan joins opnemen in een lazy plan. De engine voert het plan pas uit bij `collect()`. Hier gebruiken we reeds geladen oefendata; we claimen geen gemeten prestatievoordeel.
+
+```{python}
+#| label: joins-lazy
+lazy_resultaat = (
+    lines_pl.lazy()
+    .join(orders_pl.lazy(), on="order_id", how="left", validate="m:1")
+    .join(customers_pl.lazy(), on="customer_id", how="left", validate="m:1")
+    .collect()
+)
+assert lazy_resultaat.height == 4
+assert not lazy_resultaat.select(pl.struct(["order_id", "line_number"]).is_duplicated()).to_series().any()
+```
+
+De uitvoering van queryplannen bespreken we in *Lazy Execution in de praktijk*. Reproduceerbare benchmarks horen bij Deel V.
+
+## Veelgemaakte fouten
+
+- **`order_id` als unieke sleutel van OrderLines gebruiken.** De juiste sleutel is (`order_id`, `line_number`).
+- **Een join uitvoeren zonder cardinaliteit te controleren.** Daardoor kunnen bedragen onbedoeld worden vermenigvuldigd.
+- **Een left join verwarren met behoud van de oorspronkelijke grain.** Bij één-op-veel kan het aantal rijen toenemen.
+- **Nullsleutels in verschillende engines gelijk behandelen.** De matchsemantiek kan verschillen.
+- **Een full join-resultaat zonder meer als orderregeltabel gebruiken.** Er kunnen records zonder orderregelsleutel voorkomen.
+- **Een ontbrekende match automatisch als fout classificeren.** De betekenis hangt af van het datamodel en de vraag.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Joins en Relaties"}
+- **Teken eerst het logische model** en leg de grain en sleutels per tabel vast.
+- **Controleer de verwachte cardinaliteit** met unieke sleutels en waar mogelijk `validate`.
+- **Gebruik de volledige samengestelde sleutel** voor relaties op orderregelniveau.
+- **Maak de keuze voor inner, left, right, full, semi of anti expliciet** vanuit de zakelijke vraag.
+- **Controleer aantallen, niet-gematchte records en nullsleutels** vóór interpretatie van bedragen.
+- **Houd brondata en foutdemonstraties gescheiden** en behoud herleidbaarheid.
+:::
+
+## Samenvatting
+
+Joins verbinden tabellen via relaties, maar hun uitkomst wordt bepaald door sleutels, cardinaliteit, joinsoort en nullsemantiek. Het ERD maakt zichtbaar waarom Orders en OrderLines verschillende grains hebben en waarom `order_id` alleen geen orderregelsleutel is. Met Pandas, Polars en DuckDB hebben we joinsoorten, samengestelde sleutels en validatie toegepast. De belangrijkste les is dat een join pas betrouwbaar is wanneer het resultaat nog de **bedoelde observationele eenheid** vertegenwoordigt. In het volgende hoofdstuk, **Data Herstructureren**, veranderen we de vorm van gegevens bewust, met Tidy Data als praktisch uitgangspunt.
+
+## Bronnen
+
+- [Pandas: DataFrame.merge](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.merge.html)
+- [Polars: Joins](https://docs.pola.rs/user-guide/transformations/joins/)
+- [DuckDB: FROM en JOIN](https://duckdb.org/docs/stable/sql/query_syntax/from.html)

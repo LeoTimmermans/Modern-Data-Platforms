@@ -1,6 +1,7 @@
 ---
 title: "Eager, Lazy Execution en Query Optimization"
 subtitle: "Van bewerkingsopdracht naar een uitvoerbaar queryplan"
+jupyter: modern-data-platforms
 execute:
   echo: true
   warning: false

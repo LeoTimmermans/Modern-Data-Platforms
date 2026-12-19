@@ -1,0 +1,243 @@
+---
+title: "Aggregaties"
+subtitle: "Datasetbrede samenvattingen met expliciete nullsemantiek en grain"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Van orderregels naar één samenvatting
+
+Een retailer wil weten hoeveel orderregels zijn ingelezen, hoeveel bedragen bekend zijn en wat de som van die bekende bedragen is. Dit zijn **datasetbrede aggregaties**: meerdere observaties worden samengevat tot één of enkele kengetallen. In het vorige hoofdstuk maakten we kolommen zonder het detailniveau te wijzigen. Bij aggregatie verandert dat detailniveau wél.
+
+De bron heeft één rij per orderregel, met samengestelde sleutel (`order_id`, `line_number`). Een telling van orderregels is niet hetzelfde als een telling van bestellingen. En een som van bekende bedragen is niet automatisch een gevalideerde omzet-KPI. In het volgende hoofdstuk, *Groeperen*, berekenen we dezelfde soorten kengetallen per categorie of entiteit.
+
+## Zelfstandig uitvoerbare oefendata
+
+De fictieve retailcase bevat zes orderregels, waarvan twee bij dezelfde bestelling horen. Eén bedrag ontbreekt en één bedrag is negatief. Het negatieve bedrag zou een correctie kunnen zijn; zonder brondefinitie weten we dat niet. Alle bedragen zijn hele euro's, zodat de voorbeelden niet afhankelijk zijn van afrondingsbeleid.
+
+::: {.callout-note title="Over de oefendata"}
+De records zijn handmatig samengesteld voor dit hoofdstuk. Ze zijn niet representatief voor echte klanten, bestellingen of omzet. Het doel is de betekenis van aggregaties en hun nullgedrag controleerbaar te maken. De dataset verschilt van andere oefenbestanden en vormt geen gezamenlijke productiebron.
+:::
+
+```{python}
+#| label: aggregaties-bron
+import pandas as pd
+import polars as pl
+import duckdb
+
+regels = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504", "000505"],
+    "line_number": [1, 2, 1, 1, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003", "1002", "1004"],
+    "bedrag_eur": [120, 85, 200, None, -40, 60],
+    "kanaal": ["web", "web", "winkel", "web", "partner", "web"],
+}
+orders_pd = pd.DataFrame(regels).astype({"order_id": "string", "customer_id": "string", "bedrag_eur": "Int64"})
+orders_pl = pl.from_pandas(orders_pd)
+assert not orders_pd.duplicated(["order_id", "line_number"]).any()
+print(orders_pd.to_string(index=False))
+```
+
+## Tellen: rijen, bekende waarden en unieke bestellingen
+
+Een telling krijgt pas betekenis wanneer duidelijk is **wat** wordt geteld. `len(df)` en `pl.len()` tellen rijen. `count()` op een kolom telt doorgaans de niet-ontbrekende waarden. `nunique()` en `n_unique()` tellen verschillende waarden, maar de behandeling van nullwaarden moet expliciet worden gecontroleerd.
+
+```{python}
+#| label: aggregaties-tellingen
+rijen_pd = len(orders_pd)
+bekend_pd = int(orders_pd["bedrag_eur"].count())
+bestellingen_pd = int(orders_pd["order_id"].nunique())
+rijen_pl = orders_pl.select(pl.len()).item()
+bekend_pl = orders_pl.select(pl.col("bedrag_eur").count()).item()
+bestellingen_pl = orders_pl.select(pl.col("order_id").n_unique()).item()
+assert (rijen_pd, bekend_pd, bestellingen_pd) == (6, 5, 5)
+assert (rijen_pl, bekend_pl, bestellingen_pl) == (6, 5, 5)
+print("Orderregels:", rijen_pd, "Bekende bedragen:", bekend_pd, "Bestellingen:", bestellingen_pd)
+```
+
+De bestelling `000501` heeft twee regels. Daarom zijn er zes orderregels maar vijf bestellingen. `customer_id` is een klantverwijzing en geen orderregelsleutel.
+
+## Som, gemiddelde, mediaan, minimum en maximum
+
+Deze functies vatten bekende numerieke waarden samen. Het gemiddelde gebruikt hier vijf bekende bedragen als noemer, niet alle zes orderregels. De mediaan beschrijft de middelste bekende waarde en is minder gevoelig voor extreme waarden dan het gemiddelde.
+
+```{python}
+#| label: aggregaties-statistieken
+stats_pd = {
+    "som_bekend": int(orders_pd["bedrag_eur"].sum()),
+    "gemiddelde_bekend": float(orders_pd["bedrag_eur"].mean()),
+    "mediaan_bekend": float(orders_pd["bedrag_eur"].median()),
+    "minimum": int(orders_pd["bedrag_eur"].min()),
+    "maximum": int(orders_pd["bedrag_eur"].max()),
+}
+stats_pl = orders_pl.select(
+    pl.col("bedrag_eur").sum().alias("som_bekend"),
+    pl.col("bedrag_eur").mean().alias("gemiddelde_bekend"),
+    pl.col("bedrag_eur").median().alias("mediaan_bekend"),
+    pl.col("bedrag_eur").min().alias("minimum"),
+    pl.col("bedrag_eur").max().alias("maximum"),
+).to_dicts()[0]
+assert stats_pd == stats_pl
+assert stats_pd["som_bekend"] == 425
+print(stats_pd)
+```
+
+De som van 425 euro is **alleen de som van de vijf bekende bedragen**. Het ontbrekende bedrag en de zakelijke betekenis van de negatieve waarde zijn niet opgelost. Presenteer dit resultaat dus niet zonder meer als totale omzet.
+
+## Meerdere aggregaties in één overzicht
+
+Met `agg()` kan Pandas meerdere bewerkingen combineren. Polars gebruikt expressies in `select()`. Beide zijn bruikbaar voor een compact profiel, zonder de volledige tabel af te drukken.
+
+```{python}
+#| label: aggregaties-overzicht
+profiel_pd = orders_pd["bedrag_eur"].agg(["count", "sum", "mean", "median", "min", "max"])
+profiel_pl = orders_pl.select(
+    pl.col("bedrag_eur").count().alias("count"),
+    pl.col("bedrag_eur").sum().alias("sum"),
+    pl.col("bedrag_eur").mean().alias("mean"),
+    pl.col("bedrag_eur").median().alias("median"),
+    pl.col("bedrag_eur").min().alias("min"),
+    pl.col("bedrag_eur").max().alias("max"),
+)
+assert int(profiel_pd["count"]) == int(profiel_pl["count"][0]) == 5
+print(profiel_pd.to_string())
+print(profiel_pl)
+```
+
+Een aggregatieprofiel is een diagnose. De namen van de velden moeten voldoende duidelijk maken welke records en nullwaarden zijn meegenomen.
+
+## Nullwaarden en volledig ontbrekende reeksen
+
+Standaardaggregaties slaan ontbrekende bedragen vaak over. Bij een volledig ontbrekende reeks kunnen de uitkomsten verschillen: een som kan bijvoorbeeld nul teruggeven terwijl er geen enkele bekende waarde is. Daarom controleren we naast de som altijd het aantal bekende waarden en kiezen we een expliciet beleid voor lege invoer.
+
+```{python}
+#| label: aggregaties-lege-reeks
+leeg_pd = pd.Series([pd.NA, pd.NA], dtype="Int64")
+leeg_pl = pl.DataFrame({"bedrag_eur": [None, None]}, schema={"bedrag_eur": pl.Int64})
+assert int(leeg_pd.count()) == leeg_pl.select(pl.col("bedrag_eur").count()).item() == 0
+assert pd.isna(leeg_pd.sum(min_count=1))
+assert leeg_pl.select(pl.col("bedrag_eur").sum()).item() == 0
+print("Pandas som met min_count=1:", leeg_pd.sum(min_count=1))
+print("Polars som bij alleen nulls:", leeg_pl.select(pl.col("bedrag_eur").sum()).item())
+```
+
+Voor een rapport kunnen we afspreken dat een som alleen wordt getoond als minstens één bedrag bekend is. Daarmee voorkomen we dat 'geen informatie' ten onrechte als nul wordt gelezen.
+
+## Variantie en standaarddeviatie
+
+Spreidingsmaten beschrijven hoe bekende waarden rond hun gemiddelde liggen. Pandas en Polars gebruiken bij de standaardinstellingen een steekproefcorrectie (`ddof=1`). Het is belangrijk die afspraak expliciet te houden wanneer uitkomsten tussen engines worden vergeleken.
+
+```{python}
+#| label: aggregaties-spreiding
+std_pd = float(orders_pd["bedrag_eur"].std(ddof=1))
+var_pd = float(orders_pd["bedrag_eur"].var(ddof=1))
+std_pl = orders_pl.select(pl.col("bedrag_eur").std(ddof=1)).item()
+var_pl = orders_pl.select(pl.col("bedrag_eur").var(ddof=1)).item()
+assert abs(std_pd - std_pl) < 1e-10
+assert abs(var_pd - var_pl) < 1e-10
+print("Standaarddeviatie:", std_pd, "Variantie:", var_pd)
+```
+
+De zes fictieve regels vormen geen statistisch representatieve steekproef. Deze berekeningen demonstreren de API en de definitie van spreiding; uitgebreide statistische interpretatie hoort in Deel IV.
+
+## Conditionele tellingen zonder groepering
+
+Een datasetbreed kengetal kan ook een voorwaarde bevatten, bijvoorbeeld het aantal regels met een negatief bekend bedrag. Dat is een telling over de hele dataset, niet een `GroupBy`-analyse.
+
+```{python}
+#| label: aggregaties-voorwaarden
+negatief_pd = int((orders_pd["bedrag_eur"] < 0).sum())
+negatief_pl = orders_pl.select((pl.col("bedrag_eur") < 0).sum()).item()
+ontbrekend_pd = int(orders_pd["bedrag_eur"].isna().sum())
+ontbrekend_pl = orders_pl.select(pl.col("bedrag_eur").is_null().sum()).item()
+assert (negatief_pd, ontbrekend_pd) == (negatief_pl, ontbrekend_pl) == (1, 1)
+```
+
+Een negatieve waarde kan een correctie of retour voorstellen, maar zonder bronafspraak is dat onbekend. De telling is een signaal voor onderzoek, geen oordeel over datakwaliteit.
+
+## Dezelfde samenvatting in DuckDB
+
+SQL biedt `COUNT(*)` voor alle rijen, `COUNT(kolom)` voor bekende waarden en `COUNT(DISTINCT ...)` voor unieke waarden. We gebruiken dezelfde invoer en controleren de resultaten.
+
+```{python}
+#| label: aggregaties-duckdb
+con = duckdb.connect(database=":memory:")
+con.register("orderregels", orders_pd)
+profiel_sql = con.execute("""
+    SELECT COUNT(*) AS orderregels,
+           COUNT(bedrag_eur) AS bekende_bedragen,
+           COUNT(DISTINCT order_id) AS bestellingen,
+           SUM(bedrag_eur) AS som_bekend,
+           AVG(bedrag_eur) AS gemiddelde_bekend,
+           MIN(bedrag_eur) AS minimum,
+           MAX(bedrag_eur) AS maximum,
+           SUM(CASE WHEN bedrag_eur < 0 THEN 1 ELSE 0 END) AS negatieve_bedragen
+    FROM orderregels
+""").df()
+assert int(profiel_sql.loc[0, "orderregels"]) == 6
+assert int(profiel_sql.loc[0, "bestellingen"]) == 5
+assert int(profiel_sql.loc[0, "som_bekend"]) == 425
+print(profiel_sql.to_string(index=False))
+con.close()
+```
+
+De SQL-query bevat bewust **geen `GROUP BY`**. Ze levert één samenvatting van de volledige invoer. De uitgebreide behandeling van meerdere groepen volgt in het volgende hoofdstuk.
+
+## Aggregatie verandert de grain
+
+Een datasetbreed aggregatieresultaat heeft niet langer één rij per orderregel. Het heeft één rij met kengetallen over de gekozen dataset. Daarom mogen `order_id` en `line_number` niet willekeurig worden meegenomen alsof ze nog een unieke sleutel van het resultaat vormen.
+
+Dit onderscheid is vooral belangrijk wanneer een samenvatting later wordt gekoppeld aan andere gegevens. Een globale KPI kan niet zonder expliciete logica als orderregelattribuut worden behandeld.
+
+## Lazy aggregaties
+
+Polars kan dezelfde aggregaties als lazy plan beschrijven. De berekening wordt uitgevoerd bij `collect()`. Dit is een demonstratie van de API, geen benchmark of bewijs van I/O-besparing.
+
+```{python}
+#| label: aggregaties-lazy
+lazy_profiel = orders_pl.lazy().select(
+    pl.len().alias("orderregels"),
+    pl.col("bedrag_eur").count().alias("bekende_bedragen"),
+    pl.col("bedrag_eur").sum().alias("som_bekend"),
+).collect()
+assert lazy_profiel.height == 1
+assert lazy_profiel["som_bekend"][0] == 425
+```
+
+Praktische queryplannen en materialisatie behandelen we in *Lazy Execution in de praktijk*. Metingen en optimalisatie horen bij Deel V.
+
+## Veelgemaakte fouten
+
+- **Orderregels tellen als bestellingen.** Een bestelling kan meerdere regels bevatten.
+- **Een som van bekende waarden als volledige omzet presenteren.** Ontbrekende bedragen blijven onbekend.
+- **`COUNT(*)` verwarren met `COUNT(kolom)`.** De tweede telt geen nullwaarden.
+- **Een lege som als betekenisvolle nul interpreteren.** Controleer het aantal bekende waarden.
+- **Spreidingsmaten vergelijken zonder `ddof` af te stemmen.** De definitie beïnvloedt de uitkomst.
+- **De oorspronkelijke orderregelsleutel op een globale samenvatting toepassen.** De grain is veranderd.
+- **Aggregaties en groeperen onnodig vermengen.** Groepsspecifieke samenvattingen volgen in het volgende hoofdstuk.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Aggregaties"}
+- **Definieer het kengetal en de invoerpopulatie** voordat je een functie kiest.
+- **Rapporteer rijen en bekende waarden apart** wanneer nullwaarden voorkomen.
+- **Leg de betekenis van negatieve bedragen vast** voordat je ze als omzet interpreteert.
+- **Maak de grain van het resultaat expliciet** en gebruik passende namen voor de KPI's.
+- **Controleer lege invoer, nullgedrag en statistische parameters** bij enginevergelijkingen.
+- **Houd globale aggregaties en GroupBy didactisch gescheiden.**
+:::
+
+## Samenvatting
+
+Aggregaties reduceren een dataset tot kengetallen. We hebben tellingen, som, gemiddelde, mediaan, minimum, maximum, spreidingsmaten en conditionele tellingen vergeleken tussen Pandas, Polars en DuckDB. De belangrijkste les is dat een correcte formule pas een bruikbaar kengetal oplevert als de grain, ontbrekende waarden en zakelijke betekenis duidelijk zijn. In het volgende hoofdstuk, **Groeperen**, berekenen we zulke kengetallen per categorie of entiteit.
+
+## Bronnen
+
+- [Pandas: DataFrame.agg](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.agg.html)
+- [Pandas: ontbrekende waarden](https://pandas.pydata.org/docs/user_guide/missing_data.html)
+- [Polars: expressies](https://docs.pola.rs/user-guide/expressions/)
+- [Polars: aggregatie](https://docs.pola.rs/user-guide/expressions/aggregation/)
+- [DuckDB: aggregatiefuncties](https://duckdb.org/docs/stable/sql/functions/aggregates.html)

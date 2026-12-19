@@ -1,0 +1,211 @@
+---
+title: "Kolommen Selecteren"
+subtitle: "Van een brede brontabel naar een doelgericht gegevensoverzicht"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Waarom minder kolommen soms beter is
+
+Een retailer wil orderbedragen per klant analyseren. De brontabel bevat ook verkoopkanaal, datum en interne notities. Die extra velden zijn niet noodzakelijk voor iedere vervolgstap. Door bewust kolommen te selecteren, maken we duidelijk welke informatie een bewerking nodig heeft. Dit noemen we **projectie**: uit een tabel kiezen we een deel van de kolommen, zonder op zichzelf rijen weg te filteren.
+
+In het vorige hoofdstuk inspecteerden we de structuur en mogelijke kwaliteitsproblemen. Nu gebruiken we die kennis om een passend gegevensoverzicht samen te stellen. We behandelen selectie, volgorde, hernoemen en het vermijden van onbedoeld verlies van sleutels. Het **filteren van rijen** volgt in het volgende hoofdstuk.
+
+## Oefendata en uitgangspunten
+
+We gebruiken een klein, zelfstandig voorbeeld met vier orderregels. De zakelijke grain is **één rij per orderregel**. De orderregel wordt uniek geïdentificeerd door de samengestelde sleutel (`order_id`, `line_number`). `order_id` blijft tekst omdat voorloopnullen betekenis kunnen hebben. Eén bestelling kan meerdere orderregels bevatten.
+
+::: {.callout-note title="Over de oefendata"}
+De vier orderregels zijn handmatig samengestelde, fictieve gegevens. Ze illustreren het verschil tussen identificerende velden, analytische waarden en contextvelden. Er zijn geen willekeurige verdelingen of realistische bedrijfsprocessen gemodelleerd. De bedragen zijn hele euro's en de dataset is niet bedoeld voor statistische of prestatieconclusies.
+:::
+
+```{python}
+#| label: selecteren-oefendata
+import pandas as pd
+import polars as pl
+import duckdb
+
+# Handmatig gekozen records: één rij per orderregel, met een tekstuele sleutel.
+records = {
+    "order_id": ["000501", "000501", "000502", "000503"],
+    "line_number": [1, 2, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003"],
+    "order_date": ["2026-01-05", "2026-01-05", "2026-01-06", "2026-01-07"],
+    "bedrag_eur": [120, 85, 200, 40],
+    "kanaal": ["web", "web", "winkel", "web"],
+    "interne_notitie": ["controle", "", "", "controle"],
+}
+orders_pd = pd.DataFrame(records).astype({"order_id": "string", "customer_id": "string"})
+orders_pl = pl.from_pandas(orders_pd)
+print(orders_pd.to_string(index=False))
+```
+
+De kolom `interne_notitie` is in dit voorbeeld niet nodig voor de analytische vraag. In een echte organisatie kan zo'n veld bovendien een reden zijn om een dataset doelgericht te beperken voordat die wordt gedeeld. Selectie is echter **geen vervanging voor autorisatie of gegevensbescherming**.
+
+## Eén kolom of meerdere kolommen?
+
+In Pandas levert selectie met één kolomnaam doorgaans een `Series` op. Met een lijst van kolomnamen blijft het resultaat een `DataFrame`. Dat verschil is relevant wanneer latere bewerkingen een tabel verwachten.
+
+```{python}
+#| label: selecteren-pandas-basis
+bedragen = orders_pd["bedrag_eur"]
+klantbedragen_pd = orders_pd[["order_id", "line_number", "customer_id", "bedrag_eur"]]
+print("Eén kolom:", type(bedragen).__name__)
+print("Meerdere kolommen:", type(klantbedragen_pd).__name__)
+print(klantbedragen_pd.to_string(index=False))
+assert isinstance(bedragen, pd.Series)
+assert klantbedragen_pd.shape == (4, 4)
+```
+
+In Polars beschrijven we een projectie met `select`. We geven expliciet de gewenste kolommen en hun volgorde op.
+
+```{python}
+#| label: selecteren-polars-basis
+klantbedragen_pl = orders_pl.select("order_id", "line_number", "customer_id", "bedrag_eur")
+print(klantbedragen_pl)
+assert klantbedragen_pl.columns == ["order_id", "line_number", "customer_id", "bedrag_eur"]
+assert klantbedragen_pl.shape == (4, 4)
+```
+
+De vier orderregels blijven behouden, waaronder twee regels van dezelfde bestelling. De projectie verandert alleen de beschikbare kolommen en hun volgorde.
+
+## Selectie op naam en op positie
+
+Pandas ondersteunt selectie met `loc` op labels en `iloc` op posities. Namen zijn meestal duidelijker wanneer het schema een zakelijke betekenis heeft. Posities kunnen nuttig zijn bij verkenning, maar zijn kwetsbaar als de bronkolommen van volgorde veranderen.
+
+```{python}
+#| label: selecteren-loc-iloc
+op_naam = orders_pd.loc[:, ["order_id", "bedrag_eur"]]
+op_positie = orders_pd.iloc[:, [0, 4]]
+assert op_naam.equals(op_positie)
+print(op_naam.to_string(index=False))
+```
+
+De dubbele punt in `loc[:, ...]` betekent dat we **alle rijen** behouden. De selectie van kolommen staat na de komma. We behandelen voorwaarden op rijen pas in *Rijen Filteren*.
+
+## Kolommen hernoemen voor een duidelijke uitvoer
+
+Soms verwacht een rapport een andere naam dan het bronsysteem. Hernoemen verandert de naam, niet de onderliggende zakelijke definitie. Leg daarom vast wat een alias betekent.
+
+```{python}
+#| label: selecteren-hernoemen
+rapport_pd = orders_pd[["order_id", "line_number", "customer_id", "bedrag_eur"]].rename(
+    columns={"customer_id": "klant_id", "bedrag_eur": "orderbedrag_eur"}
+)
+rapport_pl = orders_pl.select(
+    "order_id",
+    "line_number",
+    pl.col("customer_id").alias("klant_id"),
+    pl.col("bedrag_eur").alias("orderbedrag_eur"),
+)
+print(rapport_pd.to_string(index=False))
+assert rapport_pd.columns.tolist() == rapport_pl.columns
+```
+
+Ook in dit rapportoverzicht blijven `order_id` en `line_number` samen beschikbaar als sleutel. Een alias is niet hetzelfde als het maken van een nieuwe berekende kolom. Afgeleide waarden en transformaties komen uitgebreider terug in *Kolommen Maken*.
+
+## Kolommen uitsluiten: expliciet of impliciet?
+
+Soms wil je bijna alle kolommen bewaren behalve één veld. Dat kan handig zijn bij verkenning. Voor een stabiel analytisch contract is een **expliciete lijst met toegestane kolommen** vaak veiliger: nieuwe bronvelden worden dan niet ongemerkt meegenomen.
+
+```{python}
+#| label: selecteren-uitsluiten
+zonder_notitie_pd = orders_pd.drop(columns=["interne_notitie"])
+zonder_notitie_pl = orders_pl.drop("interne_notitie")
+assert "interne_notitie" not in zonder_notitie_pd.columns
+assert "interne_notitie" not in zonder_notitie_pl.columns
+print("Kolommen na uitsluiten:", zonder_notitie_pd.columns.tolist())
+```
+
+Een uitsluitlijst kan bij schemawijzigingen onverwacht nieuwe velden doorlaten. Kies daarom bewust tussen een allowlist (welke velden mogen mee?) en een denylist (welke velden moeten weg?).
+
+## Selecteren met SQL in DuckDB
+
+DuckDB gebruikt de bekende SQL-projectie met `SELECT`. We registreren de bestaande Pandas-tabel als invoer en kiezen dezelfde drie velden. Een expliciete `ORDER BY` maakt de uitvoerorde controleerbaar; zonder sortering garandeert SQL geen betekenisvolle rijvolgorde.
+
+```{python}
+#| label: selecteren-duckdb
+con = duckdb.connect(database=":memory:")
+con.register("orders", orders_pd)
+klantbedragen_duck = con.execute("""
+    SELECT order_id, line_number, customer_id, bedrag_eur
+    FROM orders
+    ORDER BY order_id, line_number
+""").df()
+print(klantbedragen_duck.to_string(index=False))
+assert klantbedragen_duck.columns.tolist() == klantbedragen_pd.columns.tolist()
+assert list(zip(klantbedragen_duck["order_id"], klantbedragen_duck["line_number"])) == list(zip(klantbedragen_pd["order_id"], klantbedragen_pd["line_number"]))
+con.close()
+```
+
+DuckDB kent ook uitbreidingen voor het selecteren of uitsluiten van kolommen. We beginnen bewust met expliciete SQL-kolomnamen, omdat die de gewenste uitvoerstructuur goed documenteren.
+
+## Projectie en lazy execution
+
+In Deel I bespraken we *projection pushdown*: een query-engine kan proberen alleen benodigde kolommen uit een bron te lezen. In Polars kunnen we de selectie eerst als lazy plan beschrijven en daarna uitvoeren.
+
+```{python}
+#| label: selecteren-lazy
+lazy_projectie = orders_pl.lazy().select("order_id", "line_number", "bedrag_eur")
+resultaat = lazy_projectie.collect()
+print(resultaat)
+assert resultaat.shape == (4, 3)
+```
+
+Hier werken we met een DataFrame dat al in het geheugen staat. Dit voorbeeld demonstreert de **lazy API**, maar bewijst niet dat er minder bytes van schijf zijn gelezen. Dat effect hangt af van de bron, het plan en de uitvoering. Een praktische scan van Parquet-bestanden komt terug bij de lazy workflows; meetbare optimalisatie behandelen we in Deel V.
+
+## Controleer het contract van de geselecteerde tabel
+
+Een selectie is pas betrouwbaar wanneer de noodzakelijke velden aanwezig blijven. Voor een orderregeloverzicht hebben we hier `order_id`, `line_number`, `customer_id` en `bedrag_eur` nodig. Een ontbrekende kolom moet liever een duidelijke fout geven dan stilzwijgend worden genegeerd.
+
+```{python}
+#| label: selecteren-contract
+vereist = ["order_id", "line_number", "customer_id", "bedrag_eur"]
+ontbrekend = [kolom for kolom in vereist if kolom not in orders_pd.columns]
+if ontbrekend:
+    raise ValueError(f"Verplichte kolommen ontbreken: {ontbrekend}")
+
+selectie_pd = orders_pd.loc[:, vereist].copy()
+selectie_pl = orders_pl.select(vereist)
+assert selectie_pd.shape == selectie_pl.shape == (4, 4)
+assert not selectie_pd.duplicated(subset=["order_id", "line_number"]).any()
+assert selectie_pd["order_id"].duplicated().any()  # Meerdere regels bij dezelfde bestelling
+print("Selectie voldoet aan het afgesproken schema.")
+```
+
+Een `copy()` maakt de bedoeling van een afzonderlijk Pandas-resultaat expliciet. Het is geen garantie over alle interne geheugenallocaties. We veranderen in dit hoofdstuk de brongegevens niet.
+
+## Veelgemaakte fouten
+
+- **Een enkele Pandas-kolom verwarren met een DataFrame.** `df["kolom"]` geeft doorgaans een Series terug.
+- **Posities als stabiel schema gebruiken.** Een nieuwe kolom kan de bedoelde positie verschuiven.
+- **Een onderdeel van de samengestelde sleutel wegselecteren.** Daardoor worden joins en controles later lastiger.
+- **Een uitsluitlijst als toegangsbeveiliging behandelen.** Selectie is geen autorisatiemechanisme.
+- **Een andere kolomnaam als andere betekenis beschouwen.** Een alias verandert de waarde niet.
+- **Projectie verwarren met rijen filteren.** Het aantal rijen hoeft door kolomselectie niet te veranderen.
+- **Uit een lazy voorbeeld een prestatiewinst afleiden.** Daarvoor zijn brongebonden metingen nodig.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Kolommen Selecteren"}
+- **Begin bij de analytische vraag** en bepaal welke velden daarvoor nodig zijn.
+- **Gebruik expliciete kolomnamen** voor stabiele, herhaalbare datasets.
+- **Behoud de volledige samengestelde sleutel en contextvelden** zolang vervolgcontroles en joins die nodig hebben.
+- **Controleer verplichte kolommen** voordat de selectie wordt uitgevoerd.
+- **Documenteer aliases en de betekenis van velden** zodat rapportages consistent blijven.
+- **Gebruik lazy projectie waar passend**, maar onderbouw prestatieclaims met metingen.
+:::
+
+## Samenvatting
+
+Kolomselectie is een logische projectie: we bepalen welke velden een volgende bewerking ontvangt. Pandas, Polars en DuckDB bieden verschillende interfaces voor dezelfde analytische bedoeling. Expliciete kolomkeuzes, behoud van samengestelde sleutels en controle van het uitvoerschema maken een dataset beter overdraagbaar. In het volgende hoofdstuk, **Rijen Filteren**, beperken we niet de kolommen maar de observaties die aan een voorwaarde voldoen.
+
+## Bronnen
+
+- [Pandas: indexing en selecting data](https://pandas.pydata.org/docs/user_guide/indexing.html)
+- [Polars: expressies](https://docs.pola.rs/user-guide/expressions/)
+- [Polars: expression expansion](https://docs.pola.rs/user-guide/expressions/expression-expansion/)
+- [DuckDB: SELECT-syntaxis](https://duckdb.org/docs/stable/sql/query_syntax/select.html)

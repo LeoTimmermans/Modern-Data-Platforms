@@ -1,0 +1,233 @@
+---
+title: "Sorteren en Rangordes"
+subtitle: "Volgorde, gelijke waarden en Top-N in Pandas, Polars en DuckDB"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Waarom sorteren meer is dan een presentatiekeuze
+
+Een retailer wil de duurste orderregels tonen. Een eenvoudige aflopende sortering lijkt voldoende, totdat twee regels hetzelfde bedrag hebben. Welke komt eerst? En als een bedrag ontbreekt, staat die regel bovenaan of onderaan? Bij Top-N en rangordes beïnvloeden deze keuzes het resultaat.
+
+Na *Rijen Filteren* behandelen we daarom sorteren, tie-breaking, rangfuncties en Top-N. De grain blijft **één rij per orderregel**, geïdentificeerd door (`order_id`, `line_number`). Een rangnummer is geen zakelijke sleutel.
+
+## Reproduceerbare oefendata
+
+De volgende fictieve gegevens bevatten twee orderregels van dezelfde bestelling, twee gelijke bedragen en één ontbrekend bedrag. Ze zijn uitsluitend bedoeld om sorteergedrag te demonstreren, niet om echte prestaties of omzetverdelingen te beschrijven.
+
+```{python}
+#| label: sorteer-data
+import pandas as pd
+import polars as pl
+import duckdb
+
+gegevens = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504", "000505"],
+    "line_number": [1, 2, 1, 1, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003", "1002", "1004"],
+    "bedrag_eur": [120, 200, 200, 85, None, 40],
+    "kanaal": ["web", "web", "winkel", "web", "partner", "web"],
+}
+orders_pd = pd.DataFrame(gegevens).astype({"order_id": "string", "customer_id": "string", "bedrag_eur": "Int64"})
+orders_pl = pl.from_pandas(orders_pd)
+assert not orders_pd.duplicated(["order_id", "line_number"]).any()
+print(orders_pd.to_string(index=False))
+```
+
+## Oplopend en aflopend sorteren
+
+Pandas gebruikt `sort_values()`, Polars `sort()` en SQL `ORDER BY`. Een expliciete sortering is nodig wanneer de rijvolgorde betekenis heeft; een ongesorteerde SQL-query garandeert geen vaste presentatievolgorde.
+
+```{python}
+#| label: sorteer-basis
+pd_oplopend = orders_pd.sort_values(["bedrag_eur", "order_id", "line_number"], na_position="last")
+pl_oplopend = orders_pl.sort(["bedrag_eur", "order_id", "line_number"], nulls_last=True)
+con = duckdb.connect(database=":memory:")
+con.register("orderregels", orders_pd)
+sql_oplopend = con.execute("""
+    SELECT * FROM orderregels
+    ORDER BY bedrag_eur ASC NULLS LAST, order_id ASC, line_number ASC
+""").df()
+assert pd_oplopend["order_id"].tolist() == pl_oplopend["order_id"].to_list() == sql_oplopend["order_id"].tolist()
+print(pd_oplopend[["order_id", "line_number", "bedrag_eur"]].to_string(index=False))
+```
+
+Voor aflopende bedragen gebruiken we `ascending=False` in Pandas, `descending=True` in Polars en `DESC` in SQL. Een secundaire sortering op de samengestelde sleutel maakt de volgorde ook bij gelijke bedragen voorspelbaar.
+
+```{python}
+#| label: sorteer-aflopend
+pd_aflopend = orders_pd.sort_values(["bedrag_eur", "order_id", "line_number"], ascending=[False, True, True], na_position="last")
+pl_aflopend = orders_pl.sort(["bedrag_eur", "order_id", "line_number"], descending=[True, False, False], nulls_last=True)
+sql_aflopend = con.execute("""
+    SELECT * FROM orderregels
+    ORDER BY bedrag_eur DESC NULLS LAST, order_id, line_number
+""").df()
+assert list(zip(pd_aflopend.order_id, pd_aflopend.line_number)) == list(zip(pl_aflopend["order_id"], pl_aflopend["line_number"])) == list(zip(sql_aflopend.order_id, sql_aflopend.line_number))
+```
+
+## Gelijke waarden en stabiele uitkomsten
+
+De regels (`000501`, 2) en (`000502`, 1) hebben beide een bedrag van 200 euro. Alleen op bedrag sorteren definieert geen zakelijke voorkeur tussen deze regels. Een expliciete tweede en derde sorteersleutel is daarom beter dan vertrouwen op de oorspronkelijke rijvolgorde of op implementatiedetails van het sorteeralgoritme.
+
+Een stabiel sorteeralgoritme bewaart bij gelijke sorteerwaarden de bestaande onderlinge volgorde, maar die bestaande volgorde hoeft zelf niet reproduceerbaar te zijn. **Deterministische tie-breaking** vraagt een inhoudelijk gekozen, volledige volgorde.
+
+## Ontbrekende waarden positioneren
+
+Een onbekend bedrag hoort niet automatisch bij de hoogste of laagste bedragen. We kiezen voor `NULLS LAST`, ook bij aflopende sortering.
+
+```{python}
+#| label: sorteer-nulls
+assert pd.isna(pd_aflopend.iloc[-1]["bedrag_eur"])
+assert pl_aflopend["bedrag_eur"][-1] is None
+assert pd.isna(sql_aflopend.iloc[-1]["bedrag_eur"])
+```
+
+Dit is een presentatiekeuze, geen imputatie. De ontbrekende waarde blijft onbekend. De nullsemantiek is uitgebreider behandeld in *Ontbrekende Data en Nullwaarden*.
+
+## Top-N: precies N rijen of alle gelijke grenswaarden?
+
+Een Top-2-overzicht met een vaste tie-breaker geeft precies twee regels terug. Maar als de zakelijke vraag luidt 'alle regels met een bedrag dat tot de twee hoogste bedragen behoort', kunnen er meer dan twee rijen zijn. Dit onderscheid moet expliciet worden gemaakt.
+
+```{python}
+#| label: sorteer-top-n
+top2_pd = pd_aflopend.head(2)
+top2_pl = pl_aflopend.head(2)
+top2_sql = con.execute("""
+    SELECT order_id, line_number, bedrag_eur
+    FROM orderregels
+    ORDER BY bedrag_eur DESC NULLS LAST, order_id, line_number
+    LIMIT 2
+""").df()
+assert len(top2_pd) == top2_pl.height == len(top2_sql) == 2
+assert list(zip(top2_pd.order_id, top2_pd.line_number)) == list(zip(top2_sql.order_id, top2_sql.line_number))
+```
+
+In deze data zijn de twee hoogste bekende bedragen beide 200. Als de grens precies op een groep gelijke waarden valt, kan een beleid van 'inclusief ties' méér dan N rijen teruggeven.
+
+## Rangfuncties: dense, min en volgnummer
+
+Bij gelijke waarden zijn verschillende definities mogelijk:
+
+- **`dense`**: gelijke waarden krijgen dezelfde rang; de volgende rang sluit aan.
+- **`min`**: gelijke waarden krijgen de laagste positie van hun groep; er kunnen gaten ontstaan.
+- **`row_number` / `first`**: iedere rij krijgt een eigen positie, volgens een vastgelegde tie-breaker.
+
+```{python}
+#| label: sorteer-ranks-pandas
+# De nullwaarde blijft zonder rang. Het zijn rangen van orderregels, niet bestellingen.
+rang_pd = orders_pd.copy()
+rang_pd["dense_rank"] = rang_pd["bedrag_eur"].rank(method="dense", ascending=False).astype("Int64")
+rang_pd["min_rank"] = rang_pd["bedrag_eur"].rank(method="min", ascending=False).astype("Int64")
+assert rang_pd.loc[1, "dense_rank"] == rang_pd.loc[2, "dense_rank"] == 1
+assert rang_pd.loc[0, "dense_rank"] == 2
+print(rang_pd[["order_id", "line_number", "bedrag_eur", "dense_rank", "min_rank"]].to_string(index=False))
+```
+
+In Polars kan `rank()` een vergelijkbare definitie uitvoeren. De nullwaarde blijft buiten de betekenisvolle rangorde.
+
+```{python}
+#| label: sorteer-ranks-polars
+rang_pl = orders_pl.with_columns(
+    pl.col("bedrag_eur").rank(method="dense", descending=True).alias("dense_rank"),
+    pl.col("bedrag_eur").rank(method="min", descending=True).alias("min_rank"),
+)
+assert rang_pl["dense_rank"][1] == rang_pl["dense_rank"][2] == 1
+print(rang_pl.select("order_id", "line_number", "bedrag_eur", "dense_rank", "min_rank"))
+```
+
+SQL kent onder andere `DENSE_RANK()`, `RANK()` en `ROW_NUMBER()` als windowfuncties. We tonen ze hier voor een globale rangorde; de bredere behandeling van partitions en frames volgt in *Window Functies*.
+
+```{python}
+#| label: sorteer-ranks-sql
+rang_sql = con.execute("""
+    SELECT order_id, line_number, bedrag_eur,
+           DENSE_RANK() OVER (ORDER BY bedrag_eur DESC NULLS LAST) AS dense_rank,
+           RANK() OVER (ORDER BY bedrag_eur DESC NULLS LAST) AS min_rank,
+           ROW_NUMBER() OVER (ORDER BY bedrag_eur DESC NULLS LAST, order_id, line_number) AS row_number
+    FROM orderregels
+    ORDER BY row_number
+""").df()
+assert rang_sql.loc[0, "dense_rank"] == rang_sql.loc[1, "dense_rank"] == 1
+assert rang_sql["row_number"].is_unique
+print(rang_sql.to_string(index=False))
+```
+
+Let op: een SQL-rangfunctie kan ook de nullgroep rangschikken. Voor vergelijkbaarheid met Pandas en Polars, die hier nullwaarden geen rang geven, moeten we nullwaarden expliciet uitsluiten of de rang als ontbrekend presenteren.
+
+## Rangschikken binnen groepen
+
+Een rang per verkoopkanaal beantwoordt een andere vraag dan een globale rang. We houden de bespreking hier beperkt tot de betekenis; partitions en complexere windowfuncties worden later uitgewerkt.
+
+```{python}
+#| label: sorteer-per-kanaal
+per_kanaal_pd = orders_pd.copy()
+per_kanaal_pd["rang_in_kanaal"] = per_kanaal_pd.groupby("kanaal")["bedrag_eur"].rank(method="dense", ascending=False).astype("Int64")
+per_kanaal_pl = orders_pl.with_columns(pl.col("bedrag_eur").rank(method="dense", descending=True).over("kanaal").alias("rang_in_kanaal"))
+assert per_kanaal_pd.loc[1, "rang_in_kanaal"] == 1
+assert per_kanaal_pl["rang_in_kanaal"][1] == 1
+```
+
+## Orderregelrang versus bestellingsrang
+
+Een bestelling kan meerdere orderregels bevatten. De grootste **orderregel** is dus niet noodzakelijk de grootste **bestelling**. Voor een rangschikking van bestellingen moeten bedragen eerst op bestellingsniveau worden samengevat, met een expliciet beleid voor ontbrekende bedragen.
+
+```{python}
+#| label: sorteer-bestellingen
+# Alleen de som van bekende orderregelbedragen: geen gevalideerde orderomzet.
+bestellingen = orders_pd.groupby("order_id", as_index=False)["bedrag_eur"].sum(min_count=1)
+bestellingen = bestellingen.sort_values(["bedrag_eur", "order_id"], ascending=[False, True])
+assert bestellingen.iloc[0]["order_id"] == "000501"
+assert int(bestellingen.iloc[0]["bedrag_eur"]) == 320
+print(bestellingen.to_string(index=False))
+```
+
+Hier wordt de grain bewust gewijzigd van orderregel naar bestelling. Dat is een **aggregatie**, geen sortering. De uitgebreide behandeling volgt in *Aggregaties* en *Groeperen*.
+
+## Controleer de uitkomst
+
+Sorteren hoort geen records te verwijderen of toe te voegen. Een Top-N-selectie doet dat juist wel. Controleer daarom bij sortering de aantallen en de samengestelde sleutels.
+
+```{python}
+#| label: sorteer-controle
+sleutel = ["order_id", "line_number"]
+assert len(pd_aflopend) == len(orders_pd)
+assert set(map(tuple, pd_aflopend[sleutel].to_numpy())) == set(map(tuple, orders_pd[sleutel].to_numpy()))
+assert not pd_aflopend.duplicated(sleutel).any()
+con.close()
+print("Sortering gecontroleerd: alle orderregels behouden.")
+```
+
+## Veelgemaakte fouten
+
+- **Sortering zonder tie-breaker als deterministisch beschouwen.** Gelijke waarden kunnen anders verschijnen.
+- **Een Top-N als inclusief gelijke grenswaarden interpreteren.** `LIMIT N` geeft maximaal N rijen.
+- **Nullwaarden stilzwijgend bovenaan of onderaan laten staan.** Maak de keuze expliciet.
+- **Een rangnummer als unieke zakelijke sleutel gebruiken.** De orderregelsleutel blijft (`order_id`, `line_number`).
+- **Orderregels en bestellingen verwarren.** Een ranking op regelniveau beantwoordt een andere vraag.
+- **Een rankingfunctie gebruiken zonder de definitie van ties vast te leggen.** `dense`, `min` en `row_number` betekenen niet hetzelfde.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Sorteren en Rangordes"}
+- **Definieer eerst wat wordt gerangschikt:** orderregels, bestellingen of klanten.
+- **Gebruik expliciete secundaire sorteersleutels** voor reproduceerbare uitvoer.
+- **Leg het beleid voor ties en nullwaarden vast** vóór Top-N of ranking.
+- **Controleer dat sorteren geen records verandert** en dat de samengestelde sleutel intact blijft.
+- **Scheid sortering, aggregatie en ranking** in de uitleg en code.
+:::
+
+## Samenvatting
+
+Sorteren bepaalt een volgorde, Top-N selecteert een beperkt aantal rijen en rangfuncties kennen posities toe volgens een gekozen definitie. Gelijke waarden, ontbrekende bedragen en de grain bepalen hoe resultaten moeten worden geïnterpreteerd. Pandas, Polars en DuckDB bieden hiervoor verschillende API's, maar dezelfde zakelijke afspraken zijn nodig. In het volgende hoofdstuk, **Kolommen Maken**, bouwen we afgeleide velden op basis van bestaande waarden.
+
+## Bronnen
+
+- [Pandas: sorteren en rangschikken](https://pandas.pydata.org/docs/user_guide/basics.html)
+- [Pandas: DataFrame.rank](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.rank.html)
+- [Polars: sorteren](https://docs.pola.rs/user-guide/expressions/basic-operations/)
+- [Polars: Expr.rank](https://docs.pola.rs/api/python/stable/reference/expressions/api/polars.Expr.rank.html)
+- [DuckDB: ORDER BY](https://duckdb.org/docs/stable/sql/query_syntax/orderby.html)
+- [DuckDB: windowfuncties](https://duckdb.org/docs/stable/sql/functions/window_functions.html)

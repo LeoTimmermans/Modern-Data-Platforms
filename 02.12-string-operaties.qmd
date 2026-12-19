@@ -1,0 +1,238 @@
+---
+title: "String Operaties"
+subtitle: "Tekst opschonen, herkennen en veilig transformeren"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Waarom tekstnormalisatie een inhoudelijke keuze is
+
+Een retailer ontvangt productomschrijvingen met wisselende hoofdletters, spaties en artikelcodes. Een teksttransformatie kan zoeken en vergelijken eenvoudiger maken, maar mag niet ongemerkt identificaties of betekenis veranderen. Na *Data Herstructureren* werken we daarom met de inhoud van tekstkolommen: opschonen, patronen herkennen, onderdelen extraheren en resultaten controleren.
+
+De grain blijft **één rij per orderregel**, met sleutel (`order_id`, `line_number`). De voorbeelden gebruiken Pandas, Polars en DuckDB. We bewaren bronwaarden en maken afgeleide kolommen, zodat het effect van iedere bewerking herleidbaar blijft.
+
+## Fictieve orderregels
+
+::: {.callout-note title="Over de oefendata"}
+De vijf orderregels zijn **handmatig samengestelde fictieve gegevens**; er is geen toeval of seed. De productomschrijvingen bevatten bewust overtollige spaties, gemengde hoofdletters en een accent. Artikelcodes bevatten een vast voorvoegsel en één ongeldige code. Eén opmerking ontbreekt en één is leeg. De data demonstreren tekstbewerking en validatie, niet de kwaliteit van een echte bron of een gemeten prestatieverschil.
+:::
+
+```{python}
+#| label: string-bron
+import pandas as pd
+import polars as pl
+import duckdb
+
+bron = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504"],
+    "line_number": [1, 2, 1, 1, 1],
+    "product_code": ["SKU-101", "SKU-102", "SKU-103", "ongeldig", "SKU-104"],
+    "omschrijving": ["  Rode Jas ", "blauwe broek", "CAFÉ MOK", "  groene jas  ", "Witte MOK"],
+    "opmerking": [None, "", "cadeau", "  spoed  ", "retour"],
+}
+regels_pd = pd.DataFrame(bron).astype({
+    "order_id": "string", "product_code": "string",
+    "omschrijving": "string", "opmerking": "string"
+})
+regels_pl = pl.from_pandas(regels_pd)
+sleutel = ["order_id", "line_number"]
+assert not regels_pd.duplicated(sleutel).any()
+print(regels_pd.to_string(index=False))
+```
+
+## Spaties en hoofdletters normaliseren
+
+Met `strip()` verwijderen we spaties aan het begin en einde; `lower()` maakt de schrijfwijze consistent. De ruwe omschrijving blijft behouden. Dit is een **zoek- of presentatievariant**, geen wijziging van de officiële productnaam.
+
+```{python}
+#| label: string-normaliseren
+schoon_pd = regels_pd.assign(
+    omschrijving_norm=lambda d: d["omschrijving"].str.strip().str.lower()
+)
+schoon_pl = regels_pl.with_columns(
+    pl.col("omschrijving").str.strip_chars().str.to_lowercase().alias("omschrijving_norm")
+)
+assert schoon_pd["omschrijving_norm"].tolist() == schoon_pl["omschrijving_norm"].to_list()
+assert schoon_pd.loc[0, "omschrijving_norm"] == "rode jas"
+```
+
+Het accent in `CAFÉ MOK` blijft behouden. Accenten verwijderen of Unicode normaliseren vraagt een afzonderlijke bronafspraak: verschillende schrijfwijzen zijn niet automatisch dezelfde productidentiteit.
+
+## Lege tekst, spaties en nullwaarden
+
+Een lege string is niet hetzelfde als een ontbrekende waarde. Ook een veld met uitsluitend spaties kan na opschonen leeg worden. We rapporteren beide situaties apart en veranderen de bronkolom niet.
+
+```{python}
+#| label: string-leeg
+controle_pd = regels_pd.assign(
+    opmerking_schoon=lambda d: d["opmerking"].str.strip(),
+    opmerking_ontbreekt=lambda d: d["opmerking"].isna(),
+)
+controle_pl = regels_pl.with_columns(
+    pl.col("opmerking").str.strip_chars().alias("opmerking_schoon"),
+    pl.col("opmerking").is_null().alias("opmerking_ontbreekt"),
+)
+assert int(controle_pd["opmerking_ontbreekt"].sum()) == 1
+assert int(controle_pd["opmerking_schoon"].eq("").sum()) == 1
+assert controle_pl["opmerking_ontbreekt"].sum() == 1
+```
+
+Een lege opmerking is in deze oefencase toegestaan. Of lege strings naar null moeten worden omgezet, hangt af van het datacontract.
+
+## Zoeken naar letterlijke tekst
+
+We willen de regels herkennen waarvan de genormaliseerde omschrijving `jas` bevat. Hier is `jas` een **letterlijke substring**, geen reguliere expressie. Dat onderscheid is belangrijk wanneer een zoekterm tekens als `.` of `+` bevat.
+
+```{python}
+#| label: string-zoeken
+jas_pd = schoon_pd["omschrijving_norm"].str.contains("jas", regex=False, na=False)
+jas_pl = schoon_pl.select(pl.col("omschrijving_norm").str.contains("jas", literal=True)).to_series()
+assert int(jas_pd.sum()) == int(jas_pl.sum()) == 2
+```
+
+Een substringmatch is geen volledige productclassificatie. Een woord kan ook onderdeel zijn van een langere term; voor productieclassificatie is een expliciete woordenlijst of regelset nodig.
+
+## Reguliere expressies: codes valideren
+
+Een **reguliere expressie** (regex) beschrijft een patroon. De oefencodes volgen `SKU-` met precies drie cijfers. Met `^` en `$` controleren we de hele waarde. Dit is alleen een syntactische controle: een correct gevormde code hoeft niet in de productcatalogus te bestaan.
+
+```{python}
+#| label: string-regex
+patroon = r"^SKU-[0-9]{3}$"
+geldig_pd = regels_pd["product_code"].str.fullmatch(patroon).fillna(False)
+geldig_pl = regels_pl.select(pl.col("product_code").str.contains(patroon)).to_series()
+assert geldig_pd.tolist() == geldig_pl.to_list()
+assert int(geldig_pd.sum()) == 4
+```
+
+De regex gebruikt bewust `[0-9]` voor ASCII-cijfers. De betekenis van `\d` kan tussen regex-engines verschillen. Voor complexere patronen moet de compatibiliteit expliciet worden gecontroleerd.
+
+## Tekst extraheren en vervangen
+
+Met een capturegroep halen we de drie cijfers uit geldige artikelcodes. Ongeldige waarden leveren een ontbrekende extractie op; we maken daar niet stilzwijgend een product-ID van.
+
+```{python}
+#| label: string-extractie
+extractie_pd = regels_pd.assign(
+    code_nummer=lambda d: d["product_code"].str.extract(r"^SKU-([0-9]{3})$", expand=False)
+)
+extractie_pl = regels_pl.with_columns(
+    pl.col("product_code").str.extract(r"^SKU-([0-9]{3})$", 1).alias("code_nummer")
+)
+assert extractie_pd["code_nummer"].tolist()[:3] == extractie_pl["code_nummer"].to_list()[:3]
+assert pd.isna(extractie_pd.loc[3, "code_nummer"])
+```
+
+Voor een gecontroleerde vervanging kunnen we een bekend voorvoegsel verwijderen. We gebruiken een geankerd patroon, zodat alleen het begin van de code wordt aangepast.
+
+```{python}
+#| label: string-vervangen
+zonder_prefix_pd = regels_pd["product_code"].str.replace(r"^SKU-", "", regex=True)
+zonder_prefix_pl = regels_pl.select(
+    pl.col("product_code").str.replace(r"^SKU-", "").alias("zonder_prefix")
+).to_series()
+assert zonder_prefix_pd.tolist() == zonder_prefix_pl.to_list()
+```
+
+## Tekst splitsen en samenvoegen
+
+Splitsen is handig wanneer een veld meerdere logisch onderscheiden onderdelen bevat. We gebruiken een apart, gecontroleerd voorbeeld met een samengestelde labelwaarde. Voor productnamen is splitsen op een spatie meestal niet voldoende: namen kunnen meerdere woorden bevatten.
+
+```{python}
+#| label: string-splitsen
+labels_pd = pd.DataFrame({"label": ["NL|web", "BE|winkel"]}).astype("string")
+labels_pl = pl.DataFrame({"label": ["NL|web", "BE|winkel"]})
+labels_pd["land"] = labels_pd["label"].str.split("|").str[0]
+labels_pd["kanaal"] = labels_pd["label"].str.split("|").str[1]
+labels_pl = labels_pl.with_columns(
+    pl.col("label").str.split("|").list.get(0).alias("land"),
+    pl.col("label").str.split("|").list.get(1).alias("kanaal"),
+)
+assert labels_pd["land"].tolist() == labels_pl["land"].to_list()
+assert labels_pd["kanaal"].tolist() == labels_pl["kanaal"].to_list()
+```
+
+## Dezelfde bewerkingen in DuckDB
+
+SQL biedt onder meer `TRIM`, `LOWER`, `regexp_matches`, `regexp_extract` en `regexp_replace`. We gebruiken dezelfde brondata en vergelijken de uitkomsten op de orderregelsleutel.
+
+```{python}
+#| label: string-duckdb
+con = duckdb.connect(database=":memory:")
+con.register("orderregels", regels_pd)
+resultaat_sql = con.execute("""
+    SELECT order_id, line_number,
+           lower(trim(omschrijving)) AS omschrijving_norm,
+           regexp_matches(product_code, '^SKU-[0-9]{3}$') AS code_geldig,
+           nullif(regexp_extract(product_code, '^SKU-([0-9]{3})$', 1), '') AS code_nummer
+    FROM orderregels
+    ORDER BY order_id, line_number
+""").df()
+assert len(resultaat_sql) == len(regels_pd)
+assert int(resultaat_sql["code_geldig"].sum()) == 4
+assert resultaat_sql["omschrijving_norm"].tolist() == schoon_pd["omschrijving_norm"].tolist()
+print(resultaat_sql.to_string(index=False))
+con.close()
+```
+
+De drie engines bieden vergelijkbare bewerkingen, maar hun regex-implementaties en nullsemantiek hoeven niet voor elk patroon identiek te zijn. Houd gedeelde regels daarom zo eenvoudig mogelijk en test ze op dezelfde invoer.
+
+## Lazy teksttransformaties
+
+Polars-expressies kunnen ook in een lazy plan worden gebruikt. Het voorbeeld demonstreert de API; omdat de data al in het geheugen staan, trekken we geen conclusies over I/O of prestaties.
+
+```{python}
+#| label: string-lazy
+lazy_resultaat = regels_pl.lazy().with_columns(
+    pl.col("omschrijving").str.strip_chars().str.to_lowercase().alias("omschrijving_norm")
+).collect()
+assert lazy_resultaat.height == regels_pl.height
+assert lazy_resultaat["omschrijving_norm"].to_list() == schoon_pd["omschrijving_norm"].tolist()
+```
+
+## Controleer betekenis en grain
+
+Rijgewijze tekstbewerkingen mogen de orderregels niet verdubbelen of verwijderen. Daarnaast vergelijken we bewust de ruwe en afgeleide waarden. Een geslaagde regexmatch betekent alleen dat de **vorm** klopt, niet dat de code in een referentietabel voorkomt.
+
+```{python}
+#| label: string-controle
+assert len(schoon_pd) == len(regels_pd) == 5
+assert not schoon_pd.duplicated(sleutel).any()
+assert schoon_pd["omschrijving"].equals(regels_pd["omschrijving"])
+assert int(geldig_pd.sum()) == 4
+print("Teksttransformaties gecontroleerd; bronwaarden en grain behouden.")
+```
+
+## Veelgemaakte fouten
+
+- **Bronwaarden overschrijven zonder herleidbaarheid.** Bewaar ruwe en genormaliseerde tekst apart.
+- **Lege strings en nullwaarden gelijkstellen.** Controleer hun betekenis per veld.
+- **Een regex als universeel uitwisselbaar beschouwen.** Engines kunnen verschillende regexmogelijkheden hebben.
+- **Een geldige codevorm verwarren met een bestaand product.** Valideer referenties afzonderlijk.
+- **Hoofdletters of accenten verwijderen zonder bronafspraak.** Normalisatie kan betekenis beïnvloeden.
+- **Een substringmatch als volledige classificatie presenteren.** Het resultaat is slechts een eenvoudige zoekregel.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor String Operaties"}
+- **Definieer eerst de zakelijke betekenis van de tekstkolom** en welke normalisatie is toegestaan.
+- **Behoud ruwe waarden** naast afgeleide zoek- of rapportagevelden.
+- **Maak onderscheid tussen letterlijke tekst en regexpatronen.**
+- **Test randgevallen**, zoals null, lege tekst, accenten en ongeldige codes.
+- **Controleer de volledige orderregelsleutel** na rijgewijze bewerkingen.
+- **Gebruik regexvalidatie niet als vervanging voor referentiële integriteit.**
+:::
+
+## Samenvatting
+
+Tekstbewerkingen maken gegevens beter doorzoekbaar en controleerbaar, maar zijn niet betekenisvrij. We hebben spaties en hoofdletters genormaliseerd, null en lege tekst onderscheiden, letterlijke patronen gezocht, artikelcodes met regex gecontroleerd en onderdelen geëxtraheerd. Pandas, Polars en DuckDB laten dezelfde concepten zien via verschillende API's. De belangrijkste afspraak blijft: **bewaar de bron, leg de normalisatieregel vast en controleer de uitkomst**. In het volgende hoofdstuk, **Datum en Tijd Operaties**, passen we dezelfde zorgvuldigheid toe op tijdswaarden.
+
+## Bronnen
+
+- [Pandas: Working with text data](https://pandas.pydata.org/docs/user_guide/text.html)
+- [Polars: Strings](https://docs.pola.rs/user-guide/expressions/strings/)
+- [DuckDB: Text functions](https://duckdb.org/docs/stable/sql/functions/text.html)
+- [DuckDB: Regular expressions](https://duckdb.org/docs/stable/sql/functions/regular_expressions.html)

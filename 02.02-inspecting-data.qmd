@@ -1,433 +1,254 @@
 ---
 title: "Data Inspecteren"
+subtitle: "Van ingelezen tabel naar een onderbouwde kwaliteitsbeoordeling"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+## Een geslaagde import is nog geen betrouwbare dataset
 
-Voordat je data gaat transformeren of analyseren is het belangrijk om inzicht te krijgen in de inhoud van een dataset.
+De retailer heeft orderregels geladen. De bestanden konden zonder foutmelding worden gelezen, maar daarmee weten we nog niet of de gegevens bruikbaar zijn. Zijn **orderregels volgens hun samengestelde sleutel** uniek? Ontbreken bedragen? Komen er onverwachte verkoopkanalen voor? En betekent een rij werkelijk één orderregel?
 
-Typische vragen zijn:
+In **Data Laden** controleerden we vooral of de bron volgens het verwachte schema kon worden gelezen. Hier onderzoeken we systematisch **wat de dataset bevat en waar nader onderzoek nodig is**. Inspectie is een diagnose, geen automatische schoonmaakactie. We veranderen of verwijderen dus nog geen records.
 
-- Hoe groot is de dataset?
-- Welke kolommen zijn aanwezig?
-- Welke datatypes worden gebruikt?
-- Zijn er missende waarden?
-- Zijn er duplicaten?
-- Hoe ziet de verdeling van de data eruit?
+## Een kleine dataset met bewust ingebouwde problemen
 
-Dit hoofdstuk bevat de meest gebruikte inspectie-operaties in Pandas en Polars.
+We gebruiken een zelfstandig uitvoerbaar miniatuurvoorbeeld, zodat dit hoofdstuk ook los van het vorige kan worden gerenderd. De kolommen en zakelijke betekenis sluiten aan op de eerdere retailcase: één rij is bedoeld als één orderregel. **De samengestelde sleutel is (`order_id`, `line_number`); een bestelling kan meerdere orderregels bevatten.** `customer_id` verwijst naar de klant en identificeert geen orderregel.
 
-## Eerste Verkenning
+::: {.callout-note title="Over de oefendata"}
+De zes records zijn **handmatig samengestelde fictieve orderregels**. Ze bevatten bewust één ontbrekend bedrag, **twee verschillende regels bij dezelfde bestelling én een werkelijk dubbele orderregel**, een onverwachte kanaalwaarde en een negatief bedrag. Het negatieve bedrag is niet automatisch fout: het zou bijvoorbeeld een correctie kunnen voorstellen, maar dat is zonder bronafspraak onbekend. De dataset is geen representatieve steekproef en ondersteunt geen conclusies over werkelijke klanten of omzetverdelingen.
+:::
 
-### Dataset bekijken
+```{python}
+#| label: inspectie-oefendata
+import pandas as pd
+import polars as pl
+import duckdb
 
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Eerste 5 rijen | `df.head()` | `df.head()` |
-| Eerste 10 rijen | `df.head(10)` | `df.head(10)` |
-| Laatste 5 rijen | `df.tail()` | `df.tail()` |
-| Laatste 10 rijen | `df.tail(10)` | `df.tail(10)` |
-| Willekeurige steekproef | `df.sample(10)` | `df.sample(10)` |
-| 1% sample | `df.sample(frac=0.01)` | `df.sample(fraction=0.01)` |
+# Order-ID's zijn tekst om voorloopnullen te behouden.
+# line_number onderscheidt regels binnen één bestelling.
+# Nullable Int64 bewaart een ontbrekend bedrag zonder het als nul te behandelen.
+regels = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504", "000502"],
+    "line_number": [1, 2, 1, 1, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003", "1002", "1002"],
+    "order_date": ["2026-01-05", "2026-01-05", "2026-01-06", "2026-01-07", "2026-01-07", "2026-01-06"],
+    "bedrag_eur": [120, 85, 200, None, -40, 200],
+    "kanaal": ["web", "web", "winkel", "web", "partner", "winkel"],
+}
+orders_pd = pd.DataFrame(regels).astype({
+    "order_id": "string", "customer_id": "string", "bedrag_eur": "Int64"
+})
+orders_pd["order_date"] = pd.to_datetime(orders_pd["order_date"], format="%Y-%m-%d")
+orders_pl = pl.from_pandas(orders_pd)
 
-#### Aanbevolen werkwijze
-
-Begin vrijwel altijd met:
-
-```python
-df.head()
+print(orders_pd.to_string(index=False))
 ```
 
-om direct te controleren:
+Deze dataset is bewust **niet** identiek aan de vijf records uit het vorige hoofdstuk. We gebruiken dezelfde velddefinities, **met `line_number` als onderdeel van de orderregelsleutel**, maar voegen problemen toe die we kunnen herkennen en bespreken. Dat onderscheid voorkomt dat de lezer twee verschillende oefenbestanden als één productiebron beschouwt.
 
-- zijn de kolommen correct geladen?
-- zijn de datatypes plausibel?
-- ziet de data eruit zoals verwacht?
+## Eerst de vorm en de kolommen
 
----
+Een eerste inspectie geeft antwoord op drie vragen: hoeveel records zijn er, welke velden bestaan er en hoe zien enkele waarden eruit? `head()` en `tail()` tonen slechts een uitsnede; ze zijn geen kwaliteitsgarantie.
 
-## Dataset Grootte
+```{python}
+#| label: inspectie-eerste-blik
+print("Pandas-vorm:", orders_pd.shape)
+print("Pandas-kolommen:", orders_pd.columns.tolist())
+print(orders_pd.head(3).to_string(index=False))
 
-### Omvang van de dataset
+print("Polars-vorm:", orders_pl.shape)
+print("Polars-schema:", orders_pl.schema)
+print(orders_pl.tail(2))
 
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Dimensies | `df.shape` | `df.shape` |
-| Aantal rijen | `len(df)` | `df.height` |
-| Aantal kolommen | `len(df.columns)` | `df.width` |
-
-#### Voorbeeld
-
-```python
-df.shape
+assert orders_pd.shape == orders_pl.shape == (6, 6)
 ```
 
-Resultaat:
+Bij grotere datasets is het niet verstandig om alle records af te drukken. Een beperkte weergave houdt de uitvoer leesbaar. Een steekproef kan nuttig zijn, maar een toevallige selectie hoeft zeldzame fouten niet te bevatten.
 
-```text
-(1000000, 25)
+## Datatypes zijn onderdeel van de betekenis
+
+Een ID is geen meetwaarde, ook wanneer het uitsluitend cijfers bevat. Een datum als tekst heeft andere mogelijkheden dan een datumtype. En een ontbrekend bedrag mag niet stilzwijgend worden omgezet naar nul. **`line_number` is hier een geheel getal, maar heeft betekenis als onderdeel van de samengestelde sleutel.**
+
+```{python}
+#| label: inspectie-datatypes
+print("Pandas-datatypes:")
+print(orders_pd.dtypes.to_string())
+print("Polars-datatypes:")
+print(orders_pl.schema)
+
+assert orders_pd.loc[0, "order_id"] == "000501"
+assert str(orders_pd["order_date"].dtype).startswith("datetime64")
+assert pd.api.types.is_integer_dtype(orders_pd["line_number"])
 ```
 
-Betekenis:
+De precieze typebenamingen verschillen per engine. Wat telt is dat de zakelijke betekenis behouden blijft. Controleer vooral ID's, datums, geldbedragen en categorische velden voordat je verdere bewerkingen uitvoert.
 
-- 1.000.000 rijen
-- 25 kolommen
+## Ontbrekende waarden herkennen
 
-#### Verschil
+In de oefendata ontbreekt één bedrag. In Pandas gebruiken we `isna()`; in Polars `null_count()`. Een `null` is iets anders dan nul. Bij floating-pointgegevens moet daarnaast onderscheid worden gemaakt tussen `NaN` en ontbrekende waarden, vooral wanneer data tussen engines wordt uitgewisseld.
 
-Polars bewaart het aantal rijen expliciet:
+```{python}
+#| label: inspectie-nullwaarden
+nulls_pd = orders_pd.isna().sum()
+nulls_pl = orders_pl.null_count()
+print("Ontbrekende waarden in Pandas:")
+print(nulls_pd.to_string())
+print("Ontbrekende waarden in Polars:")
+print(nulls_pl)
 
-```python
-df.height
+assert int(nulls_pd["bedrag_eur"]) == 1
+assert orders_pl["bedrag_eur"].null_count() == 1
 ```
 
-wat vaak iets duidelijker leesbaar is.
+Een telling vertelt **hoeveel** waarden ontbreken, niet **waarom**. Voor de ontbrekende omzet is bijvoorbeeld nog onbekend of het om een onvoltooide bestelling, een exportfout of een niet-toepasselijke waarde gaat. Die betekenis bepaalt de latere behandeling.
 
----
+## Duplicaten: volledige rijen of zakelijke sleutels?
 
-## Kolommen Inspecteren
+Een veelgemaakte fout is om uitsluitend op volledig identieke rijen te controleren. **In ons orderregelmodel is `order_id` niet uniek: bestelling `000501` bevat twee verschillende regels. De combinatie (`order_id`, `line_number`) moet wél uniek zijn.** We controleren daarom volledige rijen, herhaalde ordernummers én de samengestelde sleutel.
 
-### Werken met kolomnamen
+```{python}
+#| label: inspectie-duplicaten
+sleutel = ["order_id", "line_number"]
+volledige_dubbelen = int(orders_pd.duplicated().sum())
+order_id_herhalingen = int(orders_pd.duplicated(subset=["order_id"]).sum())
+sleutel_dubbelen = int(orders_pd.duplicated(subset=sleutel).sum())
 
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Alle kolommen | `df.columns` | `df.columns` |
-| Als lijst | `list(df.columns)` | `df.columns` |
-| Kolom aanwezig? | `"sales" in df.columns` | `"sales" in df.columns` |
-| Kolommen sorteren | `sorted(df.columns)` | `sorted(df.columns)` |
+print("Volledig dubbele rijen:", volledige_dubbelen)
+print("Extra rijen met herhaalde order-ID (niet automatisch fout):", order_id_herhalingen)
+print("Extra rijen met herhaalde orderregelsleutel:", sleutel_dubbelen)
+print(orders_pd.loc[orders_pd.duplicated(subset=sleutel, keep=False)].to_string(index=False))
 
-#### Praktijkvoorbeeld
-
-Controleer altijd of verwachte kolommen aanwezig zijn:
-
-```python
-required_columns = [
-    "customer",
-    "sales",
-    "country"
-]
+print("Polars: herhaalde samengestelde sleutels:")
+print(orders_pl.filter(pl.struct(sleutel).is_duplicated()))
+assert (volledige_dubbelen, order_id_herhalingen, sleutel_dubbelen) == (1, 2, 1)
 ```
 
----
+**De twee regels van bestelling `000501` zijn geen duplicaten:** hun regelnummers verschillen. De herhaalde combinatie (`000502`, `1`) verdient wel onderzoek. In andere datasets kunnen rijen dezelfde samengestelde sleutel hebben terwijl andere velden verschillen. Verwijder niet automatisch een van de records: eerst moet duidelijk zijn of het om een dubbele export, een correctie of een onjuist gekozen sleutel gaat.
 
-## Datatypes
+## Categorieën en opvallende waarden
 
-### Datatypes inspecteren
+Voor een verkoopkanaal verwachten we bijvoorbeeld `web` of `winkel`. De waarde `partner` verdient onderzoek, maar is niet per definitie fout. Een frequentietelling laat zien welke waarden voorkomen.
 
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Datatypes tonen | `df.dtypes` | `df.dtypes` |
-| Schema tonen | `df.dtypes` | `df.schema` |
-| Datatype kolom | `df["sales"].dtype` | `df.schema["sales"]` |
+```{python}
+#| label: inspectie-categorieen
+print("Pandas-frequenties:")
+print(orders_pd["kanaal"].value_counts(dropna=False).to_string())
+print("Polars-frequenties:")
+print(orders_pl.group_by("kanaal").len().sort("kanaal"))
 
-#### Waarom belangrijk?
-
-Datatypes bepalen:
-
-- prestaties;
-- geheugengebruik;
-- beschikbare functies;
-- correcte berekeningen.
-
-#### Veelvoorkomende fout
-
-Een numerieke kolom wordt ingelezen als string:
-
-```text
-"100"
-"250"
-"300"
+verwachte_kanalen = {"web", "winkel"}
+onverwacht = set(orders_pd["kanaal"].dropna()) - verwachte_kanalen
+print("Nog te beoordelen kanalen:", sorted(onverwacht))
+assert onverwacht == {"partner"}
 ```
 
-in plaats van:
+De juiste actie is niet om `partner` meteen te verwijderen. Mogelijk is het een legitiem nieuw kanaal. De inspectie levert een concrete vraag op voor de bronhouder of voor het datacontract.
 
-```text
-100
-250
-300
+## Beschrijvende statistiek zonder schijnzekerheid
+
+Minimum, maximum, gemiddelde en mediaan kunnen opvallende waarden zichtbaar maken. Ze verklaren niet vanzelf waarom een waarde afwijkt. Bij slechts zes regels en één ontbrekend bedrag is een statistisch profiel vooral een **controlehulpmiddel**.
+
+```{python}
+#| label: inspectie-statistieken
+print("Pandas-beschrijving van bekende bedragen:")
+print(orders_pd["bedrag_eur"].describe().to_string())
+print("Polars-beschrijving:")
+print(orders_pl.select("bedrag_eur").describe())
+
+negatieve_bedragen = int((orders_pd["bedrag_eur"] < 0).sum())
+print("Negatieve bekende bedragen:", negatieve_bedragen)
+assert negatieve_bedragen == 1
 ```
 
-Daardoor werken aggregaties niet goed.
+Het negatieve bedrag kan een retour of correctie zijn, maar daarvoor ontbreekt context. We labelen het daarom als **te onderzoeken**, niet als bewezen fout. De uitgebreide statistische analyse en visualisatie volgen in Deel IV.
 
----
+## Inspectie met SQL in DuckDB
 
-## Dataset Samenvatting
+Ook SQL kan een compact kwaliteitsprofiel opleveren. We registreren de Pandas-DataFrame als invoerrelatie en gebruiken expliciete aggregaties. Zo hoeft het volledige resultaat niet te worden afgedrukt.
 
-### Algemene datasetinformatie
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Dataset-overzicht | `df.info()` | `df.glimpse()` |
-| Beschrijvende statistiek | `df.describe()` | `df.describe()` |
-
-#### Pandas
-
-```python
-df.info()
+```{python}
+#| label: inspectie-duckdb
+con = duckdb.connect(database=":memory:")
+con.register("orders", orders_pd)
+profiel = con.execute("""
+    SELECT
+        COUNT(*) AS aantal_rijen,
+        COUNT(DISTINCT order_id) AS unieke_bestellingen,
+        COUNT(DISTINCT (order_id, line_number)) AS unieke_orderregels,
+        COUNT(*) - COUNT(bedrag_eur) AS ontbrekende_bedragen,
+        SUM(CASE WHEN bedrag_eur < 0 THEN 1 ELSE 0 END) AS negatieve_bedragen
+    FROM orders
+""").df()
+print(profiel.to_string(index=False))
+assert profiel.loc[0, "aantal_rijen"] == 6
+assert profiel.loc[0, "unieke_bestellingen"] == 4
+assert profiel.loc[0, "unieke_orderregels"] == 5
+assert profiel.loc[0, "ontbrekende_bedragen"] == 1
+con.close()
 ```
 
-Geeft inzicht in:
+De SQL-controle beantwoordt dezelfde inhoudelijke vragen als de DataFrame-controles. Het doel is niet om een winnaar aan te wijzen, maar om de kwaliteitseisen onafhankelijk van de gekozen interface te formuleren. **Er zijn vier bestellingen en vijf unieke orderregelsleutels in zes bronrecords.**
 
-- aantal rijen
-- datatypes
-- nullwaarden
-- geheugengebruik
+## Geheugengebruik: een eerste indicatie
 
-#### Polars
+Pandas en Polars bieden functies om het geheugengebruik van een DataFrame te schatten. Die waarden zijn **niet automatisch rechtstreeks vergelijkbaar**: implementaties tellen interne buffers, gedeelde gegevens en Python-objecten niet noodzakelijk op dezelfde manier mee.
 
-```python
-df.glimpse()
+```{python}
+#| label: inspectie-geheugen
+pandas_bytes = int(orders_pd.memory_usage(index=True, deep=True).sum())
+polars_bytes = int(orders_pl.estimated_size())
+print("Pandas, gerapporteerde bytes:", pandas_bytes)
+print("Polars, geschatte bytes:", polars_bytes)
 ```
 
-Geeft daarnaast vaak direct voorbeeldwaarden weer.
+Dit is een diagnostische momentopname, geen benchmark. Systematische geheugentuning en prestatiemetingen behandelen we in Deel V.
 
-#### Waarom handig?
+## Van bevinding naar vervolgactie
 
-Voor snelle exploratie is `glimpse()` bijzonder nuttig.
+De inspectie levert vier concrete vragen op:
 
----
+| Bevinding | Interpretatie | Vervolgactie |
+|---|---|---|
+| Eén ontbrekend bedrag | Onbekende waarde, niet automatisch nul | Brondefinitie en oorzaak onderzoeken |
+| **Herhaalde (`order_id`, `line_number`)** | Mogelijk dubbel record of verkeerde sleuteldefinitie; **een herhaald `order_id` met een ander regelnummer is normaal** | Grain en sleutelafspraak verifiëren |
+| Kanaal `partner` | Afwijking van de huidige verwachte lijst | Toegestane waarden afstemmen |
+| Eén negatief bedrag | Mogelijke correctie of retour | Zakelijke betekenis vastleggen |
 
-## Beschrijvende Statistieken
+Dit onderscheid is belangrijk: **inspecteren signaleert, valideren toetst aan een expliciete regel en corrigeren verandert gegevens**. De eerste twee kunnen in een analyse beginnen; productiecontroles en quality gates worden in Deel III verder uitgewerkt.
 
-### Numerieke Analyse
+## Veelgemaakte fouten
 
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Gemiddelde | `mean()` | `mean()` |
-| Som | `sum()` | `sum()` |
-| Minimum | `min()` | `min()` |
-| Maximum | `max()` | `max()` |
-| Mediaan | `median()` | `median()` |
-| Standaarddeviatie | `std()` | `std()` |
-| Variantie | `var()` | `var()` |
-| Quantiel | `quantile()` | `quantile()` |
-
-#### Voorbeeld
-
-```python
-df["sales"].mean()
-```
-
-Of:
-
-```python
-df["sales"].median()
-```
-
-#### Wanneer median gebruiken?
-
-Bij uitschieters is de mediaan vaak betrouwbaarder dan het gemiddelde.
-
----
-
-## Unieke Waarden
-
-### Categorische Analyse
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Unieke waarden | `unique()` | `unique()` |
-| Aantal unieke waarden | `nunique()` | `n_unique()` |
-| Frequentietelling | `value_counts()` | `value_counts()` |
-
-#### Voorbeeld
-
-```python
-df["country"].value_counts()
-```
-
-Resultaat:
-
-```text
-NL    50000
-BE    20000
-DE    15000
-```
-
-#### Gebruik
-
-Zeer nuttig voor:
-
-- categorische data
-- kwaliteitscontrole
-- segmentatie
-
----
-
-## Missing Values
-
-### Null-analyse
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Null count per kolom | `df.isnull().sum()` | `df.null_count()` |
-| Heeft nulls? | `df.isnull().any()` | `df.null_count()` |
-| Totaal nulls | `df.isnull().sum().sum()` | `df.null_count().sum_horizontal()` |
-
-#### Belang
-
-Nullwaarden zijn één van de belangrijkste oorzaken van fouten in analyses.
-
-Controleer altijd:
-
-```python
-df.null_count()
-```
-
-of:
-
-```python
-df.isnull().sum()
-```
-
-direct na het laden.
-
----
-
-## Duplicaten
-
-### Controleren op dubbele records
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Duplicaten tellen | `df.duplicated().sum()` | `df.is_duplicated().sum()` |
-| Duplicaten tonen | `df[df.duplicated()]` | `df.filter(df.is_duplicated())` |
-| Duplicaten verwijderen | `drop_duplicates()` | `unique()` |
-
-#### Waarom belangrijk?
-
-Duplicaten kunnen:
-
-- aggregaties verstoren;
-- omzet verdubbelen;
-- statistieken vertekenen.
-
----
-
-## Geheugengebruik
-
-### Memory Profiling
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Geheugen analyse | `memory_usage()` | `estimated_size()` |
-| Totale grootte | `memory_usage().sum()` | `estimated_size()` |
-
-#### Pandas
-
-```python
-df.memory_usage(
-    deep=True
-)
-```
-
-#### Polars
-
-```python
-df.estimated_size()
-```
-
-#### Gebruik
-
-Handig voor:
-
-- grote datasets;
-- performance tuning;
-- capaciteitsschattingen.
-
----
-
-## Datakwaliteit
-
-### Snelle kwaliteitscontroles
-
-| Controle | Pandas | Polars |
-|-----------|-----------|-----------|
-| Negatieve waarden | `(df["sales"] < 0).sum()` | `(pl.col("sales") < 0).sum()` |
-| Lege strings | `(df["name"] == "").sum()` | `(pl.col("name") == "").sum()` |
-| Aantal nulls | `isnull().sum()` | `null_count()` |
-| Duplicaten | `duplicated().sum()` | `is_duplicated().sum()` |
-
-#### Best Practice
-
-Voer altijd een snelle validatie uit voordat je gaat transformeren.
-
----
-
-## Inspection Workflow
-
-Een typische workflow ziet er als volgt uit:
-
-```python
-df.head()
-
-df.shape
-
-df.dtypes
-
-df.describe()
-
-df.null_count()
-
-df.estimated_size()
-```
-
-Bij Pandas:
-
-```python
-df.head()
-
-df.shape
-
-df.dtypes
-
-df.describe()
-
-df.isnull().sum()
-
-df.memory_usage(
-    deep=True
-)
-```
-
----
+- **Alleen `head()` bekijken.** Zeldzame afwijkingen blijven dan gemakkelijk verborgen.
+- **Een Pandas-index als zakelijke sleutel behandelen.** Indexlabels zijn niet automatisch uniek.
+- **Alle dubbele records verwijderen.** Eerst moet de sleutel en betekenis van duplicatie duidelijk zijn. **Controleer bij orderregels de combinatie (`order_id`, `line_number`).**
+- **Een negatief bedrag zonder context als fout bestempelen.** Het kan een geldige correctie zijn.
+- **Ontbrekende waarden vervangen voordat de oorzaak bekend is.** Daarmee kan informatie verloren gaan.
+- **Geheugenschattingen als eerlijke performancebenchmark presenteren.** Engines meten niet noodzakelijk hetzelfde.
 
 ## Best Practices
 
-::: {.callout-tip}
-
-Inspecteer een dataset altijd voordat je begint met transformeren.
-
-:::
-
-::: {.callout-tip}
-
-Controleer steeds:
-
-1. vorm (`shape`)
-2. schema (`dtypes`)
-3. nullwaarden
-4. duplicaten
-5. beschrijvende statistieken
-
-:::
-
-::: {.callout-warning}
-
-Veel productiefouten ontstaan niet tijdens analyse maar tijdens het inladen van data met verkeerde datatypes.
-
+::: {.callout-tip title="Best Practices voor Data Inspecteren"}
+- **Controleer eerst grain, omvang, kolommen en datatypes.**
+- **Maak ontbrekende waarden, sleutelduplicaten en onverwachte categorieën zichtbaar.** **Gebruik bij orderregels de volledige samengestelde sleutel.**
+- **Scheid bevindingen van aannames.** Een afwijking is niet automatisch een fout.
+- **Gebruik compacte, reproduceerbare controles** in plaats van volledige dumps.
+- **Documenteer open vragen over de bron** voordat je waarden verwijdert of corrigeert.
+- **Laat inspectie aansluiten op expliciete kwaliteitsregels** wanneer de data later in pipelines wordt gebruikt.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd hoe je:
+Een betrouwbare inspectie gaat verder dan het tonen van enkele rijen. We hebben de vorm, het schema, nullwaarden, duplicaten, categorieën en opvallende bedragen onderzocht met Pandas, Polars en DuckDB. **Bij orderregels onderscheiden we herhaalde bestelnummers van dubbele samengestelde sleutels.** De belangrijkste uitkomst is geen opgeschoonde dataset, maar een **onderbouwde lijst van bevindingen en vragen**. In het volgende hoofdstuk, **Kolommen Selecteren**, werken we met de velden die voor een analyse daadwerkelijk nodig zijn.
 
-- datasets verkent;
-- kolommen inspecteert;
-- datatypes controleert;
-- statistieken berekent;
-- nullwaarden opspoort;
-- duplicaten detecteert;
-- geheugenverbruik analyseert.
+## Bronnen
 
-In het volgende hoofdstuk behandelen we **Selecting Columns**, waarin we kolomselectie, projectie, hernoemen en kolomtransformaties vergelijken tussen Pandas en Polars.
+- [Pandas: basisfunctionaliteit](https://pandas.pydata.org/docs/user_guide/basics.html)
+- [Pandas: dubbele labels en duplicaten](https://pandas.pydata.org/docs/user_guide/duplicates.html)
+- [Pandas: geheugengebruik](https://pandas.pydata.org/docs/user_guide/gotchas.html)
+- [Polars: ontbrekende waarden](https://docs.pola.rs/user-guide/expressions/missing-data/)
+- [Polars: expressies](https://docs.pola.rs/user-guide/expressions/)
+- [DuckDB: SQL-aggregaties](https://duckdb.org/docs/stable/sql/functions/aggregates.html)

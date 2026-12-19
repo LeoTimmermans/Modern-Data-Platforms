@@ -1,0 +1,271 @@
+---
+title: "Data Herstructureren"
+subtitle: "Van breed naar lang, terug naar breed en omgaan met geneste gegevens"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## De vorm van een tabel bepaalt welke vragen eenvoudig zijn
+
+Na *Joins en Relaties* hebben we tabellen gekoppeld op basis van hun sleutels. Soms is combineren niet voldoende: een rapport bevat bijvoorbeeld een aparte kolom voor iedere verkoopmaand, terwijl een analyse juist één rij per bestelling en maand nodig heeft. **Herstructureren** verandert de representatie van gegevens. Het hoeft de feiten niet te veranderen, maar kan wel de grain van de tabel veranderen.
+
+In Deel I introduceerden we Tidy Data: een variabele per kolom, een observatie per rij en een observationele eenheid per tabel. Hier passen we dat praktisch toe. Een lange tabel is niet altijd beter: een brede draaitabel kan juist prettig zijn voor rapportage. De keuze volgt de bewerking en het gewenste resultaat.
+
+## Een kleine, controleerbare retailcase
+
+::: {.callout-note title="Over de oefendata"}
+Alle gegevens zijn **handmatig samengesteld en fictief**; er is geen willekeurige generatie of seed. We gebruiken drie orderregels, elk uniek door (`order_id`, `line_number`), met bedragen voor twee fictieve rapportagemaanden. Eén maandbedrag ontbreekt bewust. Dit zijn **maandwaarden per orderregel**, niet de oorspronkelijke transactieregelbedragen of een echte omzetadministratie. De data zijn uitsluitend bedoeld om vormveranderingen, nullwaarden en sleutelcontroles te demonstreren.
+:::
+
+```{python}
+#| label: herstructureren-bron
+import pandas as pd
+import polars as pl
+import duckdb
+
+breed_pd = pd.DataFrame({
+    "order_id": ["000501", "000501", "000502"],
+    "line_number": [1, 2, 1],
+    "jan_2026": [120, 85, 200],
+    "feb_2026": [140, None, 210],
+}).astype({"order_id": "string", "jan_2026": "Int64", "feb_2026": "Int64"})
+breed_pl = pl.from_pandas(breed_pd)
+sleutel = ["order_id", "line_number"]
+assert not breed_pd.duplicated(sleutel).any()
+print(breed_pd.to_string(index=False))
+```
+
+## Wide-to-long: melt en unpivot
+
+In de brede tabel zitten de maanden in kolomnamen. Met **melt** (Pandas) of **unpivot** (Polars) verplaatsen we die namen naar een variabelekolom en de bedragen naar een waardekolom. De nieuwe grain is **één rij per orderregel en maand**. De oorspronkelijke orderregelsleutel is daarvoor niet langer voldoende.
+
+```{python}
+#| label: herstructureren-lang
+lang_pd = breed_pd.melt(id_vars=sleutel, value_vars=["jan_2026", "feb_2026"],
+                        var_name="maand", value_name="bedrag_eur")
+lang_pl = breed_pl.unpivot(on=["jan_2026", "feb_2026"], index=sleutel,
+                          variable_name="maand", value_name="bedrag_eur")
+assert len(lang_pd) == lang_pl.height == 6
+assert not lang_pd.duplicated(sleutel + ["maand"]).any()
+assert int(lang_pd["bedrag_eur"].isna().sum()) == lang_pl["bedrag_eur"].null_count() == 1
+print(lang_pd.sort_values(sleutel + ["maand"]).to_string(index=False))
+```
+
+De ontbrekende waarde blijft een ontbrekende waarde. We maken van een nullbedrag geen nul en verwijderen de rij niet ongemerkt. Het aantal observaties verdubbelt hier omdat iedere orderregel twee maandposities heeft.
+
+## DuckDB: UNPIVOT
+
+Ook SQL kan dezelfde vormverandering uitvoeren. We gebruiken expliciet de twee maandkolommen, zodat duidelijk blijft welke bronvelden zijn opgenomen.
+
+```{python}
+#| label: herstructureren-duckdb-unpivot
+con = duckdb.connect(database=":memory:")
+con.register("breed", breed_pd)
+# INCLUDE NULLS is nodig om de ontbrekende maandpositie te behouden.
+lang_sql = con.execute("""
+    UNPIVOT breed ON jan_2026, feb_2026
+    INTO NAME maand VALUE bedrag_eur
+""").df()
+# DuckDB UNPIVOT laat standaard nullrijen weg; het expliciete alternatief staat hieronder.
+lang_sql = con.execute("""
+    UNPIVOT breed ON jan_2026, feb_2026
+    INTO NAME maand VALUE bedrag_eur
+""").df()
+print("SQL-rijen zonder nullposities:", len(lang_sql))
+assert len(lang_sql) == 5
+```
+
+Bij DuckDB laat de standaardvorm van `UNPIVOT` ontbrekende waarden weg. Wanneer alle maandposities nodig zijn, gebruik dan een expliciete nullbehoudende variant of construeer de lange tabel met `UNION ALL`. Hier kiezen we het laatste voor een voorspelbare demonstratie:
+
+```{python}
+#| label: herstructureren-duckdb-nullbehoud
+lang_sql_compleet = con.execute("""
+    SELECT order_id, line_number, 'jan_2026' AS maand, jan_2026 AS bedrag_eur FROM breed
+    UNION ALL
+    SELECT order_id, line_number, 'feb_2026' AS maand, feb_2026 AS bedrag_eur FROM breed
+""").df()
+assert len(lang_sql_compleet) == 6
+assert lang_sql_compleet["bedrag_eur"].isna().sum() == 1
+```
+
+## Long-to-wide: pivot
+
+Met **pivot** draaien we de lange tabel terug naar kolommen. Dit kan zonder aggregatie als iedere combinatie van de indexvelden en de nieuwe kolomwaarde uniek is. Controleer dat vooraf: anders zou een pivot meerdere bedragen in één cel moeten plaatsen.
+
+```{python}
+#| label: herstructureren-pivot
+assert not lang_pd.duplicated(sleutel + ["maand"]).any()
+terug_pd = lang_pd.pivot(index=sleutel, columns="maand", values="bedrag_eur").reset_index()
+terug_pd.columns.name = None
+terug_pl = lang_pl.pivot(on="maand", index=sleutel, values="bedrag_eur")
+kolommen = sleutel + ["jan_2026", "feb_2026"]
+verwacht = breed_pd[kolommen].sort_values(sleutel).reset_index(drop=True)
+verkregen = terug_pd[kolommen].sort_values(sleutel).reset_index(drop=True)
+pd.testing.assert_frame_equal(verwacht, verkregen, check_dtype=False)
+assert terug_pl.height == len(breed_pd) == 3
+```
+
+De roundtrip laat zien dat de oorspronkelijke waarden behouden blijven. Dat is een sterkere controle dan alleen vergelijken hoeveel rijen er zijn.
+
+## Pivot en aggregatie zijn niet hetzelfde
+
+Als de lange tabel twee records heeft voor dezelfde (`order_id`, `line_number`, `maand`), is de cel niet uniek. Pandas `pivot()` weigert dat; `pivot_table()` kan dan **aggregeren**. Zo'n aggregatie is een inhoudelijke beslissing en kan informatie verliezen.
+
+```{python}
+#| label: herstructureren-dubbele-cellen
+extra = lang_pd.iloc[[0]].copy()
+dubbel_pd = pd.concat([lang_pd, extra], ignore_index=True)
+assert dubbel_pd.duplicated(sleutel + ["maand"]).any()
+# Alleen als optelling inhoudelijk gewenst is, mag een som worden gebruikt.
+samengevat_pd = dubbel_pd.pivot_table(index=sleutel, columns="maand",
+                                     values="bedrag_eur", aggfunc="sum")
+print("Een aggregatie verandert de bronwaarden:", samengevat_pd.shape)
+```
+
+Een dubbele combinatie kan wijzen op een onjuiste sleutel, een dubbele export of meerdere echte gebeurtenissen. Onderzoek eerst de betekenis voordat je `sum`, `first` of `mean` kiest.
+
+## Meerdere variabelen verborgen in kolomnamen
+
+Soms bevatten kolomnamen zowel een maand als een meettype, bijvoorbeeld `jan_omzet` en `jan_aantal`. Eén variabelekolom met deze gecombineerde namen is nog niet voldoende. We splitsen de naam in **maand** en **maat** en zetten de maten desgewenst weer in afzonderlijke kolommen.
+
+```{python}
+#| label: herstructureren-meerdere-variabelen
+metingen_pd = pd.DataFrame({
+    "order_id": ["000501", "000502"],
+    "jan_omzet": [120, 200], "jan_aantal": [2, 1],
+    "feb_omzet": [140, 210], "feb_aantal": [3, 2],
+})
+metingen_lang = metingen_pd.melt(id_vars="order_id", var_name="naam", value_name="waarde")
+metingen_lang[["maand", "maat"]] = metingen_lang["naam"].str.split("_", n=1, expand=True)
+metingen_tidy = (metingen_lang.pivot(index=["order_id", "maand"], columns="maat", values="waarde")
+                  .reset_index())
+metingen_tidy.columns.name = None
+assert len(metingen_tidy) == 4
+assert not metingen_tidy.duplicated(["order_id", "maand"]).any()
+print(metingen_tidy.to_string(index=False))
+```
+
+Dit voorbeeld maakt de grain expliciet: één rij per bestelling en maand, met `omzet` en `aantal` als afzonderlijke variabelen. Het is een andere observationele eenheid dan de orderregels uit de eerste oefentabel.
+
+## Stack en unstack in Pandas
+
+`stack()` en `unstack()` verplaatsen niveaus tussen kolommen en een (Multi)Index. Ze zijn nuttig wanneer een tabel al een hiërarchische index heeft. Voor beginners is `melt()` vaak directer omdat de sleutelvelden gewone kolommen blijven.
+
+```{python}
+#| label: herstructureren-stack
+
+# Gebruik de samengestelde orderregelsleutel als index.
+geindexeerd = breed_pd.set_index(sleutel)
+
+# Verplaats de maandkolommen naar een extra indexniveau.
+# De nieuwe Pandas-implementatie behoudt de nullpositie.
+gestapeld = geindexeerd.stack()
+
+# Draai de bewerking terug.
+hersteld = gestapeld.unstack()
+
+# Controleer de aantallen en de oorspronkelijke waarden.
+assert len(gestapeld) == 6
+assert hersteld.shape == geindexeerd.shape
+
+pd.testing.assert_frame_equal(
+    hersteld,
+    geindexeerd,
+    check_dtype=False
+)
+```
+
+Bij `stack()` worden de maandkolommen verplaatst naar een extra
+niveau van de index. Met `unstack()` draaien we deze bewerking terug.
+
+In de nieuwe Pandas-implementatie hoeft `dropna=False` niet meer
+te worden opgegeven. De ontbrekende maandwaarde blijft behouden.
+
+De controle met `assert_frame_equal()` bevestigt dat niet alleen
+de oorspronkelijke tabelstructuur, maar ook de waarden behouden
+zijn.
+
+De zakelijke sleutel blijft de combinatie van `order_id` en
+`line_number`. De extra indexlaag vertegenwoordigt de maand.
+
+## Nested data: lijsten naar observaties
+
+Niet alle brongegevens zijn vlak. Een bestelling kan bijvoorbeeld een lijst productcodes bevatten. Met **explode** maken we daarvan één rij per lijstitem. De nieuwe grain is één rij per bestelling en itempositie. De itempositie moet expliciet worden vastgelegd als volgorde of herhaling relevant is.
+
+```{python}
+#| label: herstructureren-nested
+nested_pd = pd.DataFrame({"order_id": ["000501", "000502"],
+                          "producten": [["P101", "P102"], ["P101"]]})
+nested_pl = pl.DataFrame({"order_id": ["000501", "000502"],
+                          "producten": [["P101", "P102"], ["P101"]]})
+vlak_pd = nested_pd.explode("producten", ignore_index=True)
+vlak_pl = nested_pl.explode("producten")
+assert len(vlak_pd) == vlak_pl.height == 3
+print(vlak_pd.to_string(index=False))
+```
+
+Dit is nog geen volledige OrderLines-tabel: een productcode alleen bevat geen `line_number`, hoeveelheid of bedrag. We mogen dus niet aannemen dat de geneste bron alle velden uit het relationele model bevat.
+
+## Lazy uitvoering en schema's
+
+Unpivot kan onderdeel zijn van een lazy Polars-plan. Een pivot is complexer omdat de uitvoerkolommen afhangen van de waarden in de data. In de praktijk moet het uitvoerschema dan vooraf bekend zijn of moet de invoer eerst worden gematerialiseerd.
+
+```{python}
+#| label: herstructureren-lazy
+lazy_lang = breed_pl.lazy().unpivot(on=["jan_2026", "feb_2026"], index=sleutel)
+lazy_resultaat = lazy_lang.collect()
+assert lazy_resultaat.height == 6
+```
+
+Dit is geen benchmark. Queryplanning behandelen we later in *Lazy Execution in de praktijk* en prestatiemetingen in Deel V.
+
+## Controle van vorm, sleutels en waarden
+
+Een herstructurering is pas geslaagd als de bedoelde observaties en waarden behouden zijn. Controleer daarom de nieuwe grain, nullwaarden en een mogelijke roundtrip. Als een pivot aggregeert, documenteer dan expliciet waarom informatie mag worden samengevat.
+
+```{python}
+#| label: herstructureren-controle
+assert len(breed_pd) == 3
+assert len(lang_pd) == 6
+assert not lang_pd.duplicated(sleutel + ["maand"]).any()
+assert lang_pd["bedrag_eur"].count() == 5
+assert int(lang_pd["bedrag_eur"].sum()) == 755
+con.close()
+```
+
+De som van 755 euro is uitsluitend een controlegetal voor de **bekende fictieve maandwaarden**, geen echte omzet-KPI.
+
+## Veelgemaakte fouten
+
+- **Een wide-to-long-transformatie als aggregatie beschouwen.** De representatie verandert; waarden hoeven niet te worden samengevat.
+- **De oude sleutel blijven gebruiken.** Na melt is ook `maand` onderdeel van de unieke observatie.
+- **`pivot_table()` met `sum` gebruiken om dubbele sleutels te verbergen.** Eerst moet de betekenis van de duplicatie duidelijk zijn.
+- **Nullwaarden onbedoeld verliezen bij UNPIVOT.** Controleer het standaardgedrag van de engine.
+- **Meerdere variabelen in één kolomnaam laten zitten.** Splits meettype en periode waar de analyse dat vereist.
+- **Een geëxplodeerde lijst automatisch als volwaardige orderregeltabel behandelen.** Sleutels en andere attributen kunnen ontbreken.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Data Herstructureren"}
+- **Definieer vóór de bewerking de bron- en doelgrain.**
+- **Maak identificerende kolommen en waardevariabelen expliciet** bij melt en unpivot.
+- **Controleer uniciteit voordat je pivot uitvoert.**
+- **Leg vast of nullposities behouden moeten blijven** en test dat per engine.
+- **Gebruik aggregatie alleen met een zakelijke reden**, niet als technische noodoplossing.
+- **Controleer de roundtrip en de behoudende sommen** wanneer dat inhoudelijk mogelijk is.
+:::
+
+## Samenvatting
+
+Herstructureren verandert hoe observaties en variabelen zijn georganiseerd. We hebben brede maandkolommen omgezet naar lange records, die vorm teruggedraaid, gecombineerde kolomnamen opgesplitst en geneste lijsten uitgepakt. Pandas, Polars en DuckDB bieden hiervoor verschillende bewerkingen, maar dezelfde controles blijven belangrijk: **welke observatie vertegenwoordigt één rij, wat is de sleutel en blijven de waarden behouden?** In het volgende hoofdstuk, **String Operaties**, werken we verder met tekstvelden en hun kwaliteit.
+
+## Bronnen
+
+- [Pandas: Reshaping and pivot tables](https://pandas.pydata.org/docs/user_guide/reshaping.html)
+- [Polars: Unpivots](https://docs.pola.rs/user-guide/transformations/unpivot/)
+- [Polars: Pivots](https://docs.pola.rs/user-guide/transformations/pivot/)
+- [DuckDB: UNPIVOT](https://duckdb.org/docs/stable/sql/statements/unpivot.html)
+- [DuckDB: PIVOT](https://duckdb.org/docs/stable/sql/statements/pivot.html)

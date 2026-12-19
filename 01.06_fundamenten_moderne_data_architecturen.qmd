@@ -1,6 +1,7 @@
 ---
 title: "Fundamenten van moderne data-architecturen"
 subtitle: "Van ETL en datawarehouses naar datalakes en lakehouses"
+jupyter: modern-data-platforms
 execute:
   echo: true
   warning: false

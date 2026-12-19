@@ -1,0 +1,292 @@
+---
+title: "Groeperen"
+subtitle: "GroupBy, meerdere aggregaties en de betekenis van het resultaat"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Van één samenvatting naar een samenvatting per groep
+
+In *Aggregaties* berekenden we kengetallen over de volledige dataset. Een retailer wil nu weten hoeveel orderregels per verkoopkanaal zijn geregistreerd, hoeveel bedragen bekend zijn en hoe de bekende bedragen zich per kanaal verhouden. **Groeperen** splitst de invoer op basis van één of meer velden en berekent voor iedere groep afzonderlijk resultaten.
+
+De bron heeft één rij per orderregel met samengestelde sleutel (`order_id`, `line_number`). Na een groepering op `kanaal` heeft de uitkomst één rij per kanaal. De oude orderregelsleutel is dan niet langer de sleutel van het resultaat. We gebruiken Pandas, Polars en DuckDB en maken de gevolgen van nullwaarden en meerdere orderregels per bestelling zichtbaar.
+
+## Oefendata en grain
+
+De zeven handmatig samengestelde fictieve orderregels bevatten twee regels bij bestelling `000501`, één onbekend bedrag en één onbekend verkoopkanaal. Het negatieve bedrag is bewust opgenomen, maar de zakelijke betekenis ervan is niet vastgesteld. De gegevens zijn geen representatieve steekproef en geen gevalideerde omzetadministratie.
+
+::: {.callout-note title="Over de oefendata"}
+De zeven orderregels zijn **handmatig samengestelde fictieve gegevens**, uitsluitend voor het uitleggen van GroupBy. Bestelling `000501` heeft twee afzonderlijke regels; daarnaast is er één ontbrekend bedrag, één ontbrekend verkoopkanaal en één negatief bedrag waarvan de zakelijke betekenis onbekend is. De grain is één rij per orderregel en de samengestelde sleutel is (`order_id`, `line_number`). Er is geen willekeurige datageneratie of seed gebruikt. De gegevens zijn niet representatief voor echte klanten of omzet en ondersteunen geen prestatieconclusies.
+:::
+
+```{python}
+#| label: groeperen-data
+import pandas as pd
+import polars as pl
+import duckdb
+
+regels = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504", "000505", "000506"],
+    "line_number": [1, 2, 1, 1, 1, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003", "1002", "1004", "1005"],
+    "bedrag_eur": [120, 85, 200, None, -40, 60, 30],
+    "kanaal": ["web", "web", "winkel", "web", "partner", "web", None],
+}
+orders_pd = pd.DataFrame(regels).astype({"order_id": "string", "customer_id": "string", "bedrag_eur": "Int64", "kanaal": "string"})
+orders_pl = pl.from_pandas(orders_pd)
+assert not orders_pd.duplicated(["order_id", "line_number"]).any()
+print(orders_pd.to_string(index=False))
+```
+
+## Eén groepssleutel: aantallen per kanaal
+
+In Pandas gebruiken we `groupby()` met `size()`, in Polars `group_by().agg(pl.len())` en in SQL `GROUP BY` met `COUNT(*)`. We nemen de onbekende kanaalwaarde bewust mee. In Pandas is daarvoor `dropna=False` nodig.
+
+```{python}
+#| label: groeperen-aantallen
+per_kanaal_pd = orders_pd.groupby("kanaal", dropna=False).size().reset_index(name="orderregels")
+per_kanaal_pl = orders_pl.group_by("kanaal").agg(pl.len().alias("orderregels"))
+con = duckdb.connect(database=":memory:")
+con.register("orderregels", orders_pd)
+per_kanaal_sql = con.execute("SELECT kanaal, COUNT(*) AS orderregels FROM orderregels GROUP BY kanaal").df()
+assert len(per_kanaal_pd) == per_kanaal_pl.height == len(per_kanaal_sql) == 4
+assert int(per_kanaal_pd["orderregels"].sum()) == int(per_kanaal_pl["orderregels"].sum()) == 7
+print(per_kanaal_pd.to_string(index=False))
+```
+
+De uitvoervolgorde van groepen is geen zakelijke eigenschap. Sorteer expliciet als een rapport een vaste volgorde nodig heeft.
+
+## Meerdere aggregaties per groep
+
+Een nuttig profiel combineert het aantal orderregels, het aantal bekende bedragen, de som van bekende bedragen en het gemiddelde van bekende bedragen. De noemer van het gemiddelde kan per groep verschillen door nullwaarden.
+
+```{python}
+#| label: groeperen-meerdere
+profiel_pd = orders_pd.groupby("kanaal", dropna=False).agg(
+    orderregels=("order_id", "size"),
+    bekende_bedragen=("bedrag_eur", "count"),
+    som_bekend=("bedrag_eur", "sum"),
+    gemiddelde_bekend=("bedrag_eur", "mean"),
+).reset_index()
+profiel_pl = orders_pl.group_by("kanaal").agg(
+    pl.len().alias("orderregels"),
+    pl.col("bedrag_eur").count().alias("bekende_bedragen"),
+    pl.col("bedrag_eur").sum().alias("som_bekend"),
+    pl.col("bedrag_eur").mean().alias("gemiddelde_bekend"),
+)
+profiel_sql = con.execute("""
+    SELECT kanaal, COUNT(*) AS orderregels,
+           COUNT(bedrag_eur) AS bekende_bedragen,
+           SUM(bedrag_eur) AS som_bekend,
+           AVG(bedrag_eur) AS gemiddelde_bekend
+    FROM orderregels GROUP BY kanaal
+""").df()
+assert int(profiel_pd["orderregels"].sum()) == int(profiel_pl["orderregels"].sum()) == 7
+assert int(profiel_pd["bekende_bedragen"].sum()) == int(profiel_pl["bekende_bedragen"].sum()) == 6
+print(profiel_pd.to_string(index=False))
+```
+
+De sommen beschrijven uitsluitend bekende bedragen. Een ontbrekend bedrag mag niet stilzwijgend als nul worden geïnterpreteerd. Voor de groep `web` zijn vier regels geregistreerd, maar slechts drie bedragen bekend. De som van bekende webbedragen is 265 euro; het ontbrekende bedrag blijft onbekend.
+
+## Groeperen op meerdere velden
+
+Met twee groepssleutels verandert de grain naar **één rij per unieke combinatie**. Hier groeperen we op klant en verkoopkanaal. Het resultaat is geen klantentabel: een klant kan in meerdere kanaalgroepen voorkomen.
+
+```{python}
+#| label: groeperen-meerdere-sleutels
+klant_kanaal_pd = orders_pd.groupby(["customer_id", "kanaal"], dropna=False).agg(
+    orderregels=("order_id", "size"), som_bekend=("bedrag_eur", "sum")
+).reset_index()
+klant_kanaal_pl = orders_pl.group_by(["customer_id", "kanaal"]).agg(
+    pl.len().alias("orderregels"), pl.col("bedrag_eur").sum().alias("som_bekend")
+)
+assert len(klant_kanaal_pd) == klant_kanaal_pl.height
+assert int(klant_kanaal_pd["orderregels"].sum()) == 7
+print(klant_kanaal_pd.to_string(index=False))
+```
+
+Voor een stabiel schema zijn expliciete groepssleutels beter dan een toevallige indexstructuur. Daarom gebruiken we in Pandas `reset_index()`.
+
+## Orderregels tellen is niet bestellingen tellen
+
+Bestelling `000501` heeft twee regels. Een telling met `size()` geeft twee orderregels, terwijl een telling van unieke `order_id`-waarden één bestelling oplevert. Dit verschil is essentieel voor betrouwbare KPI's.
+
+```{python}
+#| label: groeperen-unieke-bestellingen
+bestellingen_pd = orders_pd.groupby("kanaal", dropna=False).agg(
+    orderregels=("order_id", "size"), bestellingen=("order_id", "nunique")
+).reset_index()
+bestellingen_pl = orders_pl.group_by("kanaal").agg(
+    pl.len().alias("orderregels"), pl.col("order_id").n_unique().alias("bestellingen")
+)
+web_pd = bestellingen_pd.loc[bestellingen_pd["kanaal"] == "web"].iloc[0]
+web_pl = bestellingen_pl.filter(pl.col("kanaal") == "web")
+assert (int(web_pd["orderregels"]), int(web_pd["bestellingen"])) == (4, 3)
+assert (web_pl["orderregels"][0], web_pl["bestellingen"][0]) == (4, 3)
+print(bestellingen_pd.to_string(index=False))
+```
+
+Een som van aantallen unieke bestellingen **per kanaal** hoeft niet gelijk te zijn aan het totaal aantal unieke bestellingen als één bestelling in meerdere kanalen kan voorkomen. In deze oefendata heeft iedere bestelling één kanaal, maar die aanname hoort in een echt model te worden gecontroleerd.
+
+## Nullwaarden in groepssleutels
+
+Pandas sluit groepen met een ontbrekende sleutel standaard uit tenzij `dropna=False` wordt gebruikt. Polars en SQL kunnen een aparte nullgroep tonen. Dat verschil kan ongemerkt tot ontbrekende records in een rapport leiden.
+
+```{python}
+#| label: groeperen-nullgroepen
+zonder_nullgroep = orders_pd.groupby("kanaal").size()
+met_nullgroep = orders_pd.groupby("kanaal", dropna=False).size()
+assert int(zonder_nullgroep.sum()) == 6
+assert int(met_nullgroep.sum()) == 7
+assert per_kanaal_pl.filter(pl.col("kanaal").is_null())["orderregels"][0] == 1
+```
+
+In de oefendata vormt de nullgroep precies één orderregel. Een onbekend kanaal is niet automatisch een nieuw verkoopkanaal met de naam `onbekend`. Zo'n label kan een rapportkeuze zijn, maar de oorspronkelijke nullbetekenis moet behouden blijven.
+
+## Nullwaarden in de geaggregeerde kolom
+
+`COUNT(*)` telt rijen; `COUNT(bedrag_eur)` telt bekende bedragen. Bij een groep zonder bekende bedragen kan een som verschillend worden weergegeven door engines. Als de KPI onbekend moet blijven, leg dan een expliciet beleid vast in plaats van een standaarduitkomst als zakelijke nul te behandelen.
+
+```{python}
+#| label: groeperen-nullbeleid
+# Eén aparte groep met uitsluitend ontbrekende bedragen.
+alleen_null_pd = pd.DataFrame({"groep": ["X", "X"], "waarde": pd.Series([pd.NA, pd.NA], dtype="Int64")})
+alleen_null_pl = pl.from_pandas(alleen_null_pd)
+assert pd.isna(alleen_null_pd.groupby("groep")["waarde"].sum(min_count=1).iloc[0])
+assert alleen_null_pl.group_by("groep").agg(pl.col("waarde").sum())["waarde"][0] == 0
+```
+
+In een rapport kan een expliciete `bekende_bedragen`-kolom helpen om zulke gevallen te onderscheiden.
+
+## Groepen filteren na aggregatie
+
+Soms willen we alleen groepen met minstens twee orderregels tonen. Dat is iets anders dan vooraf individuele rijen filteren. In SQL gebruiken we hiervoor `HAVING`; in Pandas en Polars filteren we het geaggregeerde resultaat.  
+
+### Wanneer gebruik je WHERE en wanneer HAVING?
+
+Bij het groeperen van gegevens is het belangrijk om onderscheid te maken
+tussen het filteren van individuele rijen en het filteren van groepen.
+
+- **WHERE** filtert individuele rijen **vóór de aggregatie**.
+  Gebruik `WHERE` wanneer alleen bepaalde bronrecords mogen
+  meetellen in de berekening.
+
+- **HAVING** filtert groepen **ná de aggregatie**.
+  Gebruik `HAVING` wanneer een groep aan een voorwaarde
+  op basis van een aggregatieresultaat moet voldoen.
+
+Stel dat we orderregels per verkoopkanaal groeperen:
+
+- Met `WHERE kanaal = 'web'` selecteren we eerst uitsluitend
+  de webshopregels en tellen we vervolgens deze records.
+- Met `HAVING COUNT(*) >= 2` behouden we uitsluitend
+  verkoopkanalen met minstens twee orderregels.
+
+Beide voorwaarden kunnen in dezelfde query voorkomen:
+`WHERE` bepaalt welke rijen deelnemen aan de aggregatie,
+terwijl `HAVING` bepaalt welke geaggregeerde groepen
+in het resultaat verschijnen.
+
+**Vuistregel:** gebruik `WHERE` voor voorwaarden op
+bronrecords en `HAVING` voor voorwaarden op
+geaggregeerde groepen.
+
+```{python}
+#| label: groeperen-having
+min_twee_pd = profiel_pd.loc[profiel_pd["orderregels"] >= 2]
+min_twee_pl = profiel_pl.filter(pl.col("orderregels") >= 2)
+min_twee_sql = con.execute("""
+    SELECT kanaal, COUNT(*) AS orderregels
+    FROM orderregels GROUP BY kanaal HAVING COUNT(*) >= 2
+""").df()
+assert len(min_twee_pd) == min_twee_pl.height == len(min_twee_sql) == 1
+assert min_twee_pd.iloc[0]["kanaal"] == "web"
+```
+
+De voorwaarde `COUNT(*) >= 2` laat hier alleen het kanaal `web` over. `WHERE` filtert invoerrijen vóór het groeperen; `HAVING` filtert groepen na de aggregatie. Die volgorde verandert de zakelijke vraag.  
+
+## GroupBy-aggregatie versus transformatie
+
+Een groepsaggregatie reduceert het aantal rijen. Een groepstransformatie kan daarentegen per oorspronkelijke rij een groepswaarde teruggeven. Dit is nuttig voor context, maar de volledige behandeling van windowfuncties volgt later in Deel II.
+
+```{python}
+#| label: groeperen-transformatie
+context_pd = orders_pd.assign(
+    regels_in_kanaal=lambda d: d.groupby("kanaal", dropna=False)["order_id"].transform("size")
+)
+context_pl = orders_pl.with_columns(pl.len().over("kanaal").alias("regels_in_kanaal"))
+assert len(context_pd) == context_pl.height == len(orders_pd)
+assert context_pd.loc[0, "regels_in_kanaal"] == context_pl["regels_in_kanaal"][0] == 4
+print(context_pd.to_string(index=False))
+```
+
+De vier webregels krijgen ieder de contextwaarde `4`, zonder samenvoeging. De transformatie behoudt de orderregel-grain; de geaggregeerde kanaaltabel heeft een andere grain. Verwissel deze resultaten niet.
+
+## Lazy GroupBy in Polars
+
+Een GroupBy kan onderdeel zijn van een lazy plan. De uitvoering gebeurt bij `collect()`. Hier gebruiken we reeds geladen oefendata; het voorbeeld is geen performancebenchmark.
+
+```{python}
+#| label: groeperen-lazy
+lazy_profiel = orders_pl.lazy().group_by("kanaal").agg(
+    pl.len().alias("orderregels"), pl.col("bedrag_eur").count().alias("bekende_bedragen")
+).collect()
+assert lazy_profiel.height == 4
+assert lazy_profiel["orderregels"].sum() == 7
+```
+
+Scans, queryplannen en materialisatie behandelen we in *Lazy Execution in de praktijk*. Metingen en optimalisatie blijven voor Deel V.
+
+## Controleer het nieuwe aggregatieniveau
+
+Een groepsresultaat hoort één rij per groepssleutel te bevatten. Controleer ook of de groepsaantallen samen de volledige invoer afdekken, mits de nullgroepen bewust zijn meegenomen.
+
+```{python}
+#| label: groeperen-controle
+assert not profiel_pd["kanaal"].duplicated().any()
+assert not profiel_pl["kanaal"].is_duplicated().any()
+assert int(profiel_pd["orderregels"].sum()) == len(orders_pd)
+assert int(profiel_pd["bekende_bedragen"].sum()) == int(orders_pd["bedrag_eur"].count())
+con.close()
+print("Groepsresultaat gecontroleerd: alle orderregels verantwoord.")
+```
+
+## Reproduceerbaarheid en interpretatie
+
+De voorbeelden zijn bewust klein en deterministisch. De groepsvolgorde is niet gegarandeerd; vergelijk uitkomsten daarom op groepssleutels, niet op rijposities. Voor productiegegevens moeten de toegestane kanalen, de betekenis van negatieve bedragen en de behandeling van onbekende bedragen met de bronhouder worden vastgelegd. De vergelijking tussen Pandas, Polars en DuckDB dient om dezelfde zakelijke berekening controleerbaar te maken, niet om een snelste engine aan te wijzen.
+
+## Veelgemaakte fouten
+
+- **De oorspronkelijke orderregelsleutel blijven gebruiken na groepering.** De grain verandert naar de groepssleutel.
+- **`size()` en `count()` verwarren.** De eerste telt rijen, de tweede bekende waarden in een kolom.
+- **Herhaalde ordernummers als dubbele orderregels behandelen.** Gebruik (`order_id`, `line_number`) voor de bron.
+- **Nullgroepen onbedoeld uitsluiten.** Controleer het standaardgedrag per engine.
+- **Sommen van bekende bedragen als volledige omzet presenteren.** Ontbrekende bedragen blijven onbekend.
+- **`WHERE` en `HAVING` verwarren.** De filterstap vindt op een ander niveau plaats.
+- **Een groepswaarde per rij verwarren met een geaggregeerde tabel.** Een transformatie behoudt de oorspronkelijke grain.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Groeperen"}
+- **Definieer de groepssleutel en de nieuwe grain** voordat je aggregaties schrijft.
+- **Benoem kengetallen expliciet** en onderscheid rijen, bekende waarden en unieke entiteiten.
+- **Neem nullgroepen bewust mee of sluit ze gemotiveerd uit.**
+- **Controleer de dekking van de invoer** via sommen van groepsaantallen.
+- **Gebruik meerdere benoemde aggregaties** voor leesbare rapportages.
+- **Houd GroupBy, rijfilters en windowtransformaties conceptueel gescheiden.**
+:::
+
+## Samenvatting
+
+Groeperen berekent kengetallen per waarde of combinatie van groepssleutels. We gebruikten Pandas `groupby()`, Polars `group_by()` en DuckDB `GROUP BY` voor aantallen, bekende bedragen, sommen en gemiddelden. De belangrijkste stap is het expliciet vastleggen van de nieuwe grain en het nullbeleid. In het volgende hoofdstuk, **Joins en Relaties**, combineren we tabellen en controleren we of sleutels en cardinaliteit daarbij behouden blijven.
+
+## Bronnen
+
+- [Pandas: Group by, split-apply-combine](https://pandas.pydata.org/docs/user_guide/groupby.html)
+- [Polars: Aggregation](https://docs.pola.rs/user-guide/expressions/aggregation/)
+- [Polars: Window functions](https://docs.pola.rs/user-guide/expressions/window-functions/)
+- [DuckDB: GROUP BY](https://duckdb.org/docs/stable/sql/query_syntax/groupby.html)
+- [DuckDB: HAVING](https://duckdb.org/docs/stable/sql/query_syntax/having.html)

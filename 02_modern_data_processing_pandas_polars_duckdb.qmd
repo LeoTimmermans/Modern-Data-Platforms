@@ -1,421 +1,56 @@
 ---
-title: "Inleiding tot Deel II – Modern Data Processing met Pandas, Polars & DuckDB"
-subtitle: "Van losse datasets naar krachtige data-analyse"
+title: "Inleiding tot Deel II: Modern Data Processing"
+subtitle: "Van begrip van gegevens naar reproduceerbare bewerkingen"
 ---
 
-## Inleiding
+## Van begrijpen naar toepassen
 
-In Deel I hebben we de fundamenten van data en Python gelegd.
+Een retailer wil weten hoeveel omzet via de webshop is gerealiseerd, welke klanten opnieuw bestellen en hoe verkoopcijfers zich door de tijd ontwikkelen. De antwoorden liggen niet in één kant-en-klare tabel. Eerst moeten gegevens worden ingelezen, gecontroleerd, geselecteerd, gecombineerd en samengevat. Daarbij is niet alleen de uitkomst belangrijk, maar ook de vraag of een collega dezelfde bewerking later kan herhalen en controleren.
 
-We hebben geleerd:
+In Deel I onderzochten we de fundamenten: wat een rij en een kolom betekenen, hoe gegevens logisch en fysiek worden georganiseerd, hoe Apache Arrow gegevensuitwisseling ondersteunt en hoe engines berekeningen plannen en uitvoeren. **Deel II verplaatst de aandacht van het begrijpen van die mechanismen naar het daadwerkelijk verwerken van tabulaire gegevens.** We werken met concrete opdrachten, zichtbare code en interpreteerbare resultaten.
 
-- wat data is;
-- hoe datasets zijn opgebouwd;
-- hoe bestanden worden gelezen;
-- hoe Python wordt gebruikt voor data-analyse;
-- hoe tabellen, records en kolommen werken.
+## Drie manieren om tabulaire gegevens te verwerken
 
-Daarmee beschikken we over de basis om met data te werken.
+Pandas, Polars en DuckDB vormen de belangrijkste gereedschappen in dit deel. Ze zijn geen opeenvolgende generaties waarbij de ene tool de andere automatisch vervangt. Elk biedt een eigen manier om analytische bewerkingen uit te drukken.
 
-Maar zodra datasets groter worden ontstaat een nieuwe uitdaging:
+- **Pandas** biedt een vertrouwde DataFrame-interface die goed aansluit op het brede Python-ecosysteem en interactief onderzoek.
+- **Polars** gebruikt getypeerde kolommen en expressies, waaronder een lazy API waarmee bewerkingen als samenhangend plan kunnen worden beschreven.
+- **DuckDB** maakt het mogelijk analytische vragen met SQL te beantwoorden, ook wanneer gegevens uit bestanden of Python-objecten afkomstig zijn.
 
-```text
-Hoe verwerken we data efficiënt?
-```
+De centrale vraag is niet welke tool in algemene zin de snelste is, maar **welke bewerking nodig is en hoe we die correct, leesbaar en reproduceerbaar uitvoeren**. Waar een vergelijking zinvol is, gebruiken we dezelfde invoer en controleren we of de resultaten inhoudelijk overeenkomen. We vergelijken niet automatisch alle drie de tools bij iedere kleine stap.
 
-Een CSV-bestand openen is één ding.
+## Een herkenbare retailcase
 
-Miljoenen records analyseren, combineren en transformeren is iets heel anders.
+Klanten, orders, producten, bedragen en datums keren terug als voorbeelden. Een dataset kan bijvoorbeeld één rij per orderregel bevatten, terwijl een ander overzicht één rij per klant beschrijft. Dat verschil in *grain* bepaalt welke aggregaties en joins betekenisvol zijn. Ook Tidy Data uit Deel I blijft van belang wanneer we gegevens later herstructureren.
 
-Daarom richten we ons in dit deel op moderne tools voor data processing.
+We gebruiken waar mogelijk consistente veldnamen en zakelijke definities. Kleine handmatig samengestelde voorbeelden maken de werking van een API inzichtelijk. Grotere oefendatasets worden afzonderlijk geïntroduceerd, inclusief hun fictieve karakter, aannames en beperkingen. We presenteren verschillende oefendatasets niet alsof ze samen één gevalideerde productieomgeving vormen.
 
----
+## De route door Deel II
 
-## Van Python Naar Data Platforms
+We beginnen bewust met de **werkomgeving**. Voordat codevoorbeelden bruikbaar zijn, moeten de Python-omgeving, benodigde pakketten, Jupyter-kernel en projectbestanden op een reproduceerbare manier zijn ingericht.
 
-Met standaard Python kunnen we al veel bereiken.
+Daarna volgen de bewerkingen in een opbouwende volgorde:
 
-Maar zodra de hoeveelheid data groeit ontstaan problemen:
+1. **Data laden en inspecteren.** We onderzoeken bronnen, schema's, datatypes en de eerste kwaliteitsvragen.
+2. **Selecteren, filteren en sorteren.** We kiezen relevante kolommen en records en bepalen een expliciete volgorde waar die nodig is.
+3. **Kolommen maken.** We leiden nieuwe waarden af en letten op typeconversies en ontbrekende gegevens.
+4. **Aggregaties en groeperen.** We beantwoorden vragen op een ander analyseniveau, zoals omzet per klant of periode.
+5. **Joins en relaties.** We combineren datasets op betekenisvolle sleutels en controleren of de grain en aantallen behouden blijven waar dat verwacht wordt.
+6. **Strings, datums en nullwaarden.** We verwerken veelvoorkomende verschillen in brongegevens en hun betekenis.
+7. **Data herstructureren.** We passen de principes van Tidy Data toe met wide-to-long, long-to-wide, pivot en unpivot.
+8. **Windowfuncties.** We berekenen rangordes, cumulatieve waarden en vergelijkingen binnen groepen zonder de oorspronkelijke detailregels noodzakelijk samen te vatten.
+9. **Lazy API en praktische uitvoering.** We gebruiken de eerder behandelde begrippen rond queryplannen en materialisatie in concrete workflows.
 
-- trage verwerking;
-- hoog geheugengebruik;
-- complexe code;
-- beperkte schaalbaarheid.
+De hoofdstukken behandelen niet alleen de syntaxis van een opdracht. We kijken ook naar de invoer, de verwachte uitvoer, randgevallen en de gevolgen van een verkeerde aanname.
 
-Daarom zijn gespecialiseerde tools ontwikkeld.
+## Correctheid vóór optimalisatie
 
-In dit deel leer je werken met drie van de belangrijkste technologieën binnen de moderne datawereld:
+Een query die snel draait maar orders dubbel telt, geeft geen betrouwbaar antwoord. Daarom besteden we aandacht aan sleutels, ontbrekende waarden, numerieke precisie, datuminterpretatie en controle van tussenresultaten. Vooral bij joins en aggregaties is het belangrijk om te weten welk analyseniveau vóór en na de bewerking geldt.
 
-```text
-Pandas
+Deel II bevat praktische voorbeelden van eager en lazy verwerking, maar **geen uitgebreide performancewedstrijden of hardwarebenchmarks**. Systematische metingen, profiling, geheugentuning en schaalbaarheidsafwegingen komen terug in Deel V. Hier draait het om het kiezen en begrijpen van de juiste bewerking.
 
-Polars
+## De brug naar Data Engineering
 
-DuckDB
-```
+Dezelfde selecties, transformaties en controles die we hier op lokale datasets uitvoeren, vormen later bouwstenen van grotere gegevensstromen. In Deel III voegen we operationele onderwerpen toe, zoals incremental loading, orchestration, kwaliteitscontroles, opslagformaten en lakehouse-inrichting. Dat zijn andere verantwoordelijkheden dan het leren uitvoeren van een filter of join.
 
-::: {.callout-note}
-
-Deze technologieën worden in dit boek in Python behandeld.
-
-Lezers met een R-achtergrond: de concepten in dit deel gelden onverkort in R.
-
-**Bijlage I – R en de Moderne Data Stack** laat zien hoe elk hoofdstuk uit dit deel vertaalt naar dplyr, dbplyr, arrow en DuckDB in R.
-
-:::
-
----
-
-## Waarom Deze Tools?
-
-Deze drie technologieën vertegenwoordigen verschillende generaties data-analyse.
-
----
-
-### Pandas
-
-Jarenlang de standaard binnen Python.
-
-Bekend om:
-
-- eenvoud;
-- flexibiliteit;
-- enorme community;
-- sterke integratie met het Python-ecosysteem.
-
----
-
-### Polars
-
-De nieuwe generatie DataFrame-engine.
-
-Ontworpen voor:
-
-- snelheid;
-- schaalbaarheid;
-- multithreading;
-- moderne hardware.
-
----
-
-### DuckDB
-
-Een analytische SQL-engine ontworpen voor lokale verwerking van grote datasets.
-
-Sterk in:
-
-- SQL;
-- Parquet;
-- Data Lakes;
-- analytische workloads.
-
----
-
-## Waarom Niet Eén Tool?
-
-Een belangrijke les uit moderne data-platformen is:
-
-```text
-Gebruik de juiste tool voor de juiste taak.
-```
-
----
-
-#### Pandas
-
-Goed voor:
-
-- exploratie;
-- kleine datasets;
-- interactief werk.
-
----
-
-#### Polars
-
-Goed voor:
-
-- transformaties;
-- grote datasets;
-- feature engineering;
-- data pipelines.
-
----
-
-#### DuckDB
-
-Goed voor:
-
-- SQL-analyses;
-- aggregaties;
-- joins;
-- Lakehouse-workloads.
-
----
-
-Samen vormen zij een krachtige combinatie.
-
----
-
-## Het Centrale Thema Van Deel II
-
-In dit deel draait alles om:
-
-```text
-Data verwerken
-```
-
-Niet:
-
-```text
-Hoe slaan we data op?
-```
-
-Niet:
-
-```text
-Hoe bouwen we AI?
-```
-
-Maar:
-
-```text
-Hoe transformeren we ruwe data naar bruikbare informatie?
-```
-
----
-
-## Werken Met DataFrames
-
-Een belangrijk concept in dit deel is:
-
-```text
-DataFrames
-```
-
-DataFrames vormen de kern van:
-
-- Pandas;
-- Polars;
-- veel Machine Learning workflows;
-- moderne analytics-platformen.
-
-Je leert hoe DataFrames worden gebruikt om:
-
-- data te filteren;
-- data te transformeren;
-- data te verrijken;
-- data samen te voegen.
-
----
-
-## SQL En DataFrames
-
-Veel professionals denken in:
-
-```text
-SQL
-```
-
-anderen in:
-
-```text
-Python
-```
-
-Een belangrijk doel van dit deel is laten zien dat beide werelden steeds dichter naar elkaar toegroeien.
-
-Bijvoorbeeld:
-
-SQL:
-
-```sql
-SELECT
-    country,
-    SUM(revenue)
-FROM sales
-GROUP BY country
-```
-
----
-
-Polars:
-
-```python
-df.group_by("country")
-  .agg(
-      pl.col("revenue")
-        .sum()
-  )
-```
-
----
-
-DuckDB:
-
-```sql
-SELECT
-    country,
-    SUM(revenue)
-FROM sales
-GROUP BY country
-```
-
----
-
-De concepten blijven hetzelfde.
-
-Alleen de syntax verandert.
-
----
-
-## Van Records Naar Analyses
-
-Gedurende dit deel leer je steeds grotere vragen beantwoorden.
-
-Bijvoorbeeld:
-
-```text
-Welke landen genereren de meeste omzet?
-```
-
----
-
-```text
-Welke klanten zijn het meest winstgevend?
-```
-
----
-
-```text
-Welke trends zien we door de tijd?
-```
-
----
-
-Om deze vragen te beantwoorden behandelen we technieken zoals:
-
-- filtering;
-- aggregaties;
-- joins;
-- vensterfuncties;
-- tijdsanalyses.
-
----
-
-## DuckDB En Polars Als Moderne Stack
-
-Een belangrijk doel van dit boek is niet alleen leren werken met klassieke tools.
-
-We kijken nadrukkelijk naar moderne alternatieven.
-
-Daarom zal je doorheen dit boek zien dat:
-
-```text
-DuckDB
-
-+
-
-Polars
-```
-
-een zeer krachtige combinatie vormen.
-
-Deze combinatie wordt steeds vaker gebruikt binnen:
-
-- Data Engineering;
-- Analytics;
-- Machine Learning;
-- Lakehouse Architecturen.
-
----
-
-## Onderwerpen In Deel II
-
-In dit deel behandelen we onder andere:
-
-* [Data Laden](02.01-loading-data.qmd)
-* [Data Inspecteren](02.02-inspecting-data.qmd)
-* [Kolommen Selecteren](02.03-selecting-columns.qmd)
-* [Rijen Filteren](02.04-filtering-rows.qmd)
-* [Sorteren & Rangordes](02.05-sorting-and-ranking.qmd)
-* [Kolommen Maken](02.06-creating-columns.qmd)
-* [Aggregaties](02.07-aggregaties.qmd)
-* [Groeperen](02.08-groeperen.qmd)
-* [Joins & Relaties](02.09-joins-en-relaties.qmd)
-* [String Operaties](02.10-string-operaties.qmd)
-* [Datum & Tijd Operaties](02.11-datum-tijd-operaties.qmd)
-* [Ontbrekende Data & Null-waarden](02.12-ontbrekende-data-en-null-waarden.qmd)
-* [Data Herstructureren](02.13-data-herstructureren.qmd)
-* [Window Functies](02.14-window-functies.qmd)
-* [Lazy API & Performance Engineering](02.15-lazy-api-en-performance.qmd)
-
----
-
-## Wat Kun Je Na Deel II?
-
-Na afronding van dit deel kun je:
-
-- DataFrames gebruiken;
-- datasets filteren;
-- complexe transformaties uitvoeren;
-- joins bouwen;
-- aggregaties uitvoeren;
-- tijdsanalyses maken;
-- werken met Pandas;
-- werken met Polars;
-- werken met DuckDB;
-- SQL combineren met Python.
-
----
-
-## De Brug Naar Data Engineering
-
-Hoewel dit deel vooral draait om data processing, vormt het tegelijkertijd de voorbereiding op iets groters.
-
-Veel technieken die je hier leert zijn ook de bouwstenen van:
-
-- Data Engineering;
-- Analytics;
-- Machine Learning;
-- AI-platformen.
-
-Daarom vormt Deel II de brug tussen:
-
-```text
-Python Programmeren
-```
-
-en:
-
-```text
-Moderne Dataplatformen
-```
-
----
-
-## Samenvatting
-
-In Deel I hebben we geleerd wat data is.
-
-In Deel II leren we hoe data wordt verwerkt.
-
-Met behulp van:
-
-```text
-Pandas
-
-Polars
-
-DuckDB
-```
-
-ontwikkel je de vaardigheden om datasets te filteren, combineren, transformeren en analyseren.
-
-Daarmee leggen we de basis voor de volgende stap:
-
-```text
-Data Engineering
-```
-
-waar we leren hoe organisaties complete data-platformen bouwen met Data Lakes, Lakehouses, Parquet en moderne data pipelines.
+We beginnen daarom bij een praktische voorwaarde: een werkomgeving waarin voorbeelden herhaalbaar zijn. Van daaruit bouwen we stap voor stap aan betrouwbare gegevensverwerking met Pandas, Polars en DuckDB.

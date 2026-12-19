@@ -1,445 +1,72 @@
 ---
-title: "Conclusie Van Deel II"
+title: "Conclusie van Deel II"
+subtitle: "Van gegevensbewerking naar betrouwbare gegevensstromen"
 ---
 
-In Deel I hebben we de fundamenten gelegd van werken met data en Python.
+## Van losse bewerkingen naar een samenhangende werkwijze
 
-We hebben geleerd:
+Een retailer kan gegevens inlezen, filteren, groeperen en combineren en toch een onbetrouwbaar rapport opleveren. Een technisch geslaagde bewerking bewijst immers niet dat de uitkomst de bedoelde zakelijke vraag beantwoordt. In Deel II hebben we daarom niet alleen de praktische mogelijkheden van Pandas, Polars en DuckDB verkend, maar vooral geleerd om bij iedere stap de betekenis van de gegevens te bewaken.
 
-- wat data is;
-- hoe datasets zijn opgebouwd;
-- hoe bestanden worden gelezen;
-- hoe basisanalyses worden uitgevoerd.
+De kern is eenvoudig: **een correcte transformatie heeft een duidelijke invoer, een expliciete bedoeling en een controleerbare uitvoer**. Die drie elementen verbinden de hoofdstukken van dit deel.
 
-Maar echte data-analyse begint pas wanneer data actief wordt bewerkt, gecombineerd en getransformeerd.
+## De grain als rode draad
 
-Dat was precies het doel van Deel II.
+Bij het inspecteren van een tabel begint de interpretatie met de vraag wat één rij voorstelt. In onze retailvoorbeelden was dat vaak één orderregel, geïdentificeerd door de samengestelde sleutel (`order_id`, `line_number`). Een herhaald `order_id` was dan geen bewijs van een duplicaat, maar kon betekenen dat één bestelling meerdere regels bevatte.
 
----
+Dat onderscheid bleef belangrijk bij alle volgende bewerkingen:
 
-## Van Data Naar Informatie
+- **Selecteren, filteren, sorteren en kolommen maken** kunnen de beschikbare informatie veranderen zonder noodzakelijk de observationele eenheid te veranderen.
+- **Aggregaties en groeperen** leveren samenvattingen op met een nieuwe grain, bijvoorbeeld één rij per verkoopkanaal.
+- **Joins** kunnen gegevens verrijken, maar ook rijen vermenigvuldigen wanneer de veronderstelde cardinaliteit niet klopt.
+- **Herstructureren** kan de grain bewust veranderen, bijvoorbeeld van één rij per orderregel naar één rij per orderregel en maand.
+- **Windowfuncties** voegen context toe aan bestaande rijen, zolang de gekozen expressie het oorspronkelijke rijniveau behoudt.
 
-Ruwe data heeft op zichzelf weinig waarde.
+De juiste controle is dus niet altijd of het aantal rijen gelijk blijft. Soms moet dat juist veranderen. De vraag is of de **werkelijke uitkomst overeenkomt met de vooraf gedefinieerde doelgrain**.
 
-De waarde ontstaat wanneer we data kunnen:
+## Datatypen en ontbrekende waarden zijn onderdeel van de betekenis
 
-```{mermaid}
-flowchart TD
-    A["Filteren"] --> B["Transformeren"]
-    B["Transformeren"] --> C["Combineren"]
-    C["Combineren"] --> D["Aggregeren"]
-    D["Aggregeren"] --> E["Interpreteren"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E proc
+Een tekstuele ordercode is geen getal waarmee we willen rekenen. Een UTC-tijdstip is niet automatisch dezelfde kalenderdag als de Nederlandse rapportagedatum. Een ontbrekend bedrag is niet hetzelfde als nul, en een lege string is niet noodzakelijk een ontbrekende waarde.
 
-```
+In de hoofdstukken over nullwaarden, stringoperaties en datum- en tijdoperaties zagen we daarom steeds dezelfde afweging terug: technische omzettingen zijn pas verantwoord wanneer hun zakelijke betekenis duidelijk is. Het opschonen van tekst, het interpreteren van tijdzones en het kiezen van een nullbeleid horen bij de definitie van betrouwbare gegevens, niet alleen bij de syntaxis van een bibliotheek.
 
-Gedurende dit deel hebben we geleerd hoe moderne tools dit proces ondersteunen.
+## Eén bewerkingsconcept, meerdere uitvoeringsvormen
 
----
+Pandas, Polars en DuckDB hebben in dit deel verschillende rollen vervuld. Pandas bood herkenbare DataFrame-bewerkingen; Polars maakte expressies en lazy plannen zichtbaar; DuckDB liet zien hoe dezelfde vragen in SQL kunnen worden geformuleerd. Geen van deze tools vormt op zichzelf de definitie van correcte verwerking.
 
-## De Evolutie Van Data Processing
+Een duurzame werkwijze beschrijft eerst **wat** de berekening moet betekenen: welke records meetellen, welke sleutel geldig is, welke nullwaarden worden meegenomen en welke uitkomst wordt verwacht. Pas daarna kiezen we **hoe** we die berekening implementeren. Die scheiding maakt controles overdraagbaar tussen tools en ondersteunt portabiliteit en interoperabiliteit.
 
-De opbouw van Deel II weerspiegelt de ontwikkeling van moderne analytics-platformen.
+Open bestandsformaten zoals Parquet en uitwisselbare interfaces kunnen daarbij helpen. Maar een gedeeld formaat garandeert niet dat twee engines identieke resultaten geven: verschillen in nullgedrag, regex, tijdzones en standaardinstellingen moeten waar relevant worden getest.
 
-We begonnen met:
+## Van uitvoering naar een controleerbaar plan
 
-```text
-Pandas
-```
+In *Lazy Execution in de praktijk* kwamen de afzonderlijke bewerkingen samen in een keten. Een lazy plan kan filters, projecties en berekeningen organiseren voordat het resultaat wordt gematerialiseerd. Het bekijken van een queryplan helpt begrijpen wat de engine van plan is te doen, maar bewijst niet dat de uitkomst zakelijk juist is of dat de uitvoering sneller is.
 
-de standaardbibliotheek die jarenlang het fundament vormde van data-analyse in Python.
+Daarom blijven ook bij een geoptimaliseerde query de controles nodig die we eerder hebben opgebouwd: schema, sleutels, grain, aantallen, nullwaarden en plausibiliteit van de berekende waarden. Performance-optimalisatie en reproduceerbare benchmarks volgen later in Deel V.
 
-Daarna maakten we kennis met:
+## Wat een betrouwbare verwerking minimaal nodig heeft
 
-```text
-Polars
-```
+De hoofdstukken van Deel II laten zich samenvatten in een praktische denkwijze:
 
-de nieuwe generatie DataFrames die is ontworpen voor snelheid, schaalbaarheid en moderne hardware.
+1. **Beschrijf de bron.** Leg vast welke entiteit een rij vertegenwoordigt, welke sleutels gelden en welke datatypen verwacht worden.
+2. **Formuleer de bewerking.** Bepaal vooraf of records worden geselecteerd, verrijkt, samengevat of van vorm veranderd.
+3. **Maak randgevallen expliciet.** Denk aan ontbrekende waarden, dubbele sleutels, tijdzonegrenzen en niet-gematchte relaties.
+4. **Controleer het resultaat.** Vergelijk de uitkomst met de verwachte grain, populatie en betekenis van de waarden.
+5. **Bewaar herleidbaarheid.** Maak duidelijk welke bronvelden en aannames aan de afgeleide gegevens ten grondslag liggen.
 
-Vervolgens introduceerden we:
+Dit is geen garantie dat elke dataset foutloos is. Het is een manier om aannames zichtbaar en fouten beter opspoorbaar te maken.
 
-```text
-DuckDB
-```
+## De grens van Deel II
 
-een analytische SQL-engine die het mogelijk maakt om enorme datasets direct te analyseren zonder complexe database-infrastructuur.
+Deel II heeft laten zien **hoe we gegevens praktisch bewerken**. De voorbeelden waren klein en fictief, zodat het effect van een bewerking te begrijpen en te controleren bleef. Daarmee hebben we nog geen operationele gegevensvoorziening ingericht.
 
----
+In een echte omgeving komen andere vragen op: hoe worden nieuwe bestanden en wijzigingen betrouwbaar verwerkt? Hoe gaan we om met herhaalde aanleveringen, schemawijzigingen en mislukte stappen? Waar bewaren we gegevens, hoe bewaken we kwaliteit over meerdere runs en hoe maken we gegevensstromen observeerbaar en herstelbaar?
 
-## Wat Heb Je Geleerd?
+Dat zijn geen losse DataFrame-operaties meer. Ze vragen om keuzes over opslag, pipelines, datacontracten, orkestratie en beheer. De conceptuele basis voor data-architecturen is in Deel I gelegd; de praktische bewerkingen uit Deel II vormen nu het gereedschap om die architecturen te vullen.
 
-Na afronding van Deel II beschik je over een solide basis in moderne data processing.
+## Vooruitblik: Deel III, Data Engineering
 
----
+Deel III verschuift de aandacht van **een correcte bewerking** naar **een betrouwbaar proces dat die bewerking herhaaldelijk uitvoert**. We onderzoeken opslagformaten, ETL en ELT, incrementele verwerking, change data capture, partitionering, lakes en lakehouses, datakwaliteit en orkestratie.
 
-### DataFrames
+Daarbij blijft de rode draad uit dit deel behouden: een pipeline is pas zinvol wanneer de gegevens die zij oplevert de bedoelde betekenis hebben. Betrouwbaarheid ontstaat niet uitsluitend door meer infrastructuur, maar door duidelijke contracten, passende architectuurkeuzes en controle op iedere overgang.
 
-Je hebt geleerd:
-
-- hoe DataFrames werken;
-- hoe gegevens worden geselecteerd;
-- hoe datasets worden aangepast;
-- hoe kolommen worden toegevoegd en verwijderd.
-
----
-
-### Filtering & Transformatie
-
-Je kunt nu:
-
-- records filteren;
-- voorwaarden toepassen;
-- afgeleide kolommen maken;
-- datasets verrijken.
-
----
-
-### Aggregaties
-
-Je hebt geleerd hoe je:
-
-```text
-SUM
-
-AVG
-
-COUNT
-
-MIN
-
-MAX
-```
-
-en andere aggregaties gebruikt om inzichten uit data te halen.
-
----
-
-### Groeperingen
-
-Met behulp van:
-
-```text
-GROUP BY
-```
-
-kun je gegevens samenvatten op verschillende niveaus.
-
-Bijvoorbeeld:
-
-- per land;
-- per klant;
-- per product;
-- per periode.
-
----
-
-### Tijdsanalyses
-
-Je hebt geleerd hoe datums en tijden worden verwerkt.
-
-Inclusief:
-
-- jaren;
-- maanden;
-- weken;
-- seizoenen;
-- trends.
-
----
-
-### Joins
-
-Een van de belangrijkste vaardigheden binnen data-analyse.
-
-Je kunt nu datasets combineren met:
-
-- inner joins;
-- left joins;
-- right joins;
-- full joins.
-
----
-
-## Pandas
-
-Je hebt geleerd waarom Pandas jarenlang de standaard werd binnen Data Science.
-
-Belangrijke voordelen:
-
-- eenvoudig;
-- flexibel;
-- groot ecosysteem;
-- uitstekende documentatie.
-
-Pandas blijft een uitstekende keuze voor:
-
-```text
-Kleine tot middelgrote datasets
-```
-
-en interactieve analyses.
-
----
-
-## Polars
-
-Je hebt kennisgemaakt met een moderne benadering van data-verwerking.
-
-Belangrijke concepten:
-
-- Lazy Execution;
-- Expression API;
-- multithreading;
-- Apache Arrow.
-
-Je begrijpt nu waarom Polars steeds vaker wordt gekozen voor:
-
-```text
-Feature Engineering
-
-Analytics
-
-Data Engineering
-```
-
----
-
-## DuckDB
-
-Een van de belangrijkste moderne ontwikkelingen binnen analytics.
-
-Je hebt geleerd hoe DuckDB:
-
-- SQL combineert met bestanden;
-- direct op Parquet werkt;
-- analytische query's uitvoert;
-- Data Lakes toegankelijk maakt.
-
-DuckDB laat zien dat veel analytics-workloads geen zware databases of clusters meer nodig hebben.
-
----
-
-## De Kracht Van Combineren
-
-Misschien wel de belangrijkste les van Deel II is dat moderne data-oplossingen niet draaien om één tool.
-
-Ze draaien om het slim combineren van tools.
-
-Een veelvoorkomende workflow is tegenwoordig:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D["Machine Learning"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-Of:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-Of:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Polars"]
-    B["Polars"] --> C("Feature Engineering")
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class C actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-Elke tool heeft zijn eigen sterke punten.
-
----
-
-## SQL En Python Komen Samen
-
-Traditioneel werden SQL en Python vaak gezien als twee verschillende werelden.
-
-Gedurende dit deel hebben we gezien dat deze werelden steeds meer naar elkaar toegroeien.
-
-Dezelfde vraag kan vaak worden opgelost met:
-
-```text
-SQL
-```
-
-of:
-
-```text
-DataFrame-transformaties
-```
-
-Een moderne Data Professional voelt zich daarom comfortabel in beide benaderingen.
-
----
-
-## Het Moderne Data Processing Landschap
-
-Doorheen dit deel zijn we steeds teruggekomen op dezelfde stack:
-
-```{mermaid}
-flowchart TD
-    A["Python"] --> B["Pandas"]
-    B["Pandas"] --> C["Polars"]
-    C["Polars"] --> D["DuckDB"]
-    D["DuckDB"] --> E[("Parquet")]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class E storage
-
-```
-
-Deze combinatie vormt tegenwoordig een van de krachtigste en meest toegankelijke analytics-stacks.
-
----
-
-## De Belangrijkste Les
-
-Misschien is de belangrijkste les uit Deel II:
-
-```text
-Data-analyse gaat niet over tools.
-
-Data-analyse gaat over patronen.
-```
-
-Tools veranderen.
-
-Nieuwe bibliotheken verschijnen.
-
-Nieuwe engines ontstaan.
-
-Maar concepten zoals:
-
-- filtering;
-- joins;
-- aggregaties;
-- transformaties;
-
-blijven altijd bestaan.
-
-Wie deze concepten begrijpt kan vrijwel iedere technologie leren.
-
----
-
-## Van Analist Naar Data Engineer
-
-Aan het begin van Deel II lag de focus op:
-
-```text
-Data verwerken
-```
-
-Aan het einde van Deel II begrijpen we niet alleen hoe data wordt verwerkt, maar ook hoe moderne systemen dat doen.
-
-Dat vormt de overgang naar:
-
-```text
-Data Engineering
-```
-
-waar niet één analyse centraal staat, maar complete dataplatformen.
-
----
-
-## Vooruitblik
-
-Nu we weten hoe data wordt verwerkt ontstaat een nieuwe vraag:
-
-```text
-Hoe organiseren organisaties
-hun data op schaal?
-```
-
-Een losse analyse is één ding.
-
-Maar hoe beheer je:
-
-- honderden datasets;
-- duizenden pipelines;
-- meerdere teams;
-- historische data;
-- machine learning workloads?
-
-Dat brengt ons bij:
-
-```text
-Modern Data Engineering
-```
-
----
-
-## Deel III – Modern Data Engineering
-
-In het volgende deel behandelen we onder andere:
-
-- [Storage Formats & Query Engines](03.01-cvs-vs-parquet-vs-duckdb.qmd)
-- [Apache Arrow Fundamentals](03.02-apache-arrow.qmd)
-- [ETL Pipelines](03.03-etl-pipelines.qmd)
-- [Incremental Loading](03.04-incremental-loading.qmd)
-- [Change Data Capture (CDC)](03.05-change-data-capture.qmd)
-- [Partitioning Strategies](03.06-partitioning-strategies.qmd)
-- [Data Lakes](03.07-data-lakes.qmd)
-- [Lakehouse Architectures](03.08-lakehouse-architectures.qmd)
-- [Medallion Architecture](03.09-medallion-architecture.qmd)
-- [Cloud Storage & OneLake](03.10-cloud-storage-onelake.qmd)
-- [Data Quality Pipelines](03.11-data-quality-pipelines.qmd)
-- [Orchestration Patterns](03.12-orchestration-patterns.qmd)
-- [End-to-End Data Engineering Project](03.13-end-to-end-data-engineering-project.qmd)
-
-## Afsluiting
-
-Deel II vormde de brug tussen:
-
-```text
-Python Programmeren
-```
-
-en:
-
-```text
-Professionele Data Verwerking
-```
-
-Je hebt geleerd hoe moderne tools zoals:
-
-```text
-Pandas
-
-Polars
-
-DuckDB
-```
-
-kunnen worden ingezet om datasets efficiënt te transformeren, analyseren en combineren.
-
-Met deze kennis beschik je over de technische basis die nodig is voor moderne Data Engineering, Analytics en Machine Learning.
-
-De volgende stap is het bouwen van systemen die deze data betrouwbaar, schaalbaar en beheersbaar maken.
-
-Dat is precies waar Deel III begint.
+Deel II sluit daarmee de stap **Toepassen** af en bereidt de volgende stap van de leerlijn voor: **Operationaliseren**.

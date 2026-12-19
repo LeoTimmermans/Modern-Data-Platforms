@@ -1,439 +1,276 @@
 ---
 title: "Data Laden"
+subtitle: "Van bronbestand naar een controleerbare analytische tabel"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+## De eerste stap is niet de eerste analyse
 
-Het laden van data vormt het startpunt van vrijwel iedere analyse, ETL-pipeline of machine-learning workflow.
+Een retailer ontvangt orderregels uit een webshop. Een CSV-export lijkt eenvoudig te openen, maar een verkeerd geïnterpreteerde datum, een klantnummer dat zijn voorloopnullen verliest of een ontbrekend bedrag dat als nul wordt behandeld, kan de rest van de analyse vertekenen. **Data laden is daarom niet alleen een bestand openen: het is een gecontroleerde overgang van bronrepresentatie naar getypeerde gegevens.**
 
-In dit hoofdstuk vergelijken we hoe Pandas en Polars gegevens laden uit verschillende bronnen:
+In het vorige hoofdstuk hebben we een reproduceerbare werkomgeving ingericht met uv. Hier gebruiken we Pandas, Polars en DuckDB om bestanden te lezen en de belangrijkste aannames direct te toetsen. De technische details van bestandsformaten kwamen in Deel I aan bod; nu gaat het om de praktische leesoperaties.
 
-- CSV
-- Parquet
-- JSON
-- Excel
-- Databases
-- Cloud Storage
+## De bron en het gewenste resultaat
 
-Daarnaast bespreken we wanneer lazy loading en query-optimalisatie een voordeel bieden.
+We gebruiken één klein CSV-bestand met orderregels. Iedere rij stelt één order voor. Het ordernummer is tekst, ook als het alleen cijfers bevat. Bedragen zijn hier hele euro's, zodat de demonstratie geen floating-pointafronding introduceert. Eén bedrag ontbreekt bewust.
 
-## Overzicht
+::: {.callout-note title="Over de oefendata"}
+De vijf orderregels zijn **handmatig samengestelde fictieve gegevens**. Ze dienen om CSV-instellingen, datatypes, ontbrekende waarden en een eenvoudige selectie te controleren. Het ingebouwde patroon is een ontbrekend bedrag en een ordernummer met voorloopnullen. De gegevens bevatten geen realistische verdelingen, retouren of belastingen en zijn niet geschikt voor prestatieclaims of zakelijke conclusies.
+:::
 
-| Bron | Pandas | Polars |
-|--------|--------|--------|
-| CSV | ✅ | ✅ |
-| Parquet | ✅ | ✅ |
-| JSON | ✅ | ✅ |
-| NDJSON | ✅ | ✅ |
-| Excel | ✅ | ✅ |
-| SQL Database | ✅ | ✅ |
-| S3 Storage | ✅ | ✅ |
-| Lazy Loading | ❌ | ✅ |
+```{python}
+#| label: data-laden-bronbestand
+from pathlib import Path
+import csv
 
-## CSV Bestanden
+# Het hoofdstuk werkt vanuit de projectroot. Dit bestand wordt alleen aangemaakt
+# als het nog niet bestaat; bestaande brondata worden nooit overschreven.
+bronmap = Path("data")
+bronmap.mkdir(exist_ok=True)
+bronbestand = bronmap / "orders_demo.csv"
+voorbeeldregels = [
+    ["order_id", "customer_id", "order_date", "bedrag_eur", "kanaal"],
+    ["000501", "1001", "2026-01-05", "120", "web"],
+    ["000502", "1002", "2026-01-05", "85", "winkel"],
+    ["000503", "1001", "2026-01-06", "200", "web"],
+    ["000504", "1003", "2026-01-07", "", "web"],
+    ["000505", "1002", "2026-01-07", "40", "web"],
+]
 
-### CSV Import
+if not bronbestand.exists():
+    with bronbestand.open("w", encoding="utf-8", newline="") as bestand:
+        csv.writer(bestand).writerows(voorbeeldregels)
+else:
+    # Bij hergebruik mag het bestaande bestand niet stilzwijgend afwijken.
+    with bronbestand.open(encoding="utf-8", newline="") as bestand:
+        assert list(csv.reader(bestand)) == voorbeeldregels, (
+            "orders_demo.csv bestaat al met andere inhoud; controleer het bestand."
+        )
+print("Bronbestand gereed:", bronbestand.as_posix())
+```
 
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| CSV laden | `pd.read_csv()` | `pl.read_csv()` |
-| Scheidingsteken | `sep=";"` | `separator=";"` |
-| Specifieke kolommen | `usecols=` | `columns=` |
-| Eerste N rijen | `nrows=` | `n_rows=` |
-| Datatypes definiëren | `dtype=` | `schema_overrides=` |
-| Encoding instellen | `encoding=` | `encoding=` |
-| Header uitschakelen | `header=None` | `has_header=False` |
-| Ontbrekende waarden definiëren | `na_values=` | `null_values=` |
+Deze cel schrijft uitsluitend het herkenbare demonstratiebestand `data/orders_demo.csv` en **overschrijft geen bestaande inhoud**. In een gedeeld project kan dit bestand ook vooraf worden meegeleverd. Bij productiegegevens hoort bronontsluiting in een gecontroleerde pipeline; die uitwerking volgt in Deel III.
 
-#### Basisvoorbeeld
+## CSV lezen met expliciete datatypes
 
-##### Pandas
+CSV bewaart geen betrouwbaar, zelfstandig tabelschema. De lezer moet onder meer weten welk scheidingsteken, welke tekencodering en welke typen worden verwacht. In dit voorbeeld kiezen we expliciet voor komma's, UTF-8 en tekstuele order-ID's.
 
-```python
+```{python}
+#| label: data-laden-pandas-csv
 import pandas as pd
 
-df = pd.read_csv(
-    "sales.csv"
+orders_pd = pd.read_csv(
+    bronbestand,
+    sep=",",
+    encoding="utf-8",
+    dtype={"order_id": "string", "customer_id": "string", "bedrag_eur": "Int64"},
+    parse_dates=["order_date"],
 )
+print(orders_pd.to_string(index=False))
+print(orders_pd.dtypes.to_string())
+assert orders_pd.loc[0, "order_id"] == "000501"
+assert orders_pd["bedrag_eur"].isna().sum() == 1
 ```
 
-##### Polars
+De nullable Pandas-`Int64` maakt het mogelijk een ontbrekend bedrag te bewaren zonder de hele kolom als float te behandelen. Voor financiële gegevens met centen zijn een integer in centen of een decimaal datatype vaak geschikter dan binaire floats.
 
-```python
+```{python}
+#| label: data-laden-polars-csv
 import polars as pl
 
-df = pl.read_csv(
-    "sales.csv"
-)
-```
-
-#### Belangrijk verschil
-
-Polars gebruikt standaard meerdere CPU-cores.
-
-Pandas verwerkt CSV-bestanden doorgaans single-threaded.
-
-Voor grotere bestanden resulteert dit vaak in aanzienlijk snellere laadtijden bij het gebruik van Polars in plaats van Pandas.
-
-## Kolommen Selectief Inladen
-
-### Alleen benodigde kolommen lezen
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Twee kolommen laden | `usecols=[...]` | `columns=[...]` |
-| Eén kolom laden | `usecols=["sales"]` | `columns=["sales"]` |
-
-#### Pandas
-
-```python
-pd.read_csv(
-    "sales.csv",
-    usecols=[
-        "customer",
-        "sales"
-    ]
-)
-```
-
-#### Polars
-
-```python
-pl.read_csv(
-    "sales.csv",
-    columns=[
-        "customer",
-        "sales"
-    ]
-)
-```
-
-#### Best Practice
-
-Lees uitsluitend de kolommen die je nodig hebt.
-
-Voordelen:
-
-- minder geheugenverbruik;
-- hogere snelheid;
-- minder I/O.
-
-## Datatypes Definiëren
-
-### Schema Controle
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Integer | `int64` | `pl.Int64` |
-| Float | `float64` | `pl.Float64` |
-| String | `string` | `pl.Utf8` |
-| Boolean | `bool` | `pl.Boolean` |
-| Datum | parse later | `pl.Date` |
-
-#### Pandas
-
-```python
-pd.read_csv(
-    "sales.csv",
-    dtype={
-        "sales": float
-    }
-)
-```
-
-#### Polars
-
-```python
-pl.read_csv(
-    "sales.csv",
+orders_pl = pl.read_csv(
+    bronbestand,
+    separator=",",
+    encoding="utf8",
     schema_overrides={
-        "sales": pl.Float64
-    }
+        "order_id": pl.String,
+        "customer_id": pl.String,
+        "bedrag_eur": pl.Int64,
+    },
+    try_parse_dates=True,
 )
+print(orders_pl)
+print(orders_pl.schema)
+assert orders_pl["order_id"][0] == "000501"
+assert orders_pl["bedrag_eur"].null_count() == 1
 ```
 
-#### Waarom belangrijk?
+Beide readers leveren dezelfde vijf logische records. De uitvoer ziet er anders uit en de interne datatypes zijn niet identiek, maar de betekenis van de velden moet overeenkomen.
 
-Correcte datatypes:
+## CSV rechtstreeks bevragen met DuckDB
 
-- verminderen geheugenverbruik;
-- voorkomen conversiefouten;
-- versnellen berekeningen.
+Niet iedere analyse vereist dat we eerst een DataFrame materialiseren. DuckDB kan een CSV-bestand rechtstreeks via SQL lezen. Ook hier geven we de gevoelige typen expliciet op.
 
-## Parquet
+```{python}
+#| label: data-laden-duckdb-csv
+import duckdb
 
-### Parquet Operaties
+# Gebruik een parameter voor het pad en leg de verwachte kolomtypen vast.
+orders_duck = duckdb.execute(
+    """
+    SELECT order_id, customer_id, order_date, bedrag_eur, kanaal
+    FROM read_csv(?, columns = {
+        'order_id': 'VARCHAR',
+        'customer_id': 'VARCHAR',
+        'order_date': 'DATE',
+        'bedrag_eur': 'BIGINT',
+        'kanaal': 'VARCHAR'
+    }, header = true)
+    ORDER BY order_id
+    """,
+    [str(bronbestand)],
+).df()
+print(orders_duck.to_string(index=False))
+assert orders_duck.loc[0, "order_id"] == "000501"
+assert orders_duck["bedrag_eur"].isna().sum() == 1
+```
 
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Parquet laden | `read_parquet()` | `read_parquet()` |
-| Specifieke kolommen | `columns=` | `columns=` |
-| Dataset laden | ✅ | ✅ |
-| Lazy scan | ❌ | ✅ |
+De SQL-reader is nuttig wanneer de volgende bewerkingen ook SQL zijn. DuckDB is daarmee een volwaardig derde perspectief in Deel II, niet slechts een alternatief voor de DataFrame-syntaxis.
 
-#### Bestand laden
+## Een eerste controle na het laden
 
-##### Pandas
+De reader kan technisch slagen terwijl de dataset inhoudelijk onbruikbaar is. Controleer daarom ten minste het aantal records, de kolomnamen, sleutelwaarden en ontbrekende velden.
 
-```python
-pd.read_parquet(
-    "sales.parquet"
+```{python}
+#| label: data-laden-controles
+verwachte_kolommen = ["order_id", "customer_id", "order_date", "bedrag_eur", "kanaal"]
+assert len(orders_pd) == orders_pl.height == len(orders_duck) == 5
+assert orders_pd.columns.tolist() == orders_pl.columns == orders_duck.columns.tolist() == verwachte_kolommen
+assert orders_pd["order_id"].is_unique
+assert orders_pl["order_id"].n_unique() == 5
+assert int(orders_pd["bedrag_eur"].sum()) == 445
+assert int(orders_pl["bedrag_eur"].sum()) == 445
+print("Controles geslaagd: vijf orderregels, één ontbrekend bedrag, totaal 445 euro.")
+```
+
+Het totaal van 445 euro telt alleen de bekende bedragen. Dat is **niet** hetzelfde als een betrouwbare totale omzet over alle vijf regels: de ontbrekende waarde vraagt eerst om een zakelijke beslissing. Het volgende hoofdstuk gaat dieper in op inspectie en kwaliteitscontroles.
+
+## Selectief lezen en lazy scans
+
+Wanneer alleen enkele kolommen nodig zijn, kunnen readers minder gegevens verwerken. In Pandas gebruiken we `usecols`; in Polars kunnen we bovendien een lazy scan beschrijven.
+
+```{python}
+#| label: data-laden-selectief
+klein_pd = pd.read_csv(bronbestand, usecols=["order_id", "bedrag_eur"], dtype={"order_id": "string", "bedrag_eur": "Int64"})
+
+# scan_csv stelt de uitvoering uit; collect() materialiseert het resultaat.
+klein_pl = (
+    pl.scan_csv(bronbestand, schema_overrides={"order_id": pl.String, "bedrag_eur": pl.Int64})
+    .select("order_id", "bedrag_eur")
+    .collect()
 )
+assert klein_pd.shape == klein_pl.shape == (5, 2)
+print(klein_pl)
 ```
 
-##### Polars
+Een lazy scan biedt de optimizer gelegenheid om onder meer projecties en filters te verplaatsen. De daadwerkelijke winst hangt af van bron, engine en query. De praktische lazy API behandelen we uitgebreider aan het einde van Deel II; prestatiemetingen horen in Deel V.
 
-```python
-pl.read_parquet(
-    "sales.parquet"
-)
+## Parquet: getypeerde opslag voor analytische gegevens
+
+CSV is handig voor uitwisseling en handmatige inspectie. Parquet bewaart daarnaast een schema en organiseert gegevens kolomgericht. We maken een **afgeleid oefenbestand** in een aparte uitvoermap. De code overschrijft dit afgeleide bestand bij een nieuwe render; het oorspronkelijke CSV-bestand blijft behouden.
+
+```{python}
+#| label: data-laden-parquet
+uitvoermap = Path("_demo_output")
+uitvoermap.mkdir(exist_ok=True)
+parquetbestand = uitvoermap / "orders_demo.parquet"
+
+orders_pl.write_parquet(parquetbestand)
+parquet_pd = pd.read_parquet(parquetbestand)
+parquet_pl = pl.read_parquet(parquetbestand)
+
+# Ook DuckDB kan Parquet rechtstreeks lezen.
+parquet_duck = duckdb.execute(
+    "SELECT COUNT(*) FROM read_parquet(?)", [str(parquetbestand)]
+).fetchall()[0][0]
+assert len(parquet_pd) == parquet_pl.height == parquet_duck == 5
+print("Parquet gelezen in drie tools; aantal records:", parquet_duck)
 ```
 
-#### Waarom Parquet?
+Het verschil tussen een Parquet-bestand en een beheerde lakehouse-tabel blijft belangrijk: Parquet alleen levert geen transactielogboek of volledige governance. De operationele inrichting behandelen we in Deel III.
 
-Parquet is:
+## JSON en NDJSON: twee verschillende structuren
 
-- kolomgeoriënteerd;
-- gecomprimeerd;
-- schema-aware;
-- analytics-vriendelijk.
+Een JSON-document kan bijvoorbeeld één array van objecten bevatten. **NDJSON** gebruikt één JSON-object per regel, wat goed past bij regelgewijze verwerking. Het zijn verschillende bronconventies; de reader moet weten welke vorm hij ontvangt.
 
-Voor moderne data-platformen verdient Parquet vrijwel altijd de voorkeur boven CSV.
+```{python}
+#| label: data-laden-json
+import json
 
-## Lazy Scans
+# Schrijf twee kleine, afgeleide demonstratiebestanden.
+jsonregels = [
+    {"order_id": "000501", "kanaal": "web"},
+    {"order_id": "000502", "kanaal": "winkel"},
+]
+jsonbestand = uitvoermap / "orders_demo.json"
+ndjsonbestand = uitvoermap / "orders_demo.ndjson"
+jsonbestand.write_text(json.dumps(jsonregels, ensure_ascii=False), encoding="utf-8")
+ndjsonbestand.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in jsonregels) + "\n", encoding="utf-8")
 
-### Lazy Loading
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Lazy scan | ❌ | `scan_parquet()` |
-| Queryplan genereren | ❌ | ✅ |
-| Predicate pushdown | ❌ | ✅ |
-| Projection pushdown | ❌ | ✅ |
-
-#### Polars
-
-```python
-lazy_df = (
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-)
+json_pd = pd.read_json(jsonbestand)
+ndjson_pd = pd.read_json(ndjsonbestand, lines=True)
+ndjson_pl = pl.read_ndjson(ndjsonbestand)
+assert len(json_pd) == len(ndjson_pd) == ndjson_pl.height == 2
+print("JSON-array en NDJSON correct ingelezen.")
 ```
 
-#### Wat gebeurt hier?
+JSON kan geneste objecten en arrays bevatten. Het omzetten daarvan naar een platte tabel is een aparte modelleringsstap en mag niet zonder controle van de betekenis gebeuren.
 
-Nog niets.
+## Excel, databases en cloudopslag
 
-Polars maakt alleen een uitvoeringsplan.
+Niet alle bronnen zijn lokale tekstbestanden. Hetzelfde basisprincipe geldt echter steeds: **identificeer de bron, leg de leesafspraken vast en controleer de uitkomst**.
 
-Pas na:
+| Bron | Veelgebruikte toegang | Belangrijke aandachtspunten |
+|---|---|---|
+| Excel | `pd.read_excel()` of `pl.read_excel()` | Werkblad, header, lege cellen, gemengde typen en optionele readerdependencies |
+| Relationele database | `pd.read_sql()`, `pl.read_database()` of DuckDB SQL | Verbinding, autorisatie, transacties, query en datatypeconversie |
+| Objectopslag | Readers/scans met bijvoorbeeld `s3://` of cloudconfiguratie | Credentials, rechten, netwerk, kosten en pushdownmogelijkheden |
+| Meerdere bestanden | Bestandslijst, glob of dataset-reader | Consistent schema, dubbele records en ontbrekende partities |
 
-```python
-lazy_df.collect()
-```
+We gebruiken hier bewust **geen fictieve databaseverbinding of cloudcredentials**. Zulke voorbeelden zijn pas reproduceerbaar wanneer een echte, gedocumenteerde testbron beschikbaar is. Bewaar wachtwoorden en tokens nooit rechtstreeks in QMD-bestanden.
 
-wordt de data daadwerkelijk gelezen.
+Voor meerdere CSV- of Parquet-bestanden kan Polars globpatronen scannen. Dat betekent niet dat willekeurige bestanden met verschillende schema's zonder controle veilig gecombineerd kunnen worden. De operationele verwerking van meerdere bronnen komt terug in Deel III.
 
-#### Waarom belangrijk?
+## Welke reader kiezen we?
 
-Bij datasets van tientallen of honderden gigabytes kan dit enorme voordelen opleveren.
+Er is geen algemene winnaar. Voor een bestaande Pandas-workflow kan `read_csv` de meest begrijpelijke keuze zijn. Een Polars-scan is interessant wanneer de rest van de verwerking met expressies wordt opgebouwd. DuckDB past goed wanneer de analyse in SQL wordt beschreven of rechtstreeks op bestanden wordt uitgevoerd.
 
-## JSON
+Kies op basis van de bron, het gewenste schema, de vervolgbewerking en de beheereisen. Vergelijk prestaties pas met representatieve gegevens en een reproduceerbare meetopzet.
 
-### JSON Laden
+## Veelgemaakte fouten
 
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| JSON laden | `read_json()` | `read_json()` |
-| NDJSON laden | `read_json(lines=True)` | `read_ndjson()` |
-
-#### Pandas
-
-```python
-pd.read_json(
-    "sales.json"
-)
-```
-
-#### Polars
-
-```python
-pl.read_json(
-    "sales.json"
-)
-```
-
-## Excel
-
-### Excel Import
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Excel lezen | `read_excel()` | `read_excel()` |
-| Specifiek werkblad | `sheet_name=` | `sheet_name=` |
-| Meerdere werkbladen | ✅ | ✅ |
-
-#### Pandas
-
-```python
-pd.read_excel(
-    "sales.xlsx"
-)
-```
-
-#### Polars
-
-```python
-pl.read_excel(
-    "sales.xlsx"
-)
-```
-
-#### Gebruik
-
-Excel blijft één van de meest voorkomende databronnen binnen bedrijfsomgevingen.
-
-## SQL Databases
-
-### SQL Inlezen
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| SQL Query | `read_sql()` | `read_database()` |
-| Volledige tabel | `read_sql_table()` | SQL-query |
-| Database verbinding | SQLAlchemy | DB API / Connector |
-
-#### Pandas
-
-```python
-pd.read_sql(
-    query,
-    connection
-)
-```
-
-#### Polars
-
-```python
-pl.read_database(
-    query=query,
-    connection=conn
-)
-```
-
-#### Wanneer gebruiken?
-
-Voor:
-
-- datawarehouses;
-- OLTP-systemen;
-- cloud databases.
-
-## Cloud Storage
-
-### Bestanden Laden Uit Object Storage
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| S3 Parquet | ✅ | ✅ |
-| Azure Blob | ✅ | ✅ |
-| Google Cloud Storage | ✅ | ✅ |
-
-#### Voorbeeld
-
-```python
-pl.read_parquet(
-    "s3://bucket/sales.parquet"
-)
-```
-
-## Meerdere Bestanden
-
-### Datasets Samenvoegen
-
-| Taak | Pandas | Polars |
-|--------|--------|--------|
-| Meerdere CSV's | `concat()` | `concat()` |
-| Meerdere Parquet-bestanden | handmatig | wildcard scan |
-| Dataset folder scannen | beperkt | uitstekend |
-
-#### Pandas
-
-```python
-pd.concat(
-    [
-        pd.read_parquet(f)
-        for f in files
-    ]
-)
-```
-
-#### Polars
-
-```python
-pl.scan_parquet(
-    "data/*.parquet"
-)
-```
-
-#### Voordeel van Polars
-
-Polars kan:
-
-- bestanden parallel lezen;
-- lazy optimaliseren;
-- filters vroeg toepassen.
-
-## Wanneer Kies Je Wat?
-
-### Beslisboom
-
-| Situatie | Aanbevolen |
-|-----------|-----------|
-| Klein CSV-bestand | Pandas of Polars |
-| Grote CSV-bestanden | Polars |
-| Parquet datasets | Polars |
-| Analyse in bestaand Pandas-project | Pandas |
-| Data Engineering pipeline | Polars |
-| Grote data lake | Polars |
-| Query-optimalisatie nodig | Polars |
+- **ID's automatisch als getallen laten interpreteren.** Voorloopnullen kunnen verloren gaan.
+- **Ontbrekend als nul behandelen.** Dat kan aggregaties en zakelijke conclusies vertekenen.
+- **Aannemen dat een geslaagde import het schema valideert.** Controleer kolommen, datatypes en sleutelwaarden.
+- **CSV, JSON en NDJSON door elkaar halen.** Hun structuren vragen verschillende readers of opties.
+- **Een lazy scan als volledig ingelezen DataFrame behandelen.** Materialisatie gebeurt pas bij uitvoering.
+- **Afgeleide bestanden in de bronmap overschrijven.** Houd bron en demonstratie-uitvoer gescheiden.
+- **Een formaat als universeel snelste keuze presenteren.** De workload en uitvoering bepalen het resultaat.
 
 ## Best Practices
 
-::: {.callout-tip}
-
-Gebruik voor nieuwe projecten bij voorkeur:
-
-```text
-Parquet + Polars
-```
-
-in plaats van:
-
-```text
-CSV + Pandas
-```
-
-voor analytische workloads.
-
+::: {.callout-tip title="Best Practices voor Data Laden"}
+- **Definieer eerst de grain en het verwachte schema** van de bron.
+- **Maak belangrijke leesinstellingen expliciet**, waaronder encoding, scheidingsteken, ID-typen en nullwaarden.
+- **Controleer direct na het lezen** aantallen, kolommen, sleutels en ontbrekende waarden.
+- **Gebruik selectieve kolomlezing en scans waar passend**, zonder een gegarandeerde prestatiewinst te claimen.
+- **Bewaar brondata onveranderd** en documenteer wanneer een render afgeleide bestanden opnieuw schrijft.
+- **Beheer dependencies met uv** en houd credentials buiten het boek en versiebeheer.
 :::
 
-::: {.callout-tip}
+## Samenvatting
 
-Lees altijd alleen de kolommen die je daadwerkelijk nodig hebt.
+Data laden is de overgang van bronformaat naar een betekenisvolle, getypeerde tabel. Pandas, Polars en DuckDB kunnen dezelfde gegevens vanuit verschillende interfaces benaderen. Het succes van een import is pas een begin: kolomnamen, ID's, datums, ontbrekende waarden en aantallen moeten worden gecontroleerd. In het volgende hoofdstuk, **Data Inspecteren**, onderzoeken we systematisch of een ingelezen dataset geschikt is voor verdere bewerkingen.
 
-:::
+## Bronnen
 
-::: {.callout-tip}
-
-Gebruik `scan.parquet()` wanneer je een Parquet-bestand lazy wilt inlezen: dus zonder alles meteen in geheugen te laden.  
-Typisch gebruik:
-- grote bestanden
-- je wilt eerst filteren/selecteren voordat alles wordt ingelezen
-- je werkt in een pipeline met lazy evaluatie
-Kort:
-- scan.parquet() = uitgesteld inlezen
-- read.parquet() = direct alles inlezen
-
-:::
+- [Pandas: IO tools](https://pandas.pydata.org/docs/user_guide/io.html)
+- [Polars: CSV lezen en scannen](https://docs.pola.rs/user-guide/io/csv/)
+- [Polars: meerdere bestanden](https://docs.pola.rs/user-guide/io/multiple/)
+- [Polars: cloudopslag](https://docs.pola.rs/user-guide/io/cloud-storage/)
+- [DuckDB: CSV overview](https://duckdb.org/docs/stable/data/csv/overview.html)
+- [DuckDB: Parquet overview](https://duckdb.org/docs/stable/data/parquet/overview.html)

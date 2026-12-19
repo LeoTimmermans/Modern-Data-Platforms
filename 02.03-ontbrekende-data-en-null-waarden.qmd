@@ -1,0 +1,341 @@
+---
+title: "Ontbrekende Data en Nullwaarden"
+subtitle: "Betekenis, detectie en verantwoorde behandeling vóór verdere bewerkingen"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Ontbrekend is niet hetzelfde als nul
+
+Een retailer ontvangt orderregels waarvan soms het bedrag of de leverdatum ontbreekt. Een leeg bedrag kan betekenen dat de prijs nog niet bekend is, dat de export onvolledig is of dat een regel niet van toepassing is. Wie deze gevallen zonder onderzoek als nul behandelt, kan verkeerde KPI's berekenen. Omgekeerd kan het verwijderen van iedere incomplete rij geldige bestellingen uit de analyse laten verdwijnen.
+
+Na *Data Inspecteren* verdiepen we daarom de **semantiek van ontbrekende gegevens**, voordat we in de volgende hoofdstukken kolommen selecteren en rijen filteren. Het uitgangspunt is steeds: **eerst de betekenis en het patroon onderzoeken, dan pas een behandeling kiezen**. Pandas, Polars en DuckDB illustreren dezelfde principes met verschillende interfaces.
+
+## Een controleerbare retailcase
+
+De grain is **één rij per orderregel**. De samengestelde sleutel (`order_id`, `line_number`) identificeert iedere regel; `customer_id` is een verwijzing naar de klant. We gebruiken zes fictieve regels met een ontbrekend bedrag, een ontbrekende leverdatum, een ontbrekend verkoopkanaal en een lege opmerking. Een bestelling bevat twee regels, zonder dat dit een duplicaat is.
+
+::: {.callout-note title="Over de oefendata"}
+De zes records zijn handmatig samengestelde, fictieve orderregels. De patronen zijn bewust gekozen om verschillende soorten ontbrekende waarden te onderscheiden. Bedragen zijn hele euro's, zodat afronding niet afleidt. Een lege opmerking is in dit voorbeeld toegestaan en niet noodzakelijk een kwaliteitsprobleem. De dataset is geen productiecase en is niet geschikt voor statistische conclusies of benchmarks.
+:::
+
+```{python}
+#| label: null-oefendata
+import pandas as pd
+import polars as pl
+import duckdb
+
+regels = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504", "000505"],
+    "line_number": [1, 2, 1, 1, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003", "1002", "1004"],
+    "bedrag_eur": [120, 85, 200, None, -40, 60],
+    "kanaal": ["web", "web", "winkel", "web", None, "web"],
+    "leverdatum": ["2026-01-07", None, "2026-01-08", "2026-01-09", "2026-01-09", "2026-01-10"],
+    "opmerking": ["", "", "controle", "", "retour?", ""],
+}
+orders_pd = pd.DataFrame(regels).astype({
+    "order_id": "string", "customer_id": "string", "bedrag_eur": "Int64",
+    "kanaal": "string", "opmerking": "string",
+})
+orders_pd["leverdatum"] = pd.to_datetime(orders_pd["leverdatum"], format="%Y-%m-%d")
+orders_pl = pl.from_pandas(orders_pd)
+assert not orders_pd.duplicated(["order_id", "line_number"]).any()
+print(orders_pd.to_string(index=False))
+```
+
+## Wat betekent een ontbrekende waarde?
+
+Pandas gebruikt afhankelijk van het datatype onder meer `pd.NA`, `NaN` en `NaT`; Polars gebruikt `null` voor ontbrekende waarden. Bij floating-pointkolommen onderscheidt Polars `NaN` van `null`. DuckDB gebruikt SQL `NULL`. Een lege string `""` en het getal `0` zijn op zichzelf **niet** ontbrekend. De bronafspraak bepaalt of een speciale tekstwaarde zoals `"onbekend"` alsnog als ontbrekend moet worden geïnterpreteerd.
+
+| Bronwaarde | Mogelijke betekenis | Automatisch als ontbrekend behandelen? |
+|---|---|---|
+| `NULL` / `pd.NA` / `None` | Geen bekende waarde | Ja, volgens datatype en reader |
+| `NaT` | Ontbrekende datum/tijd in Pandas | Ja |
+| `NaN` | Speciale floating-pointwaarde | Pandas detecteert deze als ontbrekend; Polars onderscheidt `NaN` en `null` |
+| `""` | Lege tekst | Nee, alleen volgens een expliciete bronregel |
+| `0` | Numerieke nul | Nee |
+
+Dit verschil beïnvloedt vergelijkingen, filters en aggregaties. Controleer daarom eerst het datatype en de betekenis van de bronwaarde.
+
+## Nullwaarden detecteren en tellen
+
+Pandas biedt `isna()` en `notna()`; Polars biedt `is_null()`, `is_not_null()` en `null_count()`. We bekijken zowel aantallen als percentages, want een absoluut aantal zegt zonder datasetomvang weinig.
+
+```{python}
+#| label: null-tellingen
+nulls_pd = orders_pd.isna().sum()
+percentages_pd = (nulls_pd / len(orders_pd) * 100).round(1)
+nulls_pl = orders_pl.null_count()
+percentages_pl = nulls_pl.select(pl.all() / orders_pl.height * 100)
+print("Pandas, aantal nullwaarden per kolom:")
+print(nulls_pd.to_string())
+print("Pandas, percentage per kolom:")
+print(percentages_pd.to_string())
+print("Polars, aantallen:", nulls_pl)
+print("Polars, percentages:", percentages_pl)
+assert int(nulls_pd["bedrag_eur"]) == 1
+assert int(nulls_pd["kanaal"]) == 1
+assert int(nulls_pd["leverdatum"]) == 1
+```
+
+In deze kleine dataset komt één ontbrekende waarde overeen met ongeveer 16,7% van de rijen. Dat percentage is een rekenvoorbeeld, geen uitspraak over een echte bron.
+
+## Incomplete en complete records
+
+Een rij kan in één veld incompleet zijn terwijl de overige gegevens bruikbaar blijven. Selecteer daarom gericht de records die onderzoek vragen, zonder ze meteen te verwijderen.
+
+```{python}
+#| label: null-incomplete-rijen
+incompleet_pd = orders_pd.loc[orders_pd.isna().any(axis=1)]
+incompleet_pl = orders_pl.filter(pl.any_horizontal(pl.all().is_null()))
+compleet_pd = orders_pd.dropna()
+compleet_pl = orders_pl.drop_nulls()
+assert len(incompleet_pd) == incompleet_pl.height == 3
+assert len(compleet_pd) == compleet_pl.height == 3
+print(incompleet_pd[["order_id", "line_number", "bedrag_eur", "kanaal", "leverdatum"]].to_string(index=False))
+```
+
+Een complete-case-selectie is niet automatisch de juiste analysepopulatie. Een ontbrekende leverdatum kan voor een omzetanalyse irrelevant zijn, maar voor een levertijdanalyse essentieel.
+
+## Alleen noodzakelijke velden verplicht stellen
+
+Met `dropna(subset=...)` of `drop_nulls(subset=...)` kunnen we eisen dat specifieke velden gevuld zijn. Dat is gerichter dan iedere rij met een willekeurige nullwaarde verwijderen.
+
+```{python}
+#| label: null-selectief-verwijderen
+met_bedrag_pd = orders_pd.dropna(subset=["bedrag_eur"])
+met_bedrag_pl = orders_pl.drop_nulls(subset=["bedrag_eur"])
+assert len(met_bedrag_pd) == met_bedrag_pl.height == 5
+assert not met_bedrag_pd.duplicated(["order_id", "line_number"]).any()
+```
+
+We houden de oorspronkelijke tabel intact en maken een aparte selectie. De ontbrekende regel verdwijnt uit deze berekening, maar is daarmee niet gecorrigeerd.
+
+## Opvullen met een constante: alleen met een reden
+
+`fillna()` in Pandas en `fill_null()` in Polars kunnen een ontbrekende waarde vervangen. Een constante nul is technisch eenvoudig, maar inhoudelijk alleen verantwoord als de bronafspraak bevestigt dat onbekend hier werkelijk nul betekent. Voor bedragen in onze retailcase is dat **niet aangetoond**.
+
+```{python}
+#| label: null-constante
+# Alleen een demonstratie van de API; niet gebruiken als gevalideerde omzet.
+voorbeeld_nul_pd = orders_pd.assign(bedrag_eur=orders_pd["bedrag_eur"].fillna(0))
+voorbeeld_nul_pl = orders_pl.with_columns(pl.col("bedrag_eur").fill_null(0))
+assert int(voorbeeld_nul_pd["bedrag_eur"].isna().sum()) == 0
+assert voorbeeld_nul_pl["bedrag_eur"].null_count() == 0
+```
+
+Voor een optioneel tekstveld kan een expliciet label zoals `"onbekend"` soms geschikt zijn, mits dat label niet wordt verward met een echte bronwaarde. Bewaar zo nodig een indicator die vastlegt dat de waarde is ingevuld.
+
+## Gemiddelde en mediaan als imputatie
+
+Numerieke imputatie vervangt ontbrekende waarden door een statistische schatting. Het gemiddelde is gevoelig voor uitschieters; de mediaan kan robuuster zijn. **Geen van beide reconstrueert de oorspronkelijke transactie.** Bij financiële bedragen is dit daarom vooral een didactisch voorbeeld en geen automatische boekhoudkundige correctie.
+
+```{python}
+#| label: null-gemiddelde-mediaan
+# Werk op kopieën; de bronkolom met nullwaarden blijft behouden.
+gemiddelde = float(orders_pd["bedrag_eur"].mean())
+mediaan = float(orders_pd["bedrag_eur"].median())
+mean_pd = orders_pd.assign(bedrag_geschat=orders_pd["bedrag_eur"].astype("Float64").fillna(gemiddelde))
+median_pd = orders_pd.assign(bedrag_geschat=orders_pd["bedrag_eur"].astype("Float64").fillna(mediaan))
+mean_pl = orders_pl.with_columns(pl.col("bedrag_eur").cast(pl.Float64).fill_null(pl.col("bedrag_eur").mean()).alias("bedrag_geschat"))
+median_pl = orders_pl.with_columns(pl.col("bedrag_eur").cast(pl.Float64).fill_null(pl.col("bedrag_eur").median()).alias("bedrag_geschat"))
+assert mean_pd["bedrag_geschat"].isna().sum() == 0
+assert mean_pl["bedrag_geschat"].null_count() == 0
+print("Gemiddelde:", gemiddelde, "Mediaan:", mediaan)
+```
+
+Bij machine learning moet de imputatieregel uitsluitend op trainingsgegevens worden geleerd en daarna ongewijzigd op validatie- en testgegevens worden toegepast. Anders kan informatie uit de toekomst of uit de testset lekken. De volledige modelpipeline behandelen we in Deel IV.
+
+## Groepsgebonden imputatie
+
+Een groepsgemiddelde kan betekenisvoller zijn dan één globaal gemiddelde, maar alleen als de groepen voldoende waarnemingen bevatten en de ontbrekendheid binnen die groepen verantwoord kan worden behandeld. We gebruiken een aparte demonstratietabel met een ontbrekende waarde in een groep die ook bekende waarden heeft.
+
+```{python}
+#| label: null-groepen
+# Fictieve, afzonderlijke oefendata voor het principe van groepsimputatie.
+groepen_pd = pd.DataFrame({"regio": ["Noord", "Noord", "Zuid", "Zuid"], "waarde": [10.0, None, 20.0, 30.0]})
+groepen_pl = pl.from_pandas(groepen_pd)
+groepen_pd["geschat"] = groepen_pd["waarde"].fillna(groepen_pd.groupby("regio")["waarde"].transform("mean"))
+groepen_pl = groepen_pl.with_columns(pl.col("waarde").fill_null(pl.col("waarde").mean().over("regio")).alias("geschat"))
+assert groepen_pd.loc[1, "geschat"] == 10.0
+assert groepen_pl["geschat"][1] == 10.0
+```
+
+Een groep waarin **alle** waarden ontbreken heeft geen berekenbaar groepsgemiddelde. Dan is een expliciete fallback of een onopgeloste nullwaarde nodig, niet een stilzwijgende aanname.
+
+## Voorwaarts en achterwaarts vullen
+
+Forward fill neemt de laatst bekende waarde over; backward fill gebruikt de volgende bekende waarde. Dit kan bij tijdreeksen zinvol zijn, maar alleen met een expliciete sortering en binnen de juiste entiteit. Het is **niet geschikt om ontbrekende orderbedragen zomaar over te nemen van een andere orderregel**.
+
+```{python}
+#| label: null-forward-backward
+# Afzonderlijke fictieve sensorreeks: tijdsvolgorde en sensor zijn expliciet.
+sensor_pd = pd.DataFrame({"sensor": ["A", "A", "A", "B", "B"], "tijd": [1, 2, 3, 1, 2], "meting": [10.0, None, 12.0, None, 8.0]})
+sensor_pl = pl.from_pandas(sensor_pd)
+sensor_pd = sensor_pd.sort_values(["sensor", "tijd"])
+sensor_pd["voorwaarts"] = sensor_pd.groupby("sensor")["meting"].ffill()
+sensor_pd["achterwaarts"] = sensor_pd.groupby("sensor")["meting"].bfill()
+sensor_pl = sensor_pl.sort(["sensor", "tijd"]).with_columns(
+    pl.col("meting").forward_fill().over("sensor").alias("voorwaarts"),
+    pl.col("meting").backward_fill().over("sensor").alias("achterwaarts"),
+)
+assert sensor_pd.loc[1, "voorwaarts"] == 10.0
+assert sensor_pl["voorwaarts"][1] == 10.0
+```
+
+Backward fill kan toekomstige informatie gebruiken. Voor voorspellende toepassingen moet daarom expliciet worden gecontroleerd of die informatie op het beslismoment beschikbaar zou zijn geweest.
+
+## Lege strings en NaN
+
+Een lege tekst is niet hetzelfde als een nullwaarde. In de oefendata is `opmerking == ""` toegestaan. Als de bronafspraak lege strings als ontbrekend definieert, kan die conversie bewust worden uitgevoerd.
+
+```{python}
+#| label: null-lege-strings
+lege_opmerkingen_pd = int(orders_pd["opmerking"].eq("").sum())
+lege_opmerkingen_pl = orders_pl.select((pl.col("opmerking") == "").sum()).item()
+assert lege_opmerkingen_pd == lege_opmerkingen_pl == 4
+# Alleen een voorbeeld van normalisatie, niet de standaard voor deze bron.
+genormaliseerd_pd = orders_pd.assign(opmerking=orders_pd["opmerking"].replace("", pd.NA))
+genormaliseerd_pl = orders_pl.with_columns(pl.when(pl.col("opmerking") == "").then(None).otherwise(pl.col("opmerking")).alias("opmerking"))
+assert int(genormaliseerd_pd["opmerking"].isna().sum()) == 4
+assert genormaliseerd_pl["opmerking"].null_count() == 4
+```
+
+Polars maakt bij floating-pointgegevens onderscheid tussen `is_null()` en `is_nan()`. Bij Pandas worden `NaN`-waarden door `isna()` herkend. Die verschillen zijn belangrijk bij uitwisseling tussen engines.
+
+## Nullwaarden in vergelijkingen en filters
+
+Een onbekend bedrag voldoet niet automatisch aan `bedrag_eur > 100` of `bedrag_eur <= 100`. In nullable booleaanse logica kan de uitkomst onbekend blijven. Bij het filteren moeten we dus kiezen of zulke rijen apart worden onderzocht of uitgesloten.
+
+```{python}
+#| label: null-filters
+masker_pd = orders_pd["bedrag_eur"] > 100
+hoog_pd = orders_pd.loc[masker_pd]
+hoog_pl = orders_pl.filter(pl.col("bedrag_eur") > 100)
+assert len(hoog_pd) == hoog_pl.height == 2
+assert int(masker_pd.isna().sum()) == 1
+```
+
+Dit onderwerp vormt de directe voorbereiding op *Rijen Filteren*, dat na *Kolommen Selecteren* volgt.
+
+## Nullwaarden in aggregaties
+
+Een som of gemiddelde kan ontbrekende waarden overslaan. Daardoor lijkt de berekening compleet terwijl een deel van de bron onbekend is. Vergelijk daarom altijd het aantal rijen met het aantal **bekende** waarden.
+
+```{python}
+#| label: null-aggregaties
+bekend_pd = int(orders_pd["bedrag_eur"].count())
+bekend_pl = orders_pl.select(pl.col("bedrag_eur").count()).item()
+totaal_pd = int(orders_pd["bedrag_eur"].sum())
+totaal_pl = orders_pl.select(pl.col("bedrag_eur").sum()).item()
+assert bekend_pd == bekend_pl == 5
+assert totaal_pd == totaal_pl == 425
+print("Bekende bedragen:", bekend_pd, "van", len(orders_pd), "orderregels")
+print("Som van bekende bedragen:", totaal_pd)
+```
+
+De 425 euro is **uitsluitend de som van de bekende bedragen**, geen gevalideerde totale omzet. In een volledig ontbrekende reeks kunnen aggregatiefuncties bovendien verschillend gedrag vertonen; controleer dat randgeval expliciet.
+
+## Nullwaarden in joins
+
+Ontbrekende sleutels verdienen extra aandacht. In standaard SQL matcht `NULL = NULL` niet; voor nullveilige gelijkheid bestaan specifieke operatoren. DataFrame-joins kunnen hiervan afwijken, afhankelijk van de engine en de gekozen opties. Controleer daarom vóór een join of sleutels ontbreken en leg de gewenste matchsemantiek vast.
+
+```{python}
+#| label: null-joins
+# De orderregelsleutel hoort in deze oefendata volledig gevuld te zijn.
+assert not orders_pd[["order_id", "line_number"]].isna().any().any()
+assert orders_pl.select(pl.any_horizontal(pl.col("order_id", "line_number").is_null()).sum()).item() == 0
+```
+
+De joinsoorten, cardinaliteit en validatie behandelen we in *Joins en Relaties*.
+
+## Nullwaarden bij sorteren en datums
+
+Pandas kan nullwaarden met `na_position` vooraan of achteraan plaatsen; Polars gebruikt onder meer `nulls_last`. De sorteervolgorde moet expliciet zijn wanneer downstream-logica daarvan afhangt. Een ontbrekende datum kan in Pandas als `NaT` voorkomen en in Polars als `null`.
+
+```{python}
+#| label: null-sorteren-datums
+sort_pd = orders_pd.sort_values("bedrag_eur", na_position="last")
+sort_pl = orders_pl.sort("bedrag_eur", nulls_last=True)
+assert pd.isna(sort_pd.iloc[-1]["bedrag_eur"])
+assert sort_pl["bedrag_eur"][-1] is None
+assert int(orders_pd["leverdatum"].isna().sum()) == 1
+```
+
+De uitgebreide behandeling van rangordes en tijdzones volgt in de daarvoor bestemde hoofdstukken.
+
+## Een compact kwaliteitsrapport met DuckDB
+
+SQL laat zien hoe dezelfde controles kunnen worden uitgedrukt zonder alle data eerst naar een rapport te kopiëren. We tellen nullwaarden en controleren het aantal unieke samengestelde sleutels.
+
+```{python}
+#| label: null-duckdb
+con = duckdb.connect(database=":memory:")
+con.register("orderregels", orders_pd)
+rapport = con.execute("""
+    SELECT COUNT(*) AS rijen,
+           COUNT(DISTINCT (order_id, line_number)) AS unieke_orderregels,
+           COUNT(*) - COUNT(bedrag_eur) AS ontbrekende_bedragen,
+           COUNT(*) - COUNT(kanaal) AS ontbrekende_kanalen,
+           COUNT(*) - COUNT(leverdatum) AS ontbrekende_leverdatums
+    FROM orderregels
+""").df()
+print(rapport.to_string(index=False))
+assert int(rapport.loc[0, "rijen"]) == 6
+assert int(rapport.loc[0, "unieke_orderregels"]) == 6
+assert int(rapport.loc[0, "ontbrekende_bedragen"]) == 1
+con.close()
+```
+
+Voor een productieproces horen daar drempels, logging, monitoring en herstelafspraken bij. Die operationele inrichting behandelen we in Deel III.
+
+## Lazy verwerking en performanceafbakening
+
+Een Polars-expressie met `fill_null()` kan ook in een lazy plan worden opgenomen. De uitvoering vindt plaats bij materialisatie. Dat is een praktische API-keuze, geen bewijs dat een specifieke imputatiestrategie sneller of inhoudelijk beter is.
+
+```{python}
+#| label: null-lazy
+lazy_resultaat = orders_pl.lazy().with_columns(
+    pl.col("kanaal").fill_null("onbekend").alias("kanaal_weergave")
+).collect()
+assert lazy_resultaat["kanaal_weergave"].null_count() == 0
+```
+
+We behandelen hier geen uitgebreide benchmarks; die horen in Deel V. Een opvulstrategie kiezen we op basis van de betekenis van de gegevens, niet op basis van een algemene snelheidsranglijst.
+
+## Veelgemaakte fouten
+
+- **Nullwaarden blind vervangen door nul.** Onbekend is niet automatisch nul.
+- **Alle incomplete rijen verwijderen.** Daardoor kan selectievertekening ontstaan.
+- **Lege strings, `NaN` en `null` gelijkstellen.** Hun semantiek en detectie kunnen verschillen.
+- **Imputatie als herstel van de waarheid presenteren.** Een geschatte waarde blijft een schatting.
+- **Bij groepsimputatie lege groepen negeren.** Niet iedere groep heeft een bruikbaar gemiddelde.
+- **Forward of backward fill zonder ordening of groepsgrens toepassen.** Dan kunnen waarden van een andere entiteit of een later tijdstip worden gebruikt.
+- **Nullwaarden in joins en filters niet expliciet controleren.** Dat kan tot onverwacht recordverlies of afwijkende matches leiden.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Ontbrekende Data en Nullwaarden"}
+- **Onderzoek oorzaak, patroon en zakelijke betekenis** voordat je nullwaarden behandelt.
+- **Rapporteer aantallen én percentages**, bij voorkeur per relevant veld en groep.
+- **Bewaar de oorspronkelijke waarden** en maak imputatie herkenbaar in afgeleide kolommen.
+- **Verwijder alleen records wanneer de vereiste velden en gevolgen expliciet zijn vastgesteld.**
+- **Controleer sleutels, filters, aggregaties en datums** op hun nullgedrag.
+- **Voorkom datalekken bij voorspellende modellen** door imputatieregels uitsluitend op trainingsdata te leren.
+:::
+
+## Samenvatting
+
+Ontbrekende gegevens vragen eerst om interpretatie en pas daarna om een technische bewerking. We hebben nullwaarden gedetecteerd, geteld, gefilterd, selectief verwijderd en met verschillende strategieën ingevuld. Daarbij zijn de gevolgen voor aggregaties, joins, sortering, datums en lazy verwerking zichtbaar geworden. De belangrijkste keuze is niet welke `fill`-functie beschikbaar is, maar **welke betekenis de ontbrekende waarde heeft en welke aannames we mogen maken**. In het volgende hoofdstuk, **Kolommen Selecteren**, kiezen we bewust welke velden een bewerking nodig heeft; daarna volgt **Rijen Filteren**, waar nullsemantiek direct bepaalt welke observaties behouden blijven.
+
+## Bronnen
+
+- [Pandas: Working with missing data](https://pandas.pydata.org/docs/user_guide/missing_data.html)
+- [Pandas: Nullable Boolean data type](https://pandas.pydata.org/docs/user_guide/boolean.html)
+- [Polars: Missing data](https://docs.pola.rs/user-guide/expressions/missing-data/)
+- [Polars: Expressions](https://docs.pola.rs/user-guide/expressions/)
+- [DuckDB: NULL values](https://duckdb.org/docs/stable/sql/data_types/nulls.html)

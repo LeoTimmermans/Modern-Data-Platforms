@@ -1,0 +1,220 @@
+---
+title: "Kolommen Maken"
+subtitle: "Afgeleide waarden, conversies en voorwaardelijke logica"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Van bronvelden naar afgeleide informatie
+
+Een retailer wil naast het oorspronkelijke regelbedrag ook het bedrag inclusief een voorbeeldtoeslag, een classificatie en een indicator voor ontbrekende waarden tonen. Daarvoor hoeven we geen extra bronregels te creëren: we voegen **kolommen** toe aan dezelfde orderregels. Dit verschilt van *Kolommen Selecteren*, waar we velden weglaten, en van *Aggregaties*, waar we later het detailniveau kunnen veranderen.
+
+De grain blijft **één rij per orderregel**, met samengestelde sleutel (`order_id`, `line_number`). Nieuwe kolommen zijn geen nieuwe sleutels. We gebruiken Pandas, Polars en DuckDB en maken de zakelijke aannames expliciet.
+
+## Oefendata en afspraken
+
+De zes fictieve orderregels bevatten één ontbrekend bedrag en één negatief bedrag. De laatste waarde kan een correctie voorstellen, maar we nemen dat niet als feit aan. De bedragen zijn in **hele euro's** vastgelegd. Een voorbeeldtoeslag van 10% is uitsluitend rekenmateriaal en **geen btw-, prijs- of boekhoudregel**.
+
+::: {.callout-note title="Over de oefendata"}
+De waarden zijn handmatig samengesteld. Er is geen statistische steekproef of werkelijk retailproces gemodelleerd. Het doel is controleerbare syntaxis en datatypegedrag. De voorbeelden bewijzen niets over performance of bedrijfsresultaten.
+:::
+
+```{python}
+#| label: maken-bron
+import pandas as pd
+import polars as pl
+import duckdb
+
+regels = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504", "000505"],
+    "line_number": [1, 2, 1, 1, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003", "1002", "1004"],
+    "bedrag_eur": [120, 85, 200, None, -40, 60],
+    "kanaal": ["web", "web", "winkel", "web", "partner", "web"],
+}
+orders_pd = pd.DataFrame(regels).astype({"order_id": "string", "customer_id": "string", "bedrag_eur": "Int64", "kanaal": "string"})
+orders_pl = pl.from_pandas(orders_pd)
+assert not orders_pd.duplicated(["order_id", "line_number"]).any()
+print(orders_pd.to_string(index=False))
+```
+
+## Een berekende kolom toevoegen
+
+Pandas ondersteunt `assign()`; Polars gebruikt `with_columns()` en expressies. We berekenen hier een **voorbeeldtoeslag in euro's**. Voor productiebedragen met centen zijn een vastgelegde decimal- of integer-centenstrategie en afrondingsregels nodig.
+
+```{python}
+#| label: maken-rekenkolom
+berekend_pd = orders_pd.assign(toeslag_eur=lambda d: d["bedrag_eur"].astype("Float64") * 0.10)
+berekend_pl = orders_pl.with_columns((pl.col("bedrag_eur").cast(pl.Float64) * 0.10).alias("toeslag_eur"))
+assert berekend_pd.loc[0, "toeslag_eur"] == 12.0
+assert berekend_pl["toeslag_eur"][0] == 12.0
+assert pd.isna(berekend_pd.loc[3, "toeslag_eur"])
+```
+
+De nullwaarde blijft onbekend in de afgeleide berekening. We vullen die niet stilzwijgend met nul.
+
+## Meerdere afhankelijke kolommen
+
+Soms bouwt een nieuwe kolom voort op een eerdere berekening. In Pandas kunnen latere `assign()`-expressies eerder aangemaakte velden gebruiken. In Polars maken we de afhankelijkheid zichtbaar in opeenvolgende `with_columns()`-stappen.
+
+```{python}
+#| label: maken-afhankelijk
+uitvoer_pd = orders_pd.assign(
+    toeslag_eur=lambda d: d["bedrag_eur"].astype("Float64") * 0.10,
+    bedrag_met_toeslag=lambda d: d["bedrag_eur"].astype("Float64") + d["toeslag_eur"],
+)
+uitvoer_pl = (
+    orders_pl.with_columns((pl.col("bedrag_eur").cast(pl.Float64) * 0.10).alias("toeslag_eur"))
+    .with_columns((pl.col("bedrag_eur") + pl.col("toeslag_eur")).alias("bedrag_met_toeslag"))
+)
+assert abs(float(uitvoer_pd.loc[0, "bedrag_met_toeslag"]) - 132.0) < 1e-9
+assert abs(uitvoer_pl["bedrag_met_toeslag"][0] - 132.0) < 1e-9
+```
+
+Het afzonderlijk benoemen van tussenresultaten vergemakkelijkt inspectie. De oorspronkelijke `bedrag_eur` blijft beschikbaar.
+
+## Voorwaardelijke logica
+
+Een label zoals `hoog`, `laag` of `onbekend` kan een rapport begrijpelijker maken. Hier is de grens van 100 euro **een oefenafspraak**. Negatieve waarden vallen onder `lager_dan_100`; dat betekent niet dat ze zakelijke geldige verkopen zijn.
+
+```{python}
+#| label: maken-conditie
+import numpy as np
+
+klasse_pd = orders_pd.assign(
+    bedrag_klasse=lambda d: pd.Series(
+        np.select([d["bedrag_eur"].isna().to_numpy(), d["bedrag_eur"].ge(100).fillna(False).to_numpy(dtype=bool)],
+                  ["onbekend", "minstens_100"], default="lager_dan_100"),
+        index=d.index, dtype="string"
+    )
+)
+klasse_pl = orders_pl.with_columns(
+    pl.when(pl.col("bedrag_eur").is_null()).then(pl.lit("onbekend"))
+    .when(pl.col("bedrag_eur") >= 100).then(pl.lit("minstens_100"))
+    .otherwise(pl.lit("lager_dan_100")).alias("bedrag_klasse")
+)
+assert klasse_pd["bedrag_klasse"].tolist() == klasse_pl["bedrag_klasse"].to_list()
+print(klasse_pd[["order_id", "line_number", "bedrag_klasse"]].to_string(index=False))
+```
+
+Een expliciete nulltak voorkomt dat onbekende bedragen per ongeluk als lage bedragen worden gelabeld.
+
+## Indicatoren zonder broninformatie te verliezen
+
+Een indicator kan aangeven of een waarde ontbreekt. Zo blijft zichtbaar welke records extra onderzoek nodig hebben, zonder het bedrag zelf te wijzigen.
+
+```{python}
+#| label: maken-indicator
+indic_pd = orders_pd.assign(bedrag_ontbreekt=lambda d: d["bedrag_eur"].isna())
+indic_pl = orders_pl.with_columns(pl.col("bedrag_eur").is_null().alias("bedrag_ontbreekt"))
+assert int(indic_pd["bedrag_ontbreekt"].sum()) == 1
+assert indic_pl["bedrag_ontbreekt"].sum() == 1
+```
+
+De betekenis van een indicator moet worden gedocumenteerd. `bedrag_ontbreekt` betekent alleen dat het bronbedrag ontbreekt, niet dat de order ongeldig is.
+
+## Datatypes bewust converteren
+
+Conversies kunnen mislukken of informatie verliezen. Een ID met voorloopnullen mag bijvoorbeeld niet zomaar numeriek worden gemaakt. Voor een numerieke bronwaarde die als tekst binnenkomt, kiezen we expliciet hoe fouten worden behandeld.
+
+```{python}
+#| label: maken-conversie
+tekst_pd = pd.DataFrame({"bedrag_tekst": ["120", "85", "ongeldig", None]})
+tekst_pl = pl.DataFrame({"bedrag_tekst": ["120", "85", "ongeldig", None]})
+tekst_pd["bedrag_getal"] = pd.to_numeric(tekst_pd["bedrag_tekst"], errors="coerce").astype("Int64")
+tekst_pl = tekst_pl.with_columns(pl.col("bedrag_tekst").cast(pl.Int64, strict=False).alias("bedrag_getal"))
+assert tekst_pd["bedrag_getal"].isna().sum() == tekst_pl["bedrag_getal"].null_count() == 2
+```
+
+Hier wordt `ongeldig` omgezet naar een ontbrekende waarde. In een echte pipeline moet die conversiefout afzonderlijk worden gelogd; anders verdwijnen fouten tussen gewone nullwaarden.
+
+## Hetzelfde in DuckDB SQL
+
+DuckDB kan afgeleide velden in een `SELECT`-query maken. Met `CASE` formuleren we voorwaardelijke logica; met `TRY_CAST` kunnen ongeldige conversies naar `NULL` leiden. Hier gebruiken we de bestaande orderregeltabel.
+
+```{python}
+#| label: maken-duckdb
+con = duckdb.connect(database=":memory:")
+con.register("orderregels", orders_pd)
+resultaat_sql = con.execute("""
+    SELECT order_id, line_number, customer_id, bedrag_eur,
+           CAST(bedrag_eur AS DOUBLE) * 0.10 AS toeslag_eur,
+           CASE WHEN bedrag_eur IS NULL THEN 'onbekend'
+                WHEN bedrag_eur >= 100 THEN 'minstens_100'
+                ELSE 'lager_dan_100' END AS bedrag_klasse,
+           bedrag_eur IS NULL AS bedrag_ontbreekt
+    FROM orderregels
+    ORDER BY order_id, line_number
+""").df()
+assert len(resultaat_sql) == len(orders_pd)
+assert resultaat_sql["bedrag_ontbreekt"].sum() == 1
+con.close()
+```
+
+Een SQL-alias is een naam voor het afgeleide resultaat. Het verandert de brongegevens niet.
+
+## Lazy expressies
+
+Dezelfde Polars-expressies kunnen onderdeel zijn van een lazy plan. Materialisatie gebeurt pas bij `collect()`. Een al geladen DataFrame demonstreert hier de API, maar niet een gemeten besparing bij bestandsinvoer.
+
+```{python}
+#| label: maken-lazy
+lazy_plan = orders_pl.lazy().with_columns(pl.col("bedrag_eur").is_null().alias("bedrag_ontbreekt"))
+lazy_resultaat = lazy_plan.collect()
+assert lazy_resultaat.height == orders_pl.height
+assert lazy_resultaat["bedrag_ontbreekt"].sum() == 1
+```
+
+De relatie met scans en queryoptimalisatie komt terug in *Lazy Execution in de praktijk*. Benchmarks blijven voor Deel V.
+
+## Controleer grain en resultaten
+
+Een rijgewijze afgeleide kolom hoort geen extra orderregels te creëren of te verwijderen. Controleer aantallen, samengestelde sleutels en de betekenis van nullwaarden.
+
+```{python}
+#| label: maken-validatie
+sleutel = ["order_id", "line_number"]
+assert len(uitvoer_pd) == len(orders_pd)
+assert not uitvoer_pd.duplicated(sleutel).any()
+assert set(map(tuple, uitvoer_pd[sleutel].to_numpy())) == set(map(tuple, orders_pd[sleutel].to_numpy()))
+assert uitvoer_pd["bedrag_eur"].equals(orders_pd["bedrag_eur"])
+assert uitvoer_pl["bedrag_met_toeslag"].null_count() == 1
+print("Afgeleide kolommen gecontroleerd; grain behouden.")
+```
+
+## Veelgemaakte fouten
+
+- **Een afgeleide kolom als brongegeven presenteren.** Documenteer de formule en aannames.
+- **Voorloopnullen uit identifiers verwijderen.** ID's zijn niet automatisch getallen.
+- **Een ontbrekend bedrag als nul behandelen.** Onbekend is niet hetzelfde als nul.
+- **Een voorwaardelijke classificatie zonder nulltak schrijven.** Onbekende waarden kunnen verkeerd worden ingedeeld.
+- **Een typeconversie zonder foutcontrole uitvoeren.** Ongeldige bronwaarden vragen diagnose.
+- **Nieuwe kolommen verwarren met aggregaties.** De grain blijft bij rijgewijze expressies behouden.
+- **Een rekenvoorbeeld als fiscale of boekhoudkundige regel gebruiken.** Die vereist aparte zakelijke definities.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Kolommen Maken"}
+- **Beschrijf de betekenis van iedere afgeleide kolom** en leg aannames vast.
+- **Behoud bronvelden** wanneer controle en herleidbaarheid belangrijk zijn.
+- **Gebruik expliciete datatypes en nullbeleid** bij conversies en voorwaarden.
+- **Maak afhankelijke berekeningen leesbaar** in afzonderlijke stappen.
+- **Controleer de volledige samengestelde sleutel** na rijgewijze transformaties.
+- **Gebruik expressies en SQL waar passend**, zonder ongefundeerde performanceclaims.
+:::
+
+## Samenvatting
+
+Kolommen maken betekent nieuwe informatie afleiden uit bestaande velden zonder automatisch het detailniveau te wijzigen. We gebruikten Pandas `assign()`, Polars `with_columns()` en DuckDB `SELECT`/`CASE` voor berekeningen, voorwaarden, indicatoren en conversies. De zakelijke betekenis, nullsemantiek en samengestelde orderregelsleutel blijven leidend. In het volgende hoofdstuk, **Aggregaties**, gaan we waarden samenvatten en maken we expliciet wanneer de grain verandert.
+
+## Bronnen
+
+- [Pandas: DataFrame.assign](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.assign.html)
+- [Pandas: DataFrame API](https://pandas.pydata.org/docs/reference/frame.html)
+- [Polars: Basic operations](https://docs.pola.rs/user-guide/expressions/basic-operations/)
+- [Polars: Expressions](https://docs.pola.rs/user-guide/expressions/)
+- [DuckDB: SELECT](https://duckdb.org/docs/stable/sql/query_syntax/select.html)
+- [DuckDB: CASE](https://duckdb.org/docs/stable/sql/expressions/case.html)
