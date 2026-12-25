@@ -1,788 +1,253 @@
 ---
 title: "Lakehouse Architectures"
-subtitle: "De combinatie van Data Lakes en Data Warehouses"
+subtitle: "Betrouwbaar tabelbeheer boven op Data Lake-opslag"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+Waarom Lakehouse Architectures?
 
-Data Lakes lossen veel problemen op van traditionele Data Warehouses:
+De retailer uit de vorige hoofdstukken bewaart ruwe orderleveringen in een Data Lake en publiceert gecontroleerde Parquet-bestanden. Maar wat gebeurt er als twee processen dezelfde tabel wijzigen, een correctie moet worden teruggedraaid of een gebruiker tijdens een update een consistente versie wil lezen? Losse bestanden en mappen lossen dat niet vanzelf op. Een lakehouse combineert flexibele opslag met beheerde tabelsemantiek, zodat bestanden als consistente analytische tabellen kunnen worden gebruikt.
 
--   goedkope opslag;
--   onbeperkte schaal;
--   ondersteuning voor ruwe data;
--   ondersteuning voor JSON, logs en bestanden.
+Van Data Lake naar Lakehouse
 
-Maar Data Lakes introduceerden ook nieuwe problemen:
+Een Data Lake biedt ruimte voor uiteenlopende bronnen en bestandsformaten. Een lakehouse voegt daar voor beheerde tabellen metadata, versiebeheer en transactionele afspraken aan toe. Het vervangt niet automatisch een catalogus, governancebeleid of een operationeel databasesysteem. De onderscheidende vraag is: welke bestanden behoren op een bepaald moment tot een geldige tabelversie?
 
--   gebrek aan transacties;
--   beperkte governance;
--   moeilijk versiebeheer;
--   inconsistente data;
--   concurrentieproblemen.
+De architectuur van een Lakehouse
 
-Hieruit ontstond een nieuwe architectuur:
-
-``` text
-Lakehouse
-```
-
-Een Lakehouse combineert:
-
-``` text
-Data Lake
-+
-Data Warehouse
-```
-
-en probeert het beste van beide werelden samen te brengen.
-
-------------------------------------------------------------------------
-
-## Wat Is Een Lakehouse?
-
-### Definitie
-
-Een Lakehouse combineert:
-
-| Data Lake       | Data Warehouse  |
-|-----------------|-----------------|
-| Goedkope opslag | Datakwaliteit   |
-| Schaalbaarheid  | Governance      |
-| Flexibiliteit   | SQL             |
-| Open formaten   | Betrouwbaarheid |
-
-------------------------------------------------------------------------
-
-### Vereenvoudigd Model
-
-``` text
-Storage
-
-+
-Metadata
-
-+
-Transacties
-
-+
-SQL
-
-=
-Lakehouse
-```
-
-------------------------------------------------------------------------
-
-## Waarom Ontstond Het Lakehouse?
-
-### Traditioneel Data Warehouse
+Een lakehouse kan worden begrepen als drie samenwerkende verantwoordelijkheden: gegevensbestanden in opslag, tabelmetadata die de geldige toestand aanwijst, en engines die via ondersteunde interfaces lezen en schrijven.
 
 ```{mermaid}
-flowchart TD
-    A[/"Bronnen"/] --> B["ETL"]
-    B["ETL"] --> C[("Warehouse")]
-    C[("Warehouse")] --> D[/"Rapportage"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A,D io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class C storage
+%%| echo: false
+%%| label: fig-lakehouse-architectuur
+%%| fig-cap: "Lakehouse: datafiles, tabelmetadata en verwerkingstechnologieën vervullen verschillende rollen."
+flowchart TB
+    B[/Nieuwe en gewijzigde brongegevens/] --> W[Gecontroleerde schrijfbewerking]
+    W --> Q{Schema- en commitcontrole}
+    Q -->|Akkoord| M[(Tabelmetadata en snapshots)]
+    Q -->|Afgekeurd| F[/Conflict of foutregistratie/]
+    M --> D[(Parquet-gegevensbestanden)]
+    M --> R[Consistente tabellezing]
+    R --> A[/SQL, analytics en ML/]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class B,A io
+    class W,R process
+    class Q quality
+    class M,D storage
+    class F warning
+```
+Figuur @fig-lakehouse-architectuur toont de logische verantwoordelijkheden, niet de exacte opslaglayout van één tabelformaat. Een commit moet de nieuwe tabeltoestand geldig maken zonder dat lezers een gedeeltelijke wijziging zien. Het diagram betekent niet dat willekeurige Parquet-bestanden automatisch transactioneel zijn.
 
+Bestanden, metadata en tabellen
+
+Een bestand bevat records. Een tabel bestaat uit een schema en een beheerde verwijzing naar de bestanden die samen de geldige toestand vormen. Metadata kan daarnaast statistieken, partitie-informatie, versiegeschiedenis en protocolvereisten bevatten. Een catalogus helpt bij het vinden en beheren van tabellen, maar is conceptueel niet hetzelfde als de tabelmetadata zelf.
+
+ACID-transacties en consistente snapshots
+
+ACID staat voor Atomicity, Consistency, Isolation en Durability. Bij een ondersteund transactioneel tabelformaat betekent atomiciteit dat een commit als één geldige tabelwijziging verschijnt of niet wordt geaccepteerd. Isolatie beschermt lezers tegen gedeeltelijke toestanden. De exacte garanties, foutafhandeling en ondersteuning hangen af van de implementatie, opslag en gebruikte engine. Transacties over meerdere tabellen mogen niet worden aangenomen zonder expliciete ondersteuning.
+
+Inserts, updates, deletes en upserts
+
+De hoofdstukken over Incremental Loading en CDC behandelden de betekenis van wijzigingen. In een lakehouse kunnen ondersteunde tabeloperaties die wijzigingen transactioneel toepassen. De fysieke uitvoering kan bestanden herschrijven of aanvullende metadata gebruiken. Een MERGE-bewerking is dus niet alleen een join: ze moet ook een consistente nieuwe tabelversie publiceren.
+
+Schema Enforcement en Schema Evolution
+
+Schema enforcement controleert of inkomende gegevens voldoen aan de afgesproken tabelstructuur. Schema evolution wijzigt die structuur op een beheerste manier, bijvoorbeeld door een optionele kolom toe te voegen. Niet iedere wijziging is veilig: een gewijzigde betekenis van een bestaande kolom of een incompatibel type kan afnemers breken. Maak daarom onderscheid tussen technische compatibiliteit en zakelijke datacontracten.
+
+Time Travel, versiebeheer en herstel
+
+Time Travel betekent dat een ondersteunde engine een eerdere, nog beschikbare tabelsnapshot kan raadplegen. Dit helpt bij audit, reproduceerbaarheid en herstel. Een snapshot is geen onbeperkte back-up: retentiebeleid en het opruimen van oude bestanden kunnen eerdere versies onbeschikbaar maken. Herstelprocedures moeten daarom zowel de metadata als de benodigde gegevensbestanden omvatten.
+
+Concurrentie en transactionele betrouwbaarheid
+
+Wanneer twee schrijvers dezelfde tabelversie lezen en vervolgens wijzigingen voorbereiden, kan een conflict ontstaan. Een transactioneel formaat kan dergelijke conflicten detecteren en een commit weigeren of laten herhalen. Een retry is alleen veilig als de bewerking opnieuw wordt gevalideerd tegen de actuele toestand. Ook compacteertaken en schemawijzigingen kunnen met andere schrijfbewerkingen botsen.
+
+Delta Lake, Apache Iceberg en Apache Hudi
+
+Technologie
+
+Oorsprong
+
+Huidige projectorganisatie
+
+Relevant ontwerpaccent
+
+Delta Lake
+
+Databricks
+
+LF AI & Data Foundation, onderdeel van de Linux Foundation
+
+Transactielog, schema enforcement en versiebeheer
+
+Apache
+
+Oorspronkelijk ontwikkeld bij Netflix
+
+Apache Software Foundation (ASF)
+
+Snapshotmetadata, schema- en partitie-evolutie
+
+Apache Hudi
+
+Oorspronkelijk ontwikkeld bij Uber
+
+Apache Software Foundation (ASF)
+
+Incrementele mutaties, upserts en tabelservices
+
+
+
+Dit zijn accenten, geen exclusieve mogelijkheden. Vergelijk altijd de concrete versies en connectoren. Een open specificatie garandeert niet dat elke engine iedere feature kan lezen of schrijven.
+
+De oorspronkelijke ontwikkelaar van een technologie is niet noodzakelijk de organisatie die het project tegenwoordig beheert. Delta Lake is ontstaan bij Databricks en valt inmiddels onder de LF AI & Data Foundation. Apache Iceberg en Apache Hudi worden ontwikkeld als open-sourceprojecten binnen de Apache Software Foundation. Deze governanceverschillen zijn relevant bij het beoordelen van openheid, interoperabiliteit, continuïteit en mogelijke afhankelijkheid van leveranciers. De projectorganisatie alleen bepaalt echter niet hoe eenvoudig een technologie tussen platformen kan worden uitgewisseld.
+
+Governance, interoperabiliteit en portabiliteit
+
+Een lakehouse vereist eigenaarschap, classificatie, autorisatie, catalogisering, lineage en retentie, net als een Data Lake. Portabiliteit is meer dan bestanden kunnen kopiëren: ook tabelmetadata, protocolversies, catalogusverwijzingen en toegangssystemen moeten bruikbaar blijven. Beoordeel migratie en herstel als expliciete architectuurscenario's.
+
+Een reproduceerbare retailcase
+
+We gebruiken drie handmatig samengestelde fictieve ordertoestanden met één rij per order_id. Versie 1 bevat drie orders. Versie 2 corrigeert één bedrag en voegt één order toe. Een ongeldige derde kandidaat bevat een dubbele zakelijke sleutel en wordt afgekeurd. Er is geen toeval of seed. De bedragen zijn geen werkelijke omzetmetingen. Dit voorbeeld is bewust een vereenvoudigde simulatie van snapshots met Pandas en Parquet, geen implementatie van Delta Lake, Iceberg of Hudi. Het demonstreert de rol van metadata en versies, niet ACID of gelijktijdige commits.
+
+```{python}
+#| label: lakehouse-bron
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+import pandas as pd
+
+# Order-ID's zijn tekst zodat voorloopnullen behouden blijven.
+# De zakelijke grain is één actuele rij per order.
+versie_1 = pd.DataFrame({
+    "order_id": ["000501", "000502", "000503"],
+    "bedrag_eur": [120, 200, 60],
+})
+
+# Een correctie en een nieuwe order vormen de gewenste volgende toestand.
+versie_2 = pd.DataFrame({
+    "order_id": ["000501", "000502", "000503", "000504"],
+    "bedrag_eur": [125, 200, 60, 85],
+})
+
+def valideer_toestand(tabel):
+    # Schema en zakelijke sleutel zijn voorwaarden vóór een versie wordt gepubliceerd.
+    vereist = {"order_id", "bedrag_eur"}
+    if not vereist.issubset(tabel.columns):
+        raise ValueError("Vereiste kolommen ontbreken")
+    if tabel[list(vereist)].isna().any().any():
+        raise ValueError("Verplichte waarden ontbreken")
+    if tabel.duplicated("order_id").any():
+        raise ValueError("Dubbele zakelijke sleutel")
+    if (tabel["bedrag_eur"] < 0).any():
+        raise ValueError("Negatief bedrag valt buiten het oefencontract")
+
+valideer_toestand(versie_1)
+valideer_toestand(versie_2)
 ```
 
-------------------------------------------------------------------------
+Versies en metadata expliciet vastleggen
 
-### Probleem
+We schrijven twee Parquet-snapshots en een klein JSON-manifest. De metadata verwijst naar de beschikbare versies. In een echt tabelformaat beheert de tabelimplementatie dergelijke verwijzingen en commitregels; onze oefening doet dat niet transactioneel.
 
-Opslagkosten stijgen snel.
+```{python}
+#| label: lakehouse-versies
+with TemporaryDirectory(prefix="lakehouse_retail_") as tijdelijke_map:
+    basis = Path(tijdelijke_map)
+    bestanden = basis / "data"
+    bestanden.mkdir()
 
-Semi-gestructureerde data past slecht.
+    # De twee versies blijven afzonderlijk bestaan om teruglezen te demonstreren.
+    pad_1 = bestanden / "orders_v1.parquet"
+    pad_2 = bestanden / "orders_v2.parquet"
+    versie_1.to_parquet(pad_1, index=False)
+    versie_2.to_parquet(pad_2, index=False)
 
-Machine learning workflows zijn lastig.
+    # Dit manifest is didactische metadata, geen transactionele catalogus.
+    manifest = {
+        "tabel": "orders",
+        "huidige_versie": 2,
+        "snapshots": {"1": "data/orders_v1.parquet", "2": "data/orders_v2.parquet"},
+        "grain": ["order_id"],
+    }
+    manifestpad = basis / "manifest.json"
+    manifestpad.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    gelezen_manifest = json.loads(manifestpad.read_text(encoding="utf-8"))
 
-------------------------------------------------------------------------
+    # Lees zowel de actuele als een eerdere snapshot via het manifest terug.
+    huidig = pd.read_parquet(basis / gelezen_manifest["snapshots"]["2"])
+    historisch = pd.read_parquet(basis / gelezen_manifest["snapshots"]["1"])
+    pd.testing.assert_frame_equal(huidig, versie_2)
+    pd.testing.assert_frame_equal(historisch, versie_1)
+    assert len(huidig) == 4 and len(historisch) == 3
+    assert int(huidig["bedrag_eur"].sum()) == 470
+    assert int(historisch["bedrag_eur"].sum()) == 380
 
-### Data Lake
+    # Een foutieve kandidaat wordt afgekeurd vóór een nieuwe versie wordt geschreven.
+    foutief = pd.concat([versie_2, versie_2.iloc[[0]]], ignore_index=True)
+    try:
+        valideer_toestand(foutief)
+    except ValueError as fout:
+        print("Afgekeurde kandidaat:", fout)
+    else:
+        raise AssertionError("Dubbele sleutel had afgekeurd moeten worden")
+    assert gelezen_manifest["huidige_versie"] == 2
+    print("Historisch:", len(historisch), "orders | actueel:", len(huidig), "orders")
 
-```{mermaid}
-flowchart TD
-    A[/"Bronnen"/] --> B[("Data Lake")]
-    B[("Data Lake")] --> C["Analytics"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
+De fictieve bedragen tellen op tot 380 euro in versie 1 en 470 euro in versie 2. De ongeldige kandidaat verandert de vastgelegde huidige versie niet. Dit toont het concept van snapshots en een quality gate, maar niet dat JSON plus Parquet een ACID-lakehouse vormt. Voor productie zijn een echt tabelformaat, een ondersteund commitprotocol en herstelprocedures nodig.
 
-```
+Architectuurafwegingen
 
-------------------------------------------------------------------------
+Selecteer een tabeltechnologie vanuit vereiste mutaties, concurrentie, schemawijzigingen, retentie, engineondersteuning en operationeel beheer. Houd de verschillen tussen bestanden, tabelmetadata en catalogus expliciet. De Bronze-, Silver- en Gold-indeling is een mogelijke organisatie van verwerking, maar vormt geen noodzakelijke voorwaarde voor een lakehouse. Die bespreken we in het volgende hoofdstuk.
 
-### Probleem
+Veelgemaakte fouten
 
-Gebrek aan:
+Een map met Parquet-bestanden een transactionele tabel noemen.
 
--   governance;
--   consistente metadata;
--   transacties;
--   data quality.
+Time Travel verwarren met onbeperkte back-up en retentie.
 
-------------------------------------------------------------------------
+Een geslaagde upsert gelijkstellen aan een veilige commit bij concurrentie.
 
-### Lakehouse
+Schema-evolutie toestaan zonder gevolgen voor afnemers te beoordelen.
 
-```{mermaid}
-flowchart TD
-    A[/"Bronnen"/] --> B[("Lakehouse")]
+Aannemen dat een open tabelformaat alle enginefeatures identiek ondersteunt.
 
-    B --> C["Analytics"]
-    B --> D["Machine Learning"]
-    B --> E["BI"]
+Een JSON-manifest uit een oefening presenteren als productiegeschikte transactielog.
 
-    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-    class A io
+Best Practices
 
-    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-    class C,D,E proc
+Maak onderscheid tussen gegevensbestanden, tabelmetadata en catalogus.
 
-    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-    class B storage
+Gebruik een ondersteund transactioneel tabelformaat wanneer consistente mutaties nodig zijn.
 
-```
+Valideer schema, grain en zakelijke sleutels vóór iedere publicatie.
 
-------------------------------------------------------------------------
+Test conflicten, herstarts en herstel met de gekozen engine en opslag.
 
-## Kerncomponenten
+Stem snapshotretentie af op audit, herstel en verwijdervereisten.
 
-### Lakehouse Bouwstenen
+Beoordeel protocolcompatibiliteit en portabiliteit vóór platformkeuzes.
 
-| Component         | Doel            |
-|-------------------|-----------------|
-| Object Storage    | opslag          |
-| Parquet           | bestandsformaat |
-| Metadata Layer    | catalogus       |
-| Transaction Layer | consistentie    |
-| SQL Engine        | query's         |
-| Governance        | beveiliging     |
+Samenvatting
 
-------------------------------------------------------------------------
+Een lakehouse maakt van flexibele gegevensopslag een omgeving met beheerde tabellen, snapshots en transactionele afspraken. De retailcase verduidelijkte het verschil tussen gegevensbestanden en versieaanwijzingen, zonder echte ACID-garanties te simuleren. Het volgende hoofdstuk, Medallion Architecture, behandelt hoe zulke tabellen in verwerkingslagen kunnen worden georganiseerd.
 
-## Belangrijkste Kenmerken
+Bronnen
 
-### Open Storage
+Delta Lake: documentatie
 
-Lakehouses slaan data meestal op als:
+Delta Lake: concurrency control
 
-``` text
-Parquet
-```
+Apache Iceberg: reliability
 
-------------------------------------------------------------------------
+Apache Iceberg: maintenance
 
-### Voordelen
+Apache Hudi: overview
 
-| Eigenschap   | Voordeel            |
-|--------------|---------------------|
-| Open formaat | geen vendor lock-in |
-| Lage kosten  | object storage      |
-| Schaalbaar   | petabytes           |
-| Analytics    | efficiënt           |
-
-------------------------------------------------------------------------
-
-## ACID-transacties
-
-### Wat is het probleem?
-
-Stel dat een proces een dataset van 1 miljoen records wegschrijft naar opslag.
-
-Tijdens het schrijven probeert een ander proces dezelfde data al te lezen.
-
-``` text
-Proces A schrijft data
-          ↓
-     1.000.000 records
-
-Proces B leest tegelijkertijd
-```
-
-Als proces B leest terwijl proces A nog niet klaar is, ziet proces B mogelijk slechts een deel van de data.
-
-------------------------------------------------------------------------
-
-### Risico's
-
-Zonder transactiemechanisme kunnen problemen ontstaan zoals:
-
--   Onvolledige datasets
--   Inconsistente rapportages
--   Foutieve analyses
--   Corruptie van gegevens
-
-Bijvoorbeeld: een rapport bevat 750.000 records terwijl er uiteindelijk 1.000.000 records hadden moeten zijn.
-
-------------------------------------------------------------------------
-
-### Lakehouse-oplossing
-
-Een lakehouse ondersteunt **ACID-transacties**.
-
-Hierdoor wordt nieuwe data pas zichtbaar voor andere processen wanneer de volledige schrijfactie succesvol is afgerond.
-
-``` text
-Schrijven bezig  → Data nog niet zichtbaar
-Schrijven gereed → Nieuwe data zichtbaar
-```
-
-Lezende processen zien daardoor altijd een consistente versie van de data.
-
-------------------------------------------------------------------------
-
-### ACID
-
-| Eigenschap      | Betekenis                                                |
-|------------------------------------|------------------------------------|
-| **Atomicity**   | Een wijziging wordt volledig uitgevoerd of helemaal niet |
-| **Consistency** | Data blijft altijd in een geldige toestand               |
-| **Isolation**   | Gelijktijdige processen beïnvloeden elkaar niet          |
-| **Durability**  | Opgeslagen wijzigingen gaan niet verloren                |
-
-------------------------------------------------------------------------
-
-### Resultaat
-
-Meerdere gebruikers en processen kunnen tegelijkertijd data lezen en schrijven zonder dat rapportages, analyses of machine-learningmodellen onjuiste of onvolledige gegevens gebruiken.
-
-Dat is een belangrijk verschil tussen een traditioneel Data Lake en een modern Lakehouse.
-
-------------------------------------------------------------------------
-
-## Metadata Layer
-
-### Waarom Belangrijk?
-
-Data moet vindbaar zijn.
-
-------------------------------------------------------------------------
-
-### Metadata Bevat
-
--   tabellen;
--   schema's;
--   partities;
--   statistieken;
--   lineage.
-
-------------------------------------------------------------------------
-
-### Zonder Metadata
-
-``` text
-100.000 bestanden
-```
-
-en niemand weet wat erin staat.
-
-------------------------------------------------------------------------
-
-## SQL Op Het Lakehouse
-
-### Moderne Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Metadata"]
-    B["Metadata"] --> C["SQL Engine"]
-    C["SQL Engine"] --> D("Gebruiker")
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class D actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-------------------------------------------------------------------------
-
-### Voorbeeld
-
-``` sql
-SELECT
-    country,
-    SUM(sales)
-FROM sales
-GROUP BY country;
-```
-
-------------------------------------------------------------------------
-
-## Time Travel
-
-### Wat Is Time Travel?
-
-Terugkijken naar een vorige versie van data.
-
-------------------------------------------------------------------------
-
-### Voorbeeld
-
-``` text
-Vandaag
-```
-
-versus:
-
-``` text
-Vorige week
-```
-
-------------------------------------------------------------------------
-
-### Gebruik
-
--   audits;
--   debugging;
--   compliance;
--   herstel.
-
-------------------------------------------------------------------------
-
-## Data Versioning
-
-### Vergelijkbaar Met Git
-
-Elke wijziging creëert een nieuwe versie.
-
-------------------------------------------------------------------------
-
-### Voorbeeld
-
-``` text
-v1
-
-v2
-
-v3
-```
-
-------------------------------------------------------------------------
-
-### Voordeel
-
-Altijd terug te draaien.
-
-------------------------------------------------------------------------
-
-## Delta Lake
-
-### Wat Is Delta Lake?
-
-Een Lakehouse-formaat ontwikkeld door Databricks.
-
-------------------------------------------------------------------------
-
-### Eigenschappen
-
-| Eigenschap       | Delta |
-|------------------|-------|
-| ACID             | ✅    |
-| Time Travel      | ✅    |
-| Schema Evolution | ✅    |
-| Metadata         | ✅    |
-
-------------------------------------------------------------------------
-
-## Apache Iceberg
-
-### Moderne Open Standaard
-
-Iceberg wordt ondersteund door:
-
--   Snowflake
--   Dremio
--   Databricks
--   AWS
--   Microsoft ecosystemen
-
-------------------------------------------------------------------------
-
-### Voordelen
-
-| Eigenschap         | Iceberg |
-|--------------------|---------|
-| Open standaard     | ✅      |
-| ACID               | ✅      |
-| Partition Evolutie | ✅      |
-| Time Travel        | ✅      |
-
-------------------------------------------------------------------------
-
-## Apache Hudi
-
-### Streaming Focus
-
-Hudi richt zich sterk op:
-
--   incremental loads;
--   CDC;
--   near real-time verwerking.
-
-------------------------------------------------------------------------
-
-### Gebruik
-
-Veel gebruikt voor:
-
-``` text
-operationele analytics
-```
-
-------------------------------------------------------------------------
-
-## Vergelijking Lakehouse Formaten
-
-### Overzicht
-
-| Eigenschap     | Delta   | Iceberg | Hudi       |
-|----------------|---------|---------|------------|
-| ACID           | ✅      | ✅      | ✅         |
-| Time Travel    | ✅      | ✅      | ✅         |
-| CDC            | ✅      | ✅      | ✅         |
-| Open Standaard | beperkt | ✅      | ✅         |
-| Streaming      | goed    | goed    | uitstekend |
-
-------------------------------------------------------------------------
-
-## Microsoft Fabric
-
-### Lakehouse Implementatie
-
-Microsoft Fabric gebruikt:
-
-``` text
-OneLake
-```
-
-als opslaglaag.
-
-------------------------------------------------------------------------
-
-### Componenten
-
-| Component    | Rol        |
-|--------------|------------|
-| OneLake      | opslag     |
-| Lakehouse    | analytics  |
-| SQL Endpoint | queries    |
-| Power BI     | rapportage |
-
-------------------------------------------------------------------------
-
-## Databricks Lakehouse
-
-### Architectuur
-
-```{mermaid}
-flowchart TD
-    A["Cloud Storage"] --> B[("Delta Lake")]
-    B[("Delta Lake")] --> C["Databricks"]
-    C["Databricks"] --> D["Analytics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-
-```
-
-------------------------------------------------------------------------
-
-### Sterktes
-
--   schaalbaarheid;
--   Spark-integratie;
--   machine learning.
-
-------------------------------------------------------------------------
-
-## DuckDB Op Een Lakehouse
-
-### Query Op Parquet
-
-``` sql
-SELECT *
-FROM read_parquet(
-    'sales/**/*.parquet'
-)
-WHERE country = 'NL';
-```
-
-------------------------------------------------------------------------
-
-### Waarom Interessant?
-
-DuckDB kan direct op lakehouse-bestanden werken.
-
-------------------------------------------------------------------------
-
-## Polars Op Een Lakehouse
-
-### Lazy Scan
-
-``` python
-(
-    pl.scan_parquet(
-        "sales/**/*.parquet"
-    )
-)
-```
-
-------------------------------------------------------------------------
-
-### Voordelen
-
--   lazy execution;
--   pushdown;
--   multithreading.
-
-------------------------------------------------------------------------
-
-## Lakehouse En Medallion
-
-### Standaard Structuur
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
-------------------------------------------------------------------------
-
-### Bronze
-
-Ruwe data.
-
-------------------------------------------------------------------------
-
-### Silver
-
-Data opgeschoond.
-
-------------------------------------------------------------------------
-
-### Gold
-
-Business datasets.
-
-------------------------------------------------------------------------
-
-## Data Governance
-
-### Eisen
-
-Lakehouses ondersteunen vaak:
-
--   toegangscontrole;
--   auditing;
--   classificatie;
--   lineage.
-
-------------------------------------------------------------------------
-
-### Waarom?
-
-Voor:
-
--   GDPR;
--   compliance;
--   audits.
-
-------------------------------------------------------------------------
-
-## Data Lineage
-
-### Voorbeeld
-
-```{mermaid}
-flowchart TD
-    A["CRM"] --> B[("Bronze")]
-    B[("Bronze")] --> C[("Silver")]
-    C[("Silver")] --> D[("Gold")]
-    D[("Gold")] --> E[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class E io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C,D storage
-
-```
-
-------------------------------------------------------------------------
-
-### Voordelen
-
--   debugging;
--   audits;
--   vertrouwen in data.
-
-------------------------------------------------------------------------
-
-## Moderne Lakehouse Stack
-
-### Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("ADLS / S3 / OneLake")]
-    B[("Parquet + Delta/Iceberg")]
-
-    A --> B
-
-    B --> C["DuckDB"]
-    B --> D["Polars"]
-    B --> E[/"Power BI"/]
-
-    C --> E
-    D --> E
-
-    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-    class E io
-
-    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-    class C,D proc
-
-    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-    class A,B storage
-
-```
-
-------------------------------------------------------------------------
-
-## Data Lake versus Lakehouse
-
-### Vergelijking
-
-| Eigenschap  | Data Lake | Lakehouse |
-|-------------|-----------|-----------|
-| Parquet     | ✅        | ✅        |
-| Metadata    | beperkt   | ✅        |
-| Governance  | beperkt   | ✅        |
-| Transacties | ❌        | ✅        |
-| Time Travel | ❌        | ✅        |
-| SQL         | beperkt   | ✅        |
-| BI Ready    | beperkt   | ✅        |
-
-------------------------------------------------------------------------
-
-## Prestatieoverwegingen
-
-### Waarom Lakehouses Sneller Voelen
-
-Niet door opslag alleen.
-
-Maar door:
-
--   metadata;
--   pruning;
--   caching;
--   transactielogs;
--   optimalisatie.
-
-------------------------------------------------------------------------
-
-## Veelgemaakte Fouten
-
-### Data Lake En Lakehouse Verwarren
-
-Een Lakehouse is meer dan opslag.
-
-------------------------------------------------------------------------
-
-### Geen Metadata Strategie
-
-Dan wordt een Lakehouse al snel een Data Swamp.
-
-------------------------------------------------------------------------
-
-### Geen Governance
-
-Leidt tot:
-
--   dubbele data;
--   onduidelijke definities;
--   compliance problemen.
-
-------------------------------------------------------------------------
-
-### Alles In Gold Opslaan
-
-Hierdoor verdwijnen flexibiliteit en herbruikbaarheid.
-
-------------------------------------------------------------------------
-
-## Best Practices
-
-::: callout-tip
-Gebruik Parquet als fysieke opslaglaag.
-:::
-
-::: callout-tip
-Hanteer een Bronze → Silver → Gold structuur.
-:::
-
-::: callout-tip
-Investeer vroeg in metadata en data lineage.
-:::
-
-::: callout-tip
-Gebruik Delta Lake of Iceberg voor transactionele workloads.
-:::
-
-::: callout-tip
-Gebruik DuckDB voor ad-hoc SQL-analyses.
-:::
-
-::: callout-tip
-Gebruik Polars voor ETL-processen en feature engineering.
-:::
-
-::: callout-tip
-Beschouw governance als onderdeel van de architectuur, niet als een latere toevoeging.
-:::
-
-## Wanneer Gebruik Je Een Lakehouse?
-
-| Situatie             | Lakehouse |
-|----------------------|-----------|
-| Kleine dataset       | optioneel |
-| Data Science         | ✅        |
-| BI Platform          | ✅        |
-| Enterprise Reporting | ✅        |
-| CDC Workloads        | ✅        |
-| Machine Learning     | ✅        |
-| Data Producten       | ✅        |
-
-## Samenvatting
-
-In dit hoofdstuk heb je geleerd:
-
--   wat een Lakehouse is;
--   waarom Lakehouses zijn ontstaan;
--   hoe Lakehouses verschillen van Data Lakes;
--   waarom ACID-transacties belangrijk zijn;
--   wat Time Travel doet;
--   hoe metadata werkt;
--   wat Delta Lake, Iceberg en Hudi zijn;
--   hoe DuckDB en Polars op Lakehouses werken;
--   waarom governance essentieel is.
-
-Lakehouses zijn uitgegroeid tot de dominante architectuur voor moderne analytics-platformen omdat ze de schaalbaarheid van Data Lakes combineren met de betrouwbaarheid van Data Warehouses.
-
-In het volgende hoofdstuk behandelen we **Medallion Architecture**, waarin we de Bronze-, Silver- en Gold-lagen diepgaand uitwerken en laten zien hoe je complete analytics-platformen opbouwt.

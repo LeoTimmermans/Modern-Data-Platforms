@@ -1,106 +1,93 @@
 ---
-title: "Conclusie van Deel III"
-subtitle: "Van losse dataverwerking naar een betrouwbaar data-platform"
+title: "Conclusie van Deel III: Van verwerking naar betrouwbare gegevensproducten"
+subtitle: "De architectuurprincipes van moderne Data Engineering verbinden"
 ---
 
-# Van dataverwerking naar data-engineering
+## Van gegevensverwerking naar betrouwbare dataplatformen
 
-In Deel I leerden we de fundamenten van data kennen. In Deel II gingen we zelf aan de slag met het verwerken en analyseren van gegevens met Pandas, Polars en DuckDB. Deel III stelde vervolgens een grotere vraag: **hoe maken we van afzonderlijke bewerkingen een betrouwbaar systeem waarop anderen kunnen bouwen?**
+In Deel I onderzochten we de fundamenten van gegevensstructuren en verwerking. Deel II liet zien hoe we met onder meer Pandas, Polars en DuckDB gegevens kunnen laden, inspecteren, combineren en analyseren. Deel III stelde een andere vraag centraal: **hoe maken we van afzonderlijke bewerkingen een betrouwbaar gegevenssysteem waarop anderen kunnen bouwen?**
 
-Een script dat vandaag een correct resultaat oplevert, is nog geen data-platform. Daarvoor moeten gegevens op het juiste moment beschikbaar zijn, controles doorstaan, begrijpelijk blijven voor gebruikers en veilig opnieuw kunnen worden verwerkt wanneer iets misgaat. Data-engineering gaat daarom niet alleen over snelheid of opslagcapaciteit, maar vooral over het zorgvuldig organiseren van de volledige weg van bron naar bruikbare informatie.
+Die verschuiving is wezenlijk. Een analyse kan correct zijn op de dataset die vandaag beschikbaar is, maar een organisatie heeft ook morgen en volgende maand dezelfde definities, controleerbare herkomst en voorspelbare actualiteit nodig. Bronnen veranderen, bestanden arriveren te laat en fouten worden pas na publicatie ontdekt. Data Engineering organiseert daarom niet alleen de verwerking, maar ook de voorwaarden waaronder gegevens verantwoord beschikbaar komen.
 
-# Vier inzichten om mee te nemen
+Het resultaat is niet één technologie of één architectuurdiagram. Het is een samenhang van afspraken over opslag, gegevensbetekenis, kwaliteit, uitvoering, herstel en gebruik. Een modern dataplatform verdient vertrouwen doordat die afspraken aantoonbaar worden nageleefd.
 
-## 1. Kies opslag die past bij het gebruik
+## De belangrijkste architectuurprincipes
 
-We hebben gezien waarom Parquet, kolomgeoriënteerde verwerking en het scheiden van opslag en rekenkracht belangrijk zijn voor analytische toepassingen. Data Lakes bieden ruimte om uiteenlopende gegevens te bewaren; een lakehouse voegt daar mogelijkheden aan toe om gegevens gestructureerd te beheren en beschikbaar te stellen.
+De hoofdstukken van Deel III behandelden verschillende bouwstenen. Ze zijn nauw verbonden, maar vervullen niet dezelfde rol.
 
-De les is niet dat één formaat of architectuur altijd de beste keuze is. De les is dat **de manier waarop data wordt opgeslagen invloed heeft op wat je er later efficiënt en betrouwbaar mee kunt doen**.
+**Opslag en bestandsformaten.** Objectopslag en Data Lakes bieden ruimte voor bronbestanden en afgeleide datasets. Parquet legt kolomgeoriënteerde gegevens vast en kan efficiënt worden gebruikt voor analytische workloads. Apache Arrow ondersteunt een ander deel van de keten: efficiënte gegevensrepresentatie en uitwisseling tijdens verwerking. Een bestandsformaat bepaalt echter niet vanzelf wie gegevens mag aanpassen of wanneer een complete dataset geldig is gepubliceerd.
 
-## 2. Bouw herhaalbare gegevensstromen
+**Tabelbeheer en verwerking.** Lakehouse-architecturen combineren gegevens in open bestandsformaten met beheerde tabelmetadata en publicatieafspraken. Query-engines en verwerkingsframeworks voeren vervolgens de feitelijke berekeningen uit. DuckDB, Polars en andere engines kunnen hierbij verschillende taken vervullen. Hun aanwezigheid is geen garantie op transactionele correctheid; die hangt mede af van het gebruikte tabel- en opslagmechanisme.
 
-Met ETL, incrementeel laden, Change Data Capture en partitionering leerden we gegevensstromen ontwerpen die ook na de eerste succesvolle uitvoering bruikbaar blijven. Polars en DuckDB bieden daarbij verschillende manieren om transformaties en analyses uit te voeren.
+**Logische kwaliteitslagen.** Medallion Architecture helpt om bronbehoud, herbruikbare validatie en zakelijke gegevensproducten van elkaar te onderscheiden. Bronze, Silver en Gold zijn daarbij logische verantwoordelijkheden, niet noodzakelijk drie afzonderlijke fysieke systemen. Gold hoeft ook niet uitsluitend geaggregeerde gegevens te bevatten: het is de afgesproken publicatievorm voor een bepaald gebruik.
 
-Het belangrijkste ontwerpprincipe is eenvoudig: een pipeline moet duidelijk maken welke gegevens worden verwerkt, wat ermee gebeurt en hoe je veilig verdergaat na een onderbreking. Automatisering heeft pas waarde wanneer de verwerking voorspelbaar en herstelbaar is.
+**Veranderende gegevens.** Incremental Loading en Change Data Capture maakten duidelijk waarom een nieuwe levering niet altijd simpelweg kan worden toegevoegd. Correcties, verwijderingen en late gebeurtenissen vereisen sleutels, versies en expliciete herverwerkingsregels. Partitionering kan de organisatie van bestanden en bepaalde querypatronen ondersteunen, maar is geen universele prestatieverbetering.
 
-## 3. Maak betrouwbaarheid zichtbaar
+**Kwaliteit en uitvoering.** Data Quality Pipelines toetsen gegevens aan contracten en leggen afwijkingen vast. Quality Gates vertalen die uitkomsten naar een beslissing over publicatie. Orchestration bewaakt de volgorde, afhankelijkheden en herstelpaden. Een technisch geslaagde validatietaak kan dus samengaan met een afgekeurde dataset. Het onderscheid tussen taakstatus en gegevensstatus is cruciaal.
 
-Een dataset is niet automatisch geschikt voor gebruik omdat deze zonder technische fout is geladen. We hebben daarom kwaliteitsregels, controles op ontbrekende waarden en referenties, en afspraken over de betekenis van gegevens behandeld.
+Deze onderdelen versterken elkaar alleen wanneer hun grenzen helder zijn. Een goed gekozen opslagdienst compenseert geen ontbrekend datacontract; een krachtige query-engine herstelt geen foutieve grain; een scheduler maakt een niet-idempotente publicatie niet automatisch veilig.
 
-In het eindproject kwamen daar **quality gates** en een **quarantine-zone** bij. Gegevens die niet aan de afgesproken eisen voldoen, verdwijnen niet stilzwijgend: ze worden apart bewaard voor onderzoek of herstel. Metadata, eigenaarschap en duidelijke definities helpen om fouten te begrijpen en het vertrouwen in de cijfers te behouden.
+## Betrouwbaarheid als ontwerpprincipe
 
-## 4. Denk verder dan de eerste geslaagde run
+Betrouwbare gegevens ontstaan niet uitsluitend door achteraf controles toe te voegen. Ze vragen om ontwerpkeuzes vanaf het moment dat een bron wordt aangesloten.
 
-De Medallion Architecture gaf ons een herkenbare indeling: Bronze bewaart de brongegevens, Silver maakt ze consistent en Gold levert gegevensproducten voor de business. Orchestration verbindt de verwerkingsstappen; monitoring maakt zichtbaar of ze op tijd en met het verwachte resultaat draaien.
+Een eerste keuze is de **grain**: wat stelt één rij precies voor? Een bestelling kan meerdere orderregels bevatten. Wanneer we `order_id` behandelen als unieke orderregelsleutel, kunnen we geldige gegevens verliezen of joins verkeerd interpreteren. De combinatie `(order_id, line_number)` kan in zo'n geval de juiste zakelijke sleutel zijn. Deze afspraak werkt door in deduplicatie, integratie, aggregatie en kwaliteitsrapportage.
 
-Daarmee verschuift de aandacht van **een programma dat werkt** naar **een dienst waarop gebruikers kunnen vertrouwen**. Dat vraagt om afspraken over beschikbaarheid, signalering bij problemen en een duidelijke verantwoordelijkheid voor herstel.
+Een tweede keuze is **herleidbaarheid**. Bronversies, ontvangstmetadata en transformatieversies maken zichtbaar hoe een gegevensproduct is ontstaan. Zonder die informatie is een afwijkende KPI moeilijk te onderzoeken. Herleidbaarheid is ook nodig wanneer een gecorrigeerde levering opnieuw moet worden verwerkt.
 
-# Van architectuur naar praktijk
+Een derde keuze is **foutafhandeling**. Niet iedere afwijking heeft dezelfde consequentie. Soms mag een afzonderlijk record in quarantaine worden geplaatst terwijl de geldige populatie verdergaat. Soms is de afwijking zo belangrijk dat de hele publicatie moet worden geblokkeerd. Dat besluit hoort bij een expliciet contract met de afnemer, niet bij een toevallige `filter` in de code.
 
-In het afsluitende retailproject van Deel III brachten we deze inzichten samen. De opdracht was om gegevens uit onder meer CRM, ERP, webshop en marketing te verwerken tot betrouwbare managementinformatie. Niet één techniek stond centraal, maar de samenwerking tussen de verschillende onderdelen.
+Een vierde keuze is **herhaalbaarheid**. Een pipeline kan opnieuw moeten draaien na een netwerkfout, een broncorrectie of een historische backfill. Wanneer dezelfde invoer en dezelfde logische parameters onbedoeld dubbele resultaten produceren, is het proces onvoldoende beheerst. Idempotentie en gecontroleerde publicatie zijn daarom geen luxe voor grote platformen, maar basisvoorwaarden voor betrouwbaar herstel.
 
-De gegevensstroom uit dat project laat zich samenvatten in één overzicht:
+Tot slot vraagt betrouwbaarheid om **eigenaarschap en governance**. Wie bepaalt de betekenis van omzet? Wie mag een kwaliteitsdrempel wijzigen? Wie onderzoekt een mislukte levering? Metadata, toegangsbeleid, bewaartermijnen en monitoring verbinden de technische keten met organisatorische verantwoordelijkheid.
 
-```{mermaid}
-%%| label: fig-deel-iii-platform
-%%| fig-cap: "Van operationele bronnen naar betrouwbare informatie, inclusief kwaliteitscontrole en monitoring."
-flowchart TD
-    A[/"CRM · ERP · Webshop · Marketing"/] --> B["Landing Zone"]
-    B --> C[("Bronze")]
-    C --> D["Quality Checks"]
-    D --> E{"Voldoet de data?"}
-    E -->|Ja| F[("Silver")]
-    E -->|Nee| G[("Quarantine")]
-    F --> H["Business Rules"]
-    H --> I[("Gold")]
-    I --> J["Analytics"]
-    J --> K[/"Dashboards"/]
-    D --> L["Monitoring"]
-    I --> L
-    L --> M["Alerts"]
-    M --> N("Data Engineer")
+## Wat het end-to-endproject liet zien
 
-    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
-    classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
+In het afsluitende retailproject kwamen deze principes samen. Fictieve klant-, product- en orderregelgegevens werden ontvangen, als bronleveringen geregistreerd en vervolgens gevalideerd. De oefening gebruikte bewust een dubbele orderregelsleutel en een onbekende klant om zichtbaar te maken wat er met ongeldige gegevens gebeurt.
 
-    class A,K io
-    class B,J proc
-    class C,F,I storage
-    class D,H,L quality
-    class G,M alert
-    class N actor
-```
+Na validatie bleven drie geldige orderregels over en werden twee bronregels afzonderlijk geregistreerd. De geldige regels werden verrijkt met klantland en productkosten. Gold publiceerde omzet en brutomarge op twee afgesproken grains: per land en maand, en per product en maand. De totalen van beide gegevensproducten werden terugvergeleken met Silver.
 
-Dit schema laat ook zien waarom de onderdelen niet los van elkaar kunnen worden beoordeeld. Een goed ontworpen Gold-dataset helpt weinig wanneer de bronlevering uitblijft. Een succesvolle nachtelijke verwerking is onvoldoende wanneer ongeldige records ongemerkt in een dashboard belanden. En een alert heeft weinig nut als niemand weet wie het probleem moet onderzoeken.
+Daarna werd een bestaande orderregel gecorrigeerd. De oefening liet zien dat een nieuwe bronversie niet boven op de oude omzet moet worden opgeteld. Door het resultaat gecontroleerd te vervangen, bleef een identieke heruitvoering gelijk. De uiteindelijke fictieve omzet bedroeg 195 euro en de brutomarge 85 euro. Deze getallen zijn geen benchmark of bedrijfsmeting; hun waarde ligt in het feit dat ze uit de gegevens en controles reproduceerbaar volgen.
 
-De praktische opbrengst van het project is daarom groter dan een verzameling Parquet-bestanden en SQL-query's: we hebben een **samenhangende manier van werken** ontworpen, van bronontvangst tot controle, publicatie en beheer.
+Het project liet ook zien wat **niet** werd bewezen. Een lokale Parquet-write is nog geen transactionele lakehouse-commit. Een Python-volgorde is nog geen operationele orchestrator met duurzame runstatus. En een geslaagde inhoudelijke controle zegt op zichzelf niets over cloudautorisatie, back-ups of herstel na een storing. Een goed praktijkvoorbeeld benoemt zulke grenzen, zodat de lezer het verschil ziet tussen een werkend prototype en een productieplatform.
 
-# De belangrijkste les
+## Van technologiekeuze naar architectuurkeuze
 
-::: {.callout-important title="Betrouwbare informatie is het doel"}
-Analytics begint niet bij het dashboard en machine learning begint niet bij het model. Beide hebben gegevens nodig waarvan de herkomst, betekenis, kwaliteit en actualiteit voldoende duidelijk zijn.
-:::
+In dit deel kwamen verschillende technologieën voorbij. Hun belangrijkste les is niet dat een organisatie ze allemaal moet gebruiken, maar dat elke technologie tegen een concreet probleem moet worden afgezet.
 
-Dat betekent niet dat alle data foutloos moet zijn. Het betekent wel dat we bewust bepalen welke kwaliteit nodig is voor een bepaald gebruik, afwijkingen zichtbaar maken en voorkomen dat onbetrouwbare informatie ongemerkt als feit wordt gepresenteerd.
+Voor een klein, lokaal analyseproces kan een beperkte combinatie van bestanden, een DataFrame-bibliotheek en een query-engine voldoende zijn. Wanneer meerdere teams gegevensproducten delen, worden catalogisering, toegangsbeheer, versiebeheer en gecontroleerde publicatie belangrijker. Bij frequente bronwijzigingen komen incrementele verwerking en CDC in beeld. Bij complexe afhankelijkheden en herstelbehoeften is expliciete orchestration nodig.
 
-Een goede Data Engineer stelt daarom niet alleen de vraag *"Kan ik deze data verwerken?"*, maar ook: *"Kunnen anderen het resultaat begrijpen, controleren en vertrouwen?"*
+Hetzelfde onderscheid geldt voor cloudplatformen. Amazon S3, Azure Data Lake Storage en Google Cloud Storage zijn voorbeelden van objectopslagdiensten. Microsoft OneLake vervult binnen Fabric een overkoepelende logische Data Lake-rol en hoort daarom niet zonder toelichting in een één-op-éénvergelijking van losse objectopslagdiensten. De keuze voor een platform hangt bovendien samen met regio, beveiliging, kosten, integraties, governance en exportmogelijkheden.
 
-# Van data-engineering naar analytics
+Open formaten kunnen gegevensuitwisseling vereenvoudigen, maar voorkomen niet alle vormen van leveranciersafhankelijkheid. Ook metadata, rechten, transformaties en orkestratieconfiguraties moeten kunnen worden begrepen en, waar nodig, worden gemigreerd. **Een architectuur is pas overdraagbaar wanneer meer dan alleen de bestanden kunnen worden meegenomen.**
 
-Met Deel III hebben we een basis gelegd waarop verdere analyse mogelijk wordt. In Deel IV verschuift de aandacht naar wat we met die gegevens kunnen ontdekken: patronen, verschillen, verbanden, afwijkingen en voorspellingen.
+Daarom begint een technologiekeuze met vragen als: welke gegevens moeten beschikbaar zijn, voor wie, hoe actueel, met welke kwaliteitsgaranties en onder welke herstelvoorwaarden? Pas daarna volgt de keuze voor opslag, engines, tabelformaten en orchestrators. Zonder die volgorde dreigt de architectuur een verzameling producten te worden in plaats van een oplossing voor een aantoonbare behoefte.
 
-De datasets uit onze Silver- en Gold-lagen vormen daarbij een logisch vertrekpunt. We hoeven niet telkens opnieuw te beginnen met het verzamelen en opschonen van brongegevens. In plaats daarvan kunnen we ons richten op het stellen van goede vragen, het kiezen van passende analysemethoden en het kritisch interpreteren van uitkomsten.
+## Wat je na Deel III beheerst
 
-Dat is een belangrijke overgang: **data-engineering maakt gegevens bruikbaar; analytics en data science proberen er betekenis aan te geven**. Beide disciplines blijven elkaar nodig hebben. Nieuwe analyses kunnen immers ook nieuwe eisen aan de data blootleggen.
+Na dit deel kun je de belangrijkste ontwerpvragen van een moderne gegevensketen onderbouwen:
 
-# Afsluiting
+- **Bron en opslag:** hoe bewaren we gegevens en bronversies zonder herkomst te verliezen?
+- **Formaat en verwerking:** welke rol spelen Parquet, Arrow, DataFrames en query-engines in de keten?
+- **Model en grain:** welke zakelijke sleutel en welk detailniveau gelden voor een dataset?
+- **Wijzigingen:** hoe verwerken we nieuwe, gewijzigde en verwijderde gegevens zonder dubbeltellingen?
+- **Kwaliteit:** welke regels zijn verplicht en wat gebeurt er wanneer ze niet slagen?
+- **Publicatie:** wanneer mag een kandidaatdataset een gegevensproduct worden?
+- **Uitvoering:** hoe organiseren we afhankelijkheden, retries, backfills en monitoring?
+- **Governance:** wie is eigenaar van definities, toegang, retentie en herstel?
 
-In Deel III hebben we geleerd om verder te kijken dan losse scripts en tabellen. We hebben gegevensstromen ontworpen, opslaglagen ingericht, kwaliteitscontroles toegevoegd en nagedacht over automatische uitvoering en beheer.
+Deze vragen vormen samen een bruikbaar beoordelingskader. Een architectuurvoorstel is sterker wanneer het voor ieder punt een expliciet antwoord heeft dan wanneer het alleen een indrukwekkend diagram of een lange lijst technologieën bevat.
 
-Daarmee is de belangrijkste stap gezet: van data verwerken voor één analyse naar **betrouwbare gegevens beschikbaar maken voor herhaald gebruik**.
+De rol van de data engineer is daarmee breder geworden dan het schrijven van transformaties. De data engineer helpt voorwaarden creëren waaronder analisten, ontwikkelaars en data scientists gegevens op een voorspelbare manier kunnen gebruiken. Dat vereist technische kennis, maar ook het vermogen om aannames zichtbaar te maken en afspraken met andere teams te concretiseren.
 
-In Deel IV bouwen we daarop voort. De vraag is niet langer alleen hoe we data op de juiste plaats krijgen, maar vooral welke inzichten we eruit kunnen halen en hoe we die verantwoord gebruiken.
+## Van betrouwbare data naar Analytics & Data Science
+
+Met Deel III hebben we de brug gelegd tussen het **verwerken** en het **verantwoord benutten** van gegevens. De volgende stap is onderzoeken wat de gegevens ons kunnen vertellen. Daarvoor is niet alleen een correcte tabel nodig, maar ook begrip van verdelingen, onzekerheid, context en de beperkingen van conclusies.
+
+In Deel IV, *Analytics & Data Science*, verschuift de aandacht naar Exploratory Data Analysis, statistische fundamenten, hypothesetoetsing, feature engineering, tijdreeksanalyse, anomaliedetectie, segmentatie, aanbevelingssystemen en voorspellende modellen. We onderzoeken hoe gegevens kunnen worden omgezet in inzichten en hoe modellen kunnen worden beoordeeld voordat hun uitkomsten worden gebruikt.
+
+De ontwerpprincipes van Deel III verdwijnen daarbij niet naar de achtergrond. Een feature heeft een definitie en een herkomst nodig. Een tijdreeks vereist zorgvuldige omgang met datums en ontbrekende perioden. Een voorspellend model kan niet betrouwbaarder zijn dan de informatie waarop het is getraind. En ook analytische resultaten moeten reproduceerbaar en controleerbaar blijven.
+
+**De centrale les van Deel III is daarom eenvoudig:** een modern dataplatform is niet betrouwbaar omdat het een bepaalde technologie gebruikt. Het is betrouwbaar wanneer gegevens herleidbaar zijn, transformaties controleerbaar blijven, kwaliteitsafspraken worden nageleefd en resultaten veilig opnieuw kunnen worden geproduceerd.
+
+Met dat fundament kunnen we de volgende vraag stellen: niet alleen *hoe krijgen we betrouwbare gegevens?*, maar ook *welke inzichten kunnen we er verantwoord uit afleiden?* Daar begint Deel IV.

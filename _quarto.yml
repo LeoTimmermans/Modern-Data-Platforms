@@ -46,7 +46,7 @@ book:
     - part: "Deel III - Data Engineering"
       chapters:
       - 03_data_engineering.qmd
-      - 03.01-cvs-vs-parquet-vs-duckdb.qmd
+      - 03.01_storage_formats_query_engines.qmd
       - 03.02-apache-arrow.qmd
       - 03.03-etl-pipelines.qmd
       - 03.04-incremental-loading.qmd
@@ -55,7 +55,7 @@ book:
       - 03.07-data-lakes.qmd
       - 03.08-lakehouse-architectures.qmd
       - 03.09-medallion-architecture.qmd
-      - 03.10-cloud-storage-onelake.qmd
+      - 03.10-cloud-storage.qmd
       - 03.11-data-quality-pipelines.qmd
       - 03.12-orchestration-patterns.qmd
       - 03.13-end-to-end-data-engineering-project.qmd

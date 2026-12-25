@@ -1,611 +1,273 @@
 ---
 title: "Orchestration Patterns"
-subtitle: "ETL-workflows automatiseren, plannen en beheren"
+subtitle: "Betrouwbare uitvoering, afhankelijkheden en herstel van datapipelines"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-# Inleiding
+## Waarom orchestration?
 
-Tot nu toe hebben we componenten gebouwd zoals ETL-pipelines, incrementele verwerking, CDC, data quality pipelines en medallion-architecturen.
+De retailer heeft inmiddels broninname, Silver-validaties en een Gold-gegevensproduct. Toch kan een dagelijkse verwerking mislukken: een bronbestand arriveert te laat, een tijdelijke verbinding valt weg of de Quality Gate blokkeert publicatie. De afzonderlijke transformaties kunnen correct zijn, terwijl het totale proces onbetrouwbaar blijft. **Orchestration** organiseert daarom *wanneer*, *onder welke voorwaarden* en *met welke herstelacties* taken worden uitgevoerd.
 
-De volgende vraag is:
+De kernvraag is niet hoe een SQL-query wordt geschreven, maar hoe de keten als geheel veilig van bron tot publicatie komt. We bouwen voort op de Data Quality Pipelines uit het vorige hoofdstuk: een geslaagde taak is niet noodzakelijk een geslaagde publicatie.
 
-> Wie zorgt ervoor dat al deze onderdelen op het juiste moment, in de juiste volgorde en met de juiste foutafhandeling draaien?
+## Orchestration versus data processing
 
-Dat is de rol van **orchestration**.
+**Data processing** voert inhoudelijke bewerkingen uit, bijvoorbeeld deduplicatie, joins en aggregaties. **Orchestration** coördineert taken, afhankelijkheden, triggers, retries, status en monitoring. Een orchestrator kan Python, DuckDB, Polars, SQL of een externe dienst aanroepen zonder de volledige verwerking zelf te doen.
 
-Een orchestration-platform bepaalt:
+| Verantwoordelijkheid | Processing | Orchestration |
+|---|---|---|
+| Orderregels opschonen | Ja | Start en bewaakt taak |
+| Bepalen of bron aanwezig is | Eventueel | Bewaakt startvoorwaarde |
+| Quality Gate uitvoeren | Valideert gegevens | Beslist over vervolg |
+| Gold publiceren | Schrijft gegevens | Staat publicatie alleen bij akkoord toe |
+| Fout herstellen | Herstelt inhoud | Beheert retry, escalatie of backfill |
 
--   wanneer workloads starten;
--   welke taken afhankelijk zijn van elkaar;
--   hoe fouten worden afgehandeld;
--   hoe retries verlopen;
--   hoe monitoring en alerting plaatsvinden.
+## DAGs en taakafhankelijkheden
 
-# Wat is Orchestration?
-
-Orchestration is het coördineren van dataworkflows.
-
-De orchestrator voert doorgaans geen transformaties uit. Hij zorgt ervoor dat de juiste processen op het juiste moment starten en bewaakt de voortgang.
+Een **Directed Acyclic Graph (DAG)** is een gerichte graaf zonder cycli. De knopen zijn taken; de verbindingen leggen hun afhankelijkheden vast. Een taak mag pas starten wanneer de vereiste voorgangers aan de afgesproken voorwaarden voldoen. Een DAG beschrijft daarmee de uitvoeringsstructuur, niet automatisch de juistheid van de gegevens.
 
 ```{mermaid}
-flowchart LR
-    A["Scheduler"] --> B["Extract"]
-    B --> C["Transform"]
-    C --> D["Quality Checks"]
-    D --> E["Load"]
-    E --> F["Monitoring & Alerts"]
-
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-
-class A,B,C,D,E,F proc
-```
-
-# Waarom Orchestration Essentieel Is
-
-Zonder orchestration:
-
--   worden scripts handmatig gestart;
--   worden stappen vergeten;
--   ontstaat onduidelijkheid over fouten;
--   ontbreekt monitoring.
-
-Met orchestration ontstaat een geautomatiseerd en reproduceerbaar platform.
-
-# Populaire Orchestration Tools
-
-| Tool | Sterkte | Typische toepassing |
-|---------------------|--------------------------|--------------------------|
-| Apache Airflow | Groot ecosysteem | Batch orchestration |
-| Prefect | Python-first | Moderne Python-platforms |
-| Dagster | Asset-georiënteerd | Moderne data-platformen |
-| Microsoft Fabric Data Factory | Managed service | Microsoft-ecosysteem |
-| dbt + orchestrator | Analytics engineering | SQL-transformaties |
-
-# Kernconcept: DAG
-
-Vrijwel alle orchestrators modelleren workflows als een Directed Acyclic Graph (DAG).
-
-```{mermaid}
-flowchart LR
-
-    A["Extract"]
-
-    --> B["Transform"]
-
-    --> C["Data Quality Checks"]
-
-    --> D["Load"]
-
-    --> E[/"Dashboard Refresh"/]
-
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-
-class A,B,C,D proc
-class E io
-```
-
-Belangrijke eigenschappen:
-
--   Directed: taken hebben een richting.
--   Acyclic: geen eindeloze lussen.
--   Graph: afhankelijkheden zijn expliciet.
-
-# Scheduling
-
-Veelgebruikte schema's:
-
-| Frequentie        | Gebruik                 |
-|-------------------|-------------------------|
-| Dagelijks         | Rapportages             |
-| Uurlijks          | Operationele dashboards |
-| Iedere 15 minuten | Near realtime           |
-| Event-driven      | Streaming en CDC        |
-
-Voorbeeld Airflow:
-
-``` python
-schedule = "0 2 * * *"
-```
-
-# Dependency Management
-
-Niet iedere taak mag direct starten.
-
-Voorbeeld:
-
-```{mermaid}
-flowchart TD
-
-    A["Load Customers"]
-
-    --> D["Build Sales Fact"]
-
-    B["Load Products"]
-
-    --> D
-
-    C["Load Sales"]
-
-    --> D
-
-    D --> E["Quality Checks"]
-
-    --> F[("Gold")]
-
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-
-class A,B,C,D proc
-class E quality
-class F storage
-```
-
-Wanneer een taak faalt worden afhankelijke taken automatisch geblokkeerd.
-
-# Fan-Out en Fan-In
-
-Een belangrijk productiepatroon.
-
-```{mermaid}
-flowchart TD
-    A["Extract"] --> B["Sales"]
-
-    A --> C["CRM"]
-
-    A --> D["ERP"]
-
-    B --> E["Combine"]
-    C --> E
-    D --> E
-
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-
-class A,B,C,D,E proc
-```
-
-Voordelen:
-
--   parallel verwerken;
--   kortere doorlooptijd;
--   betere schaalbaarheid.
-
-# Conditional Branching
-
-Workflows zijn niet altijd lineair.
-
-```{mermaid}
-flowchart TD
-
-    A["Quality Check"] --> B{"Pass?"}
-
-    B -->|Ja| C["Silver"]
-
-    B -->|Nee| D["Alert"]
-
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
-
-class A proc
-class C storage
-class D alert
-```
-
-Toepassingen:
-
--   quality gates;
--   goedkeuringsprocessen;
--   exception handling.
-
-# Sensors en Event Triggers
-
-Moderne platformen wachten vaak op een gebeurtenis.
-
-Voorbeelden:
-
--   bestand verschijnt in OneLake;
--   bericht arriveert in Kafka;
--   object wordt geplaatst in S3;
--   API levert nieuwe data.
-
-```{mermaid}
-flowchart LR
-
-    A[("OneLake File")]
-
-    --> B["Sensor"]
-
-    --> C["Pipeline Start"]
-
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-
-class A storage
-class B,C proc
-```
-
-# Data-Aware Scheduling
-
-Traditioneel:
-
-``` text
-Start om 02:00
-```
-
-Modern:
-
-``` text
-Start wanneer data beschikbaar is
-```
-
-```{mermaid}
-flowchart LR
-
-    A[("Nieuwe Data")]
-
-    --> B["Trigger"]
-
-    --> C["Pipeline"]
-
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-
-class A storage
-class B,C proc
-```
-
-Dit verkort wachttijden en verhoogt betrouwbaarheid.
-
-# Retries
-
-Fouten komen regelmatig voor:
-
--   netwerkproblemen;
--   timeouts;
--   database locks;
--   rate limits.
-
-Daarom ondersteunen orchestrators retries.
-
-``` python
-retries = 3
-retry_delay = timedelta(minutes=5)
-```
-
-# Taken Veilig Opnieuw Kunnen Uitvoeren
-
-In een productieomgeving gaan pipelines soms fout.
-
-Bijvoorbeeld:
-
--    een database is tijdelijk niet bereikbaar;
-
--    een netwerkverbinding valt weg;
-
--    een API reageert te langzaam.
-
-Een orchestrator zal in zulke situaties vaak automatisch opnieuw proberen.
-
-```{mermaid}
-flowchart TD
-
-    A["Extract"]
-
-    --> B["Transform"]
-
-    --> C["Load"]
-
-    --> D{"Successful?"}
-
-    D -->|No| E["Retry"]
-
-    E --> C
-
-    D -->|Yes| F["Continue Pipeline"]
-
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
-classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
-
-class A,B,C proc
-class E alert
-class F quality
-```
-
-Dat werkt alleen als een taak veilig opnieuw uitgevoerd kan worden.
-
-Stel dat een laadstap al 100.000 records heeft weggeschreven voordat de fout optrad. Als dezelfde stap daarna opnieuw draait en nóg eens 100.000 records toevoegt, ontstaan dubbele gegevens.
-
-Een goed ontworpen taak:
-
--    levert steeds hetzelfde resultaat op;
-
--    maakt geen dubbele records;
-
--    kan zonder risico opnieuw worden gestart;
-
--    ondersteunt automatisch herstel.
-
-Veel moderne pipelines bereiken dit met technieken zoals:
-
--    `MERGE` in plaats van `INSERT`;
-
--    overschrijven van complete partities;
-
--    verwerking op basis van een watermark;
-
--    unieke sleutels en upserts.
-
-::: callout-tip 
-Ontwerp iedere taak alsof deze vandaag twee keer achter elkaar uitgevoerd wordt. Als het resultaat dan nog steeds correct is, kan de orchestrator fouten veilig herstellen. 
-:::
-
-### De Vakterm
-
-In Data Engineering wordt deze eigenschap vaak **idempotentie** genoemd.
-
-Je hoeft die term niet direct te onthouden. Het belangrijkste idee is:
-
-> Een taak moet veilig opnieuw uitgevoerd kunnen worden zonder dat het eindresultaat verandert.
-
-Dat is uiteindelijk veel belangrijker dan het woord zelf.
-
-# Failure Handling
-
-Retry is slechts één strategie.
-
-## Quarantine Pattern
-
-```{mermaid}
-flowchart TD
-
-    A["Data Quality"] --> B{"Valid?"}
-
-    B -->|Ja| C[("Silver")]
-
-    B -->|Nee| D[("Quarantine")]
-
-classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
-
-class A quality
-class C storage
-class D alert
-
-```
-
-## Manual Review
-
-```{mermaid}
-flowchart TD
-
-    A["Pipeline Failure"]
-
-    --> B["Alert"]
-
-    --> C("Engineer")
-
-    --> D{"Approve Restart?"}
-
-    D -->|Ja| E["Resume Pipeline"]
-
-    D -->|Nee| F["Investigation"]
-
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
-
-class A,B,E,F proc
-class C actor
-class D alert
-```
-
-## Circuit Breaker
-
-Bij ernstige fouten wordt de volledige workflow gestopt totdat het probleem is opgelost.
-
-# Backfills
-
-Wanneer logica verandert moet historische data soms opnieuw verwerkt worden.
-
-Voorbeeld:
-
-``` text
-Herverwerk 2026-01-01 t/m 2026-01-31
-```
-
-Backfills vereisen altijd idempotente pipelines.
-
-# Asset-Based Orchestration
-
-Klassieke orchestration richt zich op taken.
-
-``` text
-Task A
-Task B
-Task C
-```
-
-Dagster richt zich op assets.
-
-``` text
-customers
-orders
-sales_report
-```
-
-Hierdoor wordt beter zichtbaar welke datasets worden geproduceerd en geconsumeerd.
-
-# Integratie Met Data Quality
-
-Data quality moet onderdeel zijn van de workflow.
-
-```{mermaid}
-flowchart LR
-
-    A["Extract"]
-
-    --> B[("Bronze")]
-
-    --> C["Quality Checks"]
-
-    --> D{"Pass?"}
-
-    D -->|Ja| E[("Silver")]
-
-    D -->|Nee| F[("Quarantine")]
-
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
-classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
-
-class A proc
-class B,E storage
-class C quality
-class F alert
-```
-
-Quality checks worden hiermee first-class onderdelen van de DAG.
-
-# Microsoft Fabric Orchestration
-
-Binnen Microsoft Fabric gebeurt orchestration meestal met Data Factory.
-
-Voorbeeld:
-
-```{mermaid}
-flowchart LR
-
-    A["Copy Activity"]
-
-    --> B["Notebook"]
-
-    --> C["Dataflow"]
-
-    --> D["Quality Check"]
-
-    --> E[/"Power BI Refresh"/]
-
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-
-class A,B,C proc
-class D quality
-class E io
-```
-
-Belangrijke mogelijkheden:
-
--   schedule triggers;
--   event triggers;
--   pipeline monitoring;
--   activity monitoring;
--   automatische retries.
-
-# Monitoring en Alerting
-
-Een productieworkflow bewaakt:
-
--   succes/falen;
--   runtime;
--   freshness;
--   datakwaliteit;
--   volumes.
-
-| Signaal             | Mogelijke oorzaak   |
-|---------------------|---------------------|
-| Runtime verdubbeld  | Performanceprobleem |
-| Quality check faalt | Dataprobleem        |
-| Geen nieuwe data    | Bronprobleem        |
-| Retries uitgeput    | Technische storing  |
-
-# End-to-End Productievoorbeeld
-
-```{mermaid}
+%%| echo: false
+%%| label: fig-orchestration-retail-dag
+%%| fig-cap: "Retail-DAG met parallelle broninname, Quality Gate, gecontroleerde publicatie en foutpad."
 flowchart TB
-
-    A[/"ERP"/]
-
-    --> B[("Bronze")]
-
-    --> C["Quality Checks"]
-
-    --> D{Pass?}
-
-    D -->|Ja| E[("Silver")]
-
-    D -->|Nee| F[("Quarantine")]
-
-    E --> G["Business Rules"]
-
-    --> H[("Gold")]
-
-    --> I[/"Power BI"/]
-
-    C --> J["Alerts"]
-
-    G --> J
-
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
-classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
-
-class A,I io
-class B,E,H storage
-class C,G quality
-class J alert
-
+    T[/Tijd- of eventtrigger/] --> O[Orderbron ontvangen]
+    T --> K[Klantbron ontvangen]
+    O --> J[Bronnen integreren]
+    K --> J
+    J --> V[Silver-validatie]
+    V --> Q{Quality Gate}
+    Q -->|Akkoord| P[(Gold publiceren)]
+    Q -->|Afkeur| F[/Quarantaine en incident/]
+    P --> M[Runlog en monitoring]
+    F --> M
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class T io
+    class O,K,J,V,M process
+    class P storage
+    class Q quality
+    class F warning
 ```
 
-Deze architectuur combineert:
+Figuur @fig-orchestration-retail-dag toont dat order- en klantinname parallel kunnen plaatsvinden (**fan-out**) en vóór de integratie samenkomen (**fan-in**). Het foutpad leidt niet naar Gold. Het diagram toont logische afhankelijkheden; een echte orchestrator moet bovendien taakstatus, time-outs en uitvoeringsidentiteit vastleggen.
 
--   orchestration;
--   data quality;
--   monitoring;
--   medallion architecture.
+## Scheduling en event-driven orchestration
 
-# Best Practices
+**Scheduling** start een workflow op een afgesproken tijd of interval. **Event-driven orchestration** reageert op een gebeurtenis, bijvoorbeeld een geregistreerde bronlevering. Een tijdschema bewijst niet dat de bron volledig is; een event bewijst niet vanzelf dat alle bijbehorende bestanden aanwezig zijn. Combineer triggers waar nodig met expliciete controles op bronversie en volledigheid.
 
-::: callout-tip
-Ontwerp iedere taak idempotent.
+Gebruik bij dagelijkse rapportages een afgesproken *logische verwerkingsdatum* die losstaat van de werkelijke starttijd. Dat maakt herstarts en historische herverwerking controleerbaar.
+
+## Dependency management
+
+Afhankelijkheden kunnen taakgericht zijn (een transformatie wacht op twee eerdere taken) of gegevensgericht (een gegevensproduct wacht op een specifieke bronversie). De tweede vorm voorkomt dat een pipeline doorgaat omdat een vorige taak ooit slaagde terwijl de benodigde gegevensversie ontbreekt. Leg vast welke outputs, contractversies en partities een downstreamtaak nodig heeft.
+
+## Fan-out, fan-in en conditional branching
+
+Bij **fan-out** worden onafhankelijke taken parallel gestart, bijvoorbeeld order- en klantinname. **Fan-in** wacht op de vereiste resultaten voordat integratie begint. **Conditional branching** kiest een vervolg op basis van een expliciete status, bijvoorbeeld `ACCEPTEREN`, `ACCEPTEREN_MET_QUARANTAINE` of `BLOKKEREN`. Controleer bij fan-in ook gedeeltelijke fouten: één geslaagde bron is onvoldoende wanneer de tweede bron verplicht is.
+
+## Sensors en data-aware scheduling
+
+Een **sensor** controleert of een voorwaarde is vervuld, bijvoorbeeld of een bestand of upstream-asset beschikbaar is. Polling kan onnodige belasting veroorzaken; eventmeldingen kunnen ontbreken of dubbel binnenkomen. Een robuust patroon controleert daarom de identiteit en volledigheid van de bron, niet alleen het bestaan van een pad. **Data-aware scheduling** koppelt een start aan de beschikbaarheid van relevante gegevens in plaats van uitsluitend aan de klok.
+
+## Retries en failure handling
+
+Een **retry** herhaalt een taak na een fout. Dat is passend bij sommige tijdelijke technische problemen, maar niet bij een structureel onjuist schema of een afgekeurde dataset. Maak onderscheid tussen:
+
+- *Tijdelijke technische fout:* begrensde retry met wachttijd en logging.
+- *Structurele configuratiefout:* stoppen en escaleren.
+- *Datakwaliteitsfout:* quarantaine of publicatieblokkade volgens contract.
+- *Onzekere publicatiestatus:* eerst controleren of het resultaat al is vastgelegd, pas daarna herhalen.
+
+Gebruik maximale aantallen pogingen, time-outs en duidelijke foutcategorieën. Een retry zonder veilige schrijfsemantiek kan dubbele gegevens opleveren.
+
+## Idempotentie en veilige heruitvoering
+
+Een bewerking is **idempotent** wanneer herhaling met dezelfde invoer en dezelfde logische parameters hetzelfde bedoelde eindresultaat oplevert. Dit is een ontwerpeigenschap, geen automatisch kenmerk van een orchestrator. Een append naar een bestaande Gold-tabel kan bij herhaling dupliceren; het gecontroleerd vervangen van één logisch geïdentificeerde partitie kan dat risico beperken. De werkelijke garantie hangt af van het opslag- en transactiemechanisme.
+
+## Backfills en historische herverwerking
+
+Een **backfill** verwerkt een eerder tijdvak opnieuw, bijvoorbeeld omdat een bronlevering later is gecorrigeerd. Geef iedere backfill een expliciete periode, bronversie en contractversie. Controleer of downstreamgegevens opnieuw moeten worden berekend en hoe eerdere publicaties worden vervangen. Historische herverwerking mag geen onbedoelde tweede kopie van dezelfde zakelijke periode produceren.
+
+## Asset-based orchestration
+
+Bij taakgerichte orkestratie staat de uitvoeringsstap centraal. **Asset-based orchestration** legt nadruk op de datasets of andere gegevensproducten die een taak oplevert en hun onderlinge afhankelijkheden. Dat kan de relatie tussen bron, Silver-dataset en Gold-product inzichtelijker maken. Beide perspectieven zijn bruikbaar; een assetmodel ontslaat ons niet van foutafhandeling, autorisatie en kwaliteitscontroles.
+
+## Integratie met Data Quality
+
+De Quality Gate uit het vorige hoofdstuk is een voorwaarde voor publicatie. De orchestrator moet de **beslissing** lezen, niet alleen de exitstatus van de validatiecode. Een validator kan technisch succesvol draaien en toch `BLOKKEREN` rapporteren. Publicatie moet dan worden overgeslagen, terwijl de kwaliteitsrapportage en foutinformatie beschikbaar blijven.
+
+## Monitoring, logging en alerting
+
+Registreer minimaal een run-ID, logische datum, bronversies, taakstatussen, pogingnummer, start- en eindtijd, publicatieversie en Quality Gate-uitkomst. Een dashboard kan laten zien waar een run vastloopt. Alerts moeten gekoppeld zijn aan eigenaarschap en ernst, zodat een herstelactie volgt in plaats van alleen een melding. Bewaar ook de oorzaak van overgeslagen downstreamtaken.
+
+## Orchestration tools en Microsoft Fabric
+
+| Technologie | Architectuuraccent | Ontwerpvraag |
+|---|---|---|
+| Apache Airflow | DAGs, taken, planning en afhankelijkheden | Hoe beheren we taakstatus, retries en uitvoeringsschema's? |
+| Dagster | Assets en hun afhankelijkheden | Hoe maken we gegevensproducten en hun herkomst expliciet? |
+| Prefect | Python-georiënteerde workflows | Hoe integreren we flowlogica en operationele uitvoering? |
+| Microsoft Fabric Data Factory | Geïntegreerde pipelines en activiteiten binnen Fabric | Hoe combineren we triggers, verwerking en monitoring in het platform? |
+
+Deze vergelijking is geen prestatie- of productrangorde. Controleer bij een keuze de actuele documentatie, ondersteunde integraties, operationele eisen en de mogelijkheid om transformatielogica buiten de orchestrator te houden. Microsoft Fabric is een relevant geïntegreerd voorbeeld, maar de patronen in dit hoofdstuk zijn niet leveranciersgebonden.
+
+## Een reproduceerbare retailpipeline
+
+We bouwen een kleine **didactische orkestratiesimulatie** met de Python-standaardbibliotheek. Het voorbeeld laat taakafhankelijkheden, Quality Gate-blokkade, idempotente publicatie, heruitvoering en backfill zien. Het is bewust geen implementatie van Airflow, Dagster, Prefect of Fabric.
+
+::: {.callout-note title="Fictieve oefendata en beperkingen"}
+De orderregels zijn volledig **fictief**. Er zijn twee logische verwerkingsdagen: op 10 februari twee geldige orderregels (120 en 80 euro), en op 11 februari één regel van 50 euro. De eerste levering van 11 februari bevat daarnaast bewust één ongeldige negatieve regel. De herstelde bronversie bevat alleen de geldige regel. De Quality Gate blokkeert een volledige dagpublicatie zodra één regel ongeldig is. Alle bedragen zijn fictieve euro's zonder belasting, retouren of valutaomrekening. Er wordt geen toeval gebruikt, dus geen seed. De demonstratie bewaart resultaten in een Python-dictionary, niet in een transactionele database; productiegaranties worden hiermee niet getest.
 :::
 
-::: callout-tip
-Gebruik quality checks als onderdeel van de DAG.
+### Invoer, contract en taakstatus
+
+```{python}
+#| label: orchestration-invoer
+from collections import defaultdict
+
+# Bronversies en logische datums zijn expliciet; een herstart gebruikt dezelfde parameters.
+bronversies = {
+    ("2026-02-10", "v1"): [
+        {"order_id": "000501", "line_number": 1, "bedrag_eur": 120},
+        {"order_id": "000501", "line_number": 2, "bedrag_eur": 80},
+    ],
+    ("2026-02-11", "v1"): [
+        {"order_id": "000502", "line_number": 1, "bedrag_eur": 50},
+        {"order_id": "000503", "line_number": 1, "bedrag_eur": -10},
+    ],
+    ("2026-02-11", "v2"): [
+        {"order_id": "000502", "line_number": 1, "bedrag_eur": 50},
+    ],
+}
+
+# De sleutel is een logische periode, geen willekeurig moment van uitvoering.
+gold_per_dag = {}
+runlog = []
+assert len(bronversies) == 3
+```
+
+### Taken, Quality Gate en idempotente publicatie
+
+```{python}
+#| label: orchestration-uitvoering
+
+def verwerk_dag(logische_datum, bronversie, run_id):
+    """Simuleer een afhankelijke workflow met expliciete publicatiebeslissing."""
+    sleutel = (logische_datum, bronversie)
+    taken = {"inname": "NIET_GESTART", "validatie": "NIET_GESTART",
+             "publicatie": "NIET_GESTART"}
+
+    # Een ontbrekende bron is een technische voorwaarde, geen geslaagde lege levering.
+    if sleutel not in bronversies:
+        taken["inname"] = "MISLUKT"
+        beslissing = "BLOKKEREN_BRON_ONTBREEKT"
+    else:
+        regels = bronversies[sleutel]
+        taken["inname"] = "GESLAAGD"
+        dubbele_sleutels = len({(r["order_id"], r["line_number"]) for r in regels}) != len(regels)
+        ongeldig_bedrag = any(r["bedrag_eur"] < 0 for r in regels)
+        taken["validatie"] = "GESLAAGD"
+        beslissing = "BLOKKEREN" if not regels or dubbele_sleutels or ongeldig_bedrag else "ACCEPTEREN"
+
+        if beslissing == "ACCEPTEREN":
+            # Vervang de logische dag in plaats van aan de bestaande uitkomst toe te voegen.
+            gold_per_dag[logische_datum] = {
+                "bronversie": bronversie,
+                "omzet_eur": sum(r["bedrag_eur"] for r in regels),
+                "orderregels": len(regels),
+            }
+            taken["publicatie"] = "GESLAAGD"
+        else:
+            # De validator draaide wel; de Quality Gate blokkeert downstream.
+            taken["publicatie"] = "OVERGESLAGEN"
+
+    verslag = {"run_id": run_id, "logische_datum": logische_datum,
+               "bronversie": bronversie, "beslissing": beslissing, "taken": taken}
+    runlog.append(verslag)
+    return verslag
+
+succes = verwerk_dag("2026-02-10", "v1", "run-001")
+assert succes["beslissing"] == "ACCEPTEREN"
+assert gold_per_dag["2026-02-10"]["omzet_eur"] == 200
+
+# Dezelfde run opnieuw uitvoeren mag de omzet niet verdubbelen.
+herhaling = verwerk_dag("2026-02-10", "v1", "run-002")
+assert herhaling["beslissing"] == "ACCEPTEREN"
+assert gold_per_dag["2026-02-10"]["omzet_eur"] == 200
+
+# De Quality Gate blokkeert de tweede dag en laat geen Gold-resultaat achter.
+afkeur = verwerk_dag("2026-02-11", "v1", "run-003")
+assert afkeur["beslissing"] == "BLOKKEREN"
+assert afkeur["taken"]["publicatie"] == "OVERGESLAGEN"
+assert "2026-02-11" not in gold_per_dag
+print("Herhaling zonder dubbele omzet:", gold_per_dag["2026-02-10"])
+print("Afgekeurde run:", afkeur["beslissing"])
+```
+
+De validatietaak heeft bij de afgekeurde run de status `GESLAAGD`: de **controle is uitgevoerd**. De afzonderlijke beslissing `BLOKKEREN` verhindert publicatie. Dat onderscheid voorkomt een veelgemaakte orkestratiefout.
+
+### Herstel en historische backfill
+
+```{python}
+#| label: orchestration-backfill
+# Een gecorrigeerde bronversie wordt bewust als nieuwe run voor dezelfde datum verwerkt.
+backfill = verwerk_dag("2026-02-11", "v2", "backfill-001")
+assert backfill["beslissing"] == "ACCEPTEREN"
+assert gold_per_dag["2026-02-11"]["omzet_eur"] == 50
+assert sum(item["omzet_eur"] for item in gold_per_dag.values()) == 250
+
+# Een tweede backfill vervangt dezelfde dag en laat het resultaat gelijk.
+verwerk_dag("2026-02-11", "v2", "backfill-002")
+assert len(gold_per_dag) == 2
+assert sum(item["omzet_eur"] for item in gold_per_dag.values()) == 250
+assert len(runlog) == 5
+print("Gold na backfill:", gold_per_dag)
+print("Geregistreerde runs:", len(runlog))
+```
+
+De backfill publiceert na herstel 50 fictieve euro voor 11 februari. De totale Gold-omzet voor beide dagen is 250 fictieve euro. Dit toont **logische idempotentie in geheugen**, niet het gedrag bij gelijktijdige schrijvers, procescrashes of onzekere databasecommits. In productie zijn transactionele publicatie en duurzame runregistratie noodzakelijk.
+
+## Architectuurafwegingen
+
+Meer parallelisme kan de doorlooptijd verkorten, maar vergroot ook de noodzaak van resourcebeheer en correcte fan-in. Een strikt Quality Gate-beleid beschermt betrouwbaarheid maar kan rapportages vertragen. Retries verbeteren beschikbaarheid bij tijdelijke fouten, mits taken veilig opnieuw uitvoerbaar zijn. Kies daarom eerst het gewenste herstel- en publicatiecontract en pas daarna een orkestratietool.
+
+## Veelgemaakte fouten
+
+- Een geslaagde validatietaak gelijkstellen aan goedgekeurde gegevens.
+- Retries toepassen op structurele datakwaliteitsfouten zonder broncorrectie.
+- Een append-only publicatie opnieuw uitvoeren en zo duplicaten creëren.
+- Alleen een tijdtrigger gebruiken zonder bronvolledigheid te controleren.
+- Een backfill starten zonder bron- en contractversie vast te leggen.
+- Fan-in laten doorgaan terwijl een verplichte bron ontbreekt.
+- Logging beperken tot `geslaagd` of `mislukt` zonder run-ID en logische datum.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor orchestration"}
+- **Modelleer afhankelijkheden expliciet** en onderscheid taakstatus van gegevensstatus.
+- **Gebruik logische datums en bronversies** voor herstarts en backfills.
+- **Ontwerp idempotente publicatie** voordat automatische retries worden ingeschakeld.
+- **Classificeer fouten** en herhaal alleen taken waarvoor dat veilig en zinvol is.
+- **Blokkeer downstreampublicatie** wanneer een kritieke Quality Gate faalt.
+- **Leg run-ID, inputs, beslissingen en outputs vast** voor monitoring en herstel.
+- **Houd transformatielogica zo veel mogelijk los van de gekozen orchestrator.**
 :::
 
-::: callout-tip
-Voer backfills gecontroleerd uit.
-:::
+## Samenvatting
 
-::: callout-tip
-Laat workflows parallel draaien waar mogelijk.
-:::
+Orchestration verbindt losse verwerkingsstappen tot een beheersbaar proces met expliciete afhankelijkheden, triggers, Quality Gates en herstelpaden. De retailcase liet zien dat een herstart geen dubbele omzet hoeft op te leveren, dat een inhoudelijke afkeur publicatie kan blokkeren en dat een gecontroleerde backfill een historische periode kan herstellen. De architectuurwaarde ligt niet in het aantal geplande taken, maar in **voorspelbare, traceerbare en veilige uitvoering**. In het volgende hoofdstuk worden deze principes verbonden in een end-to-end Data Engineering Project.
 
-::: callout-tip
-Gebruik data-aware scheduling voor moderne platformen.
-:::
+## Bronnen
 
-# Samenvatting
-
-Orchestration vormt de besturingslaag van een modern data-platform.
-
-Succesvolle orchestratie vereist:
-
-1.  DAG's;
-2.  scheduling;
-3.  dependency management;
-4.  retries;
-5.  idempotentie;
-6.  failure handling;
-7.  data quality integratie;
-8.  monitoring en alerting.
-
-Zonder orchestration bestaan alleen losse scripts. Met orchestration ontstaat een robuust, schaalbaar en beheersbaar data-platform.
+- [Apache Airflow: DAGs](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html)
+- [Dagster: documentatie](https://docs.dagster.io/)
+- [Prefect: documentatie](https://docs.prefect.io/)
+- [Microsoft Fabric: pipeline-overzicht](https://learn.microsoft.com/en-us/fabric/data-factory/pipeline-overview)

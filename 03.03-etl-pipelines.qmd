@@ -1,791 +1,225 @@
 ---
 title: "ETL Pipelines"
-subtitle: "Van ruwe data naar betrouwbare datasets"
+subtitle: "Van losse transformaties naar betrouwbare gegevensstromen"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+## Van transformatie naar pipeline
 
-Vrijwel iedere data-engineeringworkflow bestaat uit een vorm van ETL.
+Een retailer ontvangt dagelijks orderregels en klantgegevens. Een correcte join is niet voldoende: een pipeline moet ook dubbele sleutels, ontbrekende velden, mislukte uitvoeringen en veilige herstarts afhandelen. De kern is **controleerbare publicatie**, niet het opnieuw uitleggen van afzonderlijke DataFrame-bewerkingen uit Deel II.
 
-ETL staat voor:
+## ETL en ELT
 
-```text
-Extract
-Transform
-Load
-```
+Bij ETL (*Extract, Transform, Load*) worden gegevens vóór het laden in het analytische doel getransformeerd. Bij ELT (*Extract, Load, Transform*) gebeurt dat na ontvangst in of nabij de doelomgeving. Beide benaderingen vereisen bronidentiteit, datacontracten, kwaliteitscontroles en herstelafspraken. De keuze hangt af van het platform, governance en de workload, niet van een algemene rangorde.
 
-Het doel van een ETL-pipeline is om data uit één of meerdere bronnen te verzamelen, op te schonen, te transformeren en beschikbaar te maken voor analyse.
+## Extract, Transform, Quality Gate en Load
 
-Voorbeelden:
-
-- CSV → Parquet
-- API → Data Lake
-- ERP → Data Warehouse
-- CRM → Lakehouse
-- IoT → Dashboard
-
-In moderne architecturen zien we steeds vaker:
+Extract registreert de aanlevering en controleert het broncontract. Transform verwerkt gegevens met behoud van grain en sleutels. Een quality gate beoordeelt of het resultaat mag worden gepubliceerd. Load maakt uitsluitend een geaccepteerd resultaat beschikbaar.
 
 ```{mermaid}
-flowchart TD
-    A[/"Bronnen"/] --> B[("Parquet")]
-    B[("Parquet")] --> C["DuckDB"]
-    C["DuckDB"] --> D["Polars"]
-    D["Polars"] --> E[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A,E io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-
+%%| echo: false
+%%| label: fig-etl-quality-gate
+%%| fig-cap: "Gecontroleerde ETL-publicatie met afzonderlijk foutpad."
+flowchart TB
+    S[/Bronaanlevering/] --> E[Extract en registratie]
+    E --> T[Transform]
+    T --> Q{Quality gate}
+    Q -->|Voldoet| P[Publicatie voorbereiden]
+    P --> L[(Gevalideerde dataset)]
+    Q -->|Afgekeurd| F[/Foutmelding en quarantaine/]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class S io
+    class E,T,P process
+    class Q quality
+    class L storage
+    class F warning
 ```
 
-## Wat Is Een ETL Pipeline?
+Figuur @fig-etl-quality-gate is een logisch patroon, geen verplichte stack. Het foutpad beschermt de bestaande publicatie; brongegevens en foutinformatie moeten beschikbaar blijven voor diagnose en herverwerking.
 
-### Definitie
+## Retailcase: brongegevens en datacontract
 
-Een ETL-pipeline bestaat uit drie fasen:
+::: {.callout-note title="Fictieve oefendata"}
+De vier orderregels en drie klanten zijn handmatig samengestelde fictieve gegevens. Twee orderregels horen bij dezelfde bestelling; de grain is één rij per combinatie (`order_id`, `line_number`). Alle bedragen zijn positieve gehele eurobedragen. Er is geen toeval of seed. De gegevens illustreren controles, niet echte omzet, schaalbaarheid of prestatieverschillen. Tijdelijke bestanden worden automatisch opgeruimd.
+:::
 
-| Fase | Beschrijving |
-|--------|--------|
-| Extract | Data ophalen |
-| Transform | Data bewerken |
-| Load | Data wegschrijven |
-
----
-
-### Overzicht
-
-```{mermaid}
-flowchart TD
-    A[/"Bron"/] --> B["Extract"]
-    B["Extract"] --> C["Transform"]
-    C["Transform"] --> D["Load"]
-    D["Load"] --> E["Analytics"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E proc
-
-```
-
----
-
-## Extract
-
-### Wat Is Extract?
-
-Extract betekent:
-
-```text
-Data ophalen uit een bron
-```
-
----
-
-### Veelvoorkomende Bronnen
-
-| Bron | Voorbeelden |
-|--------|--------|
-| Bestanden | CSV, Excel, JSON |
-| Databases | PostgreSQL, SQL Server |
-| APIs | REST, GraphQL |
-| Cloud Storage | S3, ADLS, OneLake |
-| Streaming | Kafka, EventHub |
-
----
-
-## Extract Met Pandas
-
-### CSV
-
-```python
+```{python}
+#| label: etl-brongegevens
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import os
 import pandas as pd
 
-df = pd.read_csv(
-    "sales.csv"
-)
+# Twee regels delen bewust hetzelfde order-ID: order_id alleen is dus geen unieke sleutel.
+# De voorloopnullen zijn betekenisvol; daarom gebruiken we tekst voor identificaties.
+orders_bron = pd.DataFrame({
+    "order_id": ["000501", "000501", "000502", "000503"],
+    "line_number": [1, 2, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003"],
+    "bedrag_eur": [120, 85, 200, 60],
+})
+
+# Eén klant per rij is een voorwaarde voor een many-to-one-verrijking.
+# De landcodes dienen alleen om het effect van de join zichtbaar te maken.
+klanten_bron = pd.DataFrame({
+    "customer_id": ["1001", "1002", "1003"],
+    "land": ["NL", "BE", "NL"],
+})
+print("Bron: orderregels", len(orders_bron), "klanten", len(klanten_bron))
 ```
 
----
+## Transform en Data Quality
 
-### SQL
+We controleren eerst de aanwezigheid van kolommen en de geldigheid van sleutels. Vervolgens verrijken we de orderregels met het klantland. De quality gate moet voorkomen dat een dubbele klantensleutel of onbekende klant tot een verkeerd resultaat leidt.
 
-```python
-df = pd.read_sql(
-    query,
-    connection
-)
-```
+```{python}
+#| label: etl-functies
+# Deze sets vormen het minimale broncontract voor het didactische voorbeeld.
+VEREIST_ORDERS = {"order_id", "line_number", "customer_id", "bedrag_eur"}
+VEREIST_KLANTEN = {"customer_id", "land"}
 
----
+def valideer_kolommen(tabel, vereist, naam):
+    # Stop bij schema drift vóór een transformatie of publicatie wordt gestart.
+    ontbrekend = vereist - set(tabel.columns)
+    if ontbrekend:
+        raise ValueError(f"{naam}: ontbrekende kolommen: {sorted(ontbrekend)}")
 
-## Extract Met Polars
+def transformeer_orders(orders, klanten):
+    # Controleer de bronstructuur en de grain van beide tabellen.
+    valideer_kolommen(orders, VEREIST_ORDERS, "orders")
+    valideer_kolommen(klanten, VEREIST_KLANTEN, "klanten")
+    if orders[["order_id", "line_number"]].isna().any().any():
+        raise ValueError("Orderregelsleutel bevat nullwaarden")
+    if orders.duplicated(["order_id", "line_number"]).any():
+        raise ValueError("Dubbele orderregelsleutel")
+    if klanten["customer_id"].isna().any() or klanten.duplicated("customer_id").any():
+        raise ValueError("Klantensleutel is niet uniek en volledig")
+    if orders["customer_id"].isna().any():
+        raise ValueError("Ontbrekende klantverwijzing")
 
-### CSV
+    # In deze oefencase zijn retouren niet gemodelleerd: negatieve of ontbrekende bedragen falen.
+    # Een echte organisatie moet deze businessregel expliciet vastleggen.
+    if orders["bedrag_eur"].isna().any() or (orders["bedrag_eur"] < 0).any():
+        raise ValueError("Ongeldig orderbedrag volgens dit oefencontract")
+    if klanten["land"].isna().any():
+        raise ValueError("Ontbrekend klantland")
 
-```python
-import polars as pl
-
-df = pl.read_csv(
-    "sales.csv"
-)
-```
-
----
-
-### Parquet
-
-```python
-df = pl.read_parquet(
-    "sales.parquet"
-)
-```
-
----
-
-### Lazy Extract
-
-```python
-lazy_df = (
-    pl.scan_parquet(
-        "sales.parquet"
+    # validate='many_to_one' voorkomt vermenigvuldiging door dubbele klanten.
+    # indicator=True maakt ontbrekende klantmatches controleerbaar.
+    resultaat = orders.merge(
+        klanten, on="customer_id", how="left",
+        validate="many_to_one", indicator=True
     )
-)
+    if not resultaat["_merge"].eq("both").all():
+        raise ValueError("Onbekende klantverwijzing")
+    resultaat = resultaat.drop(columns="_merge")
+
+    # Controleer dat de join de oorspronkelijke orderregel-grain behoudt.
+    if len(resultaat) != len(orders) or resultaat.duplicated(["order_id", "line_number"]).any():
+        raise ValueError("Doelgrain is gewijzigd")
+    return resultaat.sort_values(["order_id", "line_number"]).reset_index(drop=True)
+
+def publiceer_csv(orders, klanten, doelpad):
+    # Valideer volledig voordat een bestaand gepubliceerd bestand wordt vervangen.
+    resultaat = transformeer_orders(orders, klanten)
+    tijdelijk = doelpad.with_suffix(".tmp")
+    try:
+        # Schrijf eerst naar een tijdelijk bestand in dezelfde map.
+        resultaat.to_csv(tijdelijk, index=False)
+
+        # Lees terug met expliciete teksttypen: anders kunnen voorloopnullen verdwijnen.
+        controle = pd.read_csv(
+            tijdelijk, dtype={"order_id": "string", "customer_id": "string"}
+        )
+        if len(controle) != len(resultaat) or controle["order_id"].tolist() != resultaat["order_id"].tolist():
+            raise ValueError("Controle van tijdelijke uitvoer mislukt")
+
+        # Lokale vervanging na acceptatie; geen transactie over meerdere bestanden.
+        os.replace(tijdelijk, doelpad)
+    finally:
+        # Verwijder een achtergebleven tijdelijk bestand na succes of fout.
+        tijdelijk.unlink(missing_ok=True)
+    return resultaat
 ```
 
----
-
-## Extract Met DuckDB
-
-### CSV Query
-
-```sql
-SELECT *
-FROM read_csv_auto(
-    'sales.csv'
-);
-```
-
----
-
-### Parquet Query
-
-```sql
-SELECT *
-FROM read_parquet(
-    'sales.parquet'
-);
-```
-
----
-
-### Waarom DuckDB Interessant Is
-
-DuckDB kan direct query's uitvoeren op bestanden.
-
-Geen import nodig.
-
----
-
-## Transform
-
-### Wat Is Transform?
-
-Transformatie betekent:
-
-```text
-Data verbeteren
-```
-
----
-
-### Typische Transformaties
-
-| Taak | Voorbeeld |
-|--------|--------|
-| Filtering | Alleen actieve klanten |
-| Mapping | Landcodes standaardiseren |
-| Datatypes | String → Datum |
-| Verrijking | Winst berekenen |
-| Joins | Klantinformatie toevoegen |
-| Aggregatie | Omzet per land |
-
----
-
-## Filtering
-
-### Pandas
-
-```python
-df = df[
-    df["sales"] > 0
-]
-```
-
----
-
-### Polars
-
-```python
-df = df.filter(
-    pl.col("sales") > 0
-)
-```
-
----
-
-### DuckDB
-
-```sql
-SELECT *
-FROM sales
-WHERE sales > 0;
-```
-
----
-
-## Datatypes Corrigeren
-
-### Pandas
-
-```python
-df["sales"] = (
-    df["sales"]
-      .astype(float)
-)
-```
-
----
-
-### Polars
-
-```python
-df = df.with_columns(
-    pl.col("sales")
-      .cast(pl.Float64)
-)
-```
-
----
-
-## Nieuwe Kolommen
-
-### Pandas
-
-```python
-df["tax"] = (
-    df["sales"] * 0.21
-)
-```
-
----
-
-### Polars
-
-```python
-df = df.with_columns(
-    (
-        pl.col("sales")
-        * 0.21
-    ).alias("tax")
-)
-```
-
----
-
-## Joins
-
-### Klantinformatie Toevoegen
-
-#### Pandas
-
-```python
-df = pd.merge(
-    orders,
-    customers,
-    on="customer_id"
-)
-```
-
----
-
-#### Polars
-
-```python
-df = orders.join(
-    customers,
-    on="customer_id"
-)
-```
-
----
-
-#### DuckDB
-
-```sql
-SELECT *
-FROM orders
-JOIN customers
-ON orders.customer_id =
-   customers.customer_id;
-```
-
----
-
-## Data Quality
-
-### Verplichte Stap
-
-Iedere ETL-pipeline zou validaties moeten bevatten.
-
----
-
-### Controles
-
-| Controle | Waarom |
-|-----------|-----------|
-| Nullwaarden | ontbrekende data |
-| Duplicaten | dubbele records |
-| Datatypes | schemafouten |
-| Business Rules | domeinvalidatie |
-
----
-
-### Nullwaarden
-
-#### Polars
-
-```python
-df.null_count()
-```
-
----
-
-#### Pandas
-
-```python
-df.isnull().sum()
-```
-
----
-
-## Load
-
-### Wat Is Load?
-
-De laatste stap van ETL.
-
-Data wordt opgeslagen in:
-
-- Data Lake
-- Data Warehouse
-- Lakehouse
-- Analytics Layer
-
----
-
-## Load Naar CSV
-
-### Pandas
-
-```python
-df.to_csv(
-    "sales.csv",
-    index=False
-)
-```
-
----
-
-### Polars
-
-```python
-df.write_csv(
-    "sales.csv"
-)
-```
-
----
-
-## Load Naar Parquet
-
-### Pandas
-
-```python
-df.to_parquet(
-    "sales.parquet"
-)
-```
-
----
-
-### Polars
-
-```python
-df.write_parquet(
-    "sales.parquet"
-)
-```
-
----
-
-### Aanbeveling
-
-Voor productieomgevingen:
-
-```text
-Parquet
-```
-
-vrijwel altijd boven:
-
-```text
-CSV
-```
-
----
-
-## ETL Architecturen
-
-### Traditioneel
-
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B["Pandas"]
-    B["Pandas"] --> C[("CSV")]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,C storage
-
-```
-
----
-
-### Modern
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D[("Parquet")]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,D storage
-
-```
-
----
-
-## Batch ETL
-
-### Nachtelijke Verwerking
-
-```text
-Dagelijks 02:00
-```
-
----
-
-#### Workflow
-
-```{mermaid}
-flowchart TD
-    A["ERP"] --> B["Extract"]
-    B["Extract"] --> C["Transform"]
-    C["Transform"] --> D[("Parquet")]
-    D[("Parquet")] --> E[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class E io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class D storage
-
-```
-
----
-
-### Gebruik
-
-Geschikt voor:
-
-- dagelijkse rapportages
-- managementinformatie
-- financiële processen
-
----
-
-## Streaming ETL
-
-### Continue Verwerking
-
-```{mermaid}
-flowchart TD
-    A[("Kafka")] --> B["Transform"]
-    B["Transform"] --> C["Analytics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-### Gebruik
-
-Geschikt voor:
-
-- IoT
-- monitoring
-- fraudedetectie
-- realtime dashboards
-
----
-
-## Moderne ETL Stack
-
-### Rollen
-
-| Component | Verantwoordelijkheid |
-|------------|------------|
-| Parquet | opslag |
-| DuckDB | SQL |
-| Polars | ETL |
-| Airflow | orchestratie |
-| Power BI | visualisatie |
-
----
-
-## End-to-End Voorbeeld
-
-### Stap 1: Extract
-
-```python
-sales = (
-    pl.scan_parquet(
-        "raw_sales.parquet"
+## Load, herhaalbaarheid en foutafhandeling
+
+Een geslaagde transformatie is nog geen veilige publicatie. De volgende test voert dezelfde levering tweemaal uit en controleert dat het resultaat identiek blijft. Daarna wordt bewust een foutieve klantenlevering aangeboden. Het vorige geldige bestand moet dan behouden blijven.
+
+```{python}
+#| label: etl-uitvoering
+# TemporaryDirectory voorkomt permanente neveneffecten bij opnieuw renderen.
+with TemporaryDirectory(prefix="etl_retail_") as tijdelijke_map:
+    doel = Path(tijdelijke_map) / "orderregels_gevalideerd.csv"
+
+    # Eerste succesvolle publicatie is de referentie voor de herstarttest.
+    eerste = publiceer_csv(orders_bron, klanten_bron, doel)
+    eerste_bytes = doel.read_bytes()
+
+    # Herhaal exact dezelfde invoer: geen extra records of gewijzigde uitvoer verwacht.
+    tweede = publiceer_csv(orders_bron, klanten_bron, doel)
+    assert doel.read_bytes() == eerste_bytes
+    pd.testing.assert_frame_equal(eerste, tweede)
+    assert len(eerste) == 4
+    assert eerste["order_id"].nunique() == 3
+    assert int(eerste["bedrag_eur"].sum()) == 465
+
+    # Voeg bewust een dubbele klant toe om de quality gate te testen.
+    foutieve_klanten = pd.concat(
+        [klanten_bron, klanten_bron.iloc[[0]]], ignore_index=True
     )
-)
+    try:
+        publiceer_csv(orders_bron, foutieve_klanten, doel)
+    except ValueError as fout:
+        print("Afgekeurde levering:", fout)
+    else:
+        raise AssertionError("De kwaliteitscontrole had moeten ingrijpen")
+
+    # Een afgekeurde nieuwe levering mag het bestaande resultaat niet aantasten.
+    assert doel.read_bytes() == eerste_bytes
+    print("Gecontroleerd:", len(eerste), "orderregels; bestaande publicatie behouden")
 ```
 
----
+Het resultaat van 465 euro is de som van de fictieve orderregels. Identieke uitvoer bewijst in deze beperkte case herhaalbaarheid voor dezelfde invoer, maar niet automatisch idempotentie bij externe bijwerkingen of gelijktijdige schrijvers. `os.replace` is hier uitsluitend een lokale publicatiestrategie.
 
-### Stap 2: Transform
+## Batch, streaming en herstel
 
-```python
-sales = (
-    sales
-    .filter(
-        pl.col("sales") > 0
-    )
-    .with_columns(
-        (
-            pl.col("sales")
-            * 0.21
-        ).alias("tax")
-    )
-)
-```
+Een batchpipeline verwerkt een afgebakende levering; een streamingpipeline verwerkt berichten of gebeurtenissen doorlopend. In beide gevallen zijn bronidentiteit, kwaliteitsregels, voortgang en herstartgedrag nodig. In productie leggen we ook run-ID, bronversie, recordaantallen, foutstatus en verwerkingstijd vast. Uitgebreide orchestration en retries komen later aan bod. *Incremental Loading* en *Change Data Capture* behandelen vervolgens hoe wijzigingen in de bron worden verwerkt.
 
----
+## Veelgemaakte fouten
 
-### Stap 3: Load
+- Een notebook met werkende joins als productiegeschikte pipeline beschouwen.
+- Dubbele sleutels of ontbrekende relaties pas na publicatie ontdekken.
+- Fouten wegfilteren zonder bronbehoud en diagnose.
+- Lokale bestandsvervanging gelijkstellen aan een transactie in objectopslag.
+- ETL, ELT, batch en streaming als kwaliteitsrangorde presenteren.
+- Prestaties claimen zonder reproduceerbare metingen.
 
-```python
-(
-    sales.collect()
-         .write_parquet(
-             "gold_sales.parquet"
-         )
-)
-```
+## Best Practices
 
----
-
-## Bronze-Silver-Gold
-
-### Moderne Medallion Pipeline
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
----
-
-### Bronze
-
-Ruwe data.
-
-Voorbeelden:
-
-- CSV
-- JSON
-- API dumps
-
----
-
-### Silver
-
-Opgeschoonde data.
-
-Voorbeelden:
-
-- correcte datatypes
-- valide records
-- business rules
-
----
-
-### Gold
-
-Business-ready datasets.
-
-Voorbeelden:
-
-- KPI's
-- dashboards
-- forecasting
-
----
-
-## Prestatievergelijking
-
-### ETL Workloads
-
-| Eigenschap | Pandas | Polars | DuckDB |
-|------------|---------|---------|---------|
-| Kleine datasets | ✅ | ✅ | ✅ |
-| Grote datasets | beperkt | ✅ | ✅ |
-| Lazy Execution | ❌ | ✅ | ✅ |
-| Multi-threading | beperkt | ✅ | ✅ |
-| SQL | ❌ | ❌ | ✅ |
-| ETL | ✅ | ✅✅ | ✅ |
-
----
-
-## Veelgemaakte Fouten
-
-### CSV Als Productieformaat
-
-Problemen:
-
-- groot
-- traag
-- geen schema
-
----
-
-### Geen Validaties
-
-Veel fouten ontstaan door:
-
-```text
-ontbrekende controles
-```
-
-niet door verkeerde code.
-
----
-
-### Alles In Eén Stap
-
-Moeilijk te onderhouden:
-
-```text
-1000 regels ETL
-```
-
-in één script.
-
----
-
-### Geen Medallion Model
-
-Ruwe en opgeschoonde data door elkaar opslaan maakt debugging lastig.
-
----
-
-## ETL Best Practices
-
-::: {.callout-tip}
-
-Gebruik Parquet als standaard opslagformaat.
-
+::: {.callout-tip title="Best Practices voor ETL-pipelines"}
+- **Definieer grain, sleutels en schema** vóór de eerste verwerking.
+- **Maak quality gates expliciet** en publiceer alleen geaccepteerde gegevens.
+- **Bewaar bronidentiteit en foutinformatie** voor diagnose en herverwerking.
+- **Test herstarts en afgekeurde leveringen** voordat een pipeline operationeel wordt.
+- **Scheid transformatie, validatie en publicatie** zodat fouten te lokaliseren zijn.
+- **Kies technologie vanuit de eisen**, niet vanuit een vaste toolstack.
 :::
-
-::: {.callout-tip}
-
-Bouw pipelines volgens Bronze → Silver → Gold.
-
-:::
-
-::: {.callout-tip}
-
-Valideer data vóór iedere load-stap.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor zware SQL-transformaties.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Polars voor complexe transformaties en feature engineering.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik lazy execution wanneer datasets groter worden dan het beschikbare geheugen.
-
-:::
-
-## Wanneer Gebruik Je Wat?
-
-| Situatie | Aanbevolen |
-|------------|------------|
-| Kleine analyse | Pandas |
-| Productie ETL | Polars |
-| SQL-heavy workloads | DuckDB |
-| Data Lake | Parquet |
-| Lakehouse | Parquet + DuckDB + Polars |
-| Dashboarding | Gold Layer |
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Een betrouwbare ETL-pipeline verbindt bronontvangst, transformatie, kwaliteitscontrole en publicatie. De retailcase maakt zichtbaar waarom sleutels, grain en herstelgedrag belangrijker zijn dan alleen correcte DataFrame-syntaxis. In het volgende hoofdstuk bekijken we hoe alleen nieuwe of gewijzigde records kunnen worden verwerkt.
 
-- wat ETL betekent;
-- hoe Extract werkt;
-- hoe Transforms worden uitgevoerd;
-- hoe data wordt geladen;
-- hoe DuckDB, Polars en Parquet samenwerken;
-- hoe Bronze-Silver-Gold pipelines zijn opgebouwd;
-- hoe moderne ETL-architecturen eruitzien;
-- welke best practices worden gebruikt in productieomgevingen.
+## Bronnen
 
-Een goed ontworpen ETL-pipeline vormt de basis van ieder betrouwbaar analytics-, BI- of machine-learningplatform. Moderne pipelines draaien steeds vaker op de combinatie:
-
-```text
-Parquet
-+
-DuckDB
-+
-Polars
-```
-
-om schaalbare, onderhoudbare en snelle dataverwerking mogelijk te maken.
+- [Pandas: merge en validatie](https://pandas.pydata.org/docs/reference/api/pandas.merge.html)
+- [Python: tempfile](https://docs.python.org/3/library/tempfile.html)
+- [Python: os.replace](https://docs.python.org/3/library/os.html#os.replace)

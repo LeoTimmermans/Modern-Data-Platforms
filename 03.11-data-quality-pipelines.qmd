@@ -1,374 +1,277 @@
 ---
 title: "Data Quality Pipelines"
-subtitle: "Betrouwbare data als fundament van analytics, BI en AI"
+subtitle: "Van controle naar aantoonbare publicatiebeslissingen"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-# Inleiding
+## Waarom Data Quality Pipelines?
 
-De meeste problemen in dashboards, analytics-projecten en AI-oplossingen ontstaan niet door fouten in rapportages of algoritmen, maar door onvoldoende datakwaliteit.
+De retailer ontvangt orderregels uit verschillende systemen. Een bestand kan technisch leesbaar zijn en toch een ontbrekende klant, een dubbele orderregel of een ongeldig bedrag bevatten. Wanneer zulke records ongemerkt in een omzetdashboard belanden, zijn de cijfers niet meer betrouwbaar. De vraag is daarom niet alleen **welke controles voeren we uit?**, maar vooral **wat gebeurt er met de uitkomst van die controles?**
 
-Typische problemen zijn:
+Een **Data Quality Pipeline** voert afgesproken regels uit, registreert hun uitkomsten, neemt een publicatiebeslissing en maakt herstel mogelijk. Een losse `isna()`-controle is nuttig, maar vormt op zichzelf nog geen kwaliteitsproces.
 
-- negatieve omzetwaarden;
-- ontbrekende sleutels;
-- dubbele klanten;
-- ongeldige landcodes;
-- verbroken referenties;
-- inconsistente definities.
+## Wat betekent Data Quality?
 
-Daarom behandelen moderne data-platformen datakwaliteit niet als een losse controle achteraf, maar als een integraal onderdeel van de data pipeline.
+Data Quality is de geschiktheid van gegevens voor een afgesproken gebruik. De dimensies hieronder vullen elkaar aan; ze zijn niet uitwisselbaar.
 
-# Wat is Data Quality?
+| Dimensie | Kernvraag | Voorbeeld |
+|---|---|---|
+| Completeness | Zijn vereiste gegevens aanwezig? | `customer_id` is niet leeg |
+| Validity | Voldoet een waarde aan het contract? | Landcode behoort tot afgesproken lijst |
+| Uniqueness | Is de zakelijke sleutel uniek op de gekozen grain? | `(order_id, line_number)` |
+| Consistency | Spreken waarden en definities elkaar niet tegen? | Landcodes worden uniform gebruikt |
+| Accuracy | Komt de waarde overeen met de werkelijkheid? | Bedrag is bevestigd door de bron |
+| Timeliness / freshness | Is de dataset tijdig beschikbaar? | Levering vóór afgesproken tijdstip |
+| Referential integrity | Bestaan vereiste relaties? | Klant van orderregel bestaat |
 
-Data Quality beschrijft de mate waarin data geschikt is voor het beoogde gebruik.
+Een waarde kan geldig maar onjuist zijn. `NL` kan bijvoorbeeld een toegestane landcode zijn, terwijl de werkelijke klant in België woont. Technische validatie bewijst dus niet automatisch *accuracy*.
 
-| Dimensie | Vraag |
-|-----------|--------|
-| Completeness | Is de data volledig? |
-| Accuracy | Is de data correct? |
-| Consistency | Is dezelfde informatie overal gelijk? |
-| Validity | Voldoet de data aan regels? |
-| Uniqueness | Zijn records uniek? |
-| Timeliness | Is de data actueel? |
+## Van losse controles naar kwaliteitsprocessen
 
-Zelfs een perfect dashboard levert verkeerde inzichten wanneer de brondata onbetrouwbaar is.
+Een robuust proces bestaat uit vijf onderdelen: een versieerbaar contract, uitvoerbare regels, vastgelegde resultaten, een beslisbeleid en herstel. De regel **bedrag mag niet negatief zijn** is pas operationeel bruikbaar wanneer duidelijk is of één afwijking een record afkeurt, een waarschuwing oplevert of de volledige publicatie blokkeert.
 
-# Van Data Quality Checks naar Data Quality Pipelines
+Leg per controle minimaal vast: regel-ID, betrokken dataset, grain, ernst, afkeurreden, verantwoordelijke, uitvoertijd en de relatie met de bronlevering. Maak bovendien onderscheid tussen een *geslaagde validatie* en een *geslaagde uitvoering van de validatiecode*: een fout in de validator zelf mag niet als een geldige dataset worden geïnterpreteerd.
 
-Veel organisaties voeren losse controles uit. Moderne data-platformen bouwen complete quality pipelines.
+## Data Quality binnen Medallion Architecture
 
-```{mermaid}
-flowchart LR
-    A[Bron] --> B[Inname]
-    B --> C[Quality Checks]
-    C --> D[Quality Gate]
-    D -->|Pass| E[Silver]
-    D -->|Fail| F[Quarantine]
-    E --> G[Gold]
-```
+In Bronze worden bronleveringen en technische ontvangstcontroles vastgelegd. Silver is doorgaans de plaats voor gedeelde inhoudelijke validaties, standaardisatie en referentiële integriteit. Gold controleert of een gegevensproduct aan zijn zakelijke contract voldoet. Deze taakverdeling sluit aan op hoofdstuk 38; de drie lagen zijn geen verplichte fysieke opslaglocaties.
 
-Een quality pipeline controleert niet alleen data, maar bepaalt ook wat er moet gebeuren wanneer data niet voldoet aan de gestelde eisen.
+## Quality Gates en publicatiebeslissingen
 
-# Data Quality in een Medallion Architectuur
+Een **Quality Gate** is het beslispunt tussen kandidaatdata en een gepubliceerde dataset. Een beleid kan drie resultaten kennen:
 
-## Bronze
+1. **Accepteren:** alle verplichte controles zijn geslaagd.
+2. **Quarantaine:** ongeldige records worden afzonderlijk geregistreerd; geldige records mogen alleen volgens een expliciet contract door.
+3. **Blokkeren:** een kritieke dataset- of contractfout verhindert de volledige publicatie.
 
-De Bronze-laag bevat de ruwe brondata.
-
-Doel:
-
-- bewaren;
-- herleidbaarheid;
-- minimale validatie.
-
-## Silver
-
-In Silver worden kwaliteitsregels actief toegepast:
-
-- null checks;
-- validiteitscontroles;
-- referentiële integriteit;
-- deduplicatie;
-- standaardisatie.
-
-## Gold
-
-De Gold-laag bevat uitsluitend vertrouwde datasets die geschikt zijn voor rapportages, analytics en AI.
-
-## Quarantine Zone
-
-Een belangrijke uitbreiding op de klassieke medallion-architectuur is een Quarantine Zone.
+Een kwaliteitsgate is niet hetzelfde als een `filter` dat records stilzwijgend verwijdert. Ook de afgekeurde populatie en de reden voor uitsluiting zijn onderdeel van het resultaat.
 
 ```{mermaid}
-flowchart TD
-    A[Bronze] --> B[Validaties]
-    B -->|Geldig| C[Silver]
-    B -->|Ongeldig| D[Quarantine]
+%%| echo: false
+%%| label: fig-data-quality-pipeline
+%%| fig-cap: "Een Data Quality Pipeline scheidt validatie, publicatiebeslissing, quarantaine en monitoring."
+flowchart TB
+    B[/Bronlevering/] --> I[Ontvangst en schema-inspectie]
+    I --> V[Regels per record en dataset]
+    V --> Q{Quality Gate}
+    Q -->|Geldig| S[(Geaccepteerde dataset)]
+    Q -->|Recordafkeur toegestaan| F[(Quarantaine met redenen)]
+    Q -->|Kritieke fout| X[/Publicatie geblokkeerd/]
+    F -.-> H[Herstel en herverwerking]
+    H -.-> V
+    V --> M[Resultaten, metrics en logging]
+    Q --> M
+    M --> A[/Monitoring en alerts/]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class B,A io
+    class I,V,H,M process
+    class S,F storage
+    class Q quality
+    class X warning
 ```
 
-In plaats van foutieve data te verwijderen, wordt deze apart opgeslagen voor analyse en herstel.
+Figuur @fig-data-quality-pipeline is een logisch patroon. Een productie-implementatie moet daarnaast veilige commits, autorisatie, herstelstatus en herhaalbare uitvoering regelen. Het diagram impliceert geen automatisch transactioneel gedrag.
 
-# Quality Gates
+## Completeness en Validity
 
-Een quality gate bepaalt of data verder mag stromen.
+**Completeness** vereist dat afgesproken velden aanwezig en voldoende gevuld zijn. Maak onderscheid tussen een ontbrekende kolom, een lege waarde en een waarde die bewust niet van toepassing is. **Validity** toetst een waarde aan een domein, datatype of formaat. Een toegestane landcode is een ander soort regel dan de vraag of een klant werkelijk in dat land woont.
 
-| Controle-resultaat | Actie |
-|-------------------|--------|
-| Kleine afwijking | Warning |
-| Middelgrote afwijking | Quarantine |
-| Kritieke afwijking | Pipeline stoppen |
+## Range Checks en Business Rules
 
-Dit principe voorkomt dat onbetrouwbare data doorstroomt naar dashboards of machine-learningmodellen.
+Een **Range Check** toetst bijvoorbeeld of een bedrag niet negatief is. Een **Business Rule** combineert betekenis en context: een terugbetaling kan negatief zijn, maar een gewone verkoopregel misschien niet. Leg dus vast op welke populatie een regel geldt. Vermijd universele regels zoals `sales >= cost` zonder te bepalen of verliesgevende transacties zijn toegestaan.
 
-# Completeness Checks
+## Uniqueness en Referential Integrity
 
-Verplichte velden mogen niet ontbreken.
+De gekozen **grain** bepaalt wat een duplicaat is. In de retailcase is één rij één orderregel, geïdentificeerd door `(order_id, line_number)`. `order_id` alleen is niet uniek wanneer een bestelling meerdere regels heeft. **Referential integrity** controleert of een orderregel verwijst naar een bestaande klant. De afwezigheid van een klant kan een bronvertraging, fout of toegestane uitzondering zijn; de verwerking moet het contract volgen.
 
-```python
-missing = df['customer_id'].isna().sum()
-```
+## Consistency en Accuracy
 
-Interpretatie: het resultaat geeft aan hoeveel records geen klant-id bevatten.
+**Consistency** vraagt dat dezelfde begrippen en codes op dezelfde manier worden toegepast. Een mapping van `Nederland` naar `NL` kan een standaardisatie zijn, mits de oorspronkelijke waarde traceerbaar blijft. **Accuracy** vraagt doorgaans externe bevestiging of vergelijking met een gezaghebbende bron. Een interne regel kan een onwaarschijnlijke waarde signaleren, maar kan zonder aanvullende bron de feitelijke juistheid niet bewijzen.
 
-## Polars
+## Freshness en Volume Checks
 
-```python
-(df
- .select(pl.col('customer_id').null_count()))
-```
+Freshness kan slaan op de tijd sinds het laatste bronevent, sinds ontvangst of sinds publicatie. Deze tijdstippen mogen niet worden verward. Een vertraagd bronsysteem kan een recente verwerkingstijd opleveren maar toch verouderde gegevens publiceren. Volume Checks vergelijken ontvangen aantallen met expliciete verwachtingen of historische patronen. Een afwijking is een signaal, geen automatisch bewijs van een fout: feestdagen, seizoenen en lege maar geldige leveringen vragen context.
 
-# Validity Checks
+## Schema Validation en Schema Drift
 
-Controleer of waarden binnen toegestane domeinen vallen.
+**Schema Validation** toetst verplichte kolommen en datatypen aan het afgesproken contract. **Schema Drift** is een verandering van de feitelijke structuur, bijvoorbeeld een nieuwe kolom of een gewijzigde typebetekenis. Niet iedere wijziging is een incident: sommige zijn achterwaarts compatibel, andere vereisen een contractversie en migratie. Een validator moet ook de afwezigheid van vereiste velden kunnen afhandelen zonder zelf onduidelijk te crashen.
 
-Voorbeeld:
+## Data Contracts
 
-- NL
-- BE
-- DE
-- FR
+Een datacontract verbindt producent en afnemer. Beschrijf minimaal de grain, sleutels, schema, toegestane waarden, actualiteit, kwaliteitsdrempels, eigenaarschap, uitzonderingen en wijzigingsprocedure. Maak afspraken testbaar, maar documenteer ook wat gebeurt als ze niet worden gehaald. Een contract is niet compleet zonder een beslissing over de publicatiestatus.
 
-```sql
-SELECT *
-FROM customers
-WHERE country NOT IN ('NL','BE','DE','FR');
-```
+## Data Observability en Data Drift
 
-# Range Checks
+**Data Quality Testing** toetst bekende verwachtingen. **Data Observability** volgt metadata, metrics en logs over de tijd om onverwachte veranderingen te signaleren. **Data Drift** kan betrekking hebben op verschuivingen in waardeverdelingen, terwijl **Schema Drift** de structuur raakt. Een verandering in het aandeel Nederlandse klanten kan legitiem zijn en verdient onderzoek voordat een alarm automatisch tot blokkade leidt.
 
-Controleer logische grenzen.
+## Monitoring, Alerting en Quality Scores
 
-Voorbeelden:
+Een monitoringoverzicht kan aantallen ontvangen, geaccepteerde en afgekeurde records, uitval per regel, freshness en trends tonen. Koppel alerts aan ernst, eigenaar en opvolging; voorkom dat iedere kleine afwijking een incident veroorzaakt. Een **Quality Score** is hooguit een samenvatting. Een hoge gemiddelde score mag een kritieke referentiële fout niet maskeren. Houd daarom afzonderlijke kritieke gates zichtbaar.
 
-```text
-sales >= 0
-age >= 18
-```
+## Expectations Frameworks en dbt Tests
 
-```sql
-SELECT *
-FROM sales
-WHERE sales < 0;
-```
+Tools kunnen helpen om regels herbruikbaar te beheren, maar de architectuur bepaalt de betekenis van de controles. **dbt data tests** leggen assertions vast over modellen en bronnen; ingebouwde generieke controles zijn onder andere `not_null`, `unique`, `relationships` en `accepted_values`. **Great Expectations** werkt met Expectations en validatieresultaten, en kan via Checkpoints acties aan resultaten koppelen. **Soda** gebruikt checks en metrics voor toetsing en monitoring. Kies op basis van beschikbare engines, governance, auditbehoefte en operationele inpassing. De retailcase hieronder gebruikt bewust Pandas om de beslislogica onafhankelijk van een framework te tonen.
 
-# Referential Integrity
+## Een reproduceerbare retailcase
 
-Orders mogen niet verwijzen naar onbekende klanten.
-
-```sql
-SELECT *
-FROM orders o
-LEFT JOIN customers c
-ON o.customer_id = c.customer_id
-WHERE c.customer_id IS NULL;
-```
-
-# Business Rules
-
-Technisch correcte data is niet automatisch zakelijke correcte data.
-
-Voorbeelden:
-
-```text
-sales >= cost
-```
-
-```text
-delivery_date >= order_date
-```
-
-```text
-discount <= 50%
-```
-
-Deze controles leveren vaak meer waarde op dan puur technische validaties.
-
-# End-to-End Voorbeeld
-
-## Inkomende orders
-
-```text
-100.000 records ontvangen
-```
-
-## Resultaat controles
-
-| Controle | Afkeur |
-|----------|---------|
-| Null customer_id | 300 |
-| Negatieve omzet | 50 |
-| Ongeldige landen | 7 |
-| Onbekende klantreferenties | 3 |
-
-## Pipeline-resultaat
-
-```text
-99.640 records -> Silver
-360 records -> Quarantine
-```
-
-Dit is een typisch voorbeeld van een data quality pipeline in productie.
-
-# Data Contracts
-
-Een Data Contract legt verwachtingen vast tussen producenten en consumenten van data.
-
-Voorbeeld:
-
-```yaml
-customer_id:
-  not_null: true
-  unique: true
-
-sales:
-  min: 0
-```
-
-Een goed contract beschrijft:
-
-- schema;
-- kwaliteitsregels;
-- eigenaarschap;
-- SLA's;
-- verwachte updatefrequentie.
-
-# dbt Tests
-
-dbt biedt ingebouwde datakwaliteitstests.
-
-```yaml
-models:
-  - name: customers
-    columns:
-      - name: customer_id
-        tests:
-          - unique
-          - not_null
-```
-
-Veel moderne data-platformen gebruiken dbt als eerste verdedigingslinie voor datakwaliteit.
-
-# Data Observability
-
-Waar quality checks kijken naar bekende regels, kijkt observability naar afwijkend gedrag.
-
-Belangrijke vragen:
-
-- Is het volume plotseling veranderd?
-- Is de distributie veranderd?
-- Is een dataset ouder dan verwacht?
-- Is een pipeline uitgevallen?
-
-# Data Drift
-
-Data kan inhoudelijk verschuiven zonder technische fouten.
-
-Voorbeeld:
-
-```text
-Gemiddelde orderwaarde:
-Vorige maand: €120
-Deze maand: €1.200
-```
-
-Zo'n verandering kan wijzen op:
-
-- bronfouten;
-- mappingproblemen;
-- gewijzigde bedrijfsprocessen.
-
-# Schema Drift
-
-Bronapplicaties veranderen regelmatig.
-
-```text
-amount
-↓
-order_amount
-```
-
-Zonder schema-validatie kan hierdoor een complete pipeline falen.
-
-# Monitoring en Alerting
-
-Voorbeelden van alerts:
-
-```text
-Null percentage > 10%
-```
-
-```text
-Volume veranderd met > 50%
-```
-
-```text
-Data ouder dan 24 uur
-```
-
-# Data Quality Score
-
-Veel organisaties combineren verschillende controles tot één score.
-
-| Metriek | Score |
-|----------|--------|
-| Completeness | 98% |
-| Validity | 99% |
-| Consistency | 97% |
-| Freshness | 100% |
-
-Totale kwaliteitsscore:
-
-```text
-98,5%
-```
-
-Dit maakt rapportage naar management eenvoudiger.
-
-# Moderne Data Quality Stack
-
-| Component | Technologie |
-|------------|-------------|
-| Storage | Parquet |
-| Query Engine | DuckDB |
-| ETL | Polars |
-| Testing | dbt / Great Expectations |
-| Observability | Soda |
-| Dashboarding | Power BI |
-
-# Best Practices
-
-::: callout-tip
-Voer kwaliteitscontroles zo vroeg mogelijk uit.
+::: {.callout-note title="Fictieve oefendata en beperkingen"}
+We gebruiken **zes handmatig samengestelde fictieve orderregels** en drie fictieve klanten. De grain is één rij per `(order_id, line_number)`. Er zijn bewust vijf afwijkende regels: één ontbrekende klant-ID, één dubbele zakelijke sleutel, één negatief bedrag, één onbekende klant en één ongeldige datum. De zesde regel is geldig. De dubbele sleutel betreft de tweede verschijning van dezelfde sleutel; voor deze oefening wordt de eerste behouden als kandidaat. De ontvangstdatum en het kwaliteitscontract zijn vast gekozen; er is geen toeval of seed. Bedragen en aantallen zijn geen echte bedrijfsmetingen. De demonstratie toont recordquarantaine en een afzonderlijke dataset-gate, geen productiegeschikte transactionele publicatie.
 :::
 
-::: callout-tip
-Gebruik quality gates tussen Bronze en Silver.
+### Ontvangst en contract
+
+```{python}
+#| label: quality-bron
+import pandas as pd
+from datetime import date
+
+# Alle ID's zijn tekst; voorloopnullen mogen niet verdwijnen.
+bron = pd.DataFrame([
+    {"order_id": "000501", "line_number": 1, "customer_id": "1001", "orderdatum": "2026-02-10", "bedrag_eur": 120},
+    {"order_id": "000502", "line_number": 1, "customer_id": None,   "orderdatum": "2026-02-11", "bedrag_eur": 85},
+    {"order_id": "000501", "line_number": 1, "customer_id": "1001", "orderdatum": "2026-02-10", "bedrag_eur": 120},
+    {"order_id": "000503", "line_number": 1, "customer_id": "1002", "orderdatum": "2026-02-12", "bedrag_eur": -20},
+    {"order_id": "000504", "line_number": 1, "customer_id": "9999", "orderdatum": "2026-02-13", "bedrag_eur": 50},
+    {"order_id": "000505", "line_number": 1, "customer_id": "1003", "orderdatum": "geen-datum", "bedrag_eur": 60},
+])
+klanten = pd.DataFrame({"customer_id": ["1001", "1002", "1003"]})
+
+# Het contract is expliciet en onafhankelijk van de toevallige DataFrame-inhoud.
+vereiste_kolommen = {"order_id", "line_number", "customer_id", "orderdatum", "bedrag_eur"}
+assert vereiste_kolommen.issubset(bron.columns)
+assert klanten["customer_id"].is_unique
+assert len(bron) == 6
+print("Ontvangen orderregels:", len(bron))
+```
+
+### Regels uitvoeren en afkeur registreren
+
+```{python}
+#| label: quality-regels
+# De tweede verschijning van een sleutel is een duplicaat; keep='first' is een oefenkeuze.
+werk = bron.copy()
+werk["datum_geparseerd"] = pd.to_datetime(werk["orderdatum"], errors="coerce")
+werk["dubbele_sleutel"] = werk.duplicated(["order_id", "line_number"], keep="first")
+
+# Iedere regel levert een afzonderlijk, herleidbaar afkeurresultaat op.
+# De lijst maakt zichtbaar wanneer één record meerdere regels schendt.
+def fouten_voor_rij(rij):
+    fouten = []
+    if pd.isna(rij["customer_id"]) or not str(rij["customer_id"]).strip():
+        fouten.append("customer_id_verplicht")
+    elif rij["customer_id"] not in set(klanten["customer_id"]):
+        fouten.append("onbekende_klant")
+    if rij["dubbele_sleutel"]:
+        fouten.append("dubbele_orderregel")
+    if pd.isna(rij["bedrag_eur"]) or rij["bedrag_eur"] < 0:
+        fouten.append("ongeldig_bedrag")
+    if pd.isna(rij["datum_geparseerd"]):
+        fouten.append("ongeldige_datum")
+    return fouten
+
+werk["afkeurregels"] = werk.apply(fouten_voor_rij, axis=1)
+werk["geldig"] = werk["afkeurregels"].map(lambda fouten: len(fouten) == 0)
+geaccepteerd = werk.loc[werk["geldig"]].copy()
+quarantaine = werk.loc[~werk["geldig"]].copy()
+
+# Elke bronrij blijft in precies één uitkomstpopulatie aanwezig.
+assert len(geaccepteerd) == 1
+assert len(quarantaine) == 5
+assert len(geaccepteerd) + len(quarantaine) == len(bron)
+assert not geaccepteerd.duplicated(["order_id", "line_number"]).any()
+print("Geaccepteerd:", len(geaccepteerd), "| quarantaine:", len(quarantaine))
+```
+
+De oefening registreert de vijf afgekeurde records in plaats van ze onzichtbaar te verwijderen. De geldige rij heeft één orderregel met een fictief bedrag van 120 euro. Dat is geen omzetrapportage over alle ontvangen records: de quarantaine is bewust uitgesloten.
+
+### Kwaliteitsrapport en publicatiebeslissing
+
+```{python}
+#| label: quality-rapport
+from collections import Counter
+
+# Tel regeluitkomsten afzonderlijk; een record kan meer dan één fout hebben.
+fouttellingen = Counter(fout for fouten in werk["afkeurregels"] for fout in fouten)
+regelrapport = pd.DataFrame([
+    {"regel": regel, "afgekeurde_records": aantal}
+    for regel, aantal in sorted(fouttellingen.items())
+])
+
+# De grens is een fictieve contractkeuze voor de demonstratie, geen universele norm.
+maximaal_afkeurpercentage = 20.0
+ontvangen = len(bron)
+afgekeurd = len(quarantaine)
+afkeurpercentage = 100 * afgekeurd / ontvangen if ontvangen else 0.0
+
+# Een volledige levering wordt geblokkeerd wanneer de contractdrempel wordt overschreden.
+publicatiebeslissing = (
+    "BLOKKEREN" if ontvangen == 0 or afkeurpercentage > maximaal_afkeurpercentage
+    else "ACCEPTEREN_MET_QUARANTAINE" if afgekeurd else "ACCEPTEREN"
+)
+kwaliteitsrapport = {
+    "bron": "fictieve_retail_orders",
+    "contractversie": "1.0",
+    "ontvangen": ontvangen,
+    "geaccepteerd": len(geaccepteerd),
+    "afgekeurd": afgekeurd,
+    "afkeurpercentage": round(afkeurpercentage, 2),
+    "beslissing": publicatiebeslissing,
+}
+assert set(fouttellingen) == {
+    "customer_id_verplicht", "dubbele_orderregel", "ongeldig_bedrag",
+    "onbekende_klant", "ongeldige_datum"
+}
+assert sum(fouttellingen.values()) == 5
+assert publicatiebeslissing == "BLOKKEREN"
+print(regelrapport.to_string(index=False))
+print(kwaliteitsrapport)
+```
+
+Het onderscheid tussen **recordvalidatie** en **datasetpublicatie** is essentieel: er bestaat één geldige kandidaatrij, maar de totale levering wordt in deze oefening **niet gepubliceerd** omdat het afgesproken maximum van 20% afkeur wordt overschreden. Het voorbeeld berekent 5/6 afgekeurde records, oftewel ongeveer 83,33%. Het rapport kan worden gebruikt voor monitoring en herstel, maar is geen automatische alert- of herstelservice.
+
+## Architectuurafwegingen
+
+Een strikte blokkade voorkomt dat onvoldoende betrouwbare gegevens downstream terechtkomen, maar kan de beschikbaarheid van rapportages verminderen. Recordquarantaine houdt geldige gegevens beschikbaar, maar vereist expliciete afspraken over gedeeltelijke publicatie. Kies het beleid op basis van zakelijke gevolgen, herstelbaarheid en de vraag of afnemers een onvolledige populatie mogen gebruiken. Voor productie moeten validatorfouten, idempotente herstarts, contractversies en de atomische publicatie van resultaten afzonderlijk worden geregeld.
+
+## Veelgemaakte fouten
+
+- Een lege of mislukte validatorrun als geslaagde kwaliteitscontrole behandelen.
+- Records wegfilteren zonder afkeurreden en herkomst vast te leggen.
+- `order_id` als unieke sleutel kiezen terwijl de grain een orderregel is.
+- Een hoge Quality Score gebruiken om een kritieke fout te verbergen.
+- Freshness meten met verwerkingstijd terwijl de broninhoud verouderd is.
+- Data Drift zonder onderzoek gelijkstellen aan slechte data.
+- Een gedeeltelijk geldige dataset publiceren zonder expliciete contractafspraak.
+- Een validatieframework verwarren met de complete operationele pipeline.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Data Quality Pipelines"}
+- **Definieer grain, contract en kritieke regels vóór de uitvoering.**
+- **Scheid regelresultaten van de publicatiebeslissing.**
+- **Bewaar afgekeurde records met oorzaak en bronidentiteit.**
+- **Controleer volledigheid van de uitkomstpopulaties:** ontvangen = geaccepteerd + afgekeurd.
+- **Monitor trends en freshness** naast expliciete validatieregels.
+- **Behandel schemawijzigingen en contractversies gecontroleerd.**
+- **Test blokkeren, quarantaine, herstel en herhaalde uitvoering.**
 :::
 
-::: callout-tip
-Bewaar foutieve records in een Quarantine Zone.
-:::
+## Samenvatting
 
-::: callout-tip
-Meet zowel technische als zakelijke kwaliteit.
-:::
+Een Data Quality Pipeline is geen verzameling losse controles, maar een beheerd proces dat verwachtingen toetst, fouten vastlegt en beslist of een dataset gepubliceerd mag worden. In de retailcase werden vijf afwijkende records geïsoleerd en werd de gehele publicatie volgens een fictief contract geblokkeerd. De belangrijkste architectuurles is dat een **Quality Gate een aantoonbare beslissing** moet opleveren, inclusief de context die nodig is voor monitoring en herstel. Het volgende hoofdstuk, *Orchestration Patterns*, behandelt hoe zulke processen afhankelijk van elkaar worden uitgevoerd en bewaakt.
 
-::: callout-tip
-Monitor schema drift en data drift.
-:::
+## Bronnen
 
-# Samenvatting
-
-Data Quality Pipelines vormen een essentieel onderdeel van moderne data-platformen.
-
-Een volwassen aanpak bestaat uit:
-
-1. technische validaties;
-2. business rules;
-3. quality gates;
-4. quarantine-processen;
-5. data contracts;
-6. observability;
-7. continue monitoring.
-
-Organisaties die datakwaliteit structureel integreren voorkomen dat hun lakehouse verandert in een data swamp en creëren een betrouwbaar fundament voor dashboards, analytics en AI.
+- [dbt: data tests](https://docs.getdbt.com/docs/build/data-tests)
+- [dbt: testconfiguratie](https://docs.getdbt.com/reference/resource-properties/data-tests)
+- [Great Expectations: Checkpoints](https://docs.greatexpectations.io/docs/core/trigger_actions_based_on_results/run_a_checkpoint/)
+- [Soda: checks en metrics](https://docs.soda.io/soda-documentation/soda-v3/sodacl-reference/metrics-and-checks)
+- [Soda: data observability](https://docs.soda.io/soda-documentation/find/data-observability)

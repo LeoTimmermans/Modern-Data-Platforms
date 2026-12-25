@@ -1,907 +1,243 @@
 ---
 title: "Medallion Architecture"
-subtitle: "Van ruwe data naar betrouwbare businessdata"
+subtitle: "Van bronbehoud naar betrouwbare gegevensproducten"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+## Waarom Medallion Architecture?
 
-Naarmate organisaties meer data verzamelen, ontstaat een belangrijk probleem:
+Een retailer ontvangt dagelijks orderregels uit een ERP-systeem en klantgegevens uit een CRM-systeem. De ruwe leveringen zijn waardevol voor controle en herstel, maar nog niet vanzelf geschikt voor een dashboard. De analist verwacht betrouwbare definities; de data engineer moet fouten kunnen terugvinden. **Medallion Architecture** organiseert deze verantwoordelijkheden in opeenvolgende logische kwaliteitslagen: **Bronze**, **Silver** en **Gold**.
 
-``` text
-Welke versie van de data is de juiste?
-```
+Het patroon is geen verplicht product, opslagformaat of garantie op betere prestaties. Het helpt vooral om afspraken te maken over wat in iedere laag bekend, gecontroleerd en gepubliceerd is. Een medallion-architectuur kan in verschillende technologieën worden gerealiseerd.
 
-Veel analytische problemen ontstaan niet door slechte algoritmen, maar doordat:
+## Van Lakehouse naar kwaliteitsarchitectuur
 
--   ruwe data direct wordt gebruikt;
--   datasets door elkaar heen lopen;
--   validaties ontbreken;
--   definities verschillen tussen teams.
+In het vorige hoofdstuk stond het lakehouse als beheerde tabelarchitectuur centraal. Medallion beschrijft daarentegen **hoe gegevens door verwerkingsstadia gaan**. Een lakehouse kan de opslag en transacties voor die stadia leveren, maar de drie lagen zijn niet afhankelijk van één specifiek tabelformaat. Een kleinere omgeving kan dezelfde principes toepassen met bestanden en een query-engine, mits publicatie en herstel passend worden beheerd.
 
-Om dit probleem op te lossen werd de:
+| Laag | Hoofdverantwoordelijkheid | Voornaamste afnemer |
+|---|---|---|
+| Bronze | Broninformatie en herkomst bewaren | Data engineering, audit, herstel |
+| Silver | Valideren, standaardiseren en integreren | Analytics engineering, verdere verwerking |
+| Gold | Zakelijk gedefinieerde gegevensproducten publiceren | BI, analytics, machine learning |
 
-``` text
-Medallion Architecture
-```
+## Bronze: brongegevens en historie
 
-geïntroduceerd.
+Bronze bewaart ontvangen broninformatie zo volledig en herleidbaar mogelijk. Leg bronidentiteit, leveringsversie, ontvangsttijd en waar relevant een controlewaarde vast. Technische metadata of een gecontroleerde omzetting van het opslagformaat kunnen passend zijn, zolang de oorspronkelijke betekenis en herverwerkbaarheid behouden blijven. Het uitgangspunt is **niet stilzwijgend corrigeren**.
 
-Deze architectuur wordt onder andere toegepast in:
+Ook Bronze heeft controles nodig: een ontbrekend bestand, een onleesbare levering of een ongeldige bronidentiteit mag niet onopgemerkt blijven. Een technische ontvangstcontrole is iets anders dan het volledig toepassen van zakelijke kwaliteitsregels. CDC-events kunnen in Bronze worden bewaard, inclusief insert-, update- en delete-informatie; de reconstructie van actuele toestanden volgt in een volgende stap.
 
--   Microsoft Fabric
--   Databricks
--   Delta Lake
--   Lakehouse-architecturen
--   Enterprise Data Platforms
+## Silver: validatie, standaardisatie en integratie
 
-Het model verdeelt data in drie lagen:
+Silver maakt van brongegevens een betrouwbare, herbruikbare dataset met expliciete grain, sleutels en datatypen. Hier horen onder meer schema-controles, deduplicatie, nullbehandeling, referentiële integriteit en standaardisatie thuis. Een join kan technisch slagen en toch de grain veranderen; daarom controleren we zowel de sleutels **vóór** de join als het resultaat **erna**.
 
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
+Silver bevat ook gedeelde zakelijke regels, bijvoorbeeld de betekenis van een geldige orderregel. Niet alle businesslogica hoort uitsluitend in Gold: algemene, herbruikbare definities kunnen juist in Silver worden vastgelegd. Ongeldige gegevens moeten traceerbaar blijven voor herstel en mogen niet stilzwijgend uit de populatie verdwijnen.
 
-```
+## Gold: betrouwbare gegevensproducten
 
-------------------------------------------------------------------------
+Gold vertaalt gevalideerde gegevens naar een afgesproken gebruiksdoel. Dat kan een omzetoverzicht per maand en land zijn, maar ook een gedetailleerde, zakelijk gemodelleerde tabel voor een voorspelmodel. **Gold is dus niet per definitie geaggregeerd.** Leg voor ieder gegevensproduct de grain, definities, eigenaar, actualiteit en toegangsafspraken vast.
 
-## Wat Is Medallion Architecture?
+Een dashboard leest vaak uit Gold omdat gedeelde KPI-definities daar beheerd kunnen worden. Een specialistische analyse kan echter bewust Silver gebruiken. De juiste afnemer hangt af van de gegevensovereenkomst, niet van een absoluut verbod op andere lagen.
 
-### Definitie
+## Quality Gates en Data Contracts
 
-Medallion Architecture organiseert data in kwaliteitslagen.
-
-Iedere laag verhoogt:
-
--   betrouwbaarheid;
--   consistentie;
--   bruikbaarheid;
--   businesswaarde.
-
-------------------------------------------------------------------------
-
-### Overzicht
+Een **datacontract** beschrijft wat een producent levert en wat een afnemer mag verwachten. Een **quality gate** controleert of een kandidaatdataset aan de afgesproken minimale eisen voldoet voordat deze verder wordt gepubliceerd. Niet elke controle hoeft op dezelfde plaats te staan: Bronze toetst de ontvangst, Silver toetst gegevensbetekenis en integriteit, Gold toetst de eisen van het gegevensproduct.
 
 ```{mermaid}
-flowchart TD
-    A[/"Bronnen"/] --> B[("Bronze")]
-    B[("Bronze")] --> C[("Silver")]
-    C[("Silver")] --> D[("Gold")]
-    D[("Gold")] --> E["Analytics"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C,D storage
-
+%%| echo: false
+%%| label: fig-medallion-kwaliteit
+%%| fig-cap: "Medallion als kwaliteitsarchitectuur: bronbehoud, controles, herverwerking en zakelijke publicatie."
+flowchart TB
+    B[/ERP, CRM en andere bronnen/] --> R[(Bronze: bronversies)]
+    R --> T[Standaardiseren en integreren]
+    T --> Q{Silver quality gate}
+    Q -->|Akkoord| S[(Silver: gevalideerde details)]
+    Q -->|Afgekeurd| F[/Quarantaine en foutregistratie/]
+    F -.->|Herstel en replay| T
+    S --> G[Zakelijke definities toepassen]
+    G --> K{Gold-contract controleren}
+    K -->|Akkoord| O[(Gold: gegevensproducten)]
+    K -->|Afgekeurd| F
+    O --> A[/BI, analytics en ML/]
+    M[Metadata, lineage en toegangsbeleid] -.-> R
+    M -.-> S
+    M -.-> O
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class B,A io
+    class R,S,O storage
+    class T,G,M process
+    class Q,K quality
+    class F warning
 ```
 
-------------------------------------------------------------------------
+Figuur @fig-medallion-kwaliteit is een logisch model. De foutstroom kan afzonderlijk worden bewaard; een herstelactie wordt pas opnieuw gepubliceerd nadat de controles zijn geslaagd. De pijlen impliceren geen automatische transactiegarantie of verplichte fysieke mappenstructuur.
 
-### Filosofie
+## Grain, sleutels en datakwaliteit
 
-Niet:
+In onze retailcase is de grain van de ordergegevens **één rij per (`order_id`, `line_number`)**. De klantentabel heeft één rij per `customer_id`. Silver mag bij de verrijking van orderregels met klantland geen rijen vermenigvuldigen. Gold verandert de grain bewust naar **één rij per (`maand`, `land`)** voor het omzetoverzicht. Deze overgang moet expliciet worden benoemd, anders zijn recordaantallen niet goed te interpreteren.
 
-``` text
-één dataset
+## Foutafhandeling, quarantaine en herverwerking
+
+Een ongeldige orderregel mag niet ongemerkt als geldige omzet worden meegeteld. In deze oefening krijgt een order met onbekende klant een afkeurreden en wordt hij apart bewaard. De Bronze-bron blijft intact. Een echte pipeline registreert daarnaast run-ID, bronversie, aantallen, foutcategorie en herstelstatus. Een herverwerking moet herhaalbaar zijn en een eerder geldige publicatie niet onbedoeld vervangen.
+
+Een kwaliteitsgate kan **een volledige levering blokkeren** of, onder expliciete afspraken, **alleen afgekeurde records isoleren**. Dat is een zakelijke ontwerpkeuze. In de demonstratie gebruiken we recordquarantaine en maken we de uitgesloten populatie zichtbaar.
+
+## CDC en Incremental Loading binnen Medallion
+
+Bronze kan een append-only historie van wijzigingsevents bevatten. Silver reconstrueert daaruit volgens afgesproken sleutels, versies en delete-semantiek een geldige toestand. Gold wordt bijgewerkt wanneer relevante Silver-gegevens veranderen. De details van offsets, watermarks en transactionele commits zijn in de hoofdstukken *Incremental Loading* en *Change Data Capture* behandeld en worden hier niet herhaald.
+
+## Metadata, lineage en governance
+
+Bij iedere overgang leggen we vast welke bronversie en transformatielogica de uitkomst bepalen. Een Gold-KPI moet herleidbaar zijn naar Silver-rijen en uiteindelijk naar Bronze-leveringen. Toegangsrechten, classificatie, retentie en eigenaarschap gelden over alle lagen heen. De Medallion-indeling vervangt deze governancevoorzieningen niet.
+
+## Een reproduceerbare retailcase met DuckDB
+
+::: {.callout-note title="Fictieve oefendata en aannames"}
+De orderregels en klanten zijn **handmatig samengestelde fictieve gegevens**. Er zijn vijf ontvangen orderregels, waarvan één bewust naar een onbekende klant verwijst. De overige vier regels behoren bij drie bestellingen. De samengestelde ordersleutel is (`order_id`, `line_number`); één klant per `customer_id` is de vereiste grain van de klantbron. Bedragen zijn gehele fictieve eurobedragen zonder retouren, belasting of valutaomrekening. De twee maanden en twee landen zijn gekozen om een Gold-aggregatie te tonen. Er is geen toeval of seed. Het voorbeeld gebruikt uitsluitend gegevens in geheugen en demonstreert geen transactionele lakehouse-publicatie.
+:::
+
+### Bronze: ontvang de bron zonder zakelijke correcties
+
+```{python}
+#| label: medallion-bronze
+import pandas as pd
+import duckdb
+
+# Twee regels horen bewust bij dezelfde bestelling; order_id alleen is geen sleutel.
+# De laatste regel verwijst naar klant 9999 en moet later in quarantaine komen.
+bronze_orders = pd.DataFrame({
+    "order_id": ["000501", "000501", "000502", "000503", "000504"],
+    "line_number": [1, 2, 1, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003", "9999"],
+    "orderdatum": ["2026-01-10", "2026-01-10", "2026-02-04", "2026-02-19", "2026-02-20"],
+    "bedrag_eur": [120, 85, 200, 60, 40],
+})
+
+# Eén rij per klant voorkomt ongewenste rijvermenigvuldiging bij verrijking.
+bronze_klanten = pd.DataFrame({
+    "customer_id": ["1001", "1002", "1003"],
+    "land": ["NL", "BE", "NL"],
+})
+
+# Een leverings-ID maakt de herkomst zichtbaar; de waarden zijn fictief.
+levering_id = "retail-orders-voorbeeld-v1"
+assert len(bronze_orders) == 5
+assert not bronze_orders.duplicated(["order_id", "line_number"]).any()
+print("Bronze:", len(bronze_orders), "ontvangen orderregels")
 ```
 
-maar:
+### Silver: controleer, verrijk en isoleer fouten
 
-``` text
-verschillende stadia
+```{python}
+#| label: medallion-silver
+# DuckDB maakt de validatie- en integratieregels als SQL expliciet.
+con = duckdb.connect(database=":memory:")
+con.register("bronze_orders", bronze_orders)
+con.register("bronze_klanten", bronze_klanten)
+
+# Deze broncontroles voorkomen dat een many-to-one-join ongemerkt explodeert.
+assert con.execute("SELECT COUNT(*) = COUNT(DISTINCT customer_id) FROM bronze_klanten").fetchone()[0]
+assert con.execute("""
+    SELECT COUNT(*) = COUNT(DISTINCT (order_id, line_number))
+    FROM bronze_orders
+""").fetchone()[0]
+
+# Een LEFT JOIN behoudt ook ongeldige orderregels, zodat ze een afkeurreden krijgen.
+beoordeeld = con.execute("""
+    SELECT o.order_id, o.line_number, o.customer_id,
+           CAST(o.orderdatum AS DATE) AS orderdatum,
+           o.bedrag_eur, k.land,
+           CASE
+             WHEN k.customer_id IS NULL THEN 'onbekende_klant'
+             WHEN o.bedrag_eur IS NULL OR o.bedrag_eur < 0 THEN 'ongeldig_bedrag'
+             ELSE NULL
+           END AS afkeurreden
+    FROM bronze_orders o
+    LEFT JOIN bronze_klanten k USING (customer_id)
+""").df()
+
+# Silver bevat uitsluitend geaccepteerde details; quarantaine bewaart de rest.
+silver = beoordeeld.loc[beoordeeld["afkeurreden"].isna()].drop(columns="afkeurreden").copy()
+quarantaine = beoordeeld.loc[beoordeeld["afkeurreden"].notna()].copy()
+assert len(silver) == 4 and len(quarantaine) == 1
+assert len(silver) + len(quarantaine) == len(bronze_orders)
+assert not silver.duplicated(["order_id", "line_number"]).any()
+assert quarantaine["afkeurreden"].iloc[0] == "onbekende_klant"
+print("Silver:", len(silver), "geldig | quarantaine:", len(quarantaine))
 ```
 
-van dezelfde data.
+De vier Silver-rijen blijven op orderregelniveau. De vijfde ontvangen rij is niet verdwenen: hij is apart geregistreerd met een reden. De keuze om de vier geldige rijen te publiceren terwijl één rij is afgekeurd, is een expliciete aanname van deze oefening. Bij een strengere contracteis zou de hele levering worden tegengehouden.
 
-------------------------------------------------------------------------
+### Gold: publiceer een zakelijk gedefinieerd gegevensproduct
 
-## Waarom Medallion?
+```{python}
+#| label: medallion-gold
+con.register("silver_orders", silver)
 
-### Zonder Medallion
+# De Gold-grain is één rij per maand en land; dit is een bewuste aggregatie.
+# COUNT(DISTINCT order_id) telt bestellingen, COUNT(*) telt orderregels.
+gold_omzet = con.execute("""
+    SELECT strftime(orderdatum, '%Y-%m') AS maand,
+           land,
+           COUNT(*) AS orderregels,
+           COUNT(DISTINCT order_id) AS bestellingen,
+           SUM(bedrag_eur) AS omzet_eur
+    FROM silver_orders
+    GROUP BY 1, 2
+    ORDER BY 1, 2
+""").df()
 
-```{mermaid}
-flowchart TD
-    A["CRM"] --> B[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class B io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A proc
-
+# Controleer dat Gold exact de geaccepteerde Silver-populatie samenvat.
+assert int(gold_omzet["orderregels"].sum()) == len(silver) == 4
+assert int(gold_omzet["omzet_eur"].sum()) == int(silver["bedrag_eur"].sum()) == 465
+assert not gold_omzet.duplicated(["maand", "land"]).any()
+print(gold_omzet.to_string(index=False))
+con.close()
 ```
 
-------------------------------------------------------------------------
+Het Gold-overzicht bevat alleen geaccepteerde orderregels en telt **465 fictieve euro**. De omzet is geen werkelijke bedrijfsmeting. De quarantaine vertegenwoordigt een afzonderlijke populatie die pas na herstel opnieuw kan worden verwerkt. Het voorbeeld toont de inhoudelijke laagovergangen, maar niet de opslag-, autorisatie- of commitgaranties van een productieplatform.
 
-### Problemen
+## Architectuur- en prestatieafwegingen
 
--   geen historiek;
--   geen kwaliteitscontroles;
--   geen herleidbaarheid;
--   lastig debuggen.
+Medallion kan de verantwoordelijkheden van teams verduidelijken en herverwerking vereenvoudigen, maar iedere extra laag vraagt opslag, verwerking, metadata en beheer. Niet elk klein project heeft drie fysiek gescheiden lagen nodig. Ook de gebruikte technologie is niet voorgeschreven: DuckDB is hier gekozen om de controles leesbaar in SQL te demonstreren. Andere engines kunnen dezelfde contracten implementeren.
 
-------------------------------------------------------------------------
+Partitionering, bestandsgrootte en query-optimalisatie beïnvloeden prestaties afzonderlijk van de Medallion-indeling. Zonder reproduceerbare metingen doen we geen snelheidsclaims; benchmarking hoort in Deel V.
 
-### Met Medallion
+## Veelgemaakte fouten
 
-```{mermaid}
-flowchart TD
-    A["CRM"] --> B[("Bronze")]
-    B[("Bronze")] --> C[("Silver")]
-    C[("Silver")] --> D[("Gold")]
-    D[("Gold")] --> E[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class E io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C,D storage
-
-```
-
-------------------------------------------------------------------------
-
-### Voordelen
-
-| Aspect           | Voordeel |
-|------------------|----------|
-| Traceerbaarheid  | ✅       |
-| Data Quality     | ✅       |
-| Herbruikbaarheid | ✅       |
-| Debugbaarheid    | ✅       |
-| Schaalbaarheid   | ✅       |
-
-------------------------------------------------------------------------
-
-## Bronze Layer
-
-### Doel
-
-De Bronze Layer bevat:
-
-``` text
-ruwe data
-```
-
-------------------------------------------------------------------------
-
-### Eigenschappen
-
-| Kenmerk         | Bronze |
-|-----------------|--------|
-| Ruw             | ✅     |
-| Gevalideerd     | ❌     |
-| Getransformeerd | ❌     |
-| Historie        | ✅     |
-| Volledig        | ✅     |
-
-------------------------------------------------------------------------
-
-### Voorbeelden
-
-Bronnen:
-
--   CRM
--   ERP
--   API
--   CSV
--   IoT
-
-------------------------------------------------------------------------
-
-### Structuur
-
-``` text
-bronze/
-
-customers/
-
-sales/
-
-products/
-```
-
-------------------------------------------------------------------------
-
-## Bronze Regels
-
-### Belangrijk Principe
-
-Data wordt niet gewijzigd.
-
-------------------------------------------------------------------------
-
-#### Correct
-
-``` text
-exact bewaren
-```
-
-------------------------------------------------------------------------
-
-#### Niet Correct
-
-``` text
-opschonen
-corrigeren
-transformeren
-```
-
-------------------------------------------------------------------------
-
-## Waarom Bronze Bewaren?
-
-### Auditing
-
-Later moet je kunnen aantonen:
-
-``` text
-Wat ontvingen we werkelijk?
-```
-
-------------------------------------------------------------------------
-
-### Debugging
-
-Wanneer dashboards fout zijn:
-
-``` text
-Bronze controleren
-```
-
-------------------------------------------------------------------------
-
-### Herverwerking
-
-Nieuwe businessregels:
-
-``` text
-Bronze opnieuw verwerken
-```
-
-------------------------------------------------------------------------
-
-## CDC In Bronze
-
-### Ideale Locatie
-
-CDC-events worden meestal eerst opgeslagen in Bronze.
-
-------------------------------------------------------------------------
-
-#### Voorbeeld
-
-``` text
-INSERT
-
-UPDATE
-
-DELETE
-```
-
-------------------------------------------------------------------------
-
-### Waarom?
-
-Volledige historie behouden.
-
-------------------------------------------------------------------------
-
-## Silver Layer
-
-### Doel
-
-Silver bevat:
-
-``` text
-opgeschoonde data
-```
-
-------------------------------------------------------------------------
-
-### Eigenschappen
-
-| Kenmerk               | Silver  |
-|-----------------------|---------|
-| Gevalideerd           | ✅      |
-| Duplicaten verwijderd | ✅      |
-| Datatypes correct     | ✅      |
-| Business Rules        | beperkt |
-| Historie              | vaak ✅ |
-
-------------------------------------------------------------------------
-
-## Silver Transformaties
-
-### Typische Acties
-
-| Actie             | Voorbeeld                 |
-|-------------------|---------------------------|
-| Typeconversies    | string → date             |
-| Null handling     | null vervangen            |
-| Duplicate removal | unieke records            |
-| CDC merge         | updates verwerken         |
-| Mapping           | landcodes standaardiseren |
-
-------------------------------------------------------------------------
-
-## Silver Met Polars
-
-### Voorbeeld
-
-``` python
-(
-    pl.scan_parquet(
-        "bronze/sales.parquet"
-    )
-    .filter(
-        pl.col("sales") > 0
-    )
-    .with_columns(
-        pl.col("sales")
-          .cast(pl.Float64)
-    )
-)
-```
-
-------------------------------------------------------------------------
-
-## Silver Validaties
-
-### Datakwaliteit
-
-Controleer bijvoorbeeld:
-
-| Controle    | Voorbeeld   |
-|-------------|-------------|
-| Nullwaarden | customer_id |
-| Datatypes   | sales       |
-| Duplicaten  | order_id    |
-| Regels      | sales \> 0  |
-
-------------------------------------------------------------------------
-
-## Gold Layer
-
-### Doel
-
-Gold bevat:
-
-``` text
-business-ready datasets
-```
-
-------------------------------------------------------------------------
-
-### Eigenschappen
-
-| Kenmerk                 | Gold    |
-|-------------------------|---------|
-| Geoptimaliseerd voor BI | ✅      |
-| Geoptimaliseerd voor ML | ✅      |
-| Geaggregeerd            | vaak ✅ |
-| Business definities     | ✅      |
-| Dashboard-ready         | ✅      |
-
-------------------------------------------------------------------------
-
-## Voorbeelden Van Gold Data
-
-### KPI Dataset
-
-| country | revenue   |
-|---------|-----------|
-| NL      | 1.200.000 |
-| BE      | 980.000   |
-
-------------------------------------------------------------------------
-
-### Dashboard Dataset
-
-``` text
-sales_dashboard
-```
-
-| date       | country | revenue | orders |
-|------------|---------|---------|--------|
-| 2025-01-01 | NL      | 120000  | 350    |
-| 2025-01-01 | BE      | 98000   | 275    |
-
-------------------------------------------------------------------------
-
-### Forecast Dataset
-
-``` text
-monthly_sales_forecast
-```
-
-| month   | predicted_revenue |
-|---------|-------------------|
-| 2025-07 | 1.250.000         |
-| 2025-08 | 1.310.000         |
-| 2025-09 | 1.370.000         |
-
-------------------------------------------------------------------------
-
-## Business Logic In Gold
-
-### Voorbeeld
-
-In Silver:
-
-``` text
-sales
-cost
-```
-
-------------------------------------------------------------------------
-
-### Gold
-
-``` text
-gross_profit
-
-margin_pct
-
-customer_segment
-```
-
-------------------------------------------------------------------------
-
-## Waarom Niet Alles In Gold?
-
-### Probleem
-
-Wanneer alleen Gold bestaat:
-
-``` text
-geen herkomst
-geen historie
-geen herverwerking
-```
-
-------------------------------------------------------------------------
-
-### Daarom
-
-Altijd:
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
-------------------------------------------------------------------------
-
-## Dataflow Door Het Lakehouse
-
-### End-to-End
-
-```{mermaid}
-flowchart TD
-    A["CRM"] --> D[("Bronze")]
-    B["ERP"] --> D[("Bronze")]
-    C[/"API"/] --> D[("Bronze")]
-    D[("Bronze")] --> E[("Silver")]
-    E[("Silver")] --> F[("Gold")]
-    F[("Gold")] --> G[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C,G io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class D,E,F storage
-
-```
-
-------------------------------------------------------------------------
-
-## Bronze → Silver
-
-### Focus
-
-Data Quality
-
-------------------------------------------------------------------------
-
-### Activiteiten
-
--   validaties
--   deduplicatie
--   typeconversies
--   merge logic
-
-------------------------------------------------------------------------
-
-## Silver → Gold
-
-### Focus
-
-Businesswaarde
-
-------------------------------------------------------------------------
-
-### Activiteiten
-
--   aggregaties
--   KPI's
--   dimensies
--   rapportagetabellen
-
-------------------------------------------------------------------------
-
-## DuckDB In Silver
-
-### SQL Validaties
-
-``` sql
-SELECT
-    COUNT(*)
-FROM silver_sales
-WHERE sales < 0;
-```
-
-------------------------------------------------------------------------
-
-### Duplicate Detection
-
-``` sql
-SELECT
-    order_id,
-    COUNT(*)
-FROM silver_sales
-GROUP BY order_id
-HAVING COUNT(*) > 1;
-```
-
-------------------------------------------------------------------------
-
-## DuckDB In Gold
-
-### KPI Berekening
-
-``` sql
-SELECT
-    country,
-    SUM(sales)
-FROM silver_sales
-GROUP BY country;
-```
-
-------------------------------------------------------------------------
-
-## Partitionering Per Laag
-
-### Bronze
-
-Vaak:
-
-``` text
-year/month/day
-```
-
-------------------------------------------------------------------------
-
-### Silver
-
-Vaak:
-
-``` text
-year/month
-```
-
-------------------------------------------------------------------------
-
-### Gold
-
-Vaak:
-
-``` text
-business-georiënteerd
-```
-
-zoals:
-
-``` text
-country
-region
-segment
-```
-
-------------------------------------------------------------------------
-
-## Medallion En CDC
-
-### Bronze
-
-CDC-events opslaan.
-
-### Silver
-
-CDC verwerken.
-
-------------------------------------------------------------------------
-
-### Gold
-
-Actuele status of KPI's publiceren.
-
-------------------------------------------------------------------------
-
-### Workflow
-
-```{mermaid}
-flowchart TD
-    A["CDC"] --> B[("Bronze")]
-    B[("Bronze")] --> C[("Silver")]
-    C[("Silver")] --> D[("Gold")]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C,D storage
-
-```
-
-------------------------------------------------------------------------
-
-## Medallion En Incremental Loading
-
-### Combinatie
-
-Nieuwe data:
-
-``` text
-Bronze
-```
-
-------------------------------------------------------------------------
-
-Verwerken:
-
-``` text
-Silver
-```
-
-------------------------------------------------------------------------
-
-Publiceren:
-
-``` text
-Gold
-```
-
-------------------------------------------------------------------------
-
-### Resultaat
-
-Minimale verwerking.
-
-------------------------------------------------------------------------
-
-## Medallion En Machine Learning
-
-### Bronze
-
-Features nog niet bruikbaar.
-
-------------------------------------------------------------------------
-
-### Silver
-
-Potentiële features.
-
-------------------------------------------------------------------------
-
-### Gold
-
-Feature Store datasets.
-
-------------------------------------------------------------------------
-
-## Medallion En Power BI
-
-### Gebruikelijke Situatie
-
-Power BI leest:
-
-``` text
-Gold
-```
-
-------------------------------------------------------------------------
-
-### Waarom Niet Bronze?
-
-Bronze bevat:
-
--   fouten;
--   duplicaten;
--   onvolledige data.
-
-------------------------------------------------------------------------
-
-## Typische Structuur
-
-### Voorbeeld
-
-``` text
-lakehouse/
-
-bronze/
-
-    customers/
-
-    products/
-
-silver/
-
-    customers/
-
-    products/
-
-gold/
-
-    sales_dashboard/
-
-    customer_kpis/
-```
-
-------------------------------------------------------------------------
-
-## Prestatieoverwegingen
-
-### Waarom Medallion Schaalbaar Is
-
-Iedere laag heeft een duidelijke taak.
-
-| Laag   | Doel       |
-|--------|------------|
-| Bronze | opslag     |
-| Silver | kwaliteit  |
-| Gold   | consumptie |
-
-------------------------------------------------------------------------
-
-### Resultaat
-
-Makkelijker:
-
--   schalen;
--   debuggen;
--   beheren.
-
-------------------------------------------------------------------------
-
-## Veelgemaakte Fouten
-
-### Bronze Wijzigen
-
-Bronze moet immutabel blijven.
-
-------------------------------------------------------------------------
-
-### Business Logic In Bronze
-
-Niet doen.
-
-Businesslogica hoort thuis in:
-
-``` text
-Silver of Gold
-```
-
-------------------------------------------------------------------------
-
-### Dashboards Op Silver
-
-Kan werken.
-
-Maar leidt vaak tot: - dubbele definities; - inconsistenties.
-
-------------------------------------------------------------------------
-
-### Geen Gold Layer
-
-Teams bouwen dan hun eigen berekeningen.
-
-------------------------------------------------------------------------
-
-## Wanneer Gebruik Je Medallion?
-
-| Situatie                  | Medallion  |
-|---------------------------|------------|
-| Persoonlijk project       | optioneel  |
-| Team Analytics            | aanbevolen |
-| Data Lake                 | aanbevolen |
-| Lakehouse                 | standaard  |
-| Enterprise Platform       | essentieel |
-| Machine Learning Platform | aanbevolen |
-
-------------------------------------------------------------------------
-
-## Moderne Medallion Stack
-
-### Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("OneLake / ADLS / S3")]
-    B[("Parquet + Delta/Iceberg")]
-    C[("Bronze")]
-    D[("Silver")]
-    E[("Gold")]
-
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-
-    E --> F["DuckDB"]
-    E --> G["Polars"]
-    E --> H[/"Power BI"/]
-
-    classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-    class H io
-
-    classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-    class F,G proc
-
-    classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-    class A,B,C,D,E storage
-
-```
-
-------------------------------------------------------------------------
+- **Bronze als foutloze dataset behandelen.** Bronbehoud betekent niet dat de gegevens al zakelijk betrouwbaar zijn.
+- **Alle businesslogica uitsluitend in Gold plaatsen.** Herbruikbare standaardregels kunnen in Silver thuishoren.
+- **Afgekeurde records stilzwijgend wegfilteren.** Bewaar reden, bronidentiteit en herstelstatus.
+- **De grain niet benoemen.** Een aggregatie verandert de betekenis van een rij.
+- **Gold gelijkstellen aan dashboards of aggregaties.** Gold omvat ook andere zakelijk beheerde producten.
+- **Parquet of een bepaalde engine verplicht stellen.** Formaat en platform volgen uit de vereisten.
+- **De drie lagen als prestatiegarantie presenteren.** Extra stappen kunnen ook kosten toevoegen.
 
 ## Best Practices
 
-::: callout-tip
-Bronze bevat altijd de originele brondata.
-:::
-
-::: callout-tip
-Voer kwaliteitscontroles uit in Silver.
-:::
-
-::: callout-tip
-Plaats businesslogica uitsluitend in Gold.
-:::
-
-::: callout-tip
-Gebruik Parquet als standaard opslagformaat in alle lagen.
-:::
-
-::: callout-tip
-Gebruik CDC en Incremental Loading tussen de lagen.
-:::
-
-::: callout-tip
-Laat dashboards uitsluitend op Gold datasets draaien.
-:::
-
-::: callout-tip
-Maak iedere laag reproduceerbaar vanuit de vorige laag.
+::: {.callout-tip title="Best Practices voor Medallion Architecture"}
+- **Leg per laag de grain, sleutel en kwaliteitsverwachting vast.**
+- **Bewaar bronidentiteit en herkomst** zodat herverwerking mogelijk blijft.
+- **Maak Quality Gates expliciet** en bepaal of afkeur per record of per levering plaatsvindt.
+- **Houd Silver herbruikbaar** en definieer Gold vanuit een concreet gegevensproduct.
+- **Controleer aantallen en zakelijke totalen** bij iedere relevante laagovergang.
+- **Beheer metadata, lineage, toegang en retentie over alle lagen heen.**
+- **Gebruik CDC en Incremental Loading waar nodig**, met veilige herstarts en publicatieafspraken.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Medallion Architecture is een patroon voor het geleidelijk verbeteren van de bruikbaarheid en betrouwbaarheid van gegevens. Bronze bewaart herleidbare broninformatie, Silver dwingt gedeelde kwaliteitsafspraken af en Gold publiceert gegevensproducten voor afgesproken toepassingen. De retailcase liet zien hoe een foutieve orderregel traceerbaar in quarantaine blijft en hoe de geaccepteerde Silver-populatie tot een controleerbaar Gold-overzicht leidt. Het volgende hoofdstuk behandelt *Cloud Storage* als opslagfundament voor zulke architecturen.
 
--   wat de Medallion Architecture is;
--   waarom Bronze, Silver en Gold bestaan;
--   welke verantwoordelijkheden iedere laag heeft;
--   hoe CDC door de lagen stroomt;
--   hoe kwaliteitscontroles worden uitgevoerd;
--   hoe businesslogica wordt gescheiden van ruwe data;
--   hoe DuckDB en Polars binnen een Medallion-architectuur worden gebruikt;
--   waarom vrijwel alle moderne Lakehouses dit patroon volgen.
+## Bronnen
 
-De Medallion Architecture vormt tegenwoordig het meest gebruikte ontwerpprincipe voor Lakehouses omdat het schaalbaarheid, betrouwbaarheid, governance en analytics combineert binnen één consistente architectuur.
-
-In het volgende hoofdstuk behandelen we **Cloud Storage & OneLake**, waarin we Data Lakes op Azure, AWS, Google Cloud en Microsoft Fabric vergelijken.
+- [Azure Databricks: Medallion Lakehouse Architecture](https://learn.microsoft.com/en-us/azure/databricks/lakehouse/medallion)
+- [Microsoft Learn: Data Lake-architectuur](https://learn.microsoft.com/en-us/azure/architecture/data-guide/scenarios/data-lake)
+- [DuckDB: Python API](https://duckdb.org/docs/stable/clients/python/overview)

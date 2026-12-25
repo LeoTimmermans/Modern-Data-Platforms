@@ -1,0 +1,263 @@
+---
+title: "Cloud Storage"
+subtitle: "Objectopslag, beveiliging, kosten en portabiliteit voor moderne dataplatformen"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Waarom Cloud Storage?
+
+De retailer uit de vorige hoofdstukken bewaart ruwe orderleveringen, gevalideerde tabellen en historische bestanden. Zodra meerdere teams deze gegevens gebruiken, ontstaan nieuwe vragen. Waar staan de bestanden? Wie mag ze lezen of verwijderen? Wat gebeurt er bij een storing? En hoe voorkomen we dat een goedkope archiefkeuze later dure of trage herstelacties veroorzaakt?
+
+**Cloud Storage** is meer dan externe schijfruimte. Het is een beheerde opslagvoorziening waarvan de inrichting invloed heeft op betrouwbaarheid, beveiliging, prestaties, kosten en de mogelijkheid om gegevens naar een ander platform te verplaatsen. Dit hoofdstuk concentreert zich op de opslagverantwoordelijkheden. De logische gegevenslagen uit het vorige hoofdstuk blijven daarbij relevant, maar worden hier niet opnieuw uitgewerkt.
+
+## Van lokale opslag naar Object Storage
+
+Bij een lokaal bestandssysteem werken toepassingen met bestanden en directories. Bij **Object Storage** werken toepassingen doorgaans met objecten: een inhoud, een objectnaam en bijbehorende metadata, bereikbaar via een dienstinterface. Objectopslag is geschikt voor uiteenlopende bestanden, waaronder, maar niet uitsluitend CSV, JSON, Parquet, afbeeldingen en logbestanden. Het is geen directe vervanging voor een relationele database of een transactioneel lakehouse-tabelformaat.
+
+Een object kan een lange naam met scheidingstekens bevatten, zoals `orders/2026/02/levering.csv`. Of die scheidingstekens echte directories vormen of slechts onderdeel zijn van een sleutel, hangt af van de opslagdienst en de ingestelde namespace. Daarom mogen we een visuele mappenstructuur niet verwarren met een universeel bestandssysteemcontract.
+
+## Objecten, buckets, containers en namespaces
+
+Een **object** is de afzonderlijk adresseerbare gegevensinhoud. Een **bucket** of **container** groepeert objecten binnen een opslagdienst. Een **namespace** bepaalt hoe objectnamen worden georganiseerd en gevonden. In Azure Blob Storage staan blobs in containers binnen een storage account. In Amazon S3 en Google Cloud Storage worden objecten in buckets opgeslagen. Deze termen zijn verwant, maar niet volledig uitwisselbaar: toegangsbeleid, naamgeving en beschikbare operaties verschillen per dienst.
+
+Bij objectnamen zijn een stabiele conventie en expliciete versies belangrijker dan cosmetische mapnamen. Vermijd het overschrijven van een bronlevering zonder afgesproken versie- of herstelstrategie. Leg ook vast hoe clients omgaan met ontbrekende objecten, herhaalde writes en gelijktijdige wijzigingen.
+
+## Cloud Storage als fundament van een Data Lake
+
+De Data Lake uit hoofdstuk 36 gebruikt opslag voor bronbestanden, afgeleide datasets en metadata. Een lakehouse uit hoofdstuk 37 voegt daar beheerde tabelmetadata en commitsemantiek aan toe. De Medallion Architecture uit hoofdstuk 38 beschrijft vervolgens de logische kwaliteitstransities. **Opslag, tabelbeheer en verwerking zijn dus verschillende verantwoordelijkheden**, ook wanneer één platform ze geïntegreerd aanbiedt.
+
+Een bestand in een `gold/`-pad wordt niet automatisch een betrouwbaar Gold-gegevensproduct. Dat vereist onder meer gevalideerde definities, herkomst en publicatieafspraken. Omgekeerd kunnen verschillende logische lagen in dezelfde objectopslagdienst bestaan, mits autorisatie en lifecycle-beleid goed zijn ingericht.
+
+## Amazon S3, Azure Data Lake Storage en Google Cloud Storage
+
+| Dienst | Basisconcept | Relevante ontwerpvraag |
+|---|---|---|
+| Amazon S3 | Buckets met objecten en metadata | Welke opslagklasse, versie- en toegangsinstellingen passen bij de workload? |
+| Azure Blob Storage / Azure Data Lake Storage | Storage accounts, containers en blobs; Data Lake Storage ondersteunt een hiërarchische namespace | Welke namespace- en autorisatiemogelijkheden zijn nodig? |
+| Google Cloud Storage | Buckets met objecten en metadata | Welke locatie, namespace en toegangsinstellingen passen bij de gegevens? |
+
+Dit is een **conceptuele vergelijking**, geen rangorde op snelheid, prijs of veiligheid. De gekozen regio, opslagklasse, redundantie, API's en configuratie bepalen het werkelijke gedrag. Vergelijk bij een platformkeuze de concrete contracten en actuele documentatie, niet alleen productnamen.
+
+## Microsoft OneLake en de Fabric-opslagarchitectuur
+
+**Microsoft OneLake** is de uniforme logische Data Lake-voorziening binnen Microsoft Fabric. OneLake is gebouwd op Azure Data Lake Storage en organiseert gegevens in onder andere tenants, workspaces en data-items. Het is daarom niet simpelweg een vierde los objectopslagproduct naast S3, Azure Blob Storage en Google Cloud Storage.
+
+OneLake kan verschillende Fabric-workloads via een gedeelde opslagbasis verbinden. Shortcuts kunnen verwijzen naar andere opslaglocaties, maar een verwijzing vervangt niet de noodzaak om toegangsrechten, bronbeschikbaarheid en afhankelijkheden te beheren. Open bestands- en tabelformaten helpen bij uitwisseling, maar een migratie moet ook metadata, beveiliging en toepassingsafhankelijkheden meenemen. Het voorbeeld dient ter architectuurvergelijking, niet als voorkeursadvies.
+
+## Opslag, verwerking en gegevensuitwisseling
+
+Objectopslag bewaart gegevens; query-engines en verwerkingsframeworks lezen of wijzigen ze. Voor een analytische workload zijn daarom ook de afstand tussen compute en opslag, het aantal objectaanvragen, de bestandsgrootte en het gebruikte formaat van belang. Een open formaat zoals Parquet maakt gegevens toegankelijk voor meerdere engines, maar garandeert niet dat alle engines dezelfde tabelmetadata of transactiefuncties ondersteunen.
+
+```{mermaid}
+%%| echo: false
+%%| label: fig-cloud-storage-rollen
+%%| fig-cap: "Objectopslag is het opslagfundament; tabelbeheer, verwerking en governance vervullen afzonderlijke rollen."
+flowchart TB
+    B[/ERP, CRM en bestandsleveringen/] --> I[Inname en integriteitscontrole]
+    I --> O[(Object Storage: bron- en databestanden)]
+    O --> T[(Tabelmetadata en versies)]
+    O --> E[Query- en verwerkingsengines]
+    T --> E
+    E --> A[/Analytics, BI en ML/]
+    G[Toegangsbeleid, catalogus en retentie] -.-> O
+    G -.-> T
+    Q{Publicatiecontrole} -.-> E
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class B,A io
+    class I,E,G process
+    class O,T storage
+    class Q quality
+```
+
+Figuur @fig-cloud-storage-rollen maakt duidelijk dat een objectstore niet zelfstandig de tabeltransacties, query-uitvoering of zakelijke kwaliteitsgaranties levert. De concrete architectuur kan andere componenten of meer lagen bevatten.
+
+## Beveiliging, encryptie en toegangsbeheer
+
+Beveiliging begint bij **minimale toegangsrechten**: geef een verwerkingsproces alleen de rechten die het nodig heeft. Scheid waar mogelijk lezen, schrijven, verwijderen en beheer. Gebruik de identiteit- en autorisatiefuncties van de gekozen dienst en controleer hoe rechten doorwerken bij gedeelde datasets en verwijzingen. Een objectnaam of lokale map is geen toegangscontrole.
+
+Encryptie **tijdens transport** en **bij opslag** beschermt verschillende delen van de gegevensstroom. Sleutelbeheer is een afzonderlijke ontwerpkeuze: wie kan sleutels gebruiken, roteren en intrekken? Leg vast hoe toegang wordt gelogd en hoe incidenten worden onderzocht. Gevoelige gegevens vragen daarnaast om classificatie en passend retentiebeleid.
+
+## Beschikbaarheid, redundantie en herstel
+
+**Duurzaamheid** gaat over het behouden van opgeslagen gegevens; **beschikbaarheid** over het kunnen gebruiken ervan wanneer dat nodig is. Redundantie kan risico's beperken, maar is geen vervanging voor een herstelplan. Een per ongeluk verwijderd of logisch beschadigd object kan immers ook in een gerepliceerde omgeving gevolgen hebben.
+
+Ontwerp daarom expliciet voor versiebehoud, herstelpunten, toegangsherstel en eventueel geografische spreiding. Test herstel met de bestanden en metadata die de toepassing werkelijk nodig heeft. Voor lakehouse-tabellen kan een kopie van alleen de Parquet-bestanden onvoldoende zijn wanneer bijbehorende tabelmetadata ontbreekt.
+
+## Storage Tiers en Lifecycle Management
+
+Opslagklassen of **tiers** kunnen verschillende afwegingen bieden tussen opslagkosten, toegangspatronen en hersteltijd. Actieve gegevens worden vaak anders behandeld dan zelden geraadpleegde archieven. Een lifecycle-beleid beschrijft wanneer objecten naar een andere klasse gaan of mogen worden verwijderd.
+
+Een lagere prijs per opgeslagen gigabyte betekent niet automatisch lagere totale kosten. Herstel, objectaanvragen, minimum-bewaarperioden en verplaatsing kunnen meespelen. Maak beleid daarom afhankelijk van **feitelijke gebruiksbehoeften** en bewaarplichten, niet van een willekeurige leeftijdsgrens.
+
+## Kostenbeheersing en gegevensverplaatsing
+
+Bij het vergelijken van cloudopslag horen ten minste deze kostensoorten in beeld:
+
+- opgeslagen hoeveelheid en opslagklasse;
+- lees-, schrijf- en lijstoperaties;
+- ophalen uit archief en eventuele minimumtermijnen;
+- gegevensoverdracht tussen locaties of naar andere omgevingen;
+- metadata-, monitoring- en beheerkosten.
+
+De exacte tarieven en eenheden verschillen per dienst en regio. In dit hoofdstuk gebruiken we daarom geen gefingeerde prijsvergelijking of benchmark. Een realistische kostenraming vereist werkelijke volumes, toegangspatronen, regio's en actuele tarieven.
+
+## Open standaarden, interoperabiliteit en digitale soevereiniteit
+
+Open bestandsformaten, gedocumenteerde API's en exporteerbare metadata verminderen bepaalde migratiedrempels. Ze maken een oplossing echter niet automatisch leverancieronafhankelijk. Een dataset kan bijvoorbeeld leesbaar zijn in Parquet terwijl het catalogusbeleid, de identiteitstoekenning of de transactionele tabelmetadata lastig te verplaatsen zijn.
+
+**Digitale soevereiniteit** betekent in deze context aantoonbare zeggenschap over locatie, toegang, sleutelbeheer, bewaartermijnen, export en verwijdering. Een architectuurreview moet daarom zowel technische als organisatorische afhankelijkheden onderzoeken. Documenteer welke onderdelen zonder herontwerp kunnen worden verplaatst en welke niet.
+
+## Een reproduceerbare retailcase
+
+We demonstreren de **concepten** objectnaam, bronintegriteit, metadata, versiebehoud en lifecycle-classificatie met lokale bestanden. De code gebruikt alleen de Python-standaardbibliotheek, zodat er geen cloudaccount of externe credentials nodig zijn.
+
+::: {.callout-note title="Fictieve oefendata en aannames"}
+De orderlevering is **handmatig samengestelde fictieve CSV-data** met drie orderregels, waarvan twee bij dezelfde bestelling horen. De grain is één rij per (`order_id`, `line_number`); ID's worden als tekst behandeld om voorloopnullen te behouden. Er zijn twee fictieve versies: de tweede bevat een gecorrigeerd bedrag. De vaste ontvangstdatum en leveringsnamen dienen alleen om versiebeheer en een lifecycle-advies te illustreren. Er is geen toeval of seed. De oefening gebruikt tijdelijke lokale opslag en simuleert geen echte cloud-API, autorisatie, redundantie, opslagklasse of prijsmeting.
+:::
+
+### Objectnamen en onveranderde bronversies
+
+```{python}
+#| label: cloud-storage-bron
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from hashlib import sha256
+import csv
+import io
+import json
+
+# Twee regels delen dezelfde bestelling; de samengestelde sleutel blijft uniek.
+# De tweede levering corrigeert één fictief bedrag, zonder de eerste te overschrijven.
+regels_v1 = [
+    {"order_id": "000501", "line_number": 1, "bedrag_eur": 120},
+    {"order_id": "000501", "line_number": 2, "bedrag_eur": 85},
+    {"order_id": "000502", "line_number": 1, "bedrag_eur": 200},
+]
+regels_v2 = [dict(regel) for regel in regels_v1]
+regels_v2[0]["bedrag_eur"] = 125
+
+def csv_bytes(regels):
+    # Vaste kolomvolgorde en regelafsluiting maken de bytes reproduceerbaar.
+    buffer = io.StringIO(newline="")
+    schrijver = csv.DictWriter(
+        buffer, fieldnames=["order_id", "line_number", "bedrag_eur"],
+        lineterminator="\n"
+    )
+    schrijver.writeheader()
+    schrijver.writerows(regels)
+    return buffer.getvalue().encode("utf-8")
+
+assert len({(r["order_id"], r["line_number"]) for r in regels_v1}) == 3
+assert sum(r["bedrag_eur"] for r in regels_v1) == 405
+assert sum(r["bedrag_eur"] for r in regels_v2) == 410
+```
+
+```{python}
+#| label: cloud-storage-objecten
+# De tijdelijke directory is een didactische vervanger voor een objectstore.
+with TemporaryDirectory(prefix="retail_objecten_") as tijdelijke_map:
+    basis = Path(tijdelijke_map)
+    objectnamen = {
+        "v1": "retail/orders/2026/02/levering-v1.csv",
+        "v2": "retail/orders/2026/02/levering-v2.csv",
+    }
+    metadata = {}
+    for versie, regels in [("v1", regels_v1), ("v2", regels_v2)]:
+        sleutel = objectnamen[versie]
+        pad = basis / sleutel
+        pad.parent.mkdir(parents=True, exist_ok=True)
+        inhoud = csv_bytes(regels)
+        pad.write_bytes(inhoud)
+        metadata[versie] = {
+            "objectnaam": sleutel,
+            "bron": "fictieve_erp_orders",
+            "ontvangstdatum": "2026-02-20",
+            "sha256": sha256(inhoud).hexdigest(),
+            "bytes": len(inhoud),
+            "retentieklasse": "te_beoordelen",
+        }
+
+    # Verifieer beide versies onafhankelijk; een latere correctie wist v1 niet.
+    for versie, eigenschappen in metadata.items():
+        inhoud = (basis / eigenschappen["objectnaam"]).read_bytes()
+        assert sha256(inhoud).hexdigest() == eigenschappen["sha256"]
+    assert metadata["v1"]["sha256"] != metadata["v2"]["sha256"]
+
+    # Een manifest legt de relatie tussen objectnamen en integriteitswaarden vast.
+    manifestpad = basis / "metadata" / "orders-manifest.json"
+    manifestpad.parent.mkdir(parents=True, exist_ok=True)
+    manifestpad.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    teruggelezen = json.loads(manifestpad.read_text(encoding="utf-8"))
+    assert set(teruggelezen) == {"v1", "v2"}
+    print("Objectversies:", len(teruggelezen), "| integriteit: akkoord")
+```
+
+De oefening toont twee objectnamen met verschillende inhoud en een controleerbaar manifest. De hashcontrole kan een onbedoelde bytewijziging signaleren, maar **bewijst niet** dat de opslag beveiligd is of dat het manifest zelf betrouwbaar en onveranderbaar is.
+
+### Lifecycle-beleid als expliciete beslissing
+
+Een lifecycle-regel mag niet blindelings alle oude objecten verwijderen. Eerst moeten bewaarplicht, herstelbehoefte en gebruik worden beoordeeld. Het volgende voorbeeld **classificeert alleen**; het verwijdert of verplaatst niets.
+
+```{python}
+#| label: cloud-storage-lifecycle
+# Deze fictieve beleidsregels zijn geen cloudprijzen of wettelijke bewaartermijnen.
+beleid = {
+    "actieve_levering": "actieve_opslag_beoordelen",
+    "historische_levering": "archiefklasse_beoordelen",
+}
+voorstellen = {
+    "v2": beleid["actieve_levering"],
+    "v1": beleid["historische_levering"],
+}
+assert voorstellen["v1"] == "archiefklasse_beoordelen"
+assert voorstellen["v2"] == "actieve_opslag_beoordelen"
+print("Lifecycle-voorstellen:", voorstellen)
+```
+
+De oudere versie krijgt alleen het advies om archivering te onderzoeken. Of archiveren werkelijk wenselijk is, hangt af van terugleesfrequentie, hersteltijd, kosten en retentie-eisen. De demonstratie doet bewust geen automatische verwijdering.
+
+## Architectuurafwegingen
+
+Een keuze voor cloudopslag begint met het gegevenscontract: welke gegevens, hoeveel versies, welke lezers, welke hersteldoelen en welke wettelijke of organisatorische beperkingen? Daarna volgen regio, namespace, autorisatie, redundantie, opslagklassen en kosten. Beoordeel ook hoe gegevens en metadata later naar een andere dienst kunnen worden overgebracht. Een productvergelijking zonder deze uitgangspunten leidt gemakkelijk tot schijnprecisie.
+
+## Veelgemaakte fouten
+
+- Een objectnaam met `/` aanzien voor een universele fysieke directory.
+- Denken dat objectopslag zelf ACID-transacties voor lakehouse-tabellen garandeert.
+- Redundantie verwarren met back-up of herstel na logische fouten.
+- Alleen opslagkosten vergelijken en objectaanvragen of gegevensverplaatsing vergeten.
+- Bronbestanden overschrijven zonder versie- en herstelafspraken.
+- Een opslagklasse kiezen zonder rekening te houden met terugleestijd en retentie.
+- OneLake behandelen als een identiek alternatief voor een losse objectstore.
+- Een lokale oefening presenteren alsof zij cloudbeveiliging of beschikbaarheid test.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor Cloud Storage"}
+- **Definieer objectnaamgeving en versiebeleid** voordat meerdere pipelines schrijven.
+- **Scheid opslag, tabelbeheer en verwerking** in het architectuurontwerp.
+- **Gebruik minimale toegangsrechten**, passende encryptie en controleerbaar sleutelbeheer.
+- **Test herstel**, inclusief benodigde metadata en niet alleen gegevensbestanden.
+- **Baseer lifecycle-beleid op gebruik, retentie en herstelbehoeften** in plaats van op alleen leeftijd.
+- **Raam totale kosten** met opslag, aanvragen, herstel en gegevensverplaatsing.
+- **Documenteer export- en migratiepaden** om leveranciersafhankelijkheid inzichtelijk te houden.
+:::
+
+## Samenvatting
+
+Cloud Storage vormt het fysieke fundament onder veel moderne dataplatformen, maar de architectuurkwaliteit wordt bepaald door meer dan opslagcapaciteit. Objectnamen, toegangsrechten, integriteit, herstel, lifecycle en portabiliteit moeten samen worden ontworpen. De retailcase liet zien hoe bronversies en metadata traceerbaar kunnen blijven zonder te doen alsof een lokale map een beheerde cloudopslagdienst is. In het volgende hoofdstuk, *Data Quality Pipelines*, verschuift de aandacht naar het systematisch bewaken van de kwaliteit van zulke gegevensstromen.
+
+## Bronnen
+
+- [Amazon S3: introductie](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html)
+- [Amazon S3: opslagklassen](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html)
+- [Azure Blob Storage: introductie](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction)
+- [Google Cloud Storage: objecten](https://docs.cloud.google.com/storage/docs/objects)
+- [Microsoft OneLake: overzicht](https://learn.microsoft.com/en-us/fabric/onelake/onelake-overview)

@@ -1,832 +1,224 @@
 ---
 title: "Change Data Capture (CDC)"
-subtitle: "Wijzigingen verwerken in plaats van volledige datasets"
+subtitle: "Bronwijzigingen betrouwbaar vastleggen en verwerken"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+## Waarom Change Data Capture?
 
-In het vorige hoofdstuk ([Incremental Loading](03.04-incremental-loading.qmd)) hebben we incremental loading behandeld.
+In het vorige hoofdstuk selecteerden we nieuwe en gewijzigde ordertoestanden met een bronversie. Maar hoe weten we dat een bestelling is verwijderd? En hoe reconstrueren we de juiste toestand wanneer dezelfde bestelling meerdere keren wijzigt? **Change Data Capture (CDC)** maakt bronwijzigingen expliciet beschikbaar als gebeurtenissen. Daarmee verschuift de aandacht van het vergelijken van toestanden naar het betrouwbaar verwerken van een wijzigingsgeschiedenis.
 
-De volgende stap in volwassen data-engineeringarchitecturen is:
+CDC is niet automatisch realtime en garandeert niet zonder meer dat een afnemer iedere gebeurtenis precies eenmaal verwerkt. De betrouwbaarheid hangt af van de bron, het transport, de eventmetadata en het commitprotocol bij de afnemer.
 
-```text
-Change Data Capture (CDC)
-```
+## CDC versus Incremental Loading
 
-CDC maakt het mogelijk om wijzigingen direct uit een bronsysteem te registreren.
+*Incremental Loading* beschrijft **hoe** we een doel met een selectie van wijzigingen bijwerken. CDC beschrijft **hoe bronwijzigingen worden waargenomen en beschikbaar gemaakt**. CDC kan dus een invoermechanisme voor Incremental Loading zijn. Een `updated_at`-filter kan nieuwe en gewijzigde rijen detecteren, maar mist zonder aanvullende afspraken doorgaans verwijderingen. Een wijzigingsfeed kan expliciete delete-events bevatten.
 
-In plaats van periodiek te vragen:
+## Hoe CDC wijzigingen vastlegt
 
-```text
-"Wat is er veranderd?"
-```
+Een wijzigingsevent bevat idealiter een stabiele zakelijke sleutel, een bewerkingstype, de relevante nieuwe of oude toestand en metadata voor bron, transactie en volgorde. De precieze structuur verschilt per systeem. Bij een update is de oude rijtoestand niet altijd volledig beschikbaar; dat hangt af van bronconfiguratie en connector. Een consument mag daarom niet aannemen dat `before` altijd alle velden bevat.
 
-registreert CDC:
+## Log-based CDC, triggers en polling
 
-```text
-"Welk record veranderde precies?"
-```
+- **Log-based CDC** leest wijzigingen uit een database-transactielog of een daarvoor beschikbare replicatie-interface. Dit kan de volgorde van brontransacties beschikbaar maken, afhankelijk van het systeem.
+- **Triggers** leggen wijzigingen vast via databaseacties tijdens schrijfbewerkingen. Ze vragen expliciet beheer van het extra schrijfpad.
+- **Polling** vergelijkt periodiek een wijzigingsveld of een snapshot. Dit kan bruikbaar zijn, maar detecteert niet automatisch alle deletes of tussentijdse toestanden.
 
-Hierdoor kunnen systemen:
+De keuze volgt uit toegangsrechten, bronbelasting, volledigheid, beheer en herstelmogelijkheden. Een toolnaam is geen garantie voor deze eigenschappen.
 
-- sneller reageren;
-- minder data verwerken;
-- minder opslag gebruiken;
-- vrijwel realtime dashboards ondersteunen.
+## Inserts, updates en deletes
 
-Moderne data-platformen gebruiken CDC voor:
+Een insert creëert een nieuwe sleutel, een update wijzigt de toestand en een delete verwijdert een bestaande sleutel. Een CDC-consument moet het bewerkingstype interpreteren: alleen de `after`-toestand inlezen zou delete-events kunnen missen. Een snapshot-event is doorgaans een observatie van bestaande toestand en niet hetzelfde als een nieuwe zakelijke insert.
 
-- Data Lakes
-- Lakehouses
-- Event Streaming
-- Replicatie
-- Data Warehouses
+## Events, transacties en wijzigingsvolgorde
 
----
+De volgorde waarin berichten aankomen hoeft niet altijd de zakelijke volgorde te zijn. Daarom onderscheiden we een **bronpositie** (bijvoorbeeld logpositie of eventvolgnummer), een **transactie-identiteit** en een verwerkingstijdstip. Een consumer moet vastleggen welke volgordegarantie de bron werkelijk biedt. Bij meerdere tabellen of partities kunnen aanvullende transactieregels nodig zijn om een consistente toestand te reconstrueren.
 
-## Wat Is CDC?
-
-### Definitie
-
-Change Data Capture registreert:
-
-```text
-INSERTS
-UPDATES
-DELETES
-```
-
-op brondata.
-
----
-
-### Traditionele Benadering
+## CDC-architectuur
 
 ```{mermaid}
-flowchart TD
-    A[("Database")] --> B["Lees volledige tabel"]
-    B["Lees volledige tabel"] --> C["Vergelijk met vorige versie"]
-    C["Vergelijk met vorige versie"] --> D["Zoek verschillen"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
+%%| echo: false
+%%| label: fig-cdc-architectuur
+%%| fig-cap: "CDC van brontransactie naar gecontroleerde doeltoestand, met herstelbare voortgang."
+flowchart TB
+    B[/Brondatabase/] --> L[(Transactielog)]
+    L --> C[CDC-connector]
+    C --> E[(Wijzigingsevents)]
+    E --> V[Valideer sleutel, operatie en volgorde]
+    V --> Q{Quality gate}
+    Q -->|Akkoord| A[Pas insert, update of delete toe]
+    A --> D[(Doeltoestand)]
+    A --> O[Leg verwerkte offset vast]
+    Q -->|Afgekeurd| F[/Foutregistratie en herstel/]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class B io
+    class L,E,D storage
+    class C,V,A,O process
+    class Q quality
+    class F warning
 ```
 
----
+Figuur @fig-cdc-architectuur toont een logisch patroon. De doelmutatie en offsetregistratie moeten in een productieomgeving transactioneel gekoppeld of aantoonbaar herstelbaar zijn. Het diagram betekent niet dat een connector automatisch een precies-eenmaal-garantie biedt.
 
-### CDC Benadering
+## Initial Load en overgang naar CDC
 
-```{mermaid}
-flowchart TD
-    A[("Database")] --> B["Ontvang wijziging"]
-    B["Ontvang wijziging"] --> C["Verwerk wijziging"]
-    C["Verwerk wijziging"] --> D(["Klaar"])
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef startend fill:#dcfce7,stroke:#22c55e,color:#14532d
-class D startend
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
+Een doel begint vaak met een **consistente initiële snapshot**. Vervolgens moeten wijzigingen vanaf een bij die snapshot horende bronpositie worden verwerkt. Zonder zo'n grens kunnen mutaties tijdens de snapshot ontbreken of dubbel binnenkomen. Een correcte implementatie documenteert snapshotconsistentie, het beginpunt van de feed en de overgang naar doorlopende verwerking.
 
+## Idempotentie, offsets en herstel
+
+Een **offset** markeert de verwerkte positie in een wijzigingsstroom. Een herhaalde gebeurtenis mag niet opnieuw een ongewenst effect veroorzaken. Voor de actuele toestand kunnen we per zakelijke sleutel een laatst toegepaste bronpositie bijhouden. Voor auditdoeleinden kan de volledige eventhistorie apart worden bewaard. Bij een fout blijft de laatst succesvol gecommitteerde offset behouden; herverwerking moet veilig zijn.
+
+## Schemawijzigingen en datakwaliteit
+
+CDC-events kunnen veranderen wanneer het bronschema wijzigt. Controleer vereiste velden, sleuteltypen, operaties en eventuele incompatibele wijzigingen voordat de doeltoestand wordt aangepast. Ook een technisch geldig event kan een zakelijke regel schenden. In dit hoofdstuk gebruiken we een minimale quality gate; uitgebreidere kwaliteitsarchitecturen volgen later in Deel III.
+
+## Reproduceerbaar end-to-endvoorbeeld
+
+::: {.callout-note title="Fictieve oefenevents en aannames"}
+De gebeurtenissen hieronder zijn **handmatig samengestelde fictieve CDC-events** voor een retailtabel. De grain van de doeltoestand is één rij per `order_id`. Een oplopende `positie` simuleert de gegarandeerde volgorde van één bronstream; het is geen echte database-LSN. We kiezen één insert, één update, één delete en één tweede insert om alle bewerkingen zichtbaar te maken. Er is geen toeval of seed. De bedragen zijn fictief. Het voorbeeld werkt uitsluitend in geheugen en demonstreert geen echte connector, broker of transactionele commit.
+:::
+
+```{python}
+#| label: cdc-bron
+import pandas as pd
+
+# De snapshot is de uitgangstoestand op de afgesproken bronpositie 10.
+snapshot = pd.DataFrame({
+    "order_id": ["000501", "000502"],
+    "bedrag_eur": [120, 200],
+})
+
+# Elke positie is uniek en stijgend: deze aanname maakt replay controleerbaar.
+# De delete bevat geen nieuw bedrag, omdat de rij uit de actuele toestand verdwijnt.
+events = pd.DataFrame({
+    "positie": [11, 12, 13, 14],
+    "operatie": ["insert", "update", "delete", "insert"],
+    "order_id": ["000503", "000501", "000502", "000504"],
+    "bedrag_eur": [60, 125, None, 85],
+})
+print(events.to_string(index=False))
 ```
 
----
+```{python}
+#| label: cdc-functies
+TOEGESTAAN = {"insert", "update", "delete"}
 
-## Waarom CDC?
+def valideer_events(batch):
+    # Een event moet identificeerbaar en in deze oefening eenduidig geordend zijn.
+    vereist = {"positie", "operatie", "order_id", "bedrag_eur"}
+    if vereist - set(batch.columns):
+        raise ValueError("CDC-event mist vereiste velden")
+    if batch[["positie", "operatie", "order_id"]].isna().any().any():
+        raise ValueError("Ontbrekende eventidentiteit")
+    if batch["positie"].duplicated().any():
+        raise ValueError("Dubbele bronpositie")
+    if not batch["operatie"].isin(TOEGESTAAN).all():
+        raise ValueError("Onbekende CDC-operatie")
+    # Inserts en updates moeten een nieuwe geldige toestand bevatten.
+    actief = batch["operatie"].isin(["insert", "update"])
+    if batch.loc[actief, "bedrag_eur"].isna().any() or (batch.loc[actief, "bedrag_eur"] < 0).any():
+        raise ValueError("Ongeldig bedrag bij insert of update")
 
-### Voorbeeld
-
-Tabel:
-
-```text
-customers
-
-100 miljoen records
+def verwerk_events(toestand, batch, offset):
+    # Werk op een kopie: een afkeuring mag de geaccepteerde toestand niet wijzigen.
+    valideer_events(batch)
+    huidig = toestand.set_index("order_id")["bedrag_eur"].to_dict()
+    nieuwe_offset = offset
+    for event in batch.sort_values("positie").itertuples(index=False):
+        # Replays van reeds gecommitteerde posities zijn zonder extra effect.
+        if event.positie <= offset:
+            continue
+        if event.operatie == "insert":
+            if event.order_id in huidig:
+                raise ValueError("Insert voor bestaande sleutel")
+            huidig[event.order_id] = int(event.bedrag_eur)
+        elif event.operatie == "update":
+            if event.order_id not in huidig:
+                raise ValueError("Update voor onbekende sleutel")
+            huidig[event.order_id] = int(event.bedrag_eur)
+        else:
+            if event.order_id not in huidig:
+                raise ValueError("Delete voor onbekende sleutel")
+            del huidig[event.order_id]
+        nieuwe_offset = int(event.positie)
+    kandidaat = pd.DataFrame(
+        sorted(huidig.items()), columns=["order_id", "bedrag_eur"]
+    )
+    # De functie retourneert een kandidaat plus offset; een echte commit ontbreekt.
+    return kandidaat, nieuwe_offset
 ```
 
-Dagelijkse wijzigingen:
+```{python}
+#| label: cdc-uitvoering
+# Begin bij de bronpositie die bij de consistente snapshot hoort.
+doel = snapshot.copy(deep=True)
+offset = 10
 
-```text
-10.000 inserts
-5.000 updates
-500 deletes
+doel, offset = verwerk_events(doel, events, offset)
+assert offset == 14
+assert doel["order_id"].tolist() == ["000501", "000503", "000504"]
+assert int(doel["bedrag_eur"].sum()) == 270
+
+# Dezelfde events opnieuw aanbieden verandert de geaccepteerde toestand niet.
+herhaling, herhaalde_offset = verwerk_events(doel, events, offset)
+pd.testing.assert_frame_equal(doel, herhaling)
+assert herhaalde_offset == offset
+
+# Een ongeldige operatie wordt afgekeurd zonder de bestaande offset te verhogen.
+fout = pd.DataFrame({
+    "positie": [15], "operatie": ["onbekend"],
+    "order_id": ["000505"], "bedrag_eur": [50],
+})
+vorige = doel.copy(deep=True)
+vorige_offset = offset
+try:
+    verwerk_events(doel, fout, offset)
+except ValueError as melding:
+    print("Afgekeurd:", melding)
+else:
+    raise AssertionError("Ongeldige operatie had moeten falen")
+pd.testing.assert_frame_equal(doel, vorige)
+assert offset == vorige_offset
+print("Doelregels:", len(doel), "offset:", offset)
 ```
 
----
-
-### Full Load
-
-Verwerkt:
-
-```text
-100.000.000 records
-```
-
----
-
-### CDC
-
-Verwerkt:
-
-```text
-15.500 wijzigingen
-```
-
----
-
-### Resultaat
-
-| Aspect | Verbetering |
-|------------|------------|
-| CPU | veel lager |
-| Geheugen | lager |
-| Cloudkosten | lager |
-| Latency | lager |
-| Dataversheid | hoger |
-
----
-
-## CDC Events
-
-### Drie Basistypen
-
-| Event | Betekenis |
-|---------|---------|
-| INSERT | nieuw record |
-| UPDATE | gewijzigd record |
-| DELETE | verwijderd record |
-
----
-
-### INSERT
-
-#### Oude Situatie
-
-```text
-geen record
-```
-
----
-
-#### Nieuwe Situatie
-
-```text
-customer_id = 1001
-```
-
----
-
-#### CDC Event
-
-```json
-{
-  "op": "I",
-  "customer_id": 1001
-}
-```
-
----
-
-## UPDATE
-
-### Situatie
-
-#### Voor
-
-```text
-sales = 100
-```
-
----
-
-#### Na
-
-```text
-sales = 150
-```
-
----
-
-#### CDC Event
-
-```json
-{
-  "op": "U",
-  "old": 100,
-  "new": 150
-}
-```
-
----
-
-## DELETE
-
-### Situatie
-
-Record wordt verwijderd.
-
----
-
-#### CDC Event
-
-```json
-{
-  "op": "D",
-  "customer_id": 1001
-}
-```
-
----
-
-## CDC Architectuur
-
-### Traditioneel
-
-```{mermaid}
-flowchart TD
-    A[("Database")] --> B["Dagelijkse ETL"]
-    B["Dagelijkse ETL"] --> C[("Warehouse")]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,C storage
-
-```
-
----
-
-### CDC
-
-```{mermaid}
-flowchart TD
-    A[("Database")] --> B["CDC"]
-    B["CDC"] --> C["Streaming"]
-    C["Streaming"] --> D[("Lakehouse")]
-    D[("Lakehouse")] --> E["Analytics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,D storage
-
-```
-
----
-
-## Log-Based CDC
-
-### Meest Gebruikte Methode
-
-Moderne databases houden transactielogs bij.
-
-Voorbeelden:
-
-| Database | Log |
-|------------|------------|
-| SQL Server | Transaction Log |
-| PostgreSQL | WAL |
-| Oracle | Redo Log |
-| MySQL | Binlog |
-
----
-
-### Werking
-
-```{mermaid}
-flowchart TD
-    A["UPDATE customer"] --> B[("Database Log")]
-    B[("Database Log")] --> C["CDC Engine"]
-    C["CDC Engine"] --> D["Pipeline"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-
-```
-
----
-
-## Trigger-Based CDC
-
-### Alternatief
-
-Database triggers schrijven wijzigingen weg.
-
-#### Voorbeeld
-
-```sql
-CREATE TRIGGER
-AFTER UPDATE
-ON customers
-```
-
----
-
-### Nadelen
-
-| Aspect | Trigger |
-|-----------|-----------|
-| Eenvoud | ✅ |
-| Schaalbaarheid | ❌ |
-| Performance Impact | hoger |
-
----
-
-## Timestamp Versus CDC
-
-### Vergelijking
-
-| Eigenschap | Timestamp | CDC |
-|------------|------------|------------|
-| Inserts | ✅ | ✅ |
-| Updates | ✅ | ✅ |
-| Deletes | ❌ | ✅ |
-| Realtime | beperkt | ✅ |
-| Complexiteit | laag | hoger |
-
----
-
-### Wanneer Timestamp Voldoende Is
-
-Bijvoorbeeld:
-
-```text
-Dagelijkse verkoopdata
-```
-
----
-
-### Wanneer CDC Nodig Is
-
-Bijvoorbeeld:
-
-```text
-Realtime klantmutaties
-```
-
----
-
-## CDC In Data Lakes
-
-### Zonder CDC
-
-```{mermaid}
-flowchart TD
-    A[/"Bron"/] --> B["Full Load"]
-    B["Full Load"] --> C[("Parquet")]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class C storage
-
-```
-
----
-
-### Met CDC
-
-```{mermaid}
-flowchart TD
-    A[/"Bron"/] --> B["CDC"]
-    B["CDC"] --> C[("Parquet Delta")]
-    C[("Parquet Delta")] --> D[("Lakehouse")]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class C,D storage
-
-```
-
----
-
-## CDC In Medallion Architectures
-
-### Bronze
-
-Ontvangt ruwe wijzigingen.
-
----
-
-#### Voorbeeld
-
-```text
-INSERT
-UPDATE
-DELETE
-```
-
-ongewijzigd opgeslagen.
-
----
-
-### Silver
-
-Verwerkt wijzigingen.
-
----
-
-### Gold
-
-Bevat actuele businessdata.
-
----
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
----
-
-## Upserts
-
-### Waarom?
-
-CDC levert vaak updates.
-
----
-
-#### Bestaand Record
-
-```text
-customer_id=100
-
-sales=100
-```
-
----
-
-#### Nieuwe CDC Event
-
-```text
-customer_id=100
-
-sales=150
-```
-
----
-
-### Gewenst Resultaat
-
-```text
-sales=150
-```
-
----
-
-## SQL MERGE
-
-### Standaardpatroon
-
-```sql
-MERGE INTO target
-USING source
-
-ON target.id = source.id
-
-WHEN MATCHED
-THEN UPDATE
-
-WHEN NOT MATCHED
-THEN INSERT
-```
-
----
-
-### Gebruik
-
-Veel toegepast in:
-
-- Snowflake
-- SQL Server
-- Databricks
-- Fabric
-- DuckDB workflows
-
----
-
-## CDC Met DuckDB
-
-### Nieuwe Records
-
-```sql
-SELECT *
-FROM bronze_sales
-WHERE operation = 'I';
-```
-
----
-
-### Updates
-
-```sql
-SELECT *
-FROM bronze_sales
-WHERE operation = 'U';
-```
-
----
-
-### Deletes
-
-```sql
-SELECT *
-FROM bronze_sales
-WHERE operation = 'D';
-```
-
----
-
-## CDC Met Polars
-
-### CDC Bestand Inlezen
-
-```python
-cdc = pl.scan_parquet(
-    "cdc_events.parquet"
-)
-```
-
----
-
-### Alleen Inserts
-
-```python
-cdc.filter(
-    pl.col("operation") == "I"
-)
-```
-
----
-
-### Alleen Updates
-
-```python
-cdc.filter(
-    pl.col("operation") == "U"
-)
-```
-
----
-
-## Soft Deletes
-
-### Alternatief Voor Verwijderen
-
-In plaats van:
-
-```text
-record verwijderen
-```
-
-wordt:
-
-```text
-is_deleted = true
-```
-
-opgeslagen.
-
----
-
-### Voordelen
-
-- historie behouden;
-- audits mogelijk;
-- herstel mogelijk.
-
----
-
-## Slowly Changing Dimensions
-
-### Relatie Met CDC
-
-CDC vertelt:
-
-```text
-wat veranderde
-```
-
----
-
-SCD beschrijft:
-
-```text
-hoe historie wordt bewaard
-```
-
----
-
-### SCD Type 1
-
-Oude waarde overschrijven.
-
----
-
-### SCD Type 2
-
-Historie bewaren.
-
-#### Voorbeeld
-
-| customer | country | valid_from | valid_to |
-|-----------|-----------|-----------|-----------|
-| Jan | NL | 2025 | 2026 |
-| Jan | BE | 2026 | null |
-
----
-
-## CDC En Event Streaming
-
-### Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("Database")] --> B["CDC"]
-    B["CDC"] --> C[("Kafka")]
-    C[("Kafka")] --> D["Consumers"]
-    D["Consumers"] --> E[("Lakehouse")]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,C,E storage
-
-```
-
----
-
-### Voordelen
-
-- realtime verwerking;
-- schaalbaar;
-- losgekoppelde systemen.
-
----
-
-## CDC En Lakehouses
-
-### Moderne Architectuur
-
-```{mermaid}
-flowchart TD
-    A["Operational DB"] --> B["CDC"]
-    B["CDC"] --> C[("Bronze")]
-    C[("Bronze")] --> D[("Silver")]
-    D[("Silver")] --> E[("Gold")]
-    E[("Gold")] --> F[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class F io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class C,D,E storage
-
-```
-
----
-
-## Prestatievergelijking
-
-### Wijzigingen Verwerken
-
-| Methode | Full Load | Incremental | CDC |
-|------------|------------|------------|------------|
-| Inserts | ✅ | ✅ | ✅ |
-| Updates | ✅ | ✅ | ✅ |
-| Deletes | ❌ | ❌ | ✅ |
-| Realtime | ❌ | ❌ | ✅ |
-| Schaalbaarheid | beperkt | goed | uitstekend |
-
----
-
-## Moderne CDC Stack
-
-### Rollen
-
-| Component | Verantwoordelijkheid |
-|------------|------------|
-| Database Logs | wijzigingen registreren |
-| CDC Engine | wijzigingen uitlezen |
-| Kafka/Event Hub | transport |
-| Parquet | opslag |
-| DuckDB | analytics |
-| Polars | transformaties |
-
----
-
-## Veelgemaakte Fouten
-
-### CDC Verwarren Met Backups
-
-CDC is:
-
-```text
-geen backup
-```
-
-CDC registreert veranderingen.
-
----
-
-### Deletes Vergeten
-
-Veel implementaties verwerken:
-
-```text
-INSERT
-UPDATE
-```
-
-maar vergeten:
-
-```text
-DELETE
-```
-
----
-
-### CDC Zonder Historie
-
-Daardoor gaan audits verloren.
-
----
-
-### Full Loads Blijven Draaien
-
-Ondanks beschikbare CDC-functionaliteit.
-
----
+Na de gebeurtenissen blijven drie orders over, met samen **270 fictieve euro**. De update vervangt de oude waarde, de delete verwijdert de betreffende order en een herhaalde verwerking heeft geen extra effect. Deze demonstratie veronderstelt één volledig geordende eventstream. Zij simuleert geen netwerkfouten, transacties over meerdere tabellen of een crash tussen doelcommit en offsetcommit.
+
+## Veelgemaakte fouten
+
+- Een wijzigingsfeed als automatisch precies-eenmaal-verwerkt beschouwen.
+- Alleen `after` lezen en delete-events vergeten.
+- Een snapshot nemen zonder een bijbehorende CDC-startpositie.
+- Verwerkingstijd verwarren met bronvolgorde.
+- Offset verhogen voordat de doeltoestand veilig is vastgelegd.
+- Aannemen dat oude rijwaarden altijd volledig beschikbaar zijn.
+- Schemawijzigingen zonder compatibiliteitscontrole doorlaten.
 
 ## Best Practices
 
-::: {.callout-tip}
-
-Gebruik CDC voor datasets die regelmatig wijzigen.
-
+::: {.callout-tip title="Best Practices voor CDC"}
+- **Leg sleutel, operatie, bronpositie en transactiesemantiek vast** in het eventcontract.
+- **Koppel de initiële snapshot aan een reproduceerbare startpositie** van de feed.
+- **Maak verwerking idempotent** en test replay en foutscenario's.
+- **Verwerk deletes expliciet** en onderscheid snapshot-events van mutaties.
+- **Commit doeltoestand en offset samen of herstelbaar** volgens de doeltechnologie.
+- **Controleer schemawijzigingen en eventvolledigheid** voordat gegevens worden gepubliceerd.
 :::
-
-::: {.callout-tip}
-
-Bewaar ruwe CDC-events altijd in Bronze.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik MERGE- of UPSERT-logica in Silver.
-
-:::
-
-::: {.callout-tip}
-
-Overweeg soft deletes voor auditdoeleinden.
-
-:::
-
-::: {.callout-tip}
-
-Combineer CDC met SCD Type 2 wanneer historische analyses belangrijk zijn.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik CDC als basis voor realtime dashboards en data-producten.
-
-:::
-
-## Wanneer Gebruik Je CDC?
-
-| Situatie | CDC |
-|------------|------------|
-| Dagelijkse batch | optioneel |
-| Grote operationele databases | ✅ |
-| Realtime analytics | ✅ |
-| Lakehouse | ✅ |
-| Event streaming | ✅ |
-| Audit requirements | ✅ |
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+CDC maakt bronwijzigingen expliciet beschikbaar, terwijl Incremental Loading bepaalt hoe een doel die wijzigingen verwerkt. Een betrouwbare CDC-keten vraagt een consistente starttoestand, eventvolgorde, sleutels, delete-semantiek, replay en veilige offsetregistratie. De retailcase demonstreerde die logica in geheugen; een productieconnector en transactionele opslag vallen buiten dit voorbeeld.
 
-- wat Change Data Capture is;
-- waarom CDC bestaat;
-- hoe inserts, updates en deletes worden verwerkt;
-- hoe log-based CDC werkt;
-- hoe CDC verschilt van incremental loading;
-- hoe CDC samenwerkt met Lakehouses;
-- hoe UPSERT- en MERGE-processen werken;
-- hoe SCD's aansluiten op CDC;
-- hoe realtime data-platformen worden gebouwd.
+## Bronnen
 
-CDC vormt tegenwoordig één van de belangrijkste bouwstenen van moderne data-engineeringarchitecturen omdat het efficiënte, schaalbare en bijna realtime dataverwerking mogelijk maakt.
+- [Debezium: structuur van wijzigingsevents](https://debezium.io/documentation/reference/stable/transformations/event-changes.html)
+- [PostgreSQL: Logical Decoding Concepts](https://www.postgresql.org/docs/current/logicaldecoding-explanation.html)
+- [PostgreSQL: Logical Replication](https://www.postgresql.org/docs/16/logical-replication.html)

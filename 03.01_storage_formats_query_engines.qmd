@@ -1,0 +1,314 @@
+---
+title: "Storage Formats & Query Engines"
+subtitle: "Opslagkeuzes en verwerkingstechnologieën in betrouwbare gegevensstromen"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Van een bestand naar een gegevensvoorziening
+
+Een retailer ontvangt dagelijks orderregels als CSV-bestand. Een analist kan dat bestand in Pandas openen, maar een beheerde gegevensstroom moet meer vragen beantwoorden: welke kolommen en typen verwachten we, hoe worden ontbrekende waarden geïnterpreteerd, welke verwerkingstool leest het bestand, en hoe maken we de resultaten toegankelijk voor andere gebruikers? Een bestand, een tabel en een query-engine vervullen daarbij verschillende verantwoordelijkheden.
+
+Deel I heeft de principes achter row- en columnar storage, Arrow en queryoptimalisatie behandeld. Deel II heeft laten zien hoe Pandas, Polars en DuckDB gegevens bewerken. Hier verbinden we die kennis tot **architectuurkeuzes voor opslag, uitwisseling en verwerking**. We herhalen de interne werking van columnar storage of de lazy API niet.
+
+## Opslagformaten en query-engines: verschillende verantwoordelijkheden
+
+Een **bestandsformaat** beschrijft hoe gegevens in een bestand worden vastgelegd. Een **query-engine** leest en verwerkt gegevens volgens een query of bewerkingsplan. Een **DataFrame-bibliotheek** biedt een programmeerinterface voor tabulaire bewerkingen. Een **tabellaag** kan daarboven afspraken vastleggen over welke bestanden samen een tabel vormen, welke versie geldig is en hoe wijzigingen worden beheerd.
+
+| Component | Primaire verantwoordelijkheid | Voorbeelden |
+|---|---|---|
+| Bestandsformaat | Gegevens vastleggen en uitwisselen | CSV, Parquet |
+| Verwerkingsinterface | Gegevens selecteren en transformeren | Pandas, Polars |
+| Query-engine | Queries plannen en uitvoeren | DuckDB |
+| Tabellaag | Samenhang en beheer van bestanden als tabel | Delta Lake, Apache Iceberg |
+| Orkestratie | Afhankelijkheden en uitvoeringsmomenten beheren | Airflow, Prefect |
+
+```{mermaid}
+%%| echo: false
+%%| label: fig-storage-query-architecture
+%%| fig-cap: "Architectuur van gegevensbronnen, opslagformaten, verwerkingstechnologieën en gegevensproducten."
+%%| fig-width: 10
+
+flowchart TB
+
+    %% Gegevensbronnen
+    subgraph BRON["Gegevensbronnen"]
+        direction LR
+        ERP[/ERP en CRM/]
+        API[/API's/]
+        FILES[/CSV-aanleveringen/]
+    end
+
+    %% Opslag en tabelbeheer
+    subgraph OPSLAG["Opslag en tabelbeheer"]
+        direction LR
+        CSV[("CSV")]
+        PARQUET[("Parquet")]
+        TABLE[("Optionele tabellaag<br/>Delta Lake / Iceberg")]
+    end
+
+    %% Query- en DataFrame-verwerking
+    subgraph VERWERKING["Query- en DataFrame-verwerking"]
+        direction LR
+        DUCKDB["DuckDB<br/>SQL-query's"]
+        POLARS["Polars<br/>DataFrame-expressies"]
+        PANDAS["Pandas<br/>DataFrame-bewerkingen"]
+    end
+
+    %% Kwaliteitscontrole
+    QUALITY{"Schema- en<br/>datakwaliteitscontrole"}
+
+    %% Gegevensproducten
+    subgraph OUTPUT["Gegevensproducten"]
+        direction LR
+        DATASETS[/Gevalideerde datasets/]
+        ANALYTICS[/Analytics en BI/]
+        ML[/Machine Learning/]
+    end
+
+    %% Bronnen naar opslag
+    ERP --> CSV
+    API --> CSV
+    FILES --> CSV
+
+    %% Optionele conversie en tabelbeheer
+    CSV --> PARQUET
+    PARQUET -.-> TABLE
+
+    %% Rechtstreekse verwerking van CSV
+    CSV --> DUCKDB
+    CSV --> POLARS
+    CSV --> PANDAS
+
+    %% Verwerking van Parquet
+    PARQUET --> DUCKDB
+    PARQUET --> POLARS
+    PARQUET --> PANDAS
+
+    %% Optionele toegang via tabellaag
+    TABLE -.-> DUCKDB
+    TABLE -.-> POLARS
+
+    %% Verwerking naar kwaliteitscontrole
+    DUCKDB --> QUALITY
+    POLARS --> QUALITY
+    PANDAS --> QUALITY
+
+    %% Gecontroleerde gegevensproducten
+    QUALITY --> DATASETS
+    DATASETS --> ANALYTICS
+    DATASETS --> ML
+
+    %% Redactionele kleurconventies
+    classDef source fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef output fill:#ffedd5,stroke:#c2410c,color:#431407
+
+    %% Kleuren toewijzen
+    class ERP,API,FILES source
+    class CSV,PARQUET,TABLE storage
+    class DUCKDB,POLARS,PANDAS process
+    class QUALITY quality
+    class DATASETS,ANALYTICS,ML output
+
+    %% Subgraphs neutraal houden
+    style BRON fill:#ffffff,stroke:#cbd5e1
+    style OPSLAG fill:#ffffff,stroke:#cbd5e1
+    style VERWERKING fill:#ffffff,stroke:#cbd5e1
+    style OUTPUT fill:#ffffff,stroke:#cbd5e1
+```
+Figuur @fig-storage-query-architecture laat zien hoe gegevensbronnen, opslagformaten en verwerkingstechnologieën samenkomen in een gegevensstroom. De verschillende componenten hebben eigen verantwoordelijkheden, maar kunnen op meerdere manieren worden gecombineerd. De keuze voor een specifieke combinatie hangt af van de workload en de eisen aan betrouwbaarheid, interoperabiliteit en beheer.  
+
+Dit zijn **rollen**, geen volledig gescheiden productcategorieën. Polars heeft bijvoorbeeld ook een query-optimizer en DuckDB kan rechtstreeks bestanden lezen en schrijven. De relevante ontwerpvraag is welke verantwoordelijkheid waar wordt belegd, niet of één tool in precies één categorie past.
+
+## CSV en Parquet als gegevensformaten
+
+**CSV** is een eenvoudig tekstformaat dat geschikt kan zijn voor gegevensuitwisseling en bronaanleveringen. Een CSV-bestand legt echter niet vanzelf alle datatypeafspraken vast: een order-ID met voorloopnullen moet bijvoorbeeld als tekst worden geïnterpreteerd. Ook delimiter, tekstcodering, decimaalteken en de representatie van nullwaarden horen bij het broncontract.
+
+**Parquet** is een open, kolomgeoriënteerd bestandsformaat met ondersteuning voor getypeerde gegevens, encoding en compressie. Dat maakt het bruikbaar voor analytische opslag en uitwisseling tussen verschillende engines. De eigenschappen van het formaat garanderen op zichzelf geen bepaalde queryprestatie of volledige compatibiliteit tussen alle implementaties.
+
+| Afweging | CSV | Parquet |
+|---|---|---|
+| Inspecteerbaarheid | Direct als tekst te bekijken | Vereist een geschikte lezer |
+| Typen | Externe afspraken en parsing nodig | Getypeerd schema in het bestand |
+| Gebruik | Uitwisseling en bronaanlevering | Analytische opslag en verwerking |
+| Wijzigingen | Bestand vervangen of aanvullende afspraken | Bestand vervangen of aanvullende tabellaag |
+
+### Eén bron, twee representaties
+
+We gebruiken een kleine, zelfstandige retailcase om te laten zien dat dezelfde logische orderregels in verschillende bestandsformaten kunnen worden vastgelegd. Het voorbeeld demonstreert **correctheid en schema-afspraken**, niet snelheid of compressiewinst.
+
+::: {.callout-note title="Over de oefendata"}
+De vijf orderregels zijn handmatig samengestelde **fictieve gegevens**. De grain is één rij per orderregel, geïdentificeerd door (`order_id`, `line_number`). Eén bestelling heeft twee regels, één bedrag ontbreekt en de order-ID's bevatten voorloopnullen. Deze patronen zijn bewust gekozen om schema, nullwaarden en sleutelbehoud te controleren. Er is geen toeval of seed; de bedragen zijn geen echte omzetwaarnemingen. De code gebruikt tijdelijke bestanden die na afloop worden verwijderd.
+:::
+
+```{python}
+#| label: storage-bron
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import pandas as pd
+import polars as pl
+import duckdb
+
+bron = {
+    "order_id": ["000501", "000501", "000502", "000503", "000504"],
+    "line_number": [1, 2, 1, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003", "1002"],
+    "kanaal": ["web", "web", "winkel", "web", "partner"],
+    "bedrag_eur": [120, 85, 200, None, 60],
+}
+regels_pd = pd.DataFrame(bron).astype({
+    "order_id": "string", "customer_id": "string",
+    "kanaal": "string", "bedrag_eur": "Int64"
+})
+sleutel = ["order_id", "line_number"]
+assert not regels_pd.duplicated(sleutel).any()
+
+werkmap = TemporaryDirectory(prefix="storage_retail_")
+csv_pad = Path(werkmap.name) / "orderregels.csv"
+parquet_pad = Path(werkmap.name) / "orderregels.parquet"
+regels_pd.to_csv(csv_pad, index=False)
+regels_pd.to_parquet(parquet_pad, index=False)
+print(regels_pd.to_string(index=False))
+```
+
+Voor de Parquet-uitvoer vanuit Pandas is een geschikte engine nodig, bijvoorbeeld `pyarrow`. Het tijdelijke pad voorkomt dat het renderen projectbestanden overschrijft.
+
+```{python}
+#| label: storage-inlezen
+# Leg bij CSV expliciet vast welke velden tekst en welke numeriek zijn.
+csv_pd = pd.read_csv(csv_pad, dtype={
+    "order_id": "string", "line_number": "int64",
+    "customer_id": "string", "kanaal": "string", "bedrag_eur": "Int64"
+})
+parquet_pd = pd.read_parquet(parquet_pad)
+assert csv_pd["order_id"].tolist() == regels_pd["order_id"].tolist()
+assert parquet_pd["order_id"].tolist() == regels_pd["order_id"].tolist()
+assert int(csv_pd["bedrag_eur"].isna().sum()) == 1
+assert int(parquet_pd["bedrag_eur"].isna().sum()) == 1
+assert not parquet_pd.duplicated(sleutel).any()
+```
+
+De controle bevestigt de relevante eigenschappen van deze oefendata. In een productieomgeving hoort het schema bij het datacontract en moeten ook onverwachte kolommen, waarden en wijzigingen worden beoordeeld.
+
+## Bestandsformaten en tabelbeheer
+
+Een verzameling Parquet-bestanden is niet automatisch een beheerde tabel. Wanneer een order wordt gecorrigeerd, moeten gebruikers weten welke bestanden en versies samen het geldige resultaat vormen. Een tabellaag kan hiervoor metadata en transactieregels bieden. De precieze mogelijkheden verschillen per technologie en implementatie.
+
+Dat onderscheid is belangrijk bij incrementele verwerking en Change Data Capture (CDC). Een bestand is een fysieke representatie; de zakelijke tabel is een logische verzameling records met afgesproken sleutels, definities en wijzigingsregels. In latere hoofdstukken behandelen we de operationele inrichting van data lakes, lakehouses en tabellagen uitgebreider.
+
+## DuckDB, Polars en Pandas in gegevensstromen
+
+Dezelfde zakelijke vraag kan in verschillende uitvoeringsvormen worden gesteld. We selecteren weborderregels met een bekend bedrag en berekenen hun som. De toolkeuze verandert de definitie van de KPI niet.
+
+```{python}
+#| label: storage-engines
+# Pandas: gegevens zijn al in een DataFrame beschikbaar.
+web_pd = regels_pd.loc[regels_pd["kanaal"].eq("web") & regels_pd["bedrag_eur"].notna()]
+som_pd = int(web_pd["bedrag_eur"].sum())
+
+# Polars: beschrijf de verwerking vanaf de Parquet-bron.
+web_pl = (
+    pl.scan_parquet(parquet_pad)
+    .filter((pl.col("kanaal") == "web") & pl.col("bedrag_eur").is_not_null())
+    .select(pl.col("bedrag_eur").sum().alias("som_bekend"))
+    .collect()
+)
+
+# DuckDB: formuleer dezelfde selectie als SQL.
+con = duckdb.connect(database=":memory:")
+web_sql = con.execute("""
+    SELECT SUM(bedrag_eur) AS som_bekend
+    FROM read_parquet(?)
+    WHERE kanaal = 'web' AND bedrag_eur IS NOT NULL
+""", [str(parquet_pad)]).fetchone()[0]
+
+assert som_pd == 205
+assert int(web_pl["som_bekend"][0]) == som_pd
+assert int(web_sql) == som_pd
+con.close()
+print("Gecontroleerde som van bekende weborderregels:", som_pd)
+```
+
+De uitkomst is hier een **aggregatie over orderregels**, niet het aantal unieke bestellingen. Voor het kiezen van een engine tellen onder meer het programmeermodel, het brontype, de integratie met andere systemen en de operationele eisen. Dit voorbeeld bewijst geen prestatieverschil.
+
+### Pushdown als eigenschap van een verwerkingstraject
+
+Bij analytische bestandslezers kunnen **projection pushdown** (alleen benodigde kolommen) en **predicate pushdown** (filters zo vroeg mogelijk) de verwerking beïnvloeden. We hebben de mechanismen in Deel II behandeld. In een Data Engineering-ontwerp is vooral van belang of de gekozen combinatie van bronformaat en engine deze optimalisaties kan benutten en of dat zichtbaar is in een queryplan.
+
+```{python}
+#| label: storage-plan
+plan = (
+    pl.scan_parquet(parquet_pad)
+    .filter(pl.col("kanaal") == "web")
+    .select("order_id", "line_number")
+)
+print(plan.explain())
+assert plan.collect().height == 3
+```
+
+De precieze tekst van `explain()` is versieafhankelijk. Het plan dient hier als **inspectiemiddel**, niet als benchmark of contract waarop we exacte tekstvergelijkingen baseren.
+
+## Architectuurkeuzes voor verschillende workloads
+
+Een keuze voor een formaat of engine is pas zinvol in de context van een gegevensstroom. Bij een externe bronaanlevering kan CSV een praktische interface zijn, mits het schema en de kwaliteitsregels expliciet zijn. Voor herhaalde analytische scans kan Parquet passend zijn. Bij veel wijzigingen of meerdere gelijktijdige schrijvers kan aanvullend tabelbeheer nodig zijn.
+
+| Situatie | Te beoordelen keuze | Belangrijkste risico |
+|---|---|---|
+| CSV-aanlevering van leverancier | Parsing en datacontract | Stilzwijgende typewijzigingen |
+| Analytische bestanden | Parquet en leespatroon | Onjuiste aannames over performance |
+| Lokale SQL-transformaties | DuckDB en bronkoppeling | Onduidelijke schema- en nullsemantiek |
+| Python-transformaties | Pandas of Polars | Onbedoelde materialisatie of grainwijziging |
+| Wijzigende datasets | Tabellaag en wijzigingsstrategie | Onduidelijke geldige versie |
+
+Partitionering kan helpen gegevens logisch of fysiek te organiseren, maar een partitioneringsstrategie hoort bij het verwachte lees- en schrijfpatroon. Data lakes en lakehouses zijn bredere architectuurkeuzes, geen synoniemen voor Parquet. Die onderwerpen krijgen verderop in Deel III hun eigen uitwerking.
+
+Een duurzame architectuur gebruikt waar passend open formaten en goed gedocumenteerde interfaces. Dat ondersteunt uitwisselbaarheid, maar **portabiliteit moet worden getest**: verschillende engines kunnen uiteenlopende defaults, datatypeondersteuning en nullgedrag hebben.
+
+```{python}
+#| label: storage-opruimen
+#| include: false
+
+# Opruimen van de oefenbestanden
+assert csv_pad.exists() and parquet_pad.exists()
+werkmap.cleanup()
+assert not csv_pad.exists() and not parquet_pad.exists()
+```
+
+## Veelgemaakte fouten
+
+- **Een bestandsformaat verwarren met een tabelbeheerlaag.** Parquet alleen legt geen volledige wijzigings- en transactiesemantiek vast.
+- **CSV zonder expliciete schema-afspraken inlezen.** Voorloopnullen en nullwaarden kunnen anders worden geïnterpreteerd dan bedoeld.
+- **Eén tool als verplichte moderne stack presenteren.** Kies technologie op basis van de vereisten van de gegevensstroom.
+- **Een geoptimaliseerd queryplan gelijkstellen aan gemeten snelheid.** Planinspectie en benchmarking beantwoorden andere vragen.
+- **De grain vergeten bij aggregaties of joins.** Definieer vooraf welke observationele eenheid het resultaat heeft.
+- **Parquet als universeel geschikt opslagformaat behandelen.** Het juiste formaat hangt af van bron, mutaties en gebruik.
+
+## Best Practices
+
+::: {.callout-tip title="Best Practices voor opslag- en enginekeuze"}
+- **Definieer eerst het datacontract:** grain, sleutels, typen, nullwaarden en wijzigingsregels.
+- **Scheid fysieke bestanden van logische tabellen** en leg vast wie versies beheert.
+- **Kies formaten en engines op basis van de workload**, niet op basis van algemene ranglijsten.
+- **Gebruik open formaten en expliciete interfaces** waar interoperabiliteit belangrijk is.
+- **Vergelijk resultaten tussen engines** op sleutelbehoud, aantallen en zakelijke betekenis.
+- **Beoordeel prestaties pas met reproduceerbare metingen** in Deel V.
+:::
+
+## Samenvatting
+
+Opslagformaten en query-engines zijn verschillende onderdelen van dezelfde gegevensvoorziening. CSV kan bruikbaar zijn voor aanlevering, Parquet voor analytische opslag, en Pandas, Polars en DuckDB bieden verschillende manieren om gegevens te verwerken. Geen van deze keuzes garandeert op zichzelf betrouwbaarheid. Daarvoor zijn schema-afspraken, geldige sleutels, gecontroleerde wijzigingen en herleidbare resultaten nodig.
+
+In het volgende hoofdstuk, **Apache Arrow Fundamentals**, bekijken we de rol van Arrow bij gegevensuitwisseling tussen verwerkingstechnologieën. De fundamentele geheugenrepresentatie is al in Deel I behandeld; hier staat de praktische betekenis voor Data Engineering centraal.
+
+## Bronnen
+
+- [Apache Parquet: Overview](https://parquet.apache.org/docs/overview/)
+- [Polars: Lazy optimizations](https://docs.pola.rs/user-guide/lazy/optimizations/)
+- [Polars: Query plan](https://docs.pola.rs/user-guide/lazy/query-plan/)
+- [DuckDB: Parquet overview](https://duckdb.org/docs/stable/data/parquet/overview.html)

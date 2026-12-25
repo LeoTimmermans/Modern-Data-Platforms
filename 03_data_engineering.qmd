@@ -1,489 +1,66 @@
 ---
-title: "Inleiding tot Deel III – Modern Data Engineering"
-subtitle: "Van losse datasets naar betrouwbare, schaalbare data-platformen"
+title: "Inleiding tot Deel III: Modern Data Engineering"
+subtitle: "Van gegevensbewerking naar betrouwbare gegevensstromen"
 ---
 
-## Inleiding
+## Van een correcte bewerking naar een betrouwbaar proces
 
-In Deel I hebben we de fundamenten gelegd van werken met data.
+In Deel II hebben we gegevens geladen, onderzocht, gefilterd, verrijkt, gecombineerd en samengevat. We hebben daarbij steeds gecontroleerd wat een rij vertegenwoordigt, welke sleutels geldig zijn en of de uitkomst de bedoelde betekenis behoudt. Een correcte berekening is echter nog geen betrouwbare gegevensvoorziening. De volgende dag kunnen er nieuwe bestellingen zijn, een bronbestand kan te laat aankomen en een leverancier kan ongemerkt een kolom wijzigen. Hoe zorgen we ervoor dat de verwerking dan nog steeds de juiste gegevens oplevert?
 
-We hebben geleerd:
+Dat is de stap die we in Deel III zetten. We verschuiven van afzonderlijke bewerkingen naar **gegevensstromen die herhaalbaar, controleerbaar en beheerbaar zijn**. Het gaat niet alleen om het verwerken van meer data, maar vooral om het organiseren van de weg van bron tot bruikbaar gegevensproduct.
 
-- wat data is;
-- hoe datasets zijn opgebouwd;
-- hoe data wordt opgeslagen;
-- hoe Python wordt gebruikt voor data-analyse.
+## Wat Data Engineering toevoegt
 
-In Deel II hebben we deze basis uitgebreid met moderne data-verwerkingstechnieken.
+**Data Engineering richt zich op het ontwerpen, bouwen en beheren van gegevensstromen en opslagvoorzieningen waarmee data betrouwbaar, toegankelijk en herbruikbaar beschikbaar komt voor verschillende toepassingen.** Dat omvat het ontvangen van brongegevens, het vastleggen van hun betekenis, het uitvoeren van transformaties, het bewaken van kwaliteit en het beschikbaar stellen van resultaten.
 
-Daar hebben we gewerkt met:
+Een data engineer en een analist hebben daarbij geen strikt gescheiden verantwoordelijkheden. Analisten kunnen pipelines bouwen en data engineers kunnen analyses uitvoeren. Het verschil zit vooral in de nadruk: bij een operationele gegevensvoorziening moeten we ook rekening houden met nieuwe aanleveringen, fouten, wijzigingen, herstel en gebruik door anderen.
 
-- Pandas;
-- Polars;
-- DuckDB;
-- joins;
-- aggregaties;
-- window functions;
-- query-optimalisatie.
+Denk aan een retailer die orders uit een webshop, klantgegevens uit een CRM-systeem en productinformatie uit een ERP-systeem combineert. Een eenmalige join kan de juiste tabel opleveren. Een productieproces moet bovendien vaststellen of alle bronnen zijn ontvangen, of de sleutels nog geldig zijn, of records dubbel zijn aangeleverd en wat er gebeurt wanneer één stap mislukt. De controles op *grain*, cardinaliteit en nullwaarden uit Deel II blijven nodig, maar krijgen nu een plaats in een beheerd proces.
 
-Aan het einde van Deel II konden we data efficiënt analyseren.
+## Bouwstenen van moderne data-platformen
 
-Maar er ontstaat nu een nieuwe uitdaging:
+Een gegevensstroom verbindt verschillende verantwoordelijkheden. Bij **data-inname** komen gegevens uit databases, applicaties, API's, bestanden of gebeurtenissen binnen. **Opslag** maakt bron- en afgeleide gegevens beschikbaar voor verdere verwerking. **Transformatie** brengt gegevens in een afgesproken vorm en betekenis. **Publicatie** stelt bruikbare datasets ter beschikking aan rapportages, analyses, machine learning en andere toepassingen. Kwaliteitscontrole, beveiliging, metadata en beheer lopen door al deze stappen heen.
 
-```text
-Waar komt die data eigenlijk vandaan?
-```
+De precieze inrichting verschilt per organisatie. Sommige workloads passen goed bij een relationeel datawarehouse; andere vragen om objectopslag, een data lake of een lakehouse. Ook combinaties zijn mogelijk. Een architectuurkeuze volgt uit de eigenschappen van de gegevens, de gewenste actualiteit, het gebruik, de kosten en de eisen aan beheer. Er bestaat geen verplichte universele stack.
 
-en:
+### Open formaten en verwerkingstechnologieën
 
-```text
-Hoe zorgen we ervoor dat
-iedereen met dezelfde,
-betrouwbare data werkt?
-```
+**Parquet** speelt in dit deel een belangrijke rol als open, kolomgeoriënteerd opslagformaat voor analytische gegevens. Het ondersteunt getypeerde kolommen en compressie en is bruikbaar in verschillende verwerkingstools. Het is echter niet automatisch het juiste formaat voor iedere bron, mutatie of toepassing. We bespreken daarom ook de relatie met tabel- en opslaglagen, metadata en query-engines.
 
-Daar begint:
+**DuckDB** en **Polars** zijn voorbeelden van complementaire verwerkingstechnologieën binnen een bredere data-architectuur. DuckDB biedt SQL-georiënteerde analyse en transformatie; Polars biedt DataFrame-expressies en lazy verwerking. Beide kunnen nuttig zijn bij het lezen, controleren en transformeren van bestanden. Hun rol hangt af van de workload, de infrastructuur en de eisen aan beheer en schaalbaarheid. De architectuur is niet afhankelijk van één van deze tools.
 
-```text
-Data Engineering
-```
+We bouwen hierbij voort op Deel I, waar de principes achter Arrow, kolomgerichte opslag en queryoptimalisatie zijn uitgelegd. In Deel III gaat het vooral om de vraag **hoe deze bouwstenen samen een werkende gegevensvoorziening vormen**.
 
----
+### Data lakes, lakehouses en Medallion
 
-## Van Analyse Naar Platformen
+Een data lake kan gegevens in verschillende vormen bewaren. Een lakehouse combineert lake-opslag met aanvullende mogelijkheden voor het beheren en gebruiken van tabellen. Welke eigenschappen beschikbaar zijn, hangt af van de gekozen technologie en inrichting. We behandelen deze architecturen daarom als ontwerpkeuzes, niet als vanzelfsprekende opvolgers van alle bestaande datawarehouses.
 
-Wanneer datasets klein zijn kan een analist meestal direct werken met:
+De **Medallion-architectuur** is een mogelijk patroon om gegevens stapsgewijs te verwerken. In een veelgebruikte indeling bevat *Bronze* de ontvangen gegevens, *Silver* gecontroleerde en geharmoniseerde gegevens en *Gold* datasets die op een specifieke toepassing zijn afgestemd. Deze lagen zijn geen automatische kwaliteitsgarantie: de betekenis van de controles en de afspraken tussen de lagen moeten expliciet worden gemaakt. De verdere uitwerking volgt in de betreffende hoofdstukken.
 
-```text
-CSV-bestanden
+## Betrouwbaarheid vraagt kwaliteit én beheer
 
-Excel-bestanden
+Een pipeline is niet betrouwbaar omdat zij één keer succesvol is uitgevoerd. We moeten ook kunnen vaststellen of de invoer volledig was, welke transformaties zijn toegepast, waar een fout ontstond en hoe een verwerking veilig opnieuw kan worden gestart.
 
-API-data
-```
+Daarom komen in dit deel verschillende operationele vraagstukken samen:
 
-Maar zodra organisaties groeien ontstaat een ander probleem.
+- **Datakwaliteit en datacontracten:** welke schema's, sleutels en zakelijke regels worden verwacht, en hoe signaleren we afwijkingen?
+- **Incrementele verwerking en Change Data Capture (CDC):** hoe verwerken we nieuwe en gewijzigde gegevens zonder onnodig alles opnieuw op te bouwen?
+- **Partitionering en opslagbeheer:** hoe organiseren we gegevens voor toegang, verwerking en onderhoud?
+- **Orkestratie en monitoring:** hoe bewaken we afhankelijkheden, planning, fouten en herstel?
+- **Governance en toegankelijkheid:** wie mag welke gegevens gebruiken, hoe zijn ze ontstaan en welke definities gelden?
 
-Data bevindt zich overal:
+Deze onderwerpen hangen samen. Een pipeline kan technisch op tijd draaien maar toch onvolledige gegevens publiceren. Andersom is een zorgvuldig gedefinieerde dataset weinig bruikbaar als niemand weet wanneer die wordt vernieuwd of hoe fouten worden opgelost. Betrouwbaarheid vereist daarom zowel inhoudelijke controles als operationele afspraken.
 
-- databases;
-- SaaS-systemen;
-- ERP-oplossingen;
-- CRM-systemen;
-- sensoren;
-- logbestanden;
-- cloudplatformen.
+## De opbouw van Deel III
 
-De uitdaging verschuift van:
+We beginnen met de opslag- en verwerkingsbouwstenen, waaronder opslagformaten, query-engines en de rol van Apache Arrow in gegevensuitwisseling. Vervolgens werken we uit hoe ETL- en ELT-pipelines worden ingericht en hoe incrementele aanleveringen en CDC de verwerking van wijzigingen ondersteunen.
 
-```text
-Data analyseren
-```
+Daarna verschuift de aandacht naar de organisatie van opslag: partitionering, data lakes, lakehouses, de Medallion-indeling en cloudopslag, waaronder OneLake waar dat de architectuurkeuzes verheldert. Tot slot verbinden we deze bouwstenen met datakwaliteit, orkestratie en een end-to-endproject. Zo gaan we van losse technische mogelijkheden naar een samenhangend ontwerp dat ook operationeel te beheren is.
 
-naar:
+Deel III is geen herhaling van de DataFrame-API's uit Deel II en ook geen prestatiebenchmark. We gebruiken die technieken waar ze een pipeline concreet maken, maar richten ons op de ontwerpkeuzes, controles en afhankelijkheden die nodig zijn om gegevens betrouwbaar beschikbaar te stellen. Uitgebreide analyse en modellering volgen in Deel IV; systematische prestatiemeting en optimalisatie in Deel V.
 
-```text
-Data organiseren
-```
+## Van Data Engineering naar Analytics
 
----
+Een betrouwbare gegevensvoorziening is geen einddoel op zichzelf. Zij maakt het mogelijk dat verschillende gebruikers met herleidbare, passend gedefinieerde gegevens werken. Dat ondersteunt dashboards, analyses, machine learning en AI, zonder te veronderstellen dat dezelfde dataset voor iedere toepassing geschikt is.
 
-## Wat Is Data Engineering?
-
-### Definitie
-
-Data Engineering richt zich op het ontwerpen, bouwen en beheren van systemen voor:
-
-- data-inname;
-- opslag;
-- transformatie;
-- kwaliteitscontrole;
-- beschikbaarheid.
-
----
-
-### Doel
-
-Niet:
-
-```text
-Analyse uitvoeren
-```
-
-maar:
-
-```text
-Data betrouwbaar beschikbaar maken
-```
-
----
-
-### Simpel Gezegd
-
-Data Scientists en analisten gebruiken data.
-
-Data Engineers zorgen ervoor dat die data bestaat.
-
----
-
-## Waarom Is Data Engineering Belangrijk?
-
-Veel organisaties investeren in:
-
-- dashboards;
-- machine learning;
-- AI;
-- rapportages.
-
-Maar zonder goede data-engineering ontstaan problemen zoals:
-
-- inconsistente definities;
-- ontbrekende data;
-- trage systemen;
-- foutieve analyses.
-
-Een bekend principe binnen data-organisaties luidt:
-
-```text
-Garbage In
-
-Garbage Out
-```
-
-Zelfs de beste modellen leveren slechte resultaten wanneer de onderliggende data niet betrouwbaar is.
-
----
-
-## De Moderne Data Stack
-
-De afgelopen jaren heeft Data Engineering een ingrijpende transformatie doorgemaakt.
-
-Traditioneel zag een datasysteem er vaak uit als:
-
-```{mermaid}
-flowchart TD
-    A[/"Brondata"/] --> B["ETL"]
-    B["ETL"] --> C[("Data Warehouse")]
-    C[("Data Warehouse")] --> D[/"Rapportages"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A,D io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class C storage
-
-```
-
-Tegenwoordig zien we steeds vaker:
-
-```{mermaid}
-flowchart TD
-    A[/"Brondata"/] --> B[("Data Lake")]
-    B[("Data Lake")] --> C[("Lakehouse")]
-    C[("Lakehouse")] --> D["Analytics"]
-    D["Analytics"] --> E["Machine Learning"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C storage
-
-```
-
----
-
-## Waarom Nieuwe Architecturen?
-
-Klassieke datawarehouses waren ontworpen voor:
-
-```text
-Business Intelligence
-```
-
-Maar moderne organisaties willen meer.
-
-Zij willen:
-
-- analytics;
-- data science;
-- machine learning;
-- AI;
-- realtime inzichten.
-
-Daarom ontstonden nieuwe concepten zoals:
-
-- Data Lakes;
-- Lakehouses;
-- Medallion Architectures.
-
----
-
-## Een Centrale Rol Voor Parquet
-
-In Deel II hebben we al kort kennisgemaakt met:
-
-```text
-Parquet
-```
-
-In Deel III wordt dit het standaardformaat.
-
-Waarom?
-
-Omdat Parquet:
-
-- compact is;
-- kolomgeoriënteerd werkt;
-- compressie ondersteunt;
-- uitstekend samenwerkt met DuckDB en Polars.
-
-Parquet vormt vandaag de dag de ruggengraat van veel moderne data-platformen.
-
----
-
-## DuckDB En Polars Krijgen Een Nieuwe Rol
-
-In Deel II gebruikten we DuckDB en Polars vooral voor analyses.
-
-In Deel III worden zij bouwstenen van een groter geheel.
-
----
-
-### DuckDB
-
-Wordt gebruikt voor:
-
-- data-validatie;
-- SQL-transformaties;
-- aggregaties;
-- data pipelines.
-
----
-
-### Polars
-
-Wordt gebruikt voor:
-
-- transformaties;
-- feature engineering;
-- datakwaliteit;
-- grootschalige verwerkingsstromen.
-
----
-
-Samen vormen zij een moderne Data Engineering-stack.
-
----
-
-## Het Doel Van Deel III
-
-In dit deel leer je hoe professionele datasystemen worden opgebouwd.
-
-Niet alleen:
-
-```text
-Hoe analyseer je data?
-```
-
-maar vooral:
-
-```text
-Hoe organiseer je data
-voor analyses?
-```
-
----
-
-## De Medallion Architectuur
-
-Een centraal concept in dit deel is:
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
----
-
-Deze architectuur helpt organisaties om data geleidelijk te verbeteren.
-
----
-
-### Bronze
-
-Ruwe data.
-
----
-
-### Silver
-
-Gevalideerde data.
-
----
-
-### Gold
-
-Business-ready datasets.
-
----
-
-Deze structuur vormt tegenwoordig de basis van veel Lakehouse-implementaties.
-
----
-
-## Data Kwaliteit
-
-Een belangrijk thema in dit deel is:
-
-```text
-Data Quality
-```
-
-Want voordat data gebruikt kan worden voor:
-
-- analytics;
-- dashboards;
-- machine learning;
-
-moet eerst worden gecontroleerd of de data betrouwbaar is.
-
-Daarom behandelen we technieken voor:
-
-- validatie;
-- dataprofiling;
-- kwaliteitsregels;
-- monitoring.
-
----
-
-## Orchestration
-
-Data-pipelines bestaan vaak uit vele stappen.
-
-Bijvoorbeeld:
-
-```{mermaid}
-flowchart TD
-    A["Data laden"] --> B["Valideren"]
-    B["Valideren"] --> C["Opschonen"]
-    C["Opschonen"] --> D["Transformeren"]
-    D["Transformeren"] --> E["Opslaan"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E proc
-
-```
-
-Deze processen moeten automatisch verlopen.
-
-Daarom behandelen we ook:
-
-```text
-Orchestration
-```
-
-en moderne pipelinearchitecturen.
-
----
-
-## Onderwerpen In Deel III
-
-In dit deel behandelen we onder andere:
-
-- [Storage Formats & Query Engines](03.01-cvs-vs-parquet-vs-duckdb.qmd)
-- [Apache Arrow Fundamentals](03.02-apache-arrow.qmd)
-- [ETL Pipelines](03.03-etl-pipelines.qmd)
-- [Incremental Loading](03.04-incremental-loading.qmd)
-- [Change Data Capture (CDC)](03.05-change-data-capture.qmd)
-- [Partitioning Strategies](03.06-partitioning-strategies.qmd)
-- [Data Lakes](03.07-data-lakes.qmd)
-- [Lakehouse Architectures](03.08-lakehouse-architectures.qmd)
-- [Medallion Architecture](03.09-medallion-architecture.qmd)
-- [Cloud Storage & OneLake](03.10-cloud-storage-onelake.qmd)
-- [Data Quality Pipelines](03.11-data-quality-pipelines.qmd)
-- [Orchestration Patterns](03.12-orchestration-patterns.qmd)
-- [End-to-End Data Engineering Project](03.13-end-to-end-data-engineering-project.qmd)
-
-## Wat Kun Je Na Deel III?
-
-Na afronding van dit deel kun je:
-
-- Data Lakes ontwerpen;
-- Lakehouses bouwen;
-- Parquet optimaal gebruiken;
-- data pipelines ontwikkelen;
-- datakwaliteit controleren;
-- Medallion Architectures implementeren;
-- DuckDB inzetten binnen ETL-processen;
-- Polars gebruiken voor schaalbare pipelines;
-- moderne data-platformen ontwerpen.
-
----
-
-## De Brug Naar Analytics
-
-Deel III vormt een belangrijk keerpunt in het boek.
-
-Deel I en II richtten zich voornamelijk op:
-
-```text
-Data verwerken
-```
-
-Deel III richt zich op:
-
-```text
-Data organiseren
-```
-
-En dat vormt de noodzakelijke basis voor:
-
-```text
-Analytics
-
-Machine Learning
-
-Artificial Intelligence
-```
-
-die in Deel IV centraal zullen staan.
-
-## Samenvatting
-
-In Deel III verschuift de focus van individuele analyses naar complete datasystemen.
-
-Waar eerdere delen draaiden om:
-
-```text
-Data gebruiken
-```
-
-draait dit deel om:
-
-```text
-Data beheren
-```
-S
-Je leert hoe moderne organisaties betrouwbare data-platformen bouwen met:
-
-```text
-Parquet
-
-DuckDB
-
-Polars
-
-Data Lakes
-
-Lakehouses
-
-Medallion Architectures
-```
-
-zodat data niet alleen beschikbaar is, maar ook betrouwbaar, schaalbaar en klaar voor analytics en machine learning.
-
-Hiermee leggen we de fundering voor alles wat daarna volgt.
+De rode draad blijft dezelfde als in Deel II: **maak de betekenis van gegevens expliciet en controleer wat een bewerking oplevert**. In dit deel voegen we daaraan toe dat die controle herhaalbaar moet zijn, ook wanneer bronnen, volumes en omstandigheden veranderen. Daarmee verschuift de leerlijn van *Toepassen* naar *Operationaliseren*.

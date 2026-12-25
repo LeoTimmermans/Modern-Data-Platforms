@@ -1,741 +1,219 @@
 ---
 title: "Data Lakes"
-subtitle: "De basis van moderne analytics-platformen"
----
-
-## Inleiding
-
-Vrijwel alle moderne data-platformen zijn gebouwd rondom een Data Lake.
-
-Voorbeelden:
-
-- Microsoft Fabric
-- Azure Data Lake Storage
-- Databricks
-- Snowflake
-- Amazon S3
-- Google Cloud Storage
-
-Een Data Lake fungeert als centrale opslaglaag voor alle data binnen een organisatie.
-
-Moderne architecturen gebruiken vaak:
-
-```text
-Parquet
-+
-Partitionering
-+
-DuckDB
-+
-Polars
-```
-
-om schaalbare analytics mogelijk te maken.
-
-## Wat Is Een Data Lake?
-
-### Definitie
-
-Een Data Lake is een centrale opslaglocatie waar data in zijn oorspronkelijke vorm wordt opgeslagen.
-
----
-
-### Datatypes
-
-Een Data Lake kan bevatten:
-
-| Type | Voorbeelden |
-|---------|---------|
-| Gestructureerd | Tabellen |
-| Semi-gestructureerd | JSON |
-| Ongestructureerd | PDF, afbeeldingen |
-| Streaming | Events |
-| Logs | Applicatielogs |
-
----
-
-### Vereenvoudigd Model
-
-```{mermaid}
-flowchart TD
-    A[/"Bronnen"/] --> B[("Data Lake")]
-    B[("Data Lake")] --> C["Analytics"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-
-```
-
+subtitle: "Van bestandsopslag naar een beheerde en herbruikbare gegevensvoorziening"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
 ## Waarom Data Lakes?
 
-### Traditioneel
+De retailer uit de vorige hoofdstukken ontvangt orderbestanden, klantgegevens en mogelijk later API-responses, afbeeldingen en logbestanden. Niet alle bronnen hebben hetzelfde schema of worden direct voor dezelfde analyse gebruikt. Een **Data Lake** biedt een opslagarchitectuur waarin uiteenlopende gegevens kunnen worden bewaard en later voor meerdere doelen kunnen worden verwerkt. Het belangrijkste ontwerpvraagstuk is niet hoeveel bestanden we kunnen bewaren, maar hoe we hun herkomst, geldigheid, toegang en levenscyclus beheren.
 
-Vroeger:
+## Wat is een Data Lake?
 
-```{mermaid}
-flowchart TD
-    A[("Database")] --> B[("Data Warehouse")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-
-```
-
----
-
-### Probleem
-
-Niet alle data past in relationele tabellen.
-
-Voorbeelden:
-
-- JSON
-- API-responses
-- Sensorgegevens
-- Afbeeldingen
-- Logbestanden
-
----
-
-### Data Lake
-
-```text
-Alles opslaan
-
-Nu bepalen
-
-Later gebruiken
-```
-
----
+Een Data Lake is een opslagvoorziening voor gestructureerde, semigestructureerde en ongestructureerde gegevens, vaak met behoud van oorspronkelijke bronrepresentaties. Opslag en verwerking kunnen afzonderlijk worden georganiseerd. Een Data Lake is daarmee **niet automatisch een database, een datacatalogus of een lakehouse**. Zonder afspraken over eigenaarschap, metadata en kwaliteit blijft het een verzameling bestanden.
 
 ## Data Lake versus Data Warehouse
 
-### Vergelijking
+Een Data Warehouse biedt doorgaans beheerde, gestructureerde gegevens voor afgesproken analytische vragen. Een Data Lake kan ook brondata en andere bestandssoorten bewaren waarvan het latere gebruik nog niet volledig vaststaat. Dit zijn geen exclusieve alternatieven: een architectuur kan beide combineren. De keuze hangt af van gebruik, governance, beheer en kosten, niet van een algemene rangorde.
 
-| Eigenschap | Data Warehouse | Data Lake |
-|------------|------------|------------|
-| Structuur verplicht | ✅ | ❌ |
-| Schema vooraf | ✅ | ❌ |
-| Opslagkosten | hoger | lager |
-| Flexibiliteit | beperkt | hoog |
-| Bestandsgebaseerd | ❌ | ✅ |
-| Grote volumes | beperkt | ✅ |
+| Vraag | Data Lake | Data Warehouse |
+|---|---|---|
+| Typische gegevens | Diverse formaten en bronbestanden | Gestructureerde, gemodelleerde tabellen |
+| Structuur | Kan bij lezen of verwerking worden toegepast | Veelal expliciet bij laden en modelleren |
+| Primair aandachtspunt | Vindbaarheid, herkomst en lifecycle | Consistente definities en analytische beschikbaarheid |
 
----
+## Gegevensformaten en schema-on-read
 
-## Typische Architectuur
+**Schema-on-read** betekent dat de interpretatie van een bestand kan plaatsvinden wanneer een toepassing het leest. Dit maakt opslag flexibel, maar ontslaat de producent niet van een datacontract. Een CSV-order-ID met voorloopnullen mag bijvoorbeeld niet stilzwijgend een getal worden. Open formaten zoals CSV, JSON en Parquet kunnen uitwisselbaarheid ondersteunen; compatibiliteit van typen en metadata moet wel worden getest. De technische werking van Parquet en Arrow is eerder behandeld.
 
-### Modern Platform
+## Opslagarchitectuur en gegevensorganisatie
+
+Een beheerde Data Lake maakt onderscheid tussen **ontvangst**, **bronbehoud** en **gecontroleerde publicatie**. Dat zijn logische verantwoordelijkheden, geen verplichte productmappen of een volledige Medallion-architectuur. De laatste krijgt in hoofdstuk 38 een eigen uitwerking.
 
 ```{mermaid}
-flowchart TD
-    A["ERP"] --> E[("Data Lake")]
-    B["CRM"] --> E[("Data Lake")]
-    C[/"API"/] --> E[("Data Lake")]
-    D["IoT"] --> E[("Data Lake")]
-    E[("Data Lake")] --> F["DuckDB"]
-    F["DuckDB"] --> G["Polars"]
-    G["Polars"] --> H[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C,H io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,D,F,G proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class E storage
-
+%%| echo: false
+%%| label: fig-data-lake-architectuur
+%%| fig-cap: "Logische Data Lake-architectuur met bronbehoud, gecontroleerde publicatie en overkoepelend beheer."
+flowchart TB
+    B[/Bronsystemen en bestanden/] --> L[(Landing)]
+    L --> R[(Raw: bronversies)]
+    R --> V[Valideren en transformeren]
+    V --> Q{Quality gate}
+    Q -->|Akkoord| C[(Curated datasets)]
+    Q -->|Afgekeurd| F[/Foutregistratie en herstel/]
+    C --> A[/Analytics en andere afnemers/]
+    G[Metadata, catalogus en lineage] -.-> R
+    G -.-> C
+    T[Toegang, classificatie en retentie] -.-> R
+    T -.-> C
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class B,A io
+    class L,R,C storage
+    class V,G,T process
+    class Q quality
+    class F warning
 ```
 
----
+Figuur @fig-data-lake-architectuur laat zien dat metadata en toegangsbeheer niet slechts één verwerkingsstap zijn, maar verantwoordelijkheden over meerdere zones heen. De pijlen zijn conceptueel; het diagram impliceert geen automatische transactie- of beveiligingsgarantie.
 
-## Object Storage
+## Bronbehoud, historie en reproduceerbaarheid
 
-### Fundament
+Bewaar waar toegestaan de oorspronkelijke aanlevering met een **bronidentiteit**, ontvangsttijd, versie en controlewaarde. Zo kan een transformatie opnieuw worden uitgevoerd wanneer een regel verandert of een fout wordt ontdekt. Bronbehoud is echter niet onbeperkt: wettelijke en organisatorische eisen aan verwijdering, bewaartermijnen en gevoelige gegevens kunnen juist verplichten om bestanden te verwijderen of te anonimiseren.
 
-Vrijwel alle moderne Data Lakes draaien op:
+## Metadata, catalogisering en lineage
 
-```text
-Object Storage
+**Technische metadata** beschrijven onder andere pad, formaat, schema, grootte en ontvangst. **Zakelijke metadata** beschrijven betekenis, eigenaar, classificatie en gebruiksvoorwaarden. **Lineage** legt de herkomst en transformatierelaties vast. Een catalogus maakt gegevens vindbaar, maar geeft gebruikers niet automatisch toegangsrechten. Zonder actuele metadata kan een Data Lake moeilijk betrouwbaar worden hergebruikt.
+
+## Governance, beveiliging en toegangsbeheer
+
+Een bruikbare Data Lake heeft afspraken over datasetverantwoordelijkheid, classificatie, minimale rechten, logging en audit. Beveiliging moet bij de opslag- en toegangstechnologie worden afgedwongen, niet alleen in een Python-script of mapnaam. Denk ook aan encryptie, sleutelbeheer, scheiding van rollen en verwijderprocedures. De lokale oefening hieronder **simuleert geen echte autorisatie**.
+
+## Lifecycle management en opslagkosten
+
+Opslagkosten bestaan niet alleen uit opgeslagen bytes, maar kunnen ook samenhangen met transacties, uitlezen, verplaatsing en beheer. Definieer daarom bewaartermijnen, archiveringsbeleid, herstelmogelijkheden en procedures voor het opruimen van tijdelijke of verouderde gegevens. Verwijder niet automatisch historische bronbestanden wanneer ze nog nodig zijn voor audit of herstel; bewaar ze evenmin zonder gerechtvaardigd doel.
+
+## Het Data Swamp-probleem
+
+Een Data Lake wordt een **Data Swamp** wanneer gebruikers niet kunnen bepalen welke bestanden geldig, actueel, betrouwbaar of toegestaan zijn. Signalen zijn onduidelijke namen, ontbrekende eigenaars, niet-gedocumenteerde schema's, dubbele leveringen en datasets zonder kwaliteitsstatus. De oplossing is niet alleen een nettere mappenstructuur, maar een combinatie van catalogisering, kwaliteitscontroles, governance en lifecycle management.
+
+## Open standaarden en interoperabiliteit
+
+Open bestandsformaten en gedocumenteerde interfaces kunnen migratie en gebruik door meerdere engines ondersteunen. Toch blijven metadata, toegangsmodellen en transactiesemantiek vaak platformspecifiek. Microsoft OneLake-shortcuts zijn bijvoorbeeld een mogelijke manier om bestaande opslag via verwijzingen beschikbaar te maken zonder alle gegevens te kopiëren; de precieze toegang en ondersteuning hangen van de configuratie af. Dit is een illustratie, geen voorkeursarchitectuur.
+
+## Een reproduceerbare retailcase
+
+We maken lokaal drie logische zones. De oorspronkelijke CSV-bytes worden behouden in raw, terwijl een gecontroleerde Parquet-dataset in curated verschijnt. Een JSON-manifest legt herkomst en controles vast. De oefening toont **organisatie en traceerbaarheid**, niet de schaalbaarheid of beveiliging van een cloudplatform.
+
+::: {.callout-note title="Fictieve oefendata en aannames"}
+De vier orderregels zijn handmatig samengestelde **fictieve gegevens**. De grain is één rij per (`order_id`, `line_number`); twee regels horen bij dezelfde bestelling. Een order-ID bevat voorloopnullen en de bedragen zijn illustratieve gehele eurobedragen. Er is geen toeval of seed. De bronlevering heeft een vaste fictieve identiteit en een vaste ontvangstdatum, zodat de demonstratie reproduceerbaar is. De lokale mappen worden na de controle verwijderd. Dit is geen productieopslag, geen echte autorisatie en geen prestatiebenchmark.
+:::
+
+```{python}
+#| label: lake-bron
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import hashlib
+import json
+import shutil
+import pandas as pd
+
+# De samengestelde sleutel voorkomt dat twee orderregels één bestelling lijken.
+# Tekstuele ID's behouden voorloopnullen bij expliciet inlezen.
+orders = pd.DataFrame({
+    "order_id": ["000501", "000501", "000502", "000503"],
+    "line_number": [1, 2, 1, 1],
+    "customer_id": ["1001", "1001", "1002", "1003"],
+    "bedrag_eur": [120, 85, 200, 60],
+})
+levering_id = "retail-orders-2026-02-01-v1"
+ontvangstdatum = "2026-02-01"
+assert not orders.duplicated(["order_id", "line_number"]).any()
 ```
 
----
+```{python}
+#| label: lake-zones
+# TemporaryDirectory voorkomt blijvende projectbestanden bij opnieuw renderen.
+with TemporaryDirectory(prefix="retail_lake_") as tijdelijke_map:
+    basis = Path(tijdelijke_map)
+    landing = basis / "landing"
+    raw = basis / "raw" / "orders" / levering_id
+    curated = basis / "curated" / "orders"
+    metadata = basis / "metadata"
+    for map_pad in (landing, raw, curated, metadata):
+        map_pad.mkdir(parents=True, exist_ok=True)
 
-### Voorbeelden
+    # Landing vertegenwoordigt de ontvangen bytes; raw krijgt een ongewijzigde kopie.
+    bronpad = landing / "orderregels.csv"
+    orders.to_csv(bronpad, index=False)
+    rawpad = raw / "orderregels.csv"
+    shutil.copyfile(bronpad, rawpad)
+    bron_hash = hashlib.sha256(bronpad.read_bytes()).hexdigest()
+    assert hashlib.sha256(rawpad.read_bytes()).hexdigest() == bron_hash
 
-| Platform | Technologie |
-|------------|------------|
-| AWS | S3 |
-| Azure | ADLS |
-| Fabric | OneLake |
-| Google | GCS |
+    # Expliciete typen beschermen ID's met voorloopnullen bij het lezen van CSV.
+    ingelezen = pd.read_csv(rawpad, dtype={
+        "order_id": "string", "line_number": "int64",
+        "customer_id": "string", "bedrag_eur": "int64"
+    })
+    vereist = {"order_id", "line_number", "customer_id", "bedrag_eur"}
+    assert vereist.issubset(ingelezen.columns)
+    assert not ingelezen[list(vereist)].isna().any().any()
+    assert not ingelezen.duplicated(["order_id", "line_number"]).any()
+    assert (ingelezen["bedrag_eur"] >= 0).all()
 
----
+    # Curated is een afgeleide dataset, niet een vervanging van de bronlevering.
+    doelpad = curated / "orderregels.parquet"
+    ingelezen.to_parquet(doelpad, index=False)
+    terug = pd.read_parquet(doelpad)
+    assert len(terug) == len(orders) == 4
+    assert terug["order_id"].tolist() == orders["order_id"].tolist()
+    assert int(terug["bedrag_eur"].sum()) == 465
 
-## Bestandstypen
-
-### Veelgebruikte Formaten
-
-| Formaat | Gebruik |
-|----------|----------|
-| CSV | Uitwisseling |
-| JSON | APIs |
-| Parquet | Analytics |
-| Avro | Streaming |
-| ORC | Hadoop ecosystemen |
-
----
-
-### Aanbevolen
-
-Voor analytics:
-
-```text
-Parquet
+    # Het manifest registreert herkomst, integriteit en acceptatie van de levering.
+    manifest = {
+        "levering_id": levering_id,
+        "ontvangstdatum": ontvangstdatum,
+        "bron": "fictieve_retailorders",
+        "raw_pad": str(rawpad.relative_to(basis)),
+        "curated_pad": str(doelpad.relative_to(basis)),
+        "sha256_raw": bron_hash,
+        "aantal_orderregels": len(ingelezen),
+        "grain": ["order_id", "line_number"],
+        "kwaliteitsstatus": "geaccepteerd",
+        "eigenaar": "voorbeeld_datateam",
+        "classificatie": "fictieve_oefendata"
+    }
+    manifestpad = metadata / "orders_manifest.json"
+    manifestpad.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    opnieuw_manifest = json.loads(manifestpad.read_text(encoding="utf-8"))
+    assert opnieuw_manifest["sha256_raw"] == bron_hash
+    assert opnieuw_manifest["aantal_orderregels"] == 4
+    print("Zones gecontroleerd: landing, raw, curated, metadata")
+    print("Orderregels:", len(terug), "| fictief bedrag:", int(terug["bedrag_eur"].sum()))
 ```
 
----
+De controle bevestigt dat de raw-kopie byte-identiek is aan de ontvangen CSV en dat de curated-dataset vier orderregels met een totaal van **465 fictieve euro** bevat. Het manifest maakt de relatie tussen beide bestanden expliciet. Een JSON-manifest is echter geen volwaardige datacatalogus, lineage-dienst of toegangsbeheersysteem.
 
-## Waarom Parquet?
+## Architectuurafwegingen
 
-### Vergelijking
+Bij een productieontwerp leggen we vast wie datasets bezit, welke bronversies moeten worden behouden, hoe toegang wordt afgedwongen en hoe verwijdering plaatsvindt. Ook moeten we bepalen welke verwerkingstechnologieën de gekozen formaten en metadata kunnen gebruiken. De latere hoofdstukken over Lakehouse Architectures en Medallion Architecture bouwen op deze basis voort; hun tabel- en laagmechanismen werken we hier bewust niet uit.
 
-| Eigenschap | CSV | Parquet |
-|------------|------------|------------|
-| Compressie | ❌ | ✅ |
-| Datatypes | ❌ | ✅ |
-| Columnar | ❌ | ✅ |
-| Pushdown | ❌ | ✅ |
-| Analytics | beperkt | uitstekend |
+## Veelgemaakte fouten
 
----
-
-## Data Lake Zones
-
-### Organisatie
-
-Veel organisaties verdelen een Data Lake in zones.
-
----
-
-### Voorbeeld
-
-```text
-raw/
-
-processed/
-
-curated/
-```
-
----
-
-### Alternatief
-
-```text
-bronze/
-
-silver/
-
-gold/
-```
-
----
-
-## Raw Zone
-
-### Kenmerken
-
-Hier wordt data exact opgeslagen zoals ontvangen.
-
----
-
-#### Voorbeelden
-
-```text
-csv
-
-json
-
-api dumps
-
-database exports
-```
-
----
-
-### Regels
-
-Niet aanpassen.
-
-Niet corrigeren.
-
-Niet transformeren.
-
----
-
-## Processed Zone
-
-### Kenmerken
-
-Data wordt opgeschoond.
-
----
-
-#### Typische Acties
-
-| Taak | Voorbeeld |
-|------------|------------|
-| Datatypes | string → date |
-| Null handling | leeg → null |
-| Duplicaten | verwijderen |
-| Validatie | business rules |
-
----
-
-## Curated Zone
-
-### Kenmerken
-
-Business-ready datasets.
-
----
-
-#### Voorbeelden
-
-- KPI's
-- Dashboards
-- Forecasting datasets
-- ML datasets
-
----
-
-## Medallion Model
-
-### Moderne Structuur
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
----
-
-### Bronze
-
-Ruwe data.
-
----
-
-### Silver
-
-Opgeschoonde data.
-
----
-
-### Gold
-
-Geoptimaliseerd voor analyse.
-
----
-
-## Data Lake Mappenstructuur
-
-### Slecht
-
-```text
-sales.parquet
-```
-
----
-
-### Beter
-
-```text
-sales/
-
-year=2026/
-
-month=01/
-```
-
----
-
-### Nog Beter
-
-```text
-sales/
-
-year=2026/
-
-month=01/
-
-day=01/
-```
-
----
-
-## Partitionering
-
-### Waarom?
-
-Niet alle bestanden hoeven gelezen te worden.
-
----
-
-### Query
-
-```sql
-WHERE year = 2026
-```
-
----
-
-### Effect
-
-Alleen relevante partities worden gelezen.
-
----
-
-## DuckDB Op Een Data Lake
-
-### Query
-
-```sql
-SELECT *
-FROM read_parquet(
-    'sales/**/*.parquet'
-)
-WHERE year = 2026;
-```
-
----
-
-### Voordelen
-
-DuckDB kan:
-
-- partition pruning
-- projection pushdown
-- predicate pushdown
-
-toepassen.
-
----
-
-## Polars Op Een Data Lake
-
-### Scan
-
-```python
-(
-    pl.scan_parquet(
-        "sales/**/*.parquet"
-    )
-)
-```
-
----
-
-### Filter
-
-```python
-(
-    pl.scan_parquet(
-        "sales/**/*.parquet"
-    )
-    .filter(
-        pl.col("year") == 2026
-    )
-)
-```
-
----
-
-### Voordeel
-Lazy execution.
-
----
-
-## Data Lake Metadata
-
-### Waarom Metadata Belangrijk Is
-
-Zonder metadata weet niemand:
-
-- welke data beschikbaar is en waar data staat;
-- welke schema's gelden.
-
----
-
-### Metadata Catalog Voorbeelden:
-
-| Platform | Catalog |
-|------------|------------|
-| Fabric | OneLake Catalog |
-| Databricks | Unity Catalog |
-| AWS | Glue Catalog |
-| Apache | 	Hive Metastore |
-
----
-
-## Schema Evolution
-
-### Probleem
-
-Nieuwe kolom:
-
-```text
-customer_segment
-```
-
-wordt toegevoegd.
-
----
-
-### Moderne Engines
-
-Ondersteunen:
-
-```text
-Schema Evolution
-```
-
----
-
-### Voordeel
-
-Data Lakes blijven flexibel.
-
----
-
-## Data Lake Governance
-
-### Governance Vragen
-
-Wie mag:
-
-- lezen?
-- schrijven?
-- verwijderen?
-
----
-
-### Componenten
-
-| Onderdeel | Doel |
-|------------|-----------|
-| Security | Toegang |
-| Catalog | Metadata |
-| Lineage | Herkomst |
-| Audit | Controle |
-
----
-
-## Data Lineage
-
-### Wat Is Lineage?
-Herkomst van data.
-
----
-
-### Voorbeeld
-
-```{mermaid}
-flowchart TD
-    A["CRM"] --> B[("Bronze")]
-    B[("Bronze")] --> C[("Silver")]
-    C[("Silver")] --> D[("Gold")]
-    D[("Gold")] --> E[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class E io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C,D storage
-
-```
-----
-
-### Waarom Belangrijk?
-
-- Audiit - Compliance
-- Debugging
-
----
-
-## Data Lakehouse Relatie
-
-### Data Lakes
-Alleen opslag.
-
-```text
-Storage
-```
-
----
-
-### Lakehouse
-
-Opslag + transacties.
-
-```text
-Storage
-+
-Metadataa
-+
-Governance
-```
-
----
-
-## Modern Analytics Stack
-
-### Architectuur
-```{mermaid}
-flowchart TD
-    A[("ADLS / S3")] --> B[("Parquet")]
-    B[("Parquet")] --> C["DuckDB"]
-    C["DuckDB"] --> D["Polars"]
-    D["Polars"] --> E[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class E io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-
-```
-
----
-
-## Prestatievergelijking
-### Query Op 10 TB Data
-
-| Type | Data Lake |
-|------------|------------|
-| Zonder Parquet | ❌ |
-| Zonder Partities | ❌ |
-| Met Parquet | ✅ |
-| Met Partities | ✅✅ |
-| Met DuckDB | ✅✅ |
-| Met Polars Lazy | ✅✅ |
-----
-
-## Veelgemaakte Fouten
-
-### CSV als Data Lake
-
-Niet schaalbaar.
-
-----
-
-### Geen Partities
-
-Leidt tot trage scans.
-
----
-
-### Geen Metadata
-
-Data wordt onvindbaar.
-
----
-
-### Geen Raw Layer
-
-Originele data gaat verloren.
-
----
-
-### Te Veel Kleine Bestanden
-
-Het bekende:
-
-```text
-small files problem
-```
-
----
-
-## Moderne Data Lake Stack
-
-### Aanbevolen
-
-| Component | Technologie |
-|------------|------------|
-| Storage | 	ADLS Gen2 / OneLake |
-| Formaat | Parqueut |
-| Query Engine | DuckDB |
-| ETL | Polars |
-| Orchestratie | Airflow / Fabric |
-| Visualisatie | Power BI |
-
----
+- Een Data Lake gelijkstellen aan een verzameling mappen zonder metadata.
+- Raw data bewaren zonder herkomst, eigenaar of bewaartermijn.
+- Een bestandspad beschouwen als beveiligingsbeleid.
+- Schema-on-read uitleggen alsof datacontracten overbodig zijn.
+- Een curated-bestand publiceren zonder kwaliteitscontrole.
+- Open bestandsformaten verwarren met volledige platformportabiliteit.
+- De lokale oefening presenteren als productiegeschikte cloudarchitectuur.
 
 ## Best Practices
 
-::: {.callout-tip}
-Gebruik Parquet als standaard opslagformaat.
+::: {.callout-tip title="Best Practices voor Data Lakes"}
+- **Scheid ontvangst, bronbehoud en publicatie** als logische verantwoordelijkheden.
+- **Leg bronidentiteit, schema, eigenaar en kwaliteitsstatus vast** in actuele metadata.
+- **Pas classificatie en minimale toegangsrechten toe** met de voorzieningen van het platform.
+- **Definieer retentie, verwijdering en herstel** vóór grootschalige opslag.
+- **Gebruik open formaten waar passend**, maar test de compatibiliteit van engines en metadata.
+- **Controleer herleidbaarheid van curated naar raw** en leg beperkingen van de opslaggaranties vast.
 :::
-
-::: {.callout-tip}
-Organiseer data volgens Bronze → Silver → Gold.
-:::
-
-::: {.callout-tip}
-Gebruik partitionering voor grote datasets.
-:::
-
-::: {.callout-tip}
-Sla ruwe data altijd op voordat transformaties plaatsvinden.
-:::
-
-::: {.callout-tip}
-Gebruik DuckDB voor analytische query's.
-:::
-
-::: {.callout-tip}
-Gebruik Polars voor datatransformaties.
-:::
-
-::: {.callout-tip}
-Investeer vroeg in metadata en governance.
-:::
-
-
-## Wanneer Gebruik Je Een Data Lake?
-
-| Situatie | Data Lake |
-|---|---|
-| Kleine applicatie | optioneel |
-| Analytics platform | ✅ |
-| Data Science | ✅ |
-| Machine Learning | ✅ |
-| Lakehouse | ✅ |
-| Enterprise Data Platform | ✅ |
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Een Data Lake biedt ruimte voor uiteenlopende brongegevens en hergebruik, maar betrouwbaarheid ontstaat pas door bronbehoud, metadata, kwaliteit, toegangsbeheer en lifecycle-afspraken. De retailcase demonstreerde deze verantwoordelijkheden met lokale landing-, raw- en curated-zones. In het volgende hoofdstuk, *Lakehouse Architectures*, onderzoeken we hoe aanvullend tabelbeheer boven op dergelijke opslag kan worden georganiseerd.
 
-- wat een Data Lake is;
-- waarom Data Lakes bestaan;
-- hoe Data Lakes verschillen van Data Warehouses;
-- waarom Parquet de standaard is geworden;
-- hoe Bronze/Silver/Gold werkt;
-- waarom partitionering essentieel is;
-- hoe DuckDB en Polars met Data Lakes werken;
-- wat metadata, governance en lineage betekenen;
-- hoe moderne analytics-platformen rondom Data Lakes worden opgebouwd.
+## Bronnen
 
-Data Lakes vormen tegenwoordig de fundering van vrijwel ieder modern analytics-, BI- en machine-learningplatform. Ze bieden een schaalbare opslaglaag waarop tools zoals DuckDB, Polars, Spark en Fabric kunnen voortbouwen.
-
-In het volgende hoofdstuk behandelen we **Lakehouse Architectures**, waarin we zien hoe moderne platformen Data Lakes combineren met de betrouwbaarheid van traditionele Data Warehouses.
+- [Microsoft Learn: What Is a Data Lake?](https://learn.microsoft.com/en-us/azure/architecture/data-guide/scenarios/data-lake)
+- [Microsoft Learn: Data governance in a unified data platform](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/data/data-governance-unified-data-platform)
+- [Microsoft Learn: Data Lake Storage access control](https://learn.microsoft.com/en-us/azure/storage/blobs/data-lake-storage-access-control-model)
+- [Microsoft Learn: OneLake shortcuts](https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts)
