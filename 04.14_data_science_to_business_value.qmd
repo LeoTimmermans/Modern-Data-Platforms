@@ -180,4 +180,4 @@ De verantwoordelijke voor de zakelijke beslissing en de verantwoordelijke voor h
 
 Deel IV heeft laten zien hoe betrouwbare data kunnen leiden tot analyses, segmenten, aanbevelingen en voorspellingen. Dit hoofdstuk bracht die toepassingen samen in de retailcase, maar zonder de eerdere code of datasets opnieuw uit te voeren.
 
-De belangrijkste les is dat **een model niet het eindproduct is: een onderbouwde beslissing is dat wel**. De waarde ontstaat pas wanneer de uitkomst relevant, reproduceerbaar, verantwoord en toetsbaar is. Hoofdstuk 66 sluit Deel IV af met de bredere lessen en de overgang naar *Performance & Optimization*.
+De belangrijkste les is dat **een model niet het eindproduct is: een onderbouwde beslissing is dat wel**. De waarde ontstaat pas wanneer de uitkomst relevant, reproduceerbaar, verantwoord en toetsbaar is. In Conclusie van Deel IV verbinden we deze inzichten met de bredere lessen van het deel en de overgang naar *Performance & Optimization*.

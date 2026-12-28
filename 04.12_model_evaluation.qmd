@@ -344,7 +344,7 @@ for naam in ["baseline", "model"]:
     })
 ```
 
-Dit is een **didactische demonstratie van metrics**, geen eerlijk getraind regressiemodel: de gesimuleerde modelvoorspelling is rechtstreeks uit de werkelijke waarde plus ruis gemaakt. Voor een echte vergelijking gebruik je de onafhankelijke voorspellingen uit hoofdstuk 61.
+Dit is een **didactische demonstratie van metrics**, geen eerlijk getraind regressiemodel: de gesimuleerde modelvoorspelling is rechtstreeks uit de werkelijke waarde plus ruis gemaakt. Voor een echte modelvergelijking gebruiken we onafhankelijke voorspellingen op een afzonderlijke testset, zoals besproken in Machine Learning Pipelines.
 
 ```{python}
 #| label: fig-regression-errors

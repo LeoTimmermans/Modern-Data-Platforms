@@ -1,3 +1,4 @@
+# Predictive Analytics
 ## Van kansscores naar een confusion matrix
 
 Een classificatiemodel voorspelt niet alleen of een klant opnieuw

@@ -309,7 +309,7 @@ Een centrale featurevoorziening levert vooral waarde wanneer meerdere modellen o
 
 Een Feature Store helpt om modelkenmerken centraal, herbruikbaar en historisch correct te beheren. In de retailcase maakten we zichtbare synthetische transacties, berekenden we RFM-featurehistorie, voerden we een point-in-time join uit met DuckDB en sloegen we de resultaten op als Parquet. We controleerden bovendien consistentie, datakwaliteit en de betekenis van featureversies.
 
-De kern is **de juiste featurewaarde op het juiste tijdstip**, met een reproduceerbare definitie. In het volgende hoofdstuk, *End-to-End Data Science Project*, komen de technieken uit Deel IV samen in één workflow.
+De kern is **de juiste featurewaarde op het juiste tijdstip**, met een reproduceerbare definitie. In het volgende hoofdstuk, *Van Data Science naar Business Value,*, komen de technieken uit Deel IV samen in één workflow.
 
 # Bronnen
 

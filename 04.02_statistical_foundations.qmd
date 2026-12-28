@@ -21,8 +21,6 @@ In dit hoofdstuk gebruiken we steeds dezelfde context: **verschillen orderwaarde
 
 We gebruiken **synthetische gegevens**, niet de echte data van een retailer. Alle resultaten en figuren zijn didactische illustraties. De vaste random seed maakt de uitkomsten reproduceerbaar. Deze dataset staat op zichzelf: het hoofdstuk kan dus onafhankelijk van het vorige hoofdstuk bestudeerd worden.
 
-Installeer de benodigdheden in de uv-projectomgeving met `uv add numpy pandas polars duckdb pyarrow plotnine scipy ipykernel`. Selecteer voor Quarto de Jupyter-kernel van diezelfde omgeving.
-
 ```{python}
 #| label: setup-statistics
 import numpy as np
