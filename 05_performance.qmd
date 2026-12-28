@@ -1,104 +1,87 @@
 ---
 title: "Inleiding tot Deel V – Performance & Optimization"
-subtitle: "Van werkende oplossingen naar schaalbare oplossingen"
+subtitle: "Van werkende oplossingen naar meetbaar efficiënte datasystemen"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Van correct naar doelmatig
 
-In de voorgaande delen hebben we een complete moderne data-stack opgebouwd. In Deel I legden we de fundamenten, en in Deel II behandelden we Pandas, Polars en DuckDB uitgebreid. In Deel III bouwden we schaalbare Data Engineering-oplossingen met [Parquet](03.01-cvs-vs-parquet-vs-duckdb.qmd), [Data Lakes](03.07-data-lakes.qmd), [Lakehouses](03.08-lakehouse-architectures.qmd), [Medallion Architectures](03.09-medallion-architecture.qmd), [Data Quality](03.11-data-quality-pipelines.qmd) en [Orchestration](03.12-orchestration-patterns.qmd). In Deel IV gebruikten we die data voor [Analytics](04_analytics_data_science.qmd), [Feature Engineering](04.05_feature_engineering.qmd), [Predictive Analytics](04.10_predictive_analytics.qmd), [Machine Learning](04.11_machine_learning_pipelines.qmd) en [Feature Stores](04.13_feature_stores.qmd).
+Een dagelijkse verwerking van verkooptransacties levert de juiste cijfers op, maar het dashboard is pas beschikbaar nadat de werkdag is begonnen. De eerste reactie kan zijn om meer rekenkracht toe te voegen. Toch is niet duidelijk of de vertraging ontstaat bij het lezen van bestanden, een kostbare join, een te grote tussentabel of het ophalen van data over het netwerk. Zonder meting blijft iedere ingreep een gok.
 
-Aan het einde van Deel IV beschikken we over moderne data-oplossingen die functioneel correct zijn. Maar er ontstaat nu een nieuwe uitdaging: **functioneel correct is niet hetzelfde als schaalbaar.** Een oplossing die perfect werkt op 10.000 records kan volledig vastlopen op 100 miljoen records of 10 terabyte data. Daarom richten we ons in dit deel op performance engineering.
-
-## Waarom Performance Belangrijk Is
-
-Data groeit tegenwoordig sneller dan ooit. Een typische organisatie verwerkt miljoenen transacties, miljarden events, petabytes aan logdata, realtime sensordata en continue API-stromen. De uitdaging verschuift daarmee van *kunnen we dit analyseren?* naar **kunnen we dit snel genoeg analyseren?**
-
-## De Evolutie Van Data Platforms
-
-Data-platformen doorlopen doorgaans vijf fasen: eerst *data verzamelen*, daarna *data organiseren*, vervolgens *analytics uitvoeren*, dan *machine learning toepassen* en ten slotte *alles sneller en goedkoper maken*. Dat laatste is het domein van performance engineering.
-
-## Wat Is Performance Engineering?
-
-Performance Engineering is het systematisch ontwerpen, meten en optimaliseren van datasystemen. Het doel is niet meer hardware kopen, maar **efficiënter werken**. Het resultaat: lagere kosten, snellere dashboards, kortere ETL-runs, snellere modellen en een betere gebruikerservaring.
-
-## De Grootste Misvatting
-
-Veel mensen denken: langzaam? Koop een grotere server. In moderne data-platformen blijkt vaak het omgekeerde: **90% van de winst komt uit betere architectuur**, niet uit meer hardware.
-
-## De Performance Pyramide
-
-De prioriteiten in performance-optimalisatie staan in een vaste volgorde:
+In de voorgaande delen hebben we geleerd gegevens te verwerken, datapijplijnen en opslagarchitecturen te ontwerpen en analyses en modellen te ontwikkelen. Deel V voegt een andere vraag toe: **hoe zorgen we dat deze oplossingen onder realistische belasting binnen de afgesproken tijd, kosten en middelen blijven functioneren?** Een correcte uitkomst is noodzakelijk, maar zegt op zichzelf niets over doorlooptijd, geheugengebruik, voorspelbaarheid of kosten.
 
 ```{mermaid}
-flowchart TD
-    A["Lees minder data"] --> B["Gebruik efficiënte opslag"]
-    B["Gebruik efficiënte opslag"] --> C["Gebruik efficiënte algoritmen"]
-    C["Gebruik efficiënte algoritmen"] --> D["Gebruik parallelisme"]
-    D["Gebruik parallelisme"] --> E["Optimaliseer hardware"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E proc
+%%| echo: false
+%%| label: fig-deel-v-optimalisatiecyclus
+%%| fig-cap: "Cyclische werkwijze voor het meten, verbeteren en controleren van dataworkloads."
+flowchart TB
+    A[/Prestatie-eis/] --> B[Baseline meten]
+    B --> C[Knelpunt onderzoeken]
+    C --> D[Gericht verbeteren]
+    D --> E[Opnieuw meten en valideren]
+    E --> F{Eisen gehaald?}
+    F -->|Nee| C
+    F -->|Ja| G[/Documenteren en bewaken/]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,G io
+    class B,C,D,E process
+    class F quality
 ```
 
-Hardware staat bewust onderaan: die is pas aan de beurt als de goedkopere en effectievere niveaus benut zijn.
+Performance engineering is het systematisch **vaststellen van prestatie-eisen, meten van gedrag, verklaren van knelpunten en toetsen van verbeteringen**. Het gaat daarbij niet uitsluitend om snelheid. Een optimalisatie die een query versnelt maar de infrastructuurkosten verdubbelt, de onderhoudbaarheid schaadt of onjuiste resultaten oplevert, is niet vanzelfsprekend een verbetering.
 
-## De Vier Grote Bottlenecks
+## Wat betekent goede performance?
 
-Vrijwel alle performanceproblemen vallen terug op vier categorieën: I/O, CPU, memory en network.
+Prestaties hebben meerdere dimensies. Welke dimensie belangrijk is, hangt af van het gebruik:
 
-**I/O — data lezen.** Parquet lezen, CSV laden, bestanden openen en cloud storage benaderen. I/O is vaak de grootste kostenpost: systemen wachten verrassend vaak op *data* in plaats van op berekeningen.
+- **Latentie:** de tijd tussen een verzoek en een bruikbaar resultaat, bijvoorbeeld bij een interactief dashboard.
+- **Doorvoer:** de hoeveelheid werk die binnen een tijdseenheid kan worden verwerkt, bijvoorbeeld transacties per minuut.
+- **Geheugen- en resourcegebruik:** de hoeveelheid RAM, CPU, opslag en netwerkcapaciteit die een verwerking nodig heeft.
+- **Kosten:** de uitgaven die samenhangen met uitvoering, opslag en gegevensverplaatsing.
+- **Schaalbaarheid:** de manier waarop prestaties en resourcebehoefte veranderen wanneer data, gelijktijdige gebruikers of werkbelasting toenemen.
+- **Voorspelbaarheid:** de mate waarin een verwerking ook bij piekbelasting binnen de afgesproken grenzen blijft.
 
-**CPU — data verwerken.** Joins, aggregaties, machine learning en window functions. Moderne engines zoals DuckDB, Polars en Spark optimaliseren het CPU-gebruik sterk.
+Deze dimensies kunnen botsen. Meer parallelle taken kunnen de totale doorvoer verhogen, maar ook het geheugengebruik en de druk op gedeelde systemen vergroten. Een compacte opslagindeling kan de hoeveelheid te lezen data beperken, terwijl het schrijven of onderhouden ervan extra werk vraagt. Daarom begint optimaliseren met een concrete vraag en een meetbare grens, niet met een favoriete techniek.
 
-**Memory — RAM.** Wanneer datasets groter worden dan het beschikbare geheugen ontstaan paging, swapping en out-of-memory-fouten. Moderne oplossingen zijn lazy execution, streaming en vectorized execution.
+## Eerst begrijpen waar de tijd en middelen naartoe gaan
 
-**Network — cloud workloads.** Bijvoorbeeld OneLake, ADLS en S3. Netwerkverkeer wordt vaak duurder dan opslag.
+Een datasysteem doorloopt verschillende stappen: gegevens lezen, verplaatsen, verwerken en resultaten wegschrijven of beschikbaar stellen. Vertraging kan ontstaan door schijf- of objectopslag, CPU-bewerkingen, onvoldoende geheugen, netwerkoverdracht of onderlinge afhankelijkheden tussen taken. Deze oorzaken beïnvloeden elkaar. Een grote join kan bijvoorbeeld zowel veel CPU-tijd als extra geheugen en tijdelijke schijfruimte vragen.
 
-## De Moderne Performance Stack
+Bij een trage retailrapportage onderzoeken we daarom eerst hoeveel data daadwerkelijk wordt gelezen, welke filters en kolommen nodig zijn, hoe joins en aggregaties worden uitgevoerd en waar de grootste wachttijd optreedt. Pas daarna kiezen we een ingreep, zoals minder gegevens inlezen, een andere bestandsindeling, een verbeterd uitvoeringsplan, aangepaste partitionering of extra capaciteit.
 
-Gedurende dit deel zullen we steeds terugkomen op de combinatie Parquet, partitionering, DuckDB, Polars en lakehouse-architecturen. Deze combinatie vormt momenteel één van de snelste en meest kostenefficiënte analytics-stacken.
+De volgorde is geen vaste piramide waarin hardware altijd als laatste komt. Soms is een ontwerpwijziging de beste keuze; soms is extra geheugen of rekenkracht juist de eenvoudigste en meest verantwoorde oplossing. De afweging volgt uit metingen, randvoorwaarden en totale kosten.
 
-## Waarom DuckDB En Polars?
+## Meten, vergelijken en controleren
 
-Omdat beide technologieën zijn ontworpen rond moderne principes:
+Een bruikbare performanceverbetering heeft een **baseline**: een vastgelegde uitgangsmeting onder beschreven omstandigheden. Daarbij horen onder meer de dataset, hardware of cloudcapaciteit, softwareversies, gelijktijdige belasting en de gekozen meetmethode. We vergelijken vervolgens één of meer alternatieven op dezelfde functionele uitkomst en op relevante prestatie-indicatoren.
 
-- **DuckDB**: vectorized execution, query optimization, pushdown en parallelisme.
-- **Polars**: Apache Arrow, lazy execution, query optimization en multithreading.
+Een enkele snelle uitvoering bewijst weinig. Opwarmgedrag, caches, achtergrondprocessen, variatie in invoer en meetruis kunnen de uitkomst beïnvloeden. Daarom herhalen we metingen waar dat zinvol is, rapporteren we de omstandigheden en trekken we geen algemene conclusies uit één lokale benchmark. Ook toetsen we of een optimalisatie geen gegevens weglaat, resultaten verandert of risico's voor beheer en reproduceerbaarheid introduceert.
 
-Samen leveren ze vaak prestaties die een veelvoud hoger liggen dan traditionele oplossingen.
+::: {.callout-important}
+## Optimaliseer de juiste doelstelling
 
-## Wat Behandelen We In Deel V?
+Formuleer vooraf wat moet verbeteren en wat gelijk moet blijven: bijvoorbeeld de verwerkingstijd van een dagelijkse pijplijn verkorten, **zonder** de uitkomst, gegevenskwaliteit of afgesproken kostenlimiet aan te tasten. Een hogere snelheid is alleen waardevol binnen die randvoorwaarden.
+:::
 
-In dit deel gaan we onderzoeken:
+## Technieken zijn middelen, geen einddoel
 
-- **Performance & Optimization Fundamentals** — de basisprincipes achter snelle datasystemen.
-- **DuckDB Performance Engineering** — execution plans, query-optimalisatie en benchmarking.
-- **Polars Performance Engineering** — LazyFrames, query optimization en geheugenbeheer.
-- **Memory Optimization** — efficiënt omgaan met RAM en grote datasets.
-- **Parallel Processing & Multithreading** — hoe moderne engines meerdere CPU-cores benutten.
-- **Benchmarking & Performance Testing** — meten voordat je optimaliseert.
-- **Large Scale Analytics Patterns** — ontwerppatronen voor datasets van tientallen terabytes.
-- **End-to-End Performance Project** — een volledig optimalisatietraject op een moderne analytics-stack.
+In dit deel komen onder andere kolomgeoriënteerde opslag met Parquet, efficiënte queryplannen, lazy execution, geheugenbeheer en parallelle uitvoering aan bod. DuckDB en Polars dienen als concrete omgevingen om deze principes te onderzoeken. Hun gedrag is leerzaam, maar de conclusies moeten steeds worden gekoppeld aan een specifieke workload en meetomgeving.
 
-## Het Doel Van Deel V
+Dezelfde principes zijn relevant in grotere, gedeelde of beheerde dataomgevingen. Daar tellen naast uitvoeringstijd ook gegevensverplaatsing, schaalgedrag, governance, interoperabiliteit en de kosten van platformafhankelijkheid mee. We kiezen dus niet vooraf één 'snelste stack'; we onderzoeken welke architectuur en uitvoering bij de gestelde eisen passen.
 
-Na afronding van dit deel kun je performanceproblemen herkennen, bottlenecks analyseren, query's optimaliseren, efficiënt omgaan met geheugen, parallelisme benutten, benchmarks uitvoeren, en DuckDB en Polars optimaliseren — zodat je schaalbare analytics-oplossingen kunt bouwen.
+## De route door Deel V
 
-## Van Werkend Naar Professioneel
+We beginnen met de fundamenten van performance en de oorzaken van vertraging. Daarna onderzoeken we hoe DuckDB en Polars queries uitvoeren en optimaliseren. Vervolgens richten we ons op geheugen, parallelle verwerking en de praktische grenzen daarvan. In het hoofdstuk over benchmarking leren we verbeteringen eerlijk te vergelijken. Grootschalige analytische patronen verbinden de technieken met architectuurkeuzes. Tot slot brengen we de inzichten samen in een end-to-end performanceproject.
 
-Deel I tot en met Deel IV richtten zich vooral op de vraag *kan het?* Deel V richt zich op de vraag **kan het snel genoeg?** Dat is precies het verschil tussen een oplossing die werkt in een notebook en een oplossing die jaar na jaar betrouwbaar blijft functioneren op productieomgevingen met miljarden records.
-
-## Samenvatting
-
-In de eerste vier delen hebben we een volledig modern data-platform opgebouwd:
-
-```{mermaid}
-flowchart TD
-    A("Data Engineering") --> B["Analytics"]
-    B["Analytics"] --> C["Machine Learning"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class A actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-```
-
-In Deel V voegen we daar de dimensie *performance* aan toe. De focus verschuift van correctheid naar **schaalbaarheid**, en we leren hoe moderne tools zoals DuckDB en Polars datasets van miljoenen tot miljarden records efficiënt kunnen verwerken.
+De rode draad is steeds dezelfde: **definieer de eis, meet de uitgangssituatie, lokaliseer het knelpunt, kies een gerichte ingreep en verifieer het resultaat**. Daarmee wordt performance geen verzameling losse trucs, maar een controleerbaar onderdeel van het ontwerpen en beheren van moderne dataplatformen.

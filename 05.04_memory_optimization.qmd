@@ -1,306 +1,232 @@
 ---
 title: "Memory Optimization"
-subtitle: "Efficiënt omgaan met RAM, grote datasets en schaalbare verwerking"
+subtitle: "Van geheugendruk naar betrouwbare en schaalbare dataverwerking"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom loopt een analyse vast terwijl de data op schijf past?
 
-In de vorige hoofdstukken hebben we gezien hoe:
+De retailrapportage uit de voorgaande hoofdstukken leest orders, koppelt klantkenmerken en berekent omzet. Op schijf kan het bronbestand betrekkelijk klein zijn, terwijl de analyse toch veel werkgeheugen vraagt. Een bestandsgrootte is immers geen geheugenbudget: decoderen, tijdelijke kolommen, joins, sorteringen en het uiteindelijke resultaat kunnen gelijktijdig geheugen gebruiken.
 
-- DuckDB queries optimaliseert;
-- Polars lazy execution gebruikt;
-- Parquet I/O reduceert;
-- partitionering scans versnelt.
+Memory optimization begint daarom met de vraag **welke objecten wanneer in geheugen bestaan**. Het doel is niet simpelweg zo weinig mogelijk bytes gebruiken, maar de juiste uitkomst produceren binnen een voorspelbaar geheugenbudget, zonder onnodige extra rekentijd of verlies van informatie.
 
-Toch blijft geheugen één van de grootste uitdagingen in moderne data-platformen. Veel analyses mislukken niet vanwege CPU-beperkingen, maar omdat de dataset niet meer in RAM past.
+## Vier verschillende grootheden
 
-Dit hoofdstuk behandelt technieken om efficiënt om te gaan met geheugen, zodat datasets kunnen worden verwerkt die veel groter zijn dan het beschikbare werkgeheugen.
+- **Bestandsgrootte:** gecomprimeerde bytes op opslag, niet de omvang van gedecodeerde gegevens.
+- **Objectgeheugen:** de door een DataFrame of array gerapporteerde bytes. Dit omvat niet noodzakelijk alle procesallocaties.
+- **Resident Set Size (RSS):** het resident geheugen van een proces, inclusief meer dan alleen de DataFrame.
+- **Piekgeheugen:** het hoogste verbruik tijdens een bewerking; vaak belangrijker dan de grootte van het eindresultaat.
 
-## Wat Is Memory Optimization?
+Een meting van `DataFrame.memory_usage(deep=True)` beschrijft pandas-objecten, geen universele procespiek. `tracemalloc` volgt Python-allocaties en ziet niet automatisch iedere native allocatie van bijvoorbeeld NumPy, Arrow of query-engines. Combineer daarom waar nodig objectmetingen met procesmetingen en een afzonderlijke benchmark. De pandas-documentatie waarschuwt bovendien dat bewerkingen tijdelijke kopieën kunnen vereisen.
 
-Memory Optimization is het minimaliseren van geheugengebruik zonder functionaliteit te verliezen. Het doel is dus niet meer RAM kopen, maar **minder RAM gebruiken**.
-
-Waarom dat belangrijk is, blijkt uit een eenvoudig voorbeeld. Een dataset van 5 GB op een machine met 16 GB beschikbaar geheugen levert geen probleem op. Een dataset van 150 GB op dezelfde machine met 16 GB geheugen wel.
-
-## Wat Gebeurt Er Bij Te Weinig Geheugen?
-
-Wanneer het geheugen tekortschiet, treden de volgende gevolgen op:
-
-- swap-gebruik;
-- trage verwerking;
-- Out-of-Memory-fouten;
-- crashende processen.
-
-Onder Linux kan de kernel processen beëindigen. In Python verschijnt vaak een `MemoryError`.
-
-## Lees Minder Data
-
-De eerste regel van memory optimization is: lees minder data. De grootste winst zit meestal in **minder data laden**, niet in meer geheugen gebruiken.
-
-**Alleen benodigde kolommen.** De volgende code laadt alle 100 kolommen van het bestand in geheugen:
-
-```python
-df = pl.read_parquet(
-    "sales.parquet"
-)
-```
-
-Beter is het om lazy te scannen en alleen de benodigde kolommen te selecteren:
-
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-    .select(
-        [
-            "country",
-            "sales"
-        ]
-    )
-)
-```
-
-Het resultaat is minder geheugen en minder I/O.
-
-**Alleen benodigde rijen.** Door vroeg te filteren komt er minder data in geheugen terecht:
-
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-    .filter(
-        pl.col("year") == 2026
-    )
-)
-```
-
-**Waarom Parquet helpt.** Een CSV-bestand moet volledig worden gelezen. Parquet ondersteunt daarentegen column pruning en predicate pushdown, waardoor het geheugenverbruik veel lager uitvalt.
-
-## Geheugengebruik Schatten
-
-Als vuistregel gebruikt in-memory data vaak 2× tot 10× de bestandsgrootte. Een CSV-bestand van 5 GB kan in geheugen dus 20 GB of meer vereisen.
-
-## Datatypes Zijn Belangrijk
-
-Een veelgemaakte fout is alles op te slaan als `Int64` of `Float64`. Neem een kolom met waarden tussen 0 en 255. Als `Int64` kost iedere waarde 8 bytes, als `UInt8` slechts 1 byte. De kolom wordt daarmee 8× kleiner.
-
-De gangbare integer-datatypes:
-
-| Type | Grootte |
-|---------|---------|
-| Int8 | 1 byte |
-| Int16 | 2 bytes |
-| Int32 | 4 bytes |
-| Int64 | 8 bytes |
-
-De floating-point-datatypes:
-
-| Type | Grootte |
-|---------|---------|
-| Float32 | 4 bytes |
-| Float64 | 8 bytes |
-
-De richtlijn is: gebruik het kleinste datatype dat mogelijk is. Veel analytics-workloads kunnen bijvoorbeeld prima werken met `Float32`.
-
-## Strings En Categoricals
-
-Strings zijn duur: tekst gebruikt veel geheugen. Neem de kolom `country`, waarin duizenden keren de waarde `Netherlands` voorkomt. Zo'n kolom bevat veel dubbele waarden.
-
-De oplossing is `pl.Categorical` te gebruiken in plaats van `Utf8`. Waarden worden dan slechts één keer opgeslagen. Zonder Categorical wordt de volledige tekst meerdere keren opgeslagen (`Nederland`, `Nederland`, `Nederland`); met Categorical staan er alleen compacte codes (`1`, `1`, `1`). Dat is veel compacter.
-
-## Lazy Execution En Materialisatie
-
-Lazy execution voorkomt onnodige tussenresultaten. Na de volgende aanroep is nog geen data geladen:
-
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-)
-```
-
-Eager execution met `pl.read_parquet()` leest daarentegen direct alles in geheugen.
-
-**Materialisatie** is het fysiek opslaan van een tussenresultaat. Iedere materialisatie gebruikt extra geheugen. De volgende aanpak levert meerdere volledige datasets in geheugen op:
-
-```python
-df1 = ...
-
-df2 = ...
-
-df3 = ...
-```
-
-Beter is één keten die tot één queryplan leidt:
-
-```python
-(
-    pl.scan_parquet(...)
-    .filter(...)
-    .group_by(...)
-    .agg(...)
-)
-```
-
-**Copying is duur.** Een veelgemaakte fout is het maken van onnodige kopieën, wat tot dubbel geheugengebruik leidt:
-
-```python
-df_copy = df.copy()
-```
-
-**Apache Arrow.** Arrow is efficiënt omdat het columnar geheugen en zero-copy verwerking gebruikt. Het voordeel is minder duplicatie.
-
-## Streaming En Chunked Processing
-
-Het idee achter streaming processing is niet alles tegelijk in geheugen te laden, maar de data in opeenvolgende batches te verwerken. Een alternatief is chunked processing: de data in stukken verwerken, bijvoorbeeld per 1 miljoen records. Beide leveren een constante geheugenbelasting op.
+## Waar ontstaat geheugendruk?
 
 ```{mermaid}
+%%| echo: false
+%%| label: fig-memory-levenscyclus
+%%| fig-cap: "Geheugendruk kan ontstaan bij het lezen, transformeren en materialiseren van dezelfde retaildata."
 flowchart TD
-    A["Batch<br/>1 miljoen records"] --> B["Batch<br/>1 miljoen records"]
-    B["Batch<br/>1 miljoen records"] --> C["Batch<br/>1 miljoen records"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
+    A[/Parquet- of CSV-bron/] --> B[Lezen en decoderen]
+    B --> C[(Kolombuffers)]
+    C --> D[Filter, join en aggregatie]
+    D --> E[(Tussenresultaten)]
+    E --> F[/Rapportage/]
+    D --> G{Piek binnen budget?}
+    G -->|Nee| H[Beperk invoer of verwerk in batches]
+    H --> B
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,F io
+    class B,D,H process
+    class C,E storage
+    class G quality
 ```
 
-In Polars wordt streaming geactiveerd bij het uitvoeren van de query. Dit is bedoeld voor datasets die groter zijn dan RAM:
+Het diagram beschrijft mogelijke levensfasen, niet dat iedere engine noodzakelijk alle tussenresultaten volledig materialiseert. Lazy planning en streaming kunnen juist sommige van deze stappen combineren.
 
-```python
-.collect(
-    streaming=True
+## Retailcase: een reproduceerbare geheugenproef
+
+::: {.callout-note}
+## Synthetische oefendata
+
+We maken fictieve orders met een vaste seed. Landen en statussen zijn herhaalde labels, orderbedragen zijn positieve bedragen en klant-ID's zijn integers. De dataset bevat geen retouren, ontbrekende waarden, wisselkoersen of historische wijzigingen van klantland. De aantallen en verdelingen zijn gekozen om datatype- en categorievergelijkingen zichtbaar te maken, niet als afspiegeling van een echte winkel. De seed is alleen voor reproduceerbaarheid; er is geen model of verborgen targetvariabele.
+:::
+
+Benodigd: `numpy` en `pandas`. Alle code is zelfstandig uitvoerbaar in de getoonde volgorde; er worden geen bestanden overschreven.
+
+```{python}
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(2026)
+n = 80_000
+landen = np.array(["NL", "BE", "DE"])
+statussen = np.array(["completed", "cancelled"])
+
+orders = pd.DataFrame({
+    "order_id": np.arange(1, n + 1, dtype=np.int64),
+    "customer_id": rng.integers(1, 10_001, size=n, dtype=np.int64),
+    "country": rng.choice(landen, size=n, p=[0.6, 0.2, 0.2]),
+    "status": rng.choice(statussen, size=n, p=[0.9, 0.1]),
+    "amount": np.round(rng.uniform(5, 250, size=n), 2),
+})
+
+def object_bytes(df):
+    return int(df.memory_usage(index=True, deep=True).sum())
+
+print("Pandas-versie:", pd.__version__)
+print("Rijen:", len(orders))
+print("Objectgeheugen (MiB):", round(object_bytes(orders) / 2**20, 3))
+print(orders.dtypes)
+```
+
+Dit is een **objectmeting**. Ze zegt niet hoeveel RAM het Python-proces in totaal gebruikt of wat de piek tijdens het genereren van de dataset was.
+
+## Eerst de kolommen, dan de types
+
+Een dataset met veel herhaalde tekstwaarden kan profiteren van categorische opslag. Een `category`-kolom bewaart codes en categorieën; de winst hangt af van het aantal unieke waarden en de omvang van de strings. Bij vrijwel unieke tekst kan het voordeel verdwijnen. Verklein integers uitsluitend nadat minimum, maximum en ontbrekende waarden zijn gecontroleerd.
+
+```{python}
+compact = orders.copy()
+for kolom in ["country", "status"]:
+    compact[kolom] = compact[kolom].astype("category")
+
+# De synthetische IDs zijn positief en passen binnen een unsigned 32-bit integer.
+for kolom in ["order_id", "customer_id"]:
+    assert compact[kolom].notna().all()
+    assert compact[kolom].min() >= 0
+    assert compact[kolom].max() <= np.iinfo(np.uint32).max
+    compact[kolom] = compact[kolom].astype("uint32")
+
+voor = object_bytes(orders)
+na = object_bytes(compact)
+print("Oorspronkelijk (MiB):", round(voor / 2**20, 3))
+print("Compact (MiB):", round(na / 2**20, 3))
+print("Verschil (MiB):", round((voor - na) / 2**20, 3))
+```
+
+De uitkomsten worden tijdens het uitvoeren berekend en zijn geen vooraf bedachte meetresultaten. `uint32` is hier verantwoord vanwege het gecontroleerde bereik, maar is niet geschikt voor negatieve sleutels of ontbrekende waarden zonder aanvullende keuzes. Een ID is bovendien een sleutel, geen rekenkundige grootheid.
+
+### Waarom niet automatisch float32?
+
+Een bedrag in `float64` naar `float32` omzetten kan opslag verminderen, maar ook precisie verliezen. Geldbedragen vragen doorgaans een expliciet precisiebeleid, bijvoorbeeld integer centen of decimalen met vastgelegde schaal. Een snellere of kleinere berekening die een andere omzet oplevert, voldoet niet aan de zakelijke eis. Daarom verkleinen we `amount` hier niet.
+
+## Minder data lezen is vaak beter dan later weggooien
+
+Bij een kolomgeoriënteerd formaat kunnen alleen benodigde kolommen worden gelezen. De pandas-handleiding adviseert om onnodige kolommen niet eerst volledig in te laden. Hetzelfde ontwerpprincipe geldt voor lazy scans in Polars en projecties in DuckDB.
+
+De volgende code laat de *objectgrootte* van een projectie zien. Het is geen meting van Parquet-I/O, omdat de bron al in geheugen staat.
+
+```{python}
+rapportkolommen = compact[["country", "status", "amount"]]
+print("Volledig object (MiB):", round(object_bytes(compact) / 2**20, 3))
+print("Projectie (MiB):", round(object_bytes(rapportkolommen) / 2**20, 3))
+```
+
+Een projectie kan intern buffers delen met de bron. De twee gerapporteerde objectgroottes mogen daarom niet zonder meer worden opgeteld als werkelijk extra RAM-verbruik. Ook de levensduur van verwijzingen bepaalt wanneer geheugen kan worden vrijgegeven.
+
+## Verwerken in batches
+
+Bij grote bestanden kan het beter zijn records in beheersbare batches te lezen en tussentijdse resultaten samen te voegen. Dit werkt vooral goed wanneer de berekening *associatief* kan worden gecombineerd, zoals som en telling. Een mediaan of een globale rangorde kan niet op dezelfde manier uit afzonderlijke batchmedianen of -rangen worden samengesteld.
+
+Hier demonstreren we batchgewijze omzetaggregatie op de reeds aanwezige oefendata. In een echte pipeline worden batches bij voorkeur direct uit de bron gelezen, zodat niet alsnog het volledige bestand vooraf in geheugen staat.
+
+```{python}
+# Zakelijke definitie: alleen afgeronde orders, gegroepeerd per land.
+referentie = (
+    orders.loc[orders["status"] == "completed"]
+    .groupby("country", observed=True)["amount"]
+    .agg(["sum", "count"])
+    .sort_index()
 )
+
+batchgrootte = 10_000
+delen = []
+for begin in range(0, len(orders), batchgrootte):
+    batch = orders.iloc[begin:begin + batchgrootte]
+    deel = (
+        batch.loc[batch["status"] == "completed"]
+        .groupby("country", observed=True)["amount"]
+        .agg(["sum", "count"])
+    )
+    delen.append(deel)
+
+samengevoegd = (
+    pd.concat(delen)
+    .groupby(level=0)[["sum", "count"]]
+    .sum()
+    .sort_index()
+)
+assert referentie.index.tolist() == samengevoegd.index.tolist()
+assert referentie["count"].equals(samengevoegd["count"])
+assert np.allclose(referentie["sum"], samengevoegd["sum"], rtol=1e-12, atol=1e-8)
+print("Batchresultaat komt overeen binnen numerieke tolerantie:", True)
+print(samengevoegd)
 ```
 
-**DuckDB out-of-core processing.** Een groot voordeel van DuckDB is dat het datasets kan verwerken die groter zijn dan het beschikbare geheugen. Dat gebeurt door tijdelijke opslag op schijf, wat grotere schaalbaarheid oplevert.
+Dit voorbeeld bewaart alle deelaggregaties in een lijst. Bij een beperkt aantal groepen is die lijst klein; bij miljoenen unieke sleutels kan ze zelf een knelpunt worden. Een productievariant combineert deelresultaten incrementeel en bewaakt de omvang van de aggregatietoestand.
 
-## Sorteringen, Joins En Aggregaties
+## Geheugenbeheer bij joins en sorteringen
 
-**Sorteringen.** Een `ORDER BY` is geheugenintensief en vereist vaak de volledige dataset in geheugen. Een Top-N-query is vaak beter dan een volledige sortering:
+Een join kan meer rijen opleveren dan beide invoertabellen afzonderlijk, bijvoorbeeld bij een many-to-many-relatie. Controleer sleuteluniciteit en de verwachte grain voordat je een join optimaliseert. Sorteer alleen wanneer het resultaat een specifieke volgorde vereist. Het sorteren van brede rijen en het bewaren van meerdere versies van een DataFrame kunnen de piek vergroten.
 
-```sql
-ORDER BY sales DESC
-LIMIT 10
-```
+Een veelgebruikte fout is te denken dat het verwijderen van een Python-variabele direct hetzelfde is als het teruggeven van geheugen aan het besturingssysteem. Andere verwijzingen kunnen buffers in leven houden en allocators kunnen vrijgekomen geheugen vasthouden voor hergebruik. `gc.collect()` is daarom geen universele geheugenoptimalisatie.
 
-**Joins.** Grote joins kunnen enorme tijdelijke structuren creëren. Beperk dat door vooraf te filteren, alleen de benodigde kolommen te selecteren en het aantal rijen te beperken.
+## Arrow, Polars en DuckDB: wat verschilt?
 
-**Aggregaties.** Aggregaties zijn meestal efficiënt, maar hoge cardinaliteit kan veel geheugen vragen. Een voorbeeld is `GROUP BY customer_id` op honderden miljoenen records.
+Arrow gebruikt getypeerde kolombuffers en ondersteunt in bepaalde omstandigheden zero-copy-weergaven. Dat betekent niet dat iedere conversie tussen pandas, Arrow en andere engines zonder kopie gebeurt: datatypes, nullwaarden, indexen en bufferlayout kunnen conversies afdwingen.
 
-Cardinaliteit is het aantal unieke waarden in een kolom. Een kolom als `country` heeft een lage cardinaliteit, een kolom als `transaction_id` een hoge. Hoe hoger de cardinaliteit, hoe meer geheugen een aggregatie nodig heeft.
+Polars kan lazy plannen optimaliseren en sommige workloads in streaming batches verwerken; niet iedere operator is volledig streaming. DuckDB kan voor bepaalde grote operators tijdelijke schijfruimte gebruiken, maar niet iedere query kan daardoor onbeperkt buiten het geheugen werken. Kies een engine en uitvoeringsstrategie op basis van de werkelijke workload, correctheid en gemeten geheugenpiek.
 
-## Partitionering
+## Hoe meten we de piek eerlijk?
 
-Partitionering helpt doordat de data in een mapstructuur per sleutelwaarde wordt opgeslagen, bijvoorbeeld `sales/year=2025/` en `sales/year=2026/`. Een query op 2026 leest dan slechts één partitie. Het gevolg is veel minder geheugenverbruik.
+Voor een serieuze vergelijking gebruiken we een nieuw proces per variant, dezelfde invoer en dezelfde instellingen. Meet minstens:
 
-## Memory Profiling
+1. Het geheugen van het invoerobject, met duidelijke definitie.
+2. De proces-RSS vóór en tijdens de bewerking.
+3. De piek en de uiteindelijke objectgrootte.
+4. De runtime, de gebruikte softwareversies en het aantal rijen.
+5. De zakelijke gelijkwaardigheid van de resultaten.
 
-Meten is belangrijk. Controleer:
+`tracemalloc` kan nuttig zijn om Python-allocaties te onderzoeken, maar mag niet als volledige proces-RSS worden gerapporteerd. Voor native geheugen kan aanvullende procesmonitoring nodig zijn. Het hoofdstuk presenteert daarom geen verzonnen piekmetingen of percentages.
 
-- piekgebruik;
-- geheugenlekken;
-- tijdelijke objecten.
+## Veelgemaakte fouten
 
-Zonder meting optimaliseer je blind.
-
-## Strategieën Voor Grote Datasets
-
-**DuckDB + Polars.** Een moderne strategie laat DuckDB de zware aggregaties op Parquet uitvoeren en Polars lazy de features afleiden. Het resultaat is minimaal geheugenverbruik.
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Aggregaties"]
-    C["Aggregaties"] --> D["Polars Lazy"]
-    D["Polars Lazy"] --> E["Features"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-**Aanpak voor grote datasets.** De technieken uit dit hoofdstuk stapelen zich op: partitionering, pushdown, streaming en lazy execution.
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Partitionering"]
-    B["Partitionering"] --> C["Pushdown"]
-    C["Pushdown"] --> D["Streaming"]
-    D["Streaming"] --> E["Lazy Execution"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-**Aanbevolen moderne geheugenarchitectuur.** Gecombineerd ontstaat de volgende architectuur:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Partitionering"]
-    B["Partitionering"] --> C["DuckDB"]
-    C["DuckDB"] --> D["Polars Lazy"]
-    D["Polars Lazy"] --> E["Streaming"]
-    E["Streaming"] --> F["Analytics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-## Memory Checklist
-
-Controleer bij iedere pipeline:
-
-- gebruik ik Parquet?
-- gebruik ik lazy execution?
-- gebruik ik `scan_parquet()`?
-- selecteer ik te veel kolommen?
-- gebruik ik categoricals?
-- gebruik ik streaming?
-- materialiseer ik te vroeg?
-
-## Veelgemaakte Fouten
-
-- **Alles in geheugen laden**: vaak onnodig.
-- **CSV als werkformaat**: verbruikt meer geheugen.
-- **Te vroeg `collect()`**: breekt optimalisaties.
-- **Stringkolommen niet optimaliseren**: onnodig groot geheugenverbruik.
-- **Geen partitionering**: meer data laden dan nodig.
+- Bestandsgrootte gelijkstellen aan RAM-verbruik.
+- Een objectmeting presenteren als procespiek.
+- Alle integers en floats zonder bereik- of precisiecontrole downcasten.
+- Een many-to-many-join proberen te repareren met meer geheugen.
+- Batchmedianen middelen alsof dit de globale mediaan oplevert.
+- Een volledige bron inlezen en daarna pas spreken van streaming.
+- Geheugenbesparing claimen zonder functionele gelijkwaardigheid te controleren.
 
 ## Best Practices
 
 ::: {.callout-tip}
-
-- Optimaliseer eerst datavolume, niet hardware.
-- Gebruik Parquet als standaard opslagformaat.
-- Gebruik het kleinste passende datatype.
-- Gebruik Categorical voor herhalende tekstwaarden.
-- Gebruik `scan_parquet()` in plaats van `read_parquet()` voor grote datasets.
-- Gebruik streaming execution voor datasets groter dan RAM.
-- Minimaliseer tijdelijke DataFrames.
-- Laat DuckDB en Polars samenwerken voor optimale geheugenefficiëntie.
-
+- Definieer eerst de zakelijke uitkomst en het beschikbare geheugenbudget.
+- Meet objectgrootte, proces-RSS en piek afzonderlijk.
+- Lees zo weinig mogelijk kolommen en rijen.
+- Gebruik passende datatypes met expliciete controles op bereik, nulls en precisie.
+- Verwerk grote bronnen in batches wanneer de bewerking dat toelaat.
+- Controleer de grain en cardinaliteit van joins en aggregaties.
+- Vergelijk varianten in reproduceerbare, afzonderlijke runs.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Geheugenoptimalisatie is geen wedstrijd om het kleinste DataFrame. Het is een ontwerpdiscipline waarin bronselectie, datatypes, tijdelijke objecten, operatorgedrag en meetmethoden samenkomen. De retailcase toont hoe we objectgeheugen onderzoeken, een gecontroleerde datatypewijziging doorvoeren en een batchaggregatie op juistheid controleren. De volgende stap in Deel V is parallel processing: meer gelijktijdig werk kan de doorlooptijd verbeteren, maar kan ook de geheugendruk verhogen.
 
-- waarom geheugen een belangrijke bottleneck is;
-- hoe geheugengebruik ontstaat;
-- waarom minder data lezen de belangrijkste optimalisatie is;
-- hoe datatype-optimalisatie werkt;
-- waarom categoricals belangrijk zijn;
-- hoe lazy execution geheugen bespaart;
-- wat streaming execution doet;
-- hoe DuckDB out-of-core processing ondersteunt;
-- welke rol partitionering speelt;
-- hoe moderne analytics-platformen datasets verwerken die groter zijn dan het beschikbare geheugen.
+## Bronnen en technische toelichting
 
-Memory Optimization vormt de basis van schaalbare data-analyse. Veel performanceproblemen verdwijnen wanneer datasets efficiënter worden opgeslagen, gelezen en verwerkt. In moderne analytics-architecturen zijn Parquet, DuckDB, Polars, lazy execution en streaming processing daarom essentieel voor het verwerken van datasets van tientallen tot honderden gigabytes.
+- [pandas: Scaling to large datasets](https://pandas.pydata.org/docs/user_guide/scale.html)
+- [pandas: DataFrame memory usage](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.memory_usage.html)
+- [Python: tracemalloc](https://docs.python.org/3/library/tracemalloc.html)
+- [Apache Arrow: Memory and IO interfaces](https://arrow.apache.org/docs/python/memory.html)
+- [Apache Arrow: pandas integration](https://arrow.apache.org/docs/python/pandas.html)

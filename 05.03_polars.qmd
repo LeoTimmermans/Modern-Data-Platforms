@@ -1,386 +1,267 @@
 ---
 title: "Polars Performance Engineering"
-subtitle: "Lazy Execution, Query Optimization en schaalbare DataFrame-verwerking"
+subtitle: "Lazy queryplannen begrijpen, geheugen beheersen en prestaties reproduceerbaar meten"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom wordt een DataFrame-pipeline traag?
 
-In het vorige hoofdstuk hebben we gezien hoe DuckDB hoge prestaties behaalt door vectorized execution, query optimization, pushdown-technieken en efficiënt geheugengebruik. In dit hoofdstuk richten we ons op Polars.
+De retailer heeft inmiddels een betrouwbare maandrapportage. In het vorige hoofdstuk onderzochten we met DuckDB hoe een SQL-query wordt uitgevoerd. Dezelfde rapportage kan ook onderdeel zijn van een Python-pipeline. Daar ontstaat een vergelijkbare vraag: lezen we onnodig veel gegevens, maken we grote tussenresultaten of voeren we werk uit dat de optimizer had kunnen combineren?
 
-Polars behoort momenteel tot de snelste DataFrame-engines binnen het Python-ecosysteem. Het onderscheidt zich door Apache Arrow, lazy execution, query optimization, multithreading en streaming execution. Voor veel analytische workloads kan Polars datasets verwerken die aanzienlijk groter zijn dan wat traditioneel haalbaar is met Pandas.
+Polars maakt het mogelijk om transformaties als expressies te beschrijven en met een lazy queryplan uit te voeren. Dat betekent niet dat iedere Polars-pipeline automatisch snel is. We onderzoeken wat de engine werkelijk kan optimaliseren, wanneer geheugen een knelpunt wordt en hoe we een eerlijke vergelijking opzetten.
 
-## Waarom Is Polars Zo Snel?
+## Eager, lazy en de grens van een queryplan
 
-In de traditionele workflow wordt een CSV-bestand ingelezen in Pandas, waarna de transformaties stap voor stap worden uitgevoerd tot er een resultaat is:
-
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B["Pandas"]
-    B["Pandas"] --> C["Transformaties"]
-    C["Transformaties"] --> D[/"Resultaat"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class D io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-In de Polars-workflow wordt vanuit Parquet eerst een lazy query plan opgebouwd. Dat plan gaat langs een optimizer, en pas daarna volgt de uitvoering:
+Bij **eager execution** wordt een bewerking direct uitgevoerd. Bij **lazy execution** bouwt Polars eerst een `LazyFrame`: een beschrijving van een berekening die bij `collect()` wordt uitgevoerd. De optimizer kan dan bewerkingen over de gehele keten bekijken. De lazy API biedt onder meer predicate pushdown, projection pushdown en vereenvoudiging van expressies. Welke regels daadwerkelijk toepasbaar zijn, hangt af van de bron en de transformaties.
 
 ```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Lazy Query Plan"]
-    B["Lazy Query Plan"] --> C["Optimizer"]
-    C["Optimizer"] --> D["Execution"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
+%%| echo: false
+%%| label: fig-polars-lazy-uitvoering
+%%| fig-cap: "Van brongegevens via een geoptimaliseerd lazy queryplan naar een berekend resultaat."
+flowchart LR
+    A[/Brongegevens/] --> B[LazyFrame met expressies]
+    B --> C[Optimizer]
+    C --> D[Geoptimaliseerd plan]
+    D --> E[collect of sink]
+    E --> F[/Resultaat/]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,F io
+    class B,C,D,E process
 ```
 
-Het belangrijkste verschil: **Polars denkt eerst na, pas daarna wordt uitgevoerd.**
+Dit diagram is conceptueel: de precieze fysieke uitvoering is afhankelijk van de Polars-versie en de gekozen engine. **Een LazyFrame is geen cache.** Het opnieuw verzamelen van hetzelfde plan kan de berekening opnieuw uitvoeren.
 
-## Apache Arrow Als Fundament
+## Retailcase met synthetische orders
 
-Het geheugenmodel van Polars is gebouwd op Apache Arrow. Dat levert de volgende voordelen op:
+::: {.callout-note}
+## Oefendata en beperkingen
 
-| Eigenschap | Voordeel |
-|------------|------------|
-| Columnar | minder geheugen |
-| Cache-vriendelijk | sneller |
-| Zero-Copy | minder duplicatie |
-| Standaardformaat | interoperabiliteit |
+De onderstaande orders zijn volledig fictief. We gebruiken een vaste seed en construeren één rij per order met klant-ID, land, datum, bedrag en status. Er zijn geen retouren, btw-correcties, ontbrekende sleutels of veranderende klantlanden. De data is bewust klein genoeg om de code op een laptop uit te voeren. Deze dataset is niet representatief voor productieschaal en de gemeten runtimes mogen niet als algemene snelheidsclaims worden geïnterpreteerd.
+:::
 
-## Columnar Verwerking
+De code gebruikt `polars` en `numpy` en is in de weergegeven volgorde uitvoerbaar. Voor de bronlezing maken we een tijdelijk Parquet-bestand. Het bestand wordt in de werkmap geplaatst en bij herhaald uitvoeren overschreven; gebruik dit voorbeeld daarom niet met een bestaand bestand met dezelfde naam.
 
-Traditioneel wordt data rij-gebaseerd opgeslagen: iedere rij bevat de waarden van alle kolommen naast elkaar (`A B C`, `A B C`, `A B C`). Bij kolom-gebaseerde opslag staan de waarden van één kolom juist bij elkaar (`A A A`, `B B B`, `C C C`).
+```{python}
+import polars as pl
+import numpy as np
+from datetime import date, timedelta
+from pathlib import Path
 
-Het voordeel blijkt wanneer slechts enkele kolommen nodig zijn: dan hoeft er minder data gelezen te worden.
-
-## Eager Versus Lazy
-
-Bij eager execution wordt iedere stap direct uitgevoerd:
-
-```python
-df = pl.read_parquet(
-    "sales.parquet"
-)
-
-df.filter(
-    pl.col("sales") > 100
-)
+rng = np.random.default_rng(2026)
+n = 30_000
+basisdatum = date(2024, 1, 1)
+orders = pl.DataFrame({
+    "order_id": np.arange(1, n + 1),
+    "customer_id": rng.integers(1, 1501, size=n),
+    "country": rng.choice(["NL", "BE", "DE"], size=n),
+    "order_date": [basisdatum + timedelta(days=int(x))
+                   for x in rng.integers(0, 366, size=n)],
+    "amount": np.round(rng.uniform(10, 250, size=n), 2),
+    "status": rng.choice(["completed", "cancelled"], size=n, p=[0.9, 0.1]),
+})
+bronpad = Path("polars_performance_orders.parquet")
+orders.write_parquet(bronpad)
+print("Polars-versie:", pl.__version__)
+print("Aantal fictieve orders:", orders.height)
 ```
 
-Het alternatief is lazy execution. Met `scan_parquet()` ontstaat nog geen uitvoering, maar alleen een plan. Pas bij `.collect()` wordt de query werkelijk uitgevoerd:
+In een echt project hoort het bestand in een expliciete data- of tijdelijke map met een opruimbeleid. Voor de oefening blijft het pad eenvoudig zodat `scan_parquet` zonder externe data werkt.
 
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
+## De zakelijke vraag en de baseline
+
+We berekenen de omzet van **afgeronde** orders in juni 2024 per land. De grain van het resultaat is één rij per land. Een geannuleerde order mag niet meetellen; de periode heeft een inclusieve ondergrens en exclusieve bovengrens. Daarmee ligt de betekenis van de uitkomst vast vóór de optimalisatie.
+
+```{python}
+start = date(2024, 6, 1)
+einde = date(2024, 7, 1)
+
+# Eager: de bron is al volledig ingelezen in het DataFrame.
+eager_resultaat = (
+    orders.filter(
+        (pl.col("order_date") >= start)
+        & (pl.col("order_date") < einde)
+        & (pl.col("status") == "completed")
     )
+    .group_by("country")
+    .agg(pl.col("amount").sum().alias("omzet"), pl.len().alias("orders"))
+    .sort("country")
+)
+print(eager_resultaat)
+```
+
+Dit is een **functionele baseline**, geen eerlijke performancebaseline voor bestandslezing: het eager DataFrame staat al in geheugen. Wie dit direct vergelijkt met een lazy scan vanaf schijf, vergelijkt twee verschillende workloads.
+
+## Scan in plaats van read: waarom de bron ertoe doet
+
+Met `pl.scan_parquet()` ontstaat een lazy scan. De engine kan benodigde kolommen en filters zo dicht mogelijk bij de bron verwerken. Bij `pl.read_parquet().lazy()` is de volledige bron al ingelezen voordat het lazy plan wordt opgebouwd; die stap kan dus niet meer worden teruggedraaid.
+
+```{python}
+rapport = (
+    pl.scan_parquet(bronpad)
     .filter(
-        pl.col("sales") > 100
+        (pl.col("order_date") >= start)
+        & (pl.col("order_date") < einde)
+        & (pl.col("status") == "completed")
     )
-    .collect()
+    .group_by("country")
+    .agg(pl.col("amount").sum().alias("omzet"), pl.len().alias("orders"))
+    .sort("country")
 )
+lazy_resultaat = rapport.collect()
+print(lazy_resultaat)
 ```
 
-Zonder de laatste regel `.collect()` blijft het bij een queryplan dat nog niet is uitgevoerd.
+**Predicate pushdown** verplaatst toepasbare filters naar de scan. **Projection pushdown** zorgt dat niet meer kolommen dan nodig worden aangevraagd. De fysieke winst is afhankelijk van Parquet-statistieken, kolomgroottes, compressie en de verdeling van waarden. Een maandfilter garandeert dus niet dat exact één twaalfde van de bytes wordt gelezen.
 
-## Waarom Lazy Sneller Is
+## Een plan lezen en controleren
 
-Bij eager execution wordt iedere stap afzonderlijk en na elkaar uitgevoerd:
+`explain(optimized=False)` laat het niet-geoptimaliseerde plan zien; `explain()` toont de geoptimaliseerde variant. De precieze opmaak kan per versie verschillen. Zoek naar `SCAN`, `SELECTION` en `PROJECT` en controleer of het filter en de projectie bij de bron terechtkomen.
 
-```{mermaid}
-flowchart TD
-    A["Stap 1 uitvoeren"] --> B["Stap 2 uitvoeren"]
-    B["Stap 2 uitvoeren"] --> C["Stap 3 uitvoeren"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
+```{python}
+print("Niet-geoptimaliseerd plan:")
+print(rapport.explain(optimized=False))
+print("Geoptimaliseerd plan:")
+print(rapport.explain())
 ```
 
-Bij lazy execution worden alle stappen eerst samen geoptimaliseerd en daarna in één keer uitgevoerd:
+Een plan is geen runtimeprofiel. Het bewijst dat de optimizer een bepaalde strategie kiest, maar niet hoeveel sneller die strategie in jouw omgeving is. Kijk ook naar daadwerkelijke rijaantallen, geheugenbehoefte en doorlooptijd. Sommige optimizerregels, zoals het delen van gemeenschappelijke subplannen, zijn alleen binnen een gezamenlijk queryplan toepasbaar; twee losse `collect()`-aanroepen delen niet vanzelf een gematerialiseerd resultaat.
 
-```{mermaid}
-flowchart TD
-    A["Stap 1"] --> D["Optimaliseren"]
-    B["Stap 2"] --> D["Optimaliseren"]
-    C["Stap 3"] --> D["Optimaliseren"]
-    D["Optimaliseren"] --> E["Uitvoeren"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,D,B,C,E proc
+## Correctheid vóór snelheid
 
+Een andere uitvoeringsstrategie mag de zakelijke betekenis niet veranderen. We sorteren beide resultaten op land en vergelijken aantallen exact en bedragen met een kleine numerieke tolerantie, omdat floating-point-aggregaties bij een andere rekenvolgorde kleine afrondingsverschillen kunnen geven.
+
+```{python}
+import numpy as np
+
+a = eager_resultaat.sort("country")
+b = lazy_resultaat.sort("country")
+assert a["country"].to_list() == b["country"].to_list()
+assert a["orders"].to_list() == b["orders"].to_list()
+assert np.allclose(a["omzet"].to_numpy(), b["omzet"].to_numpy(), rtol=1e-12, atol=1e-8)
+print("Functioneel gelijk binnen de numerieke tolerantie: ja")
 ```
 
-Het resultaat is minder werk.
+Een pipeline die minder rijen verwerkt doordat een filter per ongeluk orders uitsluit, is niet geoptimaliseerd maar inhoudelijk veranderd.
 
-## Scan Versus Read
+## Expressies in plaats van Python-functies per rij
 
-Polars biedt twee manieren om een Parquet-bestand te openen:
+Polars-expressies beschrijven kolombewerkingen die de engine kan optimaliseren. Een Python-UDF via `map_elements()` roept daarentegen Python-code per element aan en kan veel overhead veroorzaken. Gebruik daarom waar mogelijk native expressies. Dit is geen verbod op UDF's: voor specifieke logica kunnen ze nodig zijn, maar documenteer de noodzaak en meet de gevolgen.
 
-- **`pl.read_parquet("sales.parquet")`**: leest de data direct in.
-- **`pl.scan_parquet("sales.parquet")`**: maakt een lazy plan.
-
-Best practice is om voor grote datasets altijd `scan` te gebruiken.
-
-## Query Optimization
-
-Polars optimaliseert automatisch filters, kolomselecties, joins en aggregaties. Het doel is minder data, minder geheugen en minder CPU.
-
-### Predicate Pushdown
-
-Bij predicate pushdown wordt een filter zo vroeg mogelijk toegepast:
-
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-    .filter(
-        pl.col("year") == 2026
-    )
+```{python}
+# Native expressie voor een categorisering, zonder Python-callback per rij.
+segmenten = orders.select(
+    "order_id",
+    pl.when(pl.col("amount") >= 100)
+      .then(pl.lit("hoog"))
+      .otherwise(pl.lit("laag"))
+      .alias("bedragsegment"),
 )
+print(segmenten.head(5))
 ```
 
-Zonder pushdown wordt eerst alles gelezen en daarna gefilterd. Met pushdown wordt alleen de relevante data gelezen.
+Ook datatypekeuzes beïnvloeden het geheugen. Een kleinere integer kan passend zijn wanneer het waardenbereik dat toestaat, maar een te smal type kan overloop of conversiefouten veroorzaken. Categorical en string-encodering zijn afwegingen, geen universele prestatieregels.
 
-### Projection Pushdown
+## Streaming: minder piekgeheugen, geen magie
 
-Bij projection pushdown worden alleen de geselecteerde kolommen gelezen:
+Bij streaming probeert Polars delen van de verwerking in batches uit te voeren. De actuele API gebruikt `collect(engine="streaming")`. Niet iedere operator kan volledig streaming worden uitgevoerd; bepaalde bewerkingen kunnen terugvallen op in-memory verwerking. Ook een groot eindresultaat kan alsnog veel geheugen vragen.
 
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-    .select(
-        [
-            "country",
-            "sales"
-        ]
-    )
-)
+```{python}
+streaming_resultaat = rapport.collect(engine="streaming")
+print(streaming_resultaat)
 ```
 
-Het resultaat: alleen de benodigde kolommen worden gelezen.
+De streaming engine is vooral interessant wanneer geheugen een aantoonbaar knelpunt vormt. Voor kleine data kan een andere engine of extra coördinatie juist overhead toevoegen. Het juiste oordeel volgt uit metingen van runtime én piekgeheugen, niet uit de keuze van de parameter alleen.
 
-### Query Plan Bekijken
+## Joins, aggregaties, sorteringen en hergebruik
 
-Met `explain()` wordt het queryplan zichtbaar:
+Een join kan veel tussenrijen creëren als de sleutel aan één of beide kanten niet uniek is. Controleer de grain en de verwachte relatie voordat je join-optimalisatie probeert. Aggregaties met veel unieke groepen kunnen omvangrijke hash-tabellen vereisen. Sorteren kan extra geheugen en CPU vragen; laat een `sort` weg wanneer de consument geen volgorde verlangt.
 
-```python
-lazy_query.explain()
+`group_by` garandeert zonder expliciete sortering geen stabiele rijvolgorde. Wie een lazy plan meerdere keren afzonderlijk uitvoert en daarna resultaten op positie vergelijkt, kan daardoor een schijnbaar verschil zien. Vergelijk op sleutels of sorteer expliciet. Voor gedeelde deelplannen binnen één gezamenlijke uitvoering kunnen mogelijkheden zoals `pl.collect_all()` relevant zijn; verifieer het fysieke plan en de API van de gebruikte versie.
+
+## Benchmarking: vergelijk dezelfde taak
+
+We vergelijken twee manieren om **dezelfde al ingelezen data** te verwerken. De eerste gebruikt de eager API, de tweede een lazy plan vanaf hetzelfde in-memory DataFrame. Dat is iets anders dan het eerdere Parquet-scanvoorbeeld. We gebruiken opwarmruns en herhaalde metingen, maar de kleine synthetische dataset is geen productieworkload.
+
+```{python}
+import statistics
+import time
+
+def eager_berekening():
+    return (orders.filter((pl.col("order_date") >= start)
+                          & (pl.col("order_date") < einde)
+                          & (pl.col("status") == "completed"))
+            .group_by("country")
+            .agg(pl.col("amount").sum().alias("omzet"), pl.len().alias("orders"))
+            .sort("country"))
+
+def lazy_berekening():
+    return (orders.lazy()
+            .filter((pl.col("order_date") >= start)
+                    & (pl.col("order_date") < einde)
+                    & (pl.col("status") == "completed"))
+            .group_by("country")
+            .agg(pl.col("amount").sum().alias("omzet"), pl.len().alias("orders"))
+            .sort("country").collect())
+
+functies = [("eager", eager_berekening), ("lazy", lazy_berekening)]
+for _, functie in functies:
+    functie()
+metingen = {naam: [] for naam, _ in functies}
+for ronde in range(5):
+    volgorde = functies if ronde % 2 == 0 else list(reversed(functies))
+    for naam, functie in volgorde:
+        begin = time.perf_counter()
+        functie()
+        metingen[naam].append(time.perf_counter() - begin)
+for naam, tijden in metingen.items():
+    print(naam, "mediaan (s):", round(statistics.median(tijden), 6))
 ```
 
-De uitvoer toont de toegepaste pushdowns, de optimalisaties en het uitvoeringsplan.
+Deze code rapporteert alleen werkelijk gemeten waarden wanneer ze in de eigen omgeving wordt uitgevoerd. Een professionele benchmark vermeldt ook Polars- en Python-versies, CPU, RAM, threadconfiguratie, cachecondities, invoerformaat, datagrootte en piekgeheugen. Gebruik meerdere representatieve volumes en voer de proef zo nodig in afzonderlijke processen uit. Een verschil van enkele microseconden op een kleine oefenset rechtvaardigt geen algemene conclusie.
 
-## Multithreading
+## Veelgemaakte fouten
 
-Moderne CPU's hebben 8, 16 of meer cores. Polars gebruikt automatisch parallel processing over die cores, met een hogere doorvoer als resultaat.
-
-Dit verklaart ook waarom Pandas vaak langzamer is: in Pandas zijn veel operaties single-threaded, terwijl ze in Polars multi-threaded zijn.
-
-## Chaining En Materialisatie
-
-Een veelvoorkomend patroon is het opslaan van ieder tussenresultaat in een eigen variabele:
-
-```python
-df1 = ...
-
-df2 = ...
-
-df3 = ...
-```
-
-Het probleem hiervan zijn onnodige tussenresultaten. De aanbevolen stijl is chaining: alle stappen worden aan één lazy query gekoppeld.
-
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-    .filter(...)
-    .group_by(...)
-    .agg(...)
-)
-```
-
-Zo ontstaat één geoptimaliseerd plan, en krijgt de optimizer maximale vrijheid.
-
-## Sorteringen En Group By
-
-Sorteren met `.sort()` is een kostbare operatie, omdat de volledige dataset moet worden herordend. Gebruik sorteringen daarom alleen indien nodig.
-
-Een zeer sterk punt van Polars is daarentegen `group_by()`, waarin Polars bijzonder efficiënt is:
-
-```python
-(
-    df.group_by(
-        "country"
-    )
-    .agg(
-        pl.col("sales")
-          .sum()
-    )
-)
-```
-
-## Window Functions
-
-Veelgebruikte window functions zijn `rolling_mean()`, `rolling_sum()` en `shift()`. Ze worden vooral ingezet voor forecasting, feature engineering en analytics. Een voorbeeld van een rolling calculation:
-
-```python
-(
-    pl.col("sales")
-      .rolling_mean(7)
-)
-```
-
-Polars voert deze berekeningen zeer efficiënt uit.
-
-## Streaming En Geheugenefficiëntie
-
-Geheugenefficiëntie is belangrijk omdat veel datasets niet volledig in RAM passen. Polars probeert daarom zo weinig mogelijk geheugen te gebruiken.
-
-Streaming execution gaat nog een stap verder: niet alles wordt tegelijk in het geheugen geladen, maar de data wordt blok voor blok verwerkt. Daardoor kunnen grotere datasets worden verwerkt.
-
-```{mermaid}
-flowchart TD
-    A["Blok"] --> B["Blok"]
-    B["Blok"] --> C["Blok"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
-Streaming wordt geactiveerd bij het verzamelen van het resultaat, en is bedoeld voor datasets die anders niet in het geheugen passen:
-
-```python
-.collect(
-    streaming=True
-)
-```
-
-## Datatypes Optimaliseren
-
-De keuze van datatypes heeft direct invloed op het geheugengebruik. Het gebruik van `Int64` voor kleine getallen is verspilling; `Int16` of `Int32` is dan beter. Het resultaat is een lager geheugengebruik.
-
-Voor tekstkolommen met veel herhalingen, zoals `country`, is het type `Categorical` geschikt. Ook dat levert minder geheugengebruik op.
-
-## Join Performance
-
-Een join met `.join()` is een kostbare operatie. Belangrijke optimalisaties zijn:
-
-- **Filteren**: filter vóór joins.
-- **Kolommen**: beperk het aantal kolommen.
-- **Sleutels**: gebruik geschikte sleutels.
-
-## Cardinaliteit
-
-Kolommen met een lage cardinaliteit, zoals `Region` en `Country`, bevatten weinig verschillende waarden. Kolommen met een hoge cardinaliteit, zoals `Transaction_ID` en `Customer_ID`, bevatten er juist veel.
-
-Een hogere cardinaliteit vereist meer geheugen.
-
-## Polars Combineren Met Parquet En DuckDB
-
-De ideale combinatie is Parquet met `scan_parquet()` en een LazyFrame. Zo blijven alle optimalisaties beschikbaar.
-
-Ook Polars en DuckDB vormen een sterke combinatie. Een typische workflow:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Aggregaties"]
-    C["Aggregaties"] --> D["Polars"]
-    D["Polars"] --> E("Feature Engineering")
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class E actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-Daarbij heeft ieder hulpmiddel zijn eigen verantwoordelijkheden:
-
-- **DuckDB**: goed in SQL, aggregaties en querying.
-- **Polars**: goed in transformaties, feature engineering en pipelines.
-
-## Benchmarking En Checklist
-
-Meet altijd. Het criterium is niet "dit voelt sneller", maar meetbare grootheden: runtime, memory en CPU.
-
-Controleer bij iedere Polars-pipeline de volgende punten:
-
-- gebruik ik `scan_parquet()`?
-- gebruik ik lazy execution?
-- gebruik ik `collect()` pas aan het einde?
-- beperk ik kolommen?
-- filter ik vroeg?
-- sorteer ik alleen indien nodig?
-- gebruik ik Parquet?
-
-## Veelgemaakte Fouten
-
-- **`read_parquet` voor alles**: verliest de lazy optimalisaties.
-- **Te vroeg `collect()`**: breekt het queryplan op.
-- **Veel tijdelijke DataFrames**: onnodig geheugenverbruik.
-- **CSV als primaire input**: minder efficiënt dan Parquet.
-- **Geen `explain()` gebruiken**: onbekend wat de optimizer doet.
-
-## Moderne Polars Workflow
-
-De aanbevolen workflow begint bij Parquet, opent de data met `scan_parquet()` als LazyFrame, laat de optimizer pushdowns en optimalisaties toepassen en voert pas aan het einde `collect()` uit:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B[("scan_parquet()")]
-    B[("scan_parquet()")] --> C["LazyFrame"]
-    C["LazyFrame"] --> D["Pushdown"]
-    D["Pushdown"] --> E["Optimization"]
-    E["Optimization"] --> F["collect()"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-
-```
+- `read_parquet().lazy()` behandelen alsof de bron nog niet is ingelezen.
+- Een geoptimaliseerd plan aanzien voor een gemeten versnelling.
+- Aannemen dat een `LazyFrame` een gematerialiseerde cache is.
+- Streaming gelijkstellen aan gegarandeerd constant geheugengebruik.
+- Native expressies vervangen door Python-callbacks zonder noodzaak.
+- Eager verwerking op warme data vergelijken met lazy verwerking inclusief schijf-I/O.
+- De zakelijke grain, nullwaarden of sortering veranderen en dat als prestatieverbetering presenteren.
 
 ## Best Practices
 
 ::: {.callout-tip}
-
-- Gebruik LazyFrames als standaard voor grote datasets.
-- Gebruik `scan_parquet()` in plaats van `read_parquet()` wanneer mogelijk.
-- Laat `collect()` pas aan het einde plaatsvinden.
-- Gebruik Parquet als primaire opslaglaag.
-- Minimaliseer tussenstappen en tijdelijke DataFrames.
-- Controleer queryplannen via `explain()`.
-- Gebruik streaming execution voor zeer grote datasets.
-- Combineer DuckDB en Polars voor maximale prestaties.
-
+- Begin bij de onderzoeksvraag en leg de juiste uitkomst vast.
+- Gebruik bij bestandsbronnen waar passend `scan_*` om bronoptimalisatie mogelijk te maken.
+- Bekijk het plan met `explain()` en controleer welke optimalisaties daadwerkelijk plaatsvinden.
+- Gebruik native expressies waar ze de logica helder en controleerbaar uitdrukken.
+- Onderzoek joins, hoge cardinaliteit en sorteringen op tussenresultaten en geheugen.
+- Test streaming gericht bij geheugenproblemen; meet ook de runtime.
+- Vergelijk dezelfde workload met herhaalde metingen en controleer de uitkomst na iedere wijziging.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Polars Performance Engineering gaat over de relatie tussen expressies, queryplanning, bronlezing en werkelijke uitvoering. Lazy execution maakt optimalisaties mogelijk, maar de engine kan alleen verbeteren wat uit het plan en de bron blijkt. Streaming kan de geheugenbehoefte beheersen zonder alle operators of resultaten automatisch geheugenonafhankelijk te maken. Een betrouwbare verbetering behoudt dezelfde zakelijke uitkomst en is onder gedocumenteerde omstandigheden herhaalbaar.
 
-- waarom Polars zo snel is;
-- hoe Apache Arrow prestaties beïnvloedt;
-- wat het verschil is tussen eager en lazy execution;
-- hoe predicate en projection pushdown werken;
-- waarom `scan_parquet()` belangrijk is;
-- hoe query-optimalisatie werkt;
-- hoe multithreading wordt toegepast;
-- hoe streaming execution grote datasets mogelijk maakt;
-- hoe geheugenverbruik kan worden geoptimaliseerd;
-- hoe Polars en DuckDB samen een krachtige analytics-stack vormen.
+## Bronnen en technische toelichting
 
-Polars behaalt zijn prestaties niet alleen door efficiënte code, maar vooral door slimme query-optimalisatie, lazy execution en een modern geheugenmodel. Wanneer deze principes correct worden toegepast kunnen datasets van honderden miljoenen records efficiënt worden verwerkt op relatief eenvoudige hardware.
+- [Polars: Lazy API en optimalisaties](https://docs.pola.rs/user-guide/lazy/optimizations/)
+- [Polars: Queryplan inspecteren](https://docs.pola.rs/user-guide/lazy/query-plan/)
+- [Polars: Query execution](https://docs.pola.rs/user-guide/lazy/execution/)
+- [Polars: Streaming](https://docs.pola.rs/user-guide/concepts/streaming/)
+- [Polars: Python UDF's](https://docs.pola.rs/user-guide/expressions/user-defined-python-functions/)
 
-In het volgende hoofdstuk behandelen we **Memory Optimization**, waarin we dieper ingaan op RAM-gebruik, datatype-optimalisatie, streaming patterns en technieken om datasets te verwerken die groter zijn dan het beschikbare geheugen.
+De broncode veronderstelt een moderne Polars-versie met `collect(engine="streaming")`.

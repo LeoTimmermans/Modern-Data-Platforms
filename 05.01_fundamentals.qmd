@@ -1,307 +1,167 @@
 ---
 title: "Performance & Optimization Fundamentals"
-subtitle: "Waarom sommige analyses seconden duren en andere uren"
+subtitle: "Van een trage verwerking naar een verklaarbare verbetering"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom een correcte analyse toch te langzaam kan zijn
 
-In de voorgaande delen hebben we geleerd hoe we data laden, transformeren, opslaan en analyseren, hoe we voorspellingen maken en hoe we machine-learningmodellen bouwen. Naarmate datasets groeien ontstaat echter een nieuw probleem: prestaties. Code die uitstekend werkt op 10.000 records kan volledig vastlopen op 100 miljoen records. Moderne data-platformen besteden daarom veel aandacht aan Performance Engineering.
+De retailer heeft een betrouwbaar overzicht van de omzet per land. Dezelfde analyse wordt nu op meer transacties uitgevoerd en het dashboard is niet meer op tijd beschikbaar. Is de oorzaak een groeiend bestand, een onnodige join, beperkte geheugencapaciteit of het ophalen van gegevens uit cloudopslag? Een snellere computer aanschaffen voordat we dat weten, kan het probleem verplaatsen in plaats van oplossen.
 
-Dit hoofdstuk vormt de start van Deel V en behandelt de fundamentele principes achter snelle data-analyse.
+In de inleiding van Deel V hebben we performance engineering gedefinieerd als het meten, verklaren en verbeteren van het gedrag van datasystemen. In dit hoofdstuk leggen we de technische fundamenten: wat we meten, welke soorten werk resources vragen, hoe engines onnodige verwerking kunnen vermijden en waarom een optimalisatie altijd opnieuw moet worden gecontroleerd.
 
-## Waarom Performance Belangrijk Is
+## Performance, efficiëntie en schaalbaarheid
 
-Een analyse op een kleine dataset van 10.000 records duurt ongeveer 0,1 seconde. Dezelfde analyse op een grote dataset van 100 miljoen records kan 10 minuten of langer duren. Dat verschil heeft directe gevolgen voor dashboards, ETL-processen, machine learning, data science en rapportages.
+**Performance** beschrijft hoe een systeem presteert onder een bepaalde belasting. **Efficiëntie** gaat over de hoeveelheid middelen die nodig is om het werk uit te voeren. **Schaalbaarheid** beschrijft hoe de prestaties en resourcebehoefte veranderen wanneer de belasting groeit. Een korte runtime bij een kleine dataset bewijst dus niet dat dezelfde verwerking ook bij veel meer data goed schaalt.
 
-## Schaalbaarheid
+Voor een batchverwerking kan de totale doorlooptijd doorslaggevend zijn; voor een interactief dashboard is de responstijd belangrijk. Daarnaast kijken we naar piekgeheugen, CPU-tijd, gelezen bytes, netwerkverkeer, doorvoer en kosten. Vergelijk altijd dezelfde functionele uitkomst en benoem de belasting waaronder de meting geldt.
 
-Schaalbaarheid beschrijft hoe een oplossing presteert wanneer de hoeveelheid data groeit. Een voorbeeld:
+::: {.callout-note}
+## Illustratieve getallen zijn geen benchmarks
 
-| Records    | Runtime    |
-|------------|------------|
-| 10.000     | 1 seconde  |
-| 100.000    | 2 seconden |
-| 1 miljoen  | 4 seconden |
-| 10 miljoen | 8 seconden |
+Alle aantallen en tijden in de onderstaande denkvoorbeelden zijn fictief. Ze zijn uitsluitend bedoeld om begrippen te verduidelijken en zijn niet op een echte omgeving gemeten. Een prestatieclaim vraagt een uitgevoerde, reproduceerbare benchmark met vastgelegde meetcondities.
+:::
 
-Bij goede schaalbaarheid blijft de groei beheersbaar: de data wordt telkens tien keer zo groot, maar de runtime verdubbelt slechts.
+Stel dat een rapportage bij een verdubbeling van het aantal transacties van 5 naar 9 seconden gaat. Dat vertelt iets over deze twee denkbeeldige situaties, maar niet over de schaalbaarheid bij honderd keer zoveel data. Er kunnen vaste opstartkosten, cache-effecten, andere queryplannen en geheugengrenzen meespelen. Schaalbaarheid onderzoeken we daarom met meerdere representatieve datagroottes en belastingen, niet met één aangenomen groeicurve.
 
-## Waar Gaat Tijd Verloren?
+## Vier samenhangende bronnen van vertraging
 
-Bij data-analyse gaat tijd meestal verloren aan vier bronnen:
+- **I/O:** lezen en schrijven naar lokale schijven of externe opslag. Veel gelezen bytes kunnen een aanwijzing zijn voor onnodige scans.
+- **CPU:** berekeningen, parsing, joins, sorteringen en aggregaties. Een complexe bewerking kan rekenintensief zijn, ook als weinig data wordt gelezen.
+- **Geheugen:** tussenresultaten, hash-tabellen en sorteerbuffers. Wanneer de beschikbare capaciteit onvoldoende is, kan een engine naar schijf uitwijken of een verwerking afbreken.
+- **Netwerk:** gegevensoverdracht tussen opslag en verwerking of tussen systemen. Latentie, bandbreedte en het aantal verzoeken spelen hierbij een rol.
 
--   **I/O**: het lezen van data van schijf, netwerk of cloud storage. Dit is vaak de grootste bottleneck; veel systemen wachten vooral op het lezen van data.
--   **CPU**: de verwerking zelf, zoals aggregaties, joins, sorteringen en machine learning. De CPU wordt vooral belangrijk bij complexe berekeningen.
--   **Geheugen**: wanneer datasets groter worden dan het beschikbare RAM ontstaan problemen. De verwerking wordt trager, het systeem gaat swappen of loopt vast met een Out Of Memory-fout.
--   **Netwerk**: bij cloud workloads, bijvoorbeeld op S3, ADLS of OneLake. Data over het netwerk lezen is doorgaans veel trager dan lokaal geheugen.
+Dit zijn diagnosecategorieën, geen vier exclusieve oorzaken. Een join kan tegelijkertijd CPU, RAM en I/O belasten. Het werkelijke knelpunt bepalen we met observaties van de uitvoering, niet met een vooraf gekozen rangorde.
 
-## De Performance Pyramide
 
-Optimalisaties hebben een vaste volgorde van prioriteiten:
+## Een bottleneck in context
 
 ```{mermaid}
-flowchart TD
-    A["Minder data lezen"] --> B["Efficiënte opslag"]
-    B["Efficiënte opslag"] --> C["Efficiënte algoritmen"]
-    C["Efficiënte algoritmen"] --> D["Snellere hardware"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-
+%%| echo: false
+%%| label: fig-performance-bottleneckdiagnose
+%%| fig-cap: "Van een trage rapportage naar een meetbaar knelpunt en gecontroleerde optimalisatie."
+flowchart TB
+    A[/Trage retailrapportage/] --> B[Metingen en queryprofiel]
+    B --> C{Waar ontstaat vertraging?}
+    C --> D[Veel data lezen of schrijven]
+    C --> E[Zware berekeningen]
+    C --> F[Geheugendruk]
+    C --> G[Netwerkoverdracht]
+    D --> H[Gerichte wijziging en herhaalde test]
+    E --> H
+    F --> H
+    G --> H
+    H --> I{Resultaat en kosten acceptabel?}
+    I -->|Nee| B
+    I -->|Ja| J[/Optimalisatie documenteren/]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,J io
+    class B,D,E,G,H process
+    class C,I quality
+    class F warning
 ```
 
-**Hardware is meestal niet de eerste oplossing.** De grootste winst zit bovenaan de pyramide.
+De vertakkingen zijn onderzoekspaden, geen exclusieve categorieën. Eén verwerking kan meerdere knelpunten tegelijk hebben.
 
-## Lees Minder Data
+## Minder lezen: kolommen, rijen en bestandsindeling
 
-Vaak ontstaat de grootste snelheidswinst door simpelweg minder data te lezen. Twee technieken staan daarbij centraal: alleen de benodigde kolommen lezen en zo vroeg mogelijk filteren.
+Een analytische query heeft vaak maar enkele kolommen en een beperkte periode nodig. Een eenvoudige eerste controle is daarom of de verwerking onnodige gegevens leest.
 
-### Projection Pushdown
-
-Projection pushdown betekent dat alleen de benodigde kolommen worden gelezen. Een query die alle kolommen opvraagt, leest onnodig veel data:
-
-``` sql
-SELECT *
+```sql
+-- Vraag alleen de kolommen op die de rapportage nodig heeft.
+SELECT country, SUM(sales) AS omzet
 FROM sales
+WHERE order_date >= DATE '2026-01-01'
+  AND order_date < DATE '2026-02-01'
+GROUP BY country;
 ```
 
-Beter is het om alleen de kolommen te selecteren die werkelijk nodig zijn:
+Deze SQL-query is een conceptueel voorbeeld; er is geen tabel `sales` meegeleverd. De expliciete periode voorkomt bovendien dat verschillende rapportages ongemerkt een andere populatie vergelijken.
 
-``` sql
-SELECT
-    country,
-    sales
-FROM sales
-```
+**Projection pushdown** betekent dat de engine kolommen die voor het resultaat niet nodig zijn, zo vroeg mogelijk weglaat. **Predicate pushdown** betekent dat filters zo dicht mogelijk bij de gegevensbron worden toegepast. Of dat daadwerkelijk leidt tot minder gelezen bytes, hangt af van het formaat, de bron, het uitvoeringsplan en de selectiviteit van het filter. De SQL-volgorde alleen bewijst niet dat pushdown plaatsvindt.
 
-Minder kolommen betekent minder I/O.
+Kolomgeoriënteerde formaten zoals Parquet kunnen selectieve kolomlezing en het overslaan van relevante delen van bestanden ondersteunen. Partitionering kan aanvullend helpen wanneer queryfilters overeenkomen met de gekozen partities. Te veel kleine bestanden of een slecht gekozen partitionering kunnen juist overhead veroorzaken. Een bestand converteren of partitioneren is dus geen prestatiegarantie.
 
-### Predicate Pushdown
+## Minder verwerken: queryplan en tussenresultaten
 
-Daarnaast loont het om zo vroeg mogelijk te filteren. De slechte aanpak leest eerst alles en filtert later:
+Een query-engine bepaalt hoe een logische opdracht fysiek wordt uitgevoerd. Daarbij zijn onder meer de volgorde van joins, het type join, de plaats van filters en de omvang van tussentabellen relevant. **Cardinaliteit** is hier het aantal rijen dat een stap verwerkt of oplevert. Als een join door niet-unieke sleutels veel meer rijen produceert dan verwacht, kan dat zowel een correctheidsprobleem als een performanceprobleem zijn.
 
-```{mermaid}
-flowchart TD
-    A["Lees Alles"] --> B["Filter Later"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
+Een **execution plan** toont welke bewerkingen de engine wil uitvoeren. Bij DuckDB kan `EXPLAIN` het plan laten zien en `EXPLAIN ANALYZE` de query daadwerkelijk uitvoeren en runtime-informatie bij de operators tonen. De operator-tijden mogen bij parallelle uitvoering niet zonder meer worden opgeteld tot de totale doorlooptijd.
 
-```
-
-De goede aanpak filtert eerst en leest alleen de nodige data:
-
-```{mermaid}
-flowchart TD
-    A["Filter"] --> B["Lees Alleen Nodige Data"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
-```
-
-Predicate pushdown voert filters zo dicht mogelijk bij de bron uit. In de volgende query wordt het filter op `year` direct bij het lezen toegepast, in plaats van eerst alles te laden en daarna te filteren:
-
-``` sql
-SELECT *
-FROM sales
-WHERE year = 2026
-```
-
-## Bestandsformaten
-
-Het opslagformaat bepaalt in hoge mate hoeveel data een engine moet lezen. Parquet gebruikt columnar storage: het slaat kolommen afzonderlijk op. Daardoor worden alleen de relevante kolommen gelezen. Zijn alleen `country` en `sales` nodig, dan blijven de 50 andere kolommen ongemoeid.
-
-CSV is langzamer, omdat het bestand altijd moet worden geïnterpreteerd. Bovendien bevat CSV geen metadata: geen datatypes, geen compressie en geen statistieken. Dat betekent meer werk voor de query-engine. De formaten verschillen daardoor sterk in prestaties:
-
-| Formaat | Performance |
-|---------|-------------|
-| CSV     | ⚠️          |
-| JSON    | ⚠️          |
-| Avro    | ✅          |
-| Parquet | ✅✅        |
-| Delta   | ✅✅        |
-| Iceberg | ✅✅        |
-
-## DuckDB Optimalisaties
-
-DuckDB is snel doordat het verschillende optimalisaties combineert:
-
--   **Vectorized execution**: verwerking in batches in plaats van record voor record.
--   **Parallelisme**: moderne CPU's beschikken vaak over 8, 16, 32 of meer cores, en DuckDB kan automatisch meerdere cores gebruiken.
--   **Predicate pushdown**: filters worden zo dicht mogelijk bij de bron uitgevoerd.
--   **Projection pushdown**: alleen de benodigde kolommen worden gelezen.
-
-Bij klassieke verwerking gaat de engine record voor record door de data:
-
-```{mermaid}
-flowchart TD
-    A["Record"] --> B["Record"]
-    B["Record"] --> C["Record"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
-Bij vectorized verwerking gebeurt dat per batch:
-
-```{mermaid}
-flowchart TD
-    A["Batch"] --> B["Batch"]
-    B["Batch"] --> C["Batch"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
-Het resultaat is minder overhead en meer CPU-efficiëntie.
-
-## Lazy Execution
-
-Lazy execution betekent dat werk pas wordt uitgevoerd wanneer het nodig is. Polars is bekend om zijn lazy API:
-
-``` python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-    .filter(
-        pl.col("year") == 2026
-    )
-)
-```
-
-Deze code voert nog niets uit. Pas bij `.collect()` wordt er gerekend.
-
-## Query Optimization En Explain Plans
-
-Bij query optimization herschrijft de engine het uitvoeringsplan. Voor een vraag als de onderstaande zoekt de engine automatisch een efficiënter plan:
-
-``` sql
-SELECT
-    country,
-    SUM(revenue)
-FROM sales
-WHERE year = 2026
-GROUP BY country
-```
-
-Het is daarom belangrijk niet alleen naar het resultaat te kijken, maar ook naar het uitvoeringsplan. In DuckDB gebeurt dat met `EXPLAIN`:
-
-``` sql
-EXPLAIN
-SELECT *
-FROM sales;
-```
-
-## Joins
-
-Joins behoren vaak tot de zwaarste bewerkingen. Een join zoals `customers JOIN orders` kan miljoenen vergelijkingen vereisen. Een veelgemaakte fout is daarbij onnodige kolommen meenemen met `SELECT *`. Beter is het om alleen de benodigde kolommen te selecteren:
-
-``` sql
-SELECT
-    customer_id,
-    sales
-```
-
-## Aggregaties En Cardinaliteit
-
-Aggregaties zoals `SUM()`, `AVG()` en `COUNT()` zijn vaak efficiënt, maar grote cardinaliteit kan ze duur maken. Cardinaliteit is het aantal unieke waarden in een kolom. Landen hebben een lage cardinaliteit; customer IDs hebben een hoge cardinaliteit.
-
-Hoge cardinaliteit maakt veel operaties duurder.
-
-## Geheugengebruik
-
-De algemene regel is: verwerk niet meer data dan nodig. Alles in geheugen laden is een slechte aanpak; beter is het om te werken met scans, batches en lazy execution.
-
-Polars is mede snel omdat het Apache Arrow als geheugenmodel gebruikt. Dat model is compact, cachevriendelijk en efficiënt.
-
-## Data Layout En Partitionering
-
-De structuur van de opslag is belangrijk. Eén bestand van 5 TB is een slechte layout; gepartitioneerde data is beter. Bij partitionering wordt de data verdeeld over mappen, bijvoorbeeld `sales/year=2025/` en `sales/year=2026/`. Het voordeel is dat een query minder bestanden hoeft te lezen.
-
-Het omgekeerde uiterste is het small files problem: miljoenen kleine bestanden, bijvoorbeeld 500.000 bestanden van 20 KB. Het gevolg is metadata-overhead en tragere scans.
-
-## Benchmarking
-
-Optimaliseren zonder meten werkt niet. Meet daarom de runtime, het geheugen, het CPU-gebruik en de I/O.
-
-In DuckDB kan een benchmark bijvoorbeeld bestaan uit de volgende query, waarbij runtime, aantal rijen en geheugengebruik worden gemeten:
-
-``` sql
-SELECT
-    country,
-    SUM(sales)
+```sql
+-- Inspecteer een queryplan in een omgeving waarin de tabel bestaat.
+EXPLAIN SELECT country, SUM(sales)
 FROM sales
 GROUP BY country;
 ```
 
-## Moderne Performance Stack
+In een volgend hoofdstuk bekijken we deze plannen in detail. Hier is vooral de les belangrijk: een query die er in SQL kort uitziet, hoeft fysiek niet weinig werk te verrichten.
 
-Een moderne performance stack combineert de besproken bouwstenen tot één architectuur:
+## Lazy execution, vectorisatie en parallelisme
 
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Partitionering"]
-    B["Partitionering"] --> C["DuckDB"]
-    C["DuckDB"] --> D["Polars"]
-    D["Polars"] --> E["Analytics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
+Bij **lazy execution** beschrijven we eerst een reeks bewerkingen; de engine kan het totale plan onderzoeken voordat het wordt uitgevoerd. In Polars is een `LazyFrame` zo'n queryplan. Dit kan optimalisaties mogelijk maken, zoals filters en kolomselecties naar de scan verplaatsen. Een lazy plan is echter niet automatisch sneller dan iedere eager uitvoering.
 
-```
+**Vectorisatie** betekent dat een engine gegevens in groepen of via efficiënte arraybewerkingen verwerkt, in plaats van iedere waarde afzonderlijk in Python af te handelen. **Parallelisme** verdeelt werk over meerdere cores of taken. Beide kunnen overhead verminderen of capaciteit benutten, maar hebben grenzen: kleine datasets kunnen te weinig werk bieden om parallelisatie te rechtvaardigen en gelijktijdige taken kunnen extra geheugen vragen.
 
-## Prestatie Checklist
+**Streaming** of verwerking in batches kan helpen wanneer invoer groter is dan het beschikbare geheugen. Dat betekent niet dat iedere operator zonder tussentijdse opslag werkt of dat het uiteindelijke resultaat niet in geheugen hoeft te passen. Een volledige sortering, grote join of materialisatie kan nog steeds veel geheugen vragen.
 
-Controleer bij elke analyse altijd de volgende punten:
+## Een reproduceerbare optimalisatiecyclus
 
--   lees ik te veel data?
--   gebruik ik `SELECT *`?
--   gebruik ik Parquet?
--   gebruik ik partitionering?
--   gebruik ik lazy execution?
--   gebruik ik pushdown-optimalisaties?
--   zijn mijn joins efficiënt?
+Voor de retailrapportage gebruiken we een controleerbare volgorde:
 
-## Veelgemaakte Fouten
+1. **Leg de eis vast.** Welke doorlooptijd, foutmarge, capaciteit en kosten zijn acceptabel?
+2. **Bepaal de baseline.** Noteer dataomvang, omgeving, versies, uitvoeringsinstellingen en meetmethode.
+3. **Controleer de uitkomst.** Leg vast welke rijen, sleutels en aggregaties correct moeten blijven.
+4. **Lokaliseer het knelpunt.** Bekijk het queryplan, gelezen bytes, geheugengebruik en relevante wachttijden.
+5. **Wijzig gericht één onderdeel.** Bijvoorbeeld een overbodige kolom verwijderen of een join corrigeren.
+6. **Meet opnieuw.** Herhaal de proef onder vergelijkbare omstandigheden en controleer de uitkomst opnieuw.
+7. **Documenteer de afweging.** Een kortere runtime is niet voldoende als kosten of onderhoudsrisico's onacceptabel toenemen.
 
-De meest voorkomende fouten en hun gevolgen:
+::: {.callout-warning}
+## Een snellere maar andere uitkomst is geen optimalisatie
 
--   **CSV voor grote workloads**: trage verwerking.
--   **Geen partitionering**: te veel I/O.
--   **Alles in geheugen laden**: onnodig geheugengebruik.
--   **`SELECT *`**: meer data dan nodig.
--   **Te vroeg optimaliseren**: meet eerst, optimaliseer daarna.
+Bij filtering, joins, aggregaties en datatypewijzigingen moet de betekenis van de resultaten behouden blijven. Controleer onder meer rij-aantallen, unieke sleutels, nullwaarden en relevante totalen vóór en na een wijziging.
+:::
+
+## Veelgemaakte fouten
+
+- **Een fictieve runtime als meetresultaat presenteren.** Zonder uitvoering en meetomgeving is het alleen een denkvoorbeeld.
+- **Snelheid afleiden uit de naam van een tool of bestandsformaat.** De workload en uitvoering bepalen het resultaat.
+- **Alleen de querytekst beoordelen.** Het fysieke plan kan meer of minder werk doen dan verwacht.
+- **Alleen runtime meten.** Geheugen, I/O, kosten en correcte uitkomsten kunnen even belangrijk zijn.
+- **Een enkele run vergelijken.** Caches, opstartkosten en achtergrondbelasting kunnen de vergelijking vertekenen.
+- **Optimaliseren zonder functionele controle.** Minder rijen verwerken kan ook betekenen dat relevante gegevens verloren gaan.
 
 ## Best Practices
 
-De belangrijkste aanbevelingen uit dit hoofdstuk op een rij:
-
-::: callout-tip
--   Probeer altijd eerst minder data te lezen.
--   Gebruik Parquet als standaard opslagformaat.
--   Gebruik partitionering voor grote datasets.
--   Gebruik DuckDB voor analytische workloads.
--   Gebruik de Lazy API van Polars wanneer mogelijk.
--   Meet prestaties voordat optimalisaties worden uitgevoerd.
--   Controleer queryplannen met EXPLAIN.
--   Voorkom het small-files-probleem.
+::: {.callout-tip}
+- Begin met een concrete prestatie-eis en een controleerbare baseline.
+- Vergelijk alleen dezelfde workload, invoer en functionele uitkomst.
+- Onderzoek eerst welke gegevens werkelijk nodig zijn en wat het uitvoeringsplan doet.
+- Leg hardware, softwareversies, instellingen en cachecondities vast.
+- Meet herhaald waar meetruis of opwarmgedrag een rol speelt.
+- Beschouw meer hardware, een ander formaat en queryherschrijving als alternatieven die moeten worden afgewogen, niet als een vaste rangorde.
+- Documenteer ook wanneer een optimalisatie niet helpt.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Performance is geen eigenschap van één tool, maar van een workload in een specifieke omgeving. Efficiëntie en schaalbaarheid vragen aandacht voor zowel snelheid als middelen, correctheid en kosten. Door minder onnodige data te lezen, tussenresultaten te beperken en passende uitvoeringsstrategieën te kiezen, kunnen we werk verminderen. **Welke ingreep daadwerkelijk helpt, blijkt pas uit reproduceerbare metingen.** In de volgende hoofdstukken onderzoeken we deze principes concreet met DuckDB en Polars.
 
--   waarom performance belangrijk is;
--   waar tijd verloren gaat in datasystemen;
--   wat I/O, CPU, geheugen en netwerk betekenen;
--   hoe pushdown-optimalisaties werken;
--   waarom Parquet sneller is dan CSV;
--   hoe DuckDB prestaties optimaliseert;
--   waarom Polars Lazy Execution gebruikt;
--   wat vectorized execution is;
--   waarom partitionering essentieel is;
--   hoe moderne analytics-platformen prestaties verbeteren.
+## Bronnen
 
-Performance-optimalisatie begint vrijwel nooit met snellere hardware. De grootste winst ontstaat meestal door minder data te lezen, efficiëntere opslagformaten te gebruiken en query-engines optimaal gebruik te laten maken van pushdown, parallelisme en moderne geheugenstructuren.
-
-In het volgende hoofdstuk behandelen we **DuckDB Performance Engineering**, waarin we diepgaand kijken naar query-optimalisatie, execution plans, joins, aggregaties en benchmarking van analytische workloads.
+- [DuckDB: profiling en EXPLAIN ANALYZE](https://duckdb.org/docs/1.4/dev/profiling)
+- [DuckDB: performance guide](https://duckdb.org/docs/1.5/guides/performance/overview)
+- [Polars: lazy API](https://docs.pola.rs/user-guide/lazy/using/)
+- [Polars: streaming](https://docs.pola.rs/user-guide/concepts/streaming/)

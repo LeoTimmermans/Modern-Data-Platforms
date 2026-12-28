@@ -1,271 +1,189 @@
 ---
 title: "Parallel Processing & Multithreading"
-subtitle: "De kracht van meerdere CPU-cores benutten"
+subtitle: "Gelijktijdig werk ontwerpen zonder correctheid of geheugenbudget te verliezen"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Wanneer helpt meer gelijktijdigheid de retailrapportage?
 
-In de vorige hoofdstukken hebben we gezien hoe prestaties kunnen worden verbeterd door:
+Na het terugdringen van onnodig geheugengebruik wil de retailer de maandelijkse verwerking versnellen. Vier taken tegelijk uitvoeren klinkt aantrekkelijk. Maar als iedere taak dezelfde schijf, CPU-kernen of geheugencapaciteit gebruikt, kan extra gelijktijdigheid juist vertragen. De ontwerpvraag is daarom niet hoeveel workers beschikbaar zijn, maar **welke onderdelen onafhankelijk zijn, waarop ze wachten en welke middelen ze delen**.
 
-- minder data te lezen;
-- efficiëntere opslagformaten te gebruiken;
-- query-optimalisatie toe te passen;
-- geheugen efficiënter te gebruiken.
+## Parallelisme is niet hetzelfde als concurrency
 
-Maar moderne processors bevatten nog een belangrijke bron van prestaties: meerdere CPU-cores. Vrijwel iedere moderne laptop, workstation of server beschikt tegenwoordig over 4, 8, 16, 32 of meer cores. Wanneer software slechts één core gebruikt, blijft een groot deel van de beschikbare rekenkracht ongebruikt.
+**Concurrency** betekent dat meerdere taken in dezelfde periode voortgang kunnen boeken, ook wanneer de uitvoering wordt afgewisseld. **Parallelisme** betekent dat taken daadwerkelijk tegelijkertijd worden uitgevoerd op verschillende rekeneenheden. **Multithreading** gebruikt threads binnen een proces met gedeelde adresruimte. **Multiprocessing** gebruikt afzonderlijke processen, met eigen geheugenruimte en extra kosten voor communicatie. **Asynchrone I/O** laat een taak wachten zonder een worker onnodig bezet te houden. Deze begrippen zijn verwant maar niet uitwisselbaar.
 
-Daarom maken moderne engines zoals DuckDB, Polars, Arrow en Spark intensief gebruik van **parallel processing** en **multithreading**.
+Bij I/O-bound werk, bijvoorbeeld wachten op bestanden of een externe dienst, kunnen threads nuttig zijn. Bij pure Python-CPU-berekeningen beperkt de GIL in een gebruikelijke CPython-build het gelijktijdig uitvoeren van Python-bytecode; processen kunnen dan geschikter zijn. Native bibliotheken kunnen de GIL loslaten, terwijl free-threaded Python-builds andere eigenschappen hebben. Controleer dus de gebruikte interpreter en bibliotheken voordat je een vaste regel toepast.
 
-## Wat Is Parallel Processing?
-
-Parallel processing betekent dat meerdere taken tegelijkertijd worden uitgevoerd. Bij sequentiële verwerking start een taak pas wanneer de vorige is afgerond:
+## De architectuurkeuze
 
 ```{mermaid}
-flowchart TD
-    A["Taak A"] --> B["Taak B"]
-    B["Taak B"] --> C["Taak C"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
+%%| echo: false
+%%| label: fig-parallelisme-keuze
+%%| fig-cap: "Kies gelijktijdigheid op basis van de bottleneck, gedeelde middelen en controleerbare resultaten."
+flowchart TB
+    A[/Te versnellen workload/] --> B[Meet wachttijd, CPU en geheugen]
+    B --> C{Belangrijkste bottleneck?}
+    C -->|Wachten op I/O| D[Overweeg threads of asynchrone I/O]
+    C -->|Python-CPU| E[Overweeg processen]
+    C -->|Engine-berekening| F[Gebruik eerst ingebouwd parallelisme]
+    D --> G{Resultaat en budget correct?}
+    E --> G
+    F --> G
+    G -->|Nee| H[Verlaag concurrency of herontwerp]
+    H --> B
+    G -->|Ja| I[/Meet en documenteer/]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,I io
+    class B,D,E,F,H process
+    class C,G quality
 ```
 
-Bij parallelle verwerking lopen de taken naast elkaar en komen hun uitkomsten samen in één resultaat:
+De figuur is een beslisroute, geen garantie dat een bepaalde techniek sneller is. Vooral bij al multithreaded engines kan extra parallelisme buiten de engine tot oversubscription leiden: meer runnable threads dan de hardware efficiënt kan bedienen.
 
-```{mermaid}
-flowchart TD
-    A["Taak A"] --> D[/"Resultaat"/]
-    B["Taak B"] --> D[/"Resultaat"/]
-    C["Taak C"] --> D[/"Resultaat"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class D io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
+## Retailcase: onafhankelijke deelaggregaties
 
+::: {.callout-note}
+## Synthetische oefendata
+
+De retailer heeft in deze oefening vier fictieve maandpartities met orderbedragen in gehele centen. Een vaste seed maakt de waarden reproduceerbaar. De maanden zijn onafhankelijk; er zijn geen retouren, wisselkoersen, ontbrekende records of correcties over partitiegrenzen. De verdeling en aantallen zijn uitsluitend bedoeld om taakverdeling en correctheid te demonstreren. De bedragen zijn geen gemeten retailomzet en er is geen modeltraining of verborgen targetvariabele.
+:::
+
+Benodigd zijn Python en NumPy. De eerste demonstratie gebruikt geen bestanden of externe diensten. De aggregatie telt integer centen, zodat de volgorde van optellen de uitkomst niet verandert.
+
+```{python}
+import numpy as np
+
+rng = np.random.default_rng(2026)
+maanden = ["2024-01", "2024-02", "2024-03", "2024-04"]
+partities = {
+    maand: rng.integers(500, 25_001, size=20_000, dtype=np.int64)
+    for maand in maanden
+}
+
+def omzet_cent(partitie):
+    return int(np.sum(partitie, dtype=np.int64))
+
+referentie = {maand: omzet_cent(partities[maand]) for maand in maanden}
+print("Totaal (cent):", sum(referentie.values()))
 ```
 
-Het voordeel is een kortere totale verwerkingstijd.
+De zakelijke grain is één uitkomst per maand. De sleutel van iedere maand blijft behouden; we vergelijken dus niet alleen een totaal waarin een ontbrekende maand onopgemerkt zou kunnen blijven.
 
-## Wat Is Multithreading?
+## Threads: onafhankelijk werk plannen
 
-Multithreading betekent dat één proces meerdere threads gebruikt. Een applicatie kan bijvoorbeeld vier threads starten:
+`ThreadPoolExecutor` kan taken gelijktijdig plannen. De functie `omzet_cent` gebruikt NumPy, maar de kleine workload is geen bewijs dat threads sneller zullen zijn. Een executor introduceert zelf overhead. We controleren uitsluitend dat de uitkomst correct blijft.
 
-```{mermaid}
-flowchart TD
-    A["Applicatie"] --> B["Thread 1"]
-    A["Applicatie"] --> C["Thread 2"]
-    A["Applicatie"] --> D["Thread 3"]
-    A["Applicatie"] --> E["Thread 4"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E proc
+```{python}
+from concurrent.futures import ThreadPoolExecutor
 
+with ThreadPoolExecutor(max_workers=2) as pool:
+    futures = {maand: pool.submit(omzet_cent, partities[maand]) for maand in maanden}
+    threaded = {maand: futures[maand].result() for maand in maanden}
+
+assert threaded == referentie
+print("Threadresultaat gelijk aan referentie:", threaded == referentie)
 ```
 
-Het resultaat is dat het werk wordt verdeeld over meerdere CPU-cores.
+De volgorde waarin taken klaar zijn, hoeft niet gelijk te zijn aan de indienvolgorde. Door resultaten op maand te koppelen voorkomen we een stilzwijgende verwisseling. Fouten in een future worden zichtbaar wanneer `result()` wordt opgevraagd. Een `max_workers` van twee is een oefenkeuze, geen prestatieadvies.
 
-## CPU-Cores
+## Processen: isolatie met overdrachtskosten
 
-Een single-core processor voert één taak tegelijk uit; een multi-core processor voert meerdere taken tegelijk uit. Een 8-core processor beschikt bijvoorbeeld over core 1 tot en met core 8, die elk zelfstandig werk kunnen verrichten.
-
-Dit is belangrijk bij grote datasets. Stel dat 100 miljoen records verwerkt moeten worden. Single-threaded gaat alles door één core; multithreaded wordt het werk verdeeld over meerdere cores. Het resultaat is een veel hogere throughput.
-
-Bij **hyperthreading** presenteert één fysieke core zich als meerdere logische cores. Een processor met 8 fysieke cores toont zich dan bijvoorbeeld als 16 logische cores. Het voordeel is een betere benutting van CPU-resources.
-
-## CPU-Bound Versus I/O-Bound
-
-Niet iedere workload besteedt zijn tijd op dezelfde manier:
-
-- **CPU-bound**: de tijd wordt besteed aan berekeningen. Voorbeelden zijn aggregaties, machine learning, joins en statistiek.
-- **I/O-bound**: de tijd wordt besteed aan het lezen van data. Voorbeelden zijn cloud storage, CSV-bestanden en netwerkverkeer.
-
-Meer threads helpen vooral bij **CPU-bound** workloads.
-
-## Data Parallelism En Task Parallelism
-
-Data parallelism is de meest gebruikte vorm van parallelisme: de data wordt verdeeld over meerdere workers. Een dataset van 100 miljoen records wordt bijvoorbeeld opgesplitst in vier delen van 25 miljoen records. Iedere core verwerkt een eigen deel.
-
-Bij task parallelism wordt niet de data opgesplitst, maar worden de taken opgesplitst. Stappen als data laden, feature engineering en modelevaluatie kunnen soms gelijktijdig plaatsvinden.
-
-## Parallelisme In DuckDB
-
-DuckDB gebruikt standaard multithreading. Bij een query als de volgende verdeelt DuckDB het werk automatisch over meerdere cores:
-
-```sql
-SELECT
-    country,
-    SUM(revenue)
-FROM sales
-GROUP BY country;
-```
-
-Het aantal gebruikte threads is te configureren:
-
-```sql
-PRAGMA threads=8;
-```
-
-Let wel op: meer threads betekent niet altijd sneller. Bij kleine datasets ontstaat overhead; bij bijvoorbeeld 1.000 records kost paralleliseren mogelijk meer tijd dan het oplevert.
-
-## Parallelisme In Polars
-
-Ook Polars heeft parallelisme standaard ingebouwd en gebruikt automatisch multicore execution. Veel operaties schalen daardoor vrijwel automatisch mee. Een aggregatie als de volgende verdeelt Polars over meerdere cores:
+`ProcessPoolExecutor` kan Python-CPU-werk over processen verdelen. Processen moeten hun invoer en uitvoer kunnen uitwisselen; serialisatie, opstarttijd en gekopieerde gegevens kunnen de winst tenietdoen. In notebooks is het extra belangrijk dat workerfuncties importeerbaar zijn. Daarom geven we hier een **zelfstandig scriptvoorbeeld** en voeren we het niet uit.
 
 ```python
-(
-    df.group_by("country")
-      .agg(
-          pl.col("sales")
-            .sum()
-      )
-)
+# Bestand: parallel_orders.py; uitvoeren als zelfstandig Python-script.
+from concurrent.futures import ProcessPoolExecutor
+
+
+def bereken_deelsom(waarden):
+    return sum(waarden)
+
+
+if __name__ == "__main__":
+    partities = [[100, 200], [300, 400], [500, 600]]
+    referentie = [bereken_deelsom(p) for p in partities]
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        uitkomsten = list(pool.map(bereken_deelsom, partities))
+    assert uitkomsten == referentie
+    print("Gecontroleerde deelsommen:", uitkomsten)
 ```
 
-Polars is snel door de combinatie van Apache Arrow, multithreading en lazy execution. Het resultaat is uitstekende schaalbaarheid.
+Dit voorbeeld laat correcte procescoördinatie zien, niet een benchmark. Een `if __name__ == "__main__"`-guard voorkomt problemen bij het starten van child-processen op platforms die de module opnieuw importeren. Bij Polars wordt in combinatie met multiprocessing expliciet een `spawn`-aanpak aanbevolen in plaats van een onveilige `fork`-combinatie.
 
-## Parallelle Operaties
+## Waarom een threadpool soms vertraagt
 
-Niet iedere operatie is even goed te paralleliseren:
+De totale doorlooptijd omvat meer dan het parallel uitgevoerde rekenwerk:
 
-- **GroupBy**: bij het groeperen van bijvoorbeeld 500 miljoen records op `country` verwerkt iedere thread een deel van de data. Daarna worden de resultaten samengevoegd.
-- **Aggregaties**: `SUM`, `AVG`, `COUNT`, `MIN` en `MAX` kunnen vaak onafhankelijk worden berekend en zijn daardoor uitstekend schaalbaar.
-- **Joins**: complexer, omdat joins vergelijkingen tussen datasets vereisen. Toch kunnen DuckDB en Polars veel join-operaties parallel uitvoeren.
-- **Sortering**: moeilijker, omdat sorteren een globale ordening vereist.
+- het opzetten en plannen van taken;
+- het uitwisselen van data en resultaten;
+- wachten op CPU, geheugenbandbreedte, netwerk of opslag;
+- synchronisatie en eventuele locks;
+- het samenvoegen en valideren van deelresultaten.
 
-Parallel sorteren verloopt in twee stappen:
+Volgens de gedachte achter de wet van Amdahl beperkt het seriële deel de maximale versnelling. Als een fractie $s$ niet paralleliseerbaar is, dan is de theoretische bovengrens bij $p$ workers $S(p)=1/(s+(1-s)/p)$. Dit is een ideaal model zonder communicatie- en geheugenoverhead. Het is **geen voorspelling** voor de retailcase.
 
-1. Lokale sorteringen per thread.
-2. Samenvoegen van de deelresultaten.
+## Ingebouwd parallelisme van data-engines
 
-Daarom zijn sorteringen vaak kostbaar.
+Polars kan expressies en aggregaties intern over threads verdelen. Zelf processen om één Polars-query heen bouwen is daardoor niet vanzelf nuttig. DuckDB gebruikt eveneens interne parallelle uitvoering en biedt een `threads`-instelling; te veel threads kunnen juist nadelig zijn. Controleer bij Parquet bovendien of voldoende scanwerk beschikbaar is. De juiste instelling hangt af van data, hardware en concurrerende workloads.
 
-## Amdahl's Law
+Een analytische engine die intern al meerdere kernen benut en daarnaast in meerdere Python-processen wordt gestart, kan een machine overbelasten. Meet daarom zowel de runtime per query als de totale throughput wanneer meerdere rapportages tegelijk draaien. Een kortere individuele runtime kan samengaan met een lagere totale capaciteit, en omgekeerd.
 
-Een belangrijk principe is dat niet alle onderdelen van een programma parallel kunnen worden uitgevoerd. Neem een programma dat voor 80% parallel en voor 20% sequentieel is. Het gevolg is dat oneindig veel cores nooit oneindig veel snelheid opleveren.
+## Gedeelde toestand en foutafhandeling
 
-Dat geeft een theoretische limiet: bij 20% sequentieel werk is de maximale versnelling 5×, ongeacht hoeveel cores beschikbaar zijn.
+Threads delen geheugen. Twee taken die dezelfde mutable dictionary of lijst wijzigen, kunnen race conditions veroorzaken. Gebruik waar mogelijk onveranderlijke invoer en laat workers afzonderlijke resultaten teruggeven. Als gedeelde mutatie nodig is, moet synchronisatie expliciet worden ontworpen. Bij processen is gedeelde toestand niet automatisch beschikbaar; dat maakt sommige races minder waarschijnlijk, maar verhoogt de kosten van gegevensuitwisseling.
 
-**Benchmarkvoorbeeld.** Een query die op 1 core 120 seconden duurt, kost op 8 cores 20 seconden. De versnelling is dus geen 8×, maar in de praktijk vaak 4× tot 7×.
+Voor productie gelden daarnaast:
 
-## Bottlenecks En Geheugen
+1. **Idempotentie:** een herhaalde taak mag geen dubbele omzet boeken.
+2. **Begrensde concurrency:** voorkom onbeperkte aantallen openstaande taken en geheugenbuffers.
+3. **Timeouts en annulering:** leg vast wat gebeurt bij een vastgelopen worker.
+4. **Foutpropagatie:** mislukte deelberekeningen mogen niet stilzwijgend worden weggelaten.
+5. **Deterministische samenvoeging:** koppel uitkomsten aan stabiele partitiesleutels.
 
-Veelvoorkomende oorzaken van bottlenecks zijn:
+## Meten zonder schijnzekerheid
 
-- netwerk;
-- opslag;
-- geheugen;
-- synchronisatie.
+Een eerlijke vergelijking gebruikt dezelfde taak, invoer, hardware en resultaatcontroles. Meet meerdere herhalingen, wissel de uitvoeringsvolgorde en registreer minimaal runtime, CPU-gebruik, procesgeheugen, worker-aantal en softwareversies. Meet **latency** voor één rapport én **throughput** voor een reeks rapporten. Een snelheidswinst bij vier kleine synthetische arrays zegt niets over een cloudpipeline met trage objectstorage.
 
-Het gevolg is dat CPU's wachten.
+Voor een echte benchmark moet ook worden voorkomen dat meerdere bibliotheken elk hun eigen threadpool onbeperkt laten groeien. Het volgende hoofdstuk, *Benchmarking & Performance Testing*, werkt de meetopzet systematisch uit.
 
-Daarnaast is er een belangrijke afweging met geheugen: meer threads betekent vaak meer geheugenverbruik, omdat iedere worker werkgeheugen nodig heeft.
+## Veelgemaakte fouten
 
-## Parallelisme In Moderne Analytics
-
-In moderne analytics staat data vaak in OneLake, ADLS of S3, gecombineerd met DuckDB en Polars. Het resultaat is lokale parallelle verwerking van clouddata.
-
-Ook feature engineering is grotendeels uitstekend paralleliseerbaar. Een typische workflow:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Polars"]
-    B["Polars"] --> C["Features"]
-    C["Features"] --> D["Model"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-Bij machine learning profiteren sommige algoritmen sterk van meerdere cores tijdens de training, zoals Random Forest, XGBoost en LightGBM. Het gevolg is kortere trainingstijden.
-
-## DuckDB + Polars
-
-Een moderne architectuur combineert beide engines:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Aggregaties"]
-    C["Aggregaties"] --> D["Polars"]
-    D["Polars"] --> E["Features"]
-    E["Features"] --> F["Analytics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-Deze opzet is snel omdat beide engines moderne CPU's efficiënt benutten. De aanbevolen parallelle analytics-architectuur voegt daar partitionering en lazy execution aan toe:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Partitionering"]
-    B["Partitionering"] --> C["DuckDB"]
-    C["DuckDB"] --> D["Polars Lazy"]
-    D["Polars Lazy"] --> E["Multithreading"]
-    E["Multithreading"] --> F["Analytics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-## Wanneer Helpt Parallelisme Niet?
-
-Parallelisme is niet altijd effectief:
-
-- **Kleine datasets**: bij bijvoorbeeld 10.000 records kan de overhead groter zijn dan de winst.
-- **I/O-bound workloads**: wanneer gewacht wordt op netwerk, disk of storage, bieden meer threads beperkte voordelen.
-
-## Prestatie Checklist
-
-Controleer bij prestatieproblemen:
-
-- gebruikt de tool meerdere cores?
-- is de workload CPU-bound?
-- ontstaan geheugenproblemen?
-- zijn sorteringen noodzakelijk?
-- is de dataset groot genoeg?
-
-## Veelgemaakte Fouten
-
-- **Meer threads blind inzetten**: leidt niet automatisch tot betere prestaties.
-- **Kleine workloads paralleliseren**: meer overhead dan winst.
-- **Geheugen vergeten**: meer workers gebruiken vaak meer RAM.
-- **I/O-problemen verwarren met CPU-problemen**: extra cores lossen opslagproblemen niet op.
-- **Geen benchmarking**: optimalisaties worden niet gemeten.
+- Concurrency en echte gelijktijdige CPU-uitvoering als synoniemen gebruiken.
+- Pure Python-CPU-code met meer threads automatisch sneller verwachten.
+- Een multithreaded query-engine nogmaals in veel processen parallel starten.
+- Procesoverdracht en piekgeheugen buiten de meting houden.
+- Alleen het totaal controleren en een ontbrekende partitie missen.
+- Fouten of timeouts van workers negeren.
+- Eén kleine run presenteren als algemeen bewijs voor speedup.
 
 ## Best Practices
 
 ::: {.callout-tip}
-
-- Begrijp eerst of een workload CPU-bound of I/O-bound is.
-- Gebruik tools die multithreading automatisch ondersteunen.
-- Benchmark prestaties met verschillende aantallen threads.
-- Gebruik DuckDB voor parallelle query-executie.
-- Gebruik Polars voor multithreaded DataFrame-verwerking.
-- Verwacht geen lineaire schaalbaarheid.
-- Controleer altijd geheugenverbruik naast CPU-gebruik.
-- Optimaliseer eerst data en algoritmen voordat hardware wordt uitgebreid.
-
+- Lokaliseer eerst de bottleneck: CPU, I/O, geheugen of synchronisatie.
+- Geef de voorkeur aan ingebouwd parallelisme wanneer de engine het werk al efficiënt verdeelt.
+- Houd taken onafhankelijk en resultaten expliciet gekoppeld aan partitiesleutels.
+- Begrens workers en bewaak totale CPU- en geheugendruk.
+- Gebruik processen alleen wanneer hun isolatie of CPU-parallelisme opweegt tegen de overhead.
+- Controleer correcte en volledige uitkomsten vóór prestatierapportage.
+- Meet latency én throughput onder representatieve belasting.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Parallel processing is een ontwerpkeuze over onafhankelijkheid, wachttijd en gedeelde middelen. Threads, processen, asynchrone I/O en interne engine-parallelisatie lossen verschillende problemen op. In de retailcase blijven de maandtotalen controleerbaar wanneer taken gelijktijdig worden gepland. Of die planning sneller is, moet afzonderlijk en onder realistische omstandigheden worden gemeten. Meer workers zijn geen doel op zich: betrouwbare doorvoer binnen een vastgesteld geheugen- en CPU-budget is dat wel.
 
-- wat parallel processing is;
-- wat multithreading is;
-- hoe moderne CPU's prestaties beïnvloeden;
-- wat het verschil is tussen CPU-bound en I/O-bound workloads;
-- hoe DuckDB parallelle query's uitvoert;
-- hoe Polars multithreading gebruikt;
-- wat data parallelism en task parallelism zijn;
-- waarom Amdahl's Law belangrijk is;
-- wanneer parallelisatie wel en niet effectief is.
+## Bronnen
 
-Parallel Processing vormt een belangrijk onderdeel van moderne performance engineering. Door werk slim te verdelen over meerdere CPU-cores kunnen DuckDB en Polars datasets verwerken op een schaal die enkele jaren geleden alleen mogelijk was met zware gedistribueerde systemen.
-
-In het volgende hoofdstuk behandelen we **Benchmarking & Performance Testing**, waarin we leren hoe prestaties objectief kunnen worden gemeten, vergeleken en geoptimaliseerd.
+- [Python: concurrent.futures](https://docs.python.org/3/library/concurrent.futures.html)
+- [Python: concurrency-overzicht](https://docs.python.org/3/library/concurrency.html)
+- [Python: multiprocessing](https://docs.python.org/3/library/multiprocessing.html)
+- [Polars: multiprocessing](https://docs.pola.rs/user-guide/misc/multiprocessing/)
+- [DuckDB: workloads afstemmen](https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads)

@@ -1,379 +1,242 @@
 ---
 title: "End-to-End Performance Project"
-subtitle: "Van trage analytics naar een schaalbare moderne data-architectuur"
+subtitle: "Een controleerbare retailoptimalisatie van baseline tot acceptatie"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Van trage rapportage naar een aantoonbaar betere gegevensketen
 
-In Deel V hebben we geleerd hoe prestaties worden beïnvloed door:
+De voorgaande hoofdstukken behandelden queryplannen, lazy execution, geheugen, parallelisme, benchmarking en architectuurpatronen. In dit afsluitende project verbinden we die inzichten. Een internationale retailer wil de omzet per land en maand sneller beschikbaar maken, maar **dezelfde zakelijke totalen** behouden. Een optimalisatie die records verliest, dubbeltelt of onjuiste bedragen oplevert, wordt afgewezen, ongeacht de snelheid.
 
-- I/O;
-- CPU;
-- geheugen;
-- netwerk;
-- query-optimalisatie;
-- parallelisme;
-- partitionering;
-- opslagformaten.
+Het oorspronkelijke project beschreef een fictieve omgeving met veel transacties, cloudopslag, Parquet, DuckDB, Polars en BI. Die architectuurkeuzes blijven relevant. De eerder genoemde daling van uren naar minuten was echter niet herleidbaar tot uitgevoerde metingen. Daarom scheiden we hier een **kleine, werkelijk uitgevoerde oefenbenchmark** van de architectuurkeuzes die voor productie nog apart moeten worden onderzocht.
 
-In dit afsluitende hoofdstuk brengen we alle technieken samen in één volledig Performance Engineering-project. Het doel is een bestaande analytics-omgeving te optimaliseren **van uren naar minuten**, zonder de businesslogica te veranderen.
+## Projectcontract en acceptatie
 
-## Business Case
+De vraag luidt: *wat is de omzet in centen en het aantal afgeronde orders per land en maand?* Eén bronrij is één order. Geannuleerde orders tellen niet mee. De resultaatgrain is `(maand, land)`. Voor acceptatie gelden vier voorwaarden:
 
-Het project speelt zich af bij een internationale retailorganisatie. Deze organisatie verwerkt online verkopen, winkelverkopen, marketingdata, voorraaddata en klantdata.
+1. Beide uitvoeringen gebruiken dezelfde bronversie en dezelfde omzetdefinitie.
+2. Omzet, aantallen en alle groepssleutels komen exact overeen.
+3. Runtime wordt herhaald gemeten met vastgelegde omstandigheden.
+4. Geheugen- en I/O-claims worden alleen gedaan als die afzonderlijk zijn gemeten.
 
-Het datavolume is aanzienlijk. Dagelijks komen er 500 miljoen transacties bij, en de historische dataset beslaat 20 TB.
-
-## Problemen
-
-In de huidige situatie heeft de dagelijkse rapportage een runtime van 4 uur. Het berekenen van de Machine Learning-features duurt 90 minuten en een Power BI-refresh kost 45 minuten. De klachten uit de organisatie zijn daarmee goed te verklaren:
-
-- dashboards zijn traag;
-- ETL overschrijdt SLA's;
-- cloudkosten stijgen;
-- onderzoekers wachten te lang.
-
-## Doelarchitectuur
-
-De gewenste situatie is een keten waarin brondata als Parquet wordt opgeslagen, gepartitioneerd wordt en via DuckDB en Polars wordt verwerkt tot analytics voor Power BI:
+## Architectuur en controles
 
 ```{mermaid}
-flowchart TD
-    A[/"Brondata"/] --> B[("Parquet")]
-    B[("Parquet")] --> C["Partitionering"]
-    C["Partitionering"] --> D["DuckDB"]
-    D["DuckDB"] --> E["Polars"]
-    E["Polars"] --> F["Analytics"]
-    F["Analytics"] --> G[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A,G io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-
+%%| echo: false
+%%| label: fig-performance-project-architectuur
+%%| fig-cap: "Van brondata via alternatieve verwerkingspaden naar een gecontroleerd omzetgegevensproduct."
+flowchart TB
+    A[/Retailorders/] --> B[(Bronversie)]
+    B --> C[Baseline: filter en aggregatie]
+    B --> D[Optimalisatie: selectieve verwerking]
+    C --> E{Vergelijk sleutels en totalen}
+    D --> E
+    E -->|Akkoord| F[(Gecontroleerde maandtotalen)]
+    E -->|Afwijking| G[/Afkeur en onderzoek/]
+    F --> H[/Dashboard of rapport/]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,H io
+    class C,D process
+    class B,F storage
+    class E quality
+    class G warning
 ```
 
-## Stap 1 - Baseline Meting
+Het diagram toont twee **alternatieven**, geen verplichte keten van DuckDB gevolgd door Polars. In productie kunnen Parquet, een SQL-engine, een DataFrame-engine en een BI-platform afzonderlijk of gecombineerd worden ingezet. De kwaliteitspoort hoort bij de zakelijke resultaten, niet bij een leverancier.
 
-De eerste regel van performance engineering luidt: **nooit optimaliseren zonder meting.** Daarom leggen we eerst de huidige waarden vast:
+## Fase 1: reproduceerbare bron en baseline
 
-| Metric | Huidige Waarde |
-|----------|----------|
-| ETL Runtime | 240 min |
-| ML Features | 90 min |
-| Dashboard Refresh | 45 min |
-| Storage | 20 TB |
-| Geheugen | 64 GB |
+::: {.callout-note}
+## Synthetische oefendata
 
-Deze baseline wordt het referentiepunt waartegen iedere latere optimalisatie wordt afgezet.
+We genereren 120.000 fictieve orders over zes maanden en drie landen. De vaste seed `2026` maakt de oefening reproduceerbaar. Landen hebben bewust ongelijke kansen (60%, 20%, 20%), zodat de groepsresultaten verschillen; 90% van de orders is afgerond. Bedragen zijn positieve gehele centen, zodat optellen exact kan worden gecontroleerd. Er zijn geen retouren, ontbrekende sleutels, wisselkoersen, late leveringen of historische correcties. De seed, kansen en het aantal rijen sturen uitsluitend de simulatie. Deze gegevens zijn geen echte bedrijfswaarnemingen en simuleren geen terabyteschaal.
+:::
 
-## Stap 2 - Bottleneck Analyse
+De uitvoerbare oefening gebruikt `numpy` en `pandas`. We kiezen pandas om de vergelijking zonder extra engine-afhankelijkheden controleerbaar te maken. De meting omvat **de transformatie van een reeds ingelezen DataFrame**, niet de bron-I/O. Dat onderscheid blijft belangrijk bij de latere architectuurbeslissingen.
 
-Vervolgens onderzoeken we waar de tijd verloren gaat. Het resultaat: 70% van de tijd gaat op aan I/O, 20% aan CPU en 10% aan overige zaken. De conclusie is dat de bottleneck niet bij de CPU ligt, maar bij het lezen van data.
+```{python}
+import platform
+import statistics
+import time
+import numpy as np
+import pandas as pd
 
-## Stap 3 - Opslag Formaat
-
-In de huidige situatie staat de data opgeslagen als CSV. Dat formaat kent een aantal problemen:
-
-- geen compressie;
-- geen metadata;
-- geen pushdown;
-- hoge I/O.
-
-In de nieuwe situatie wordt de data opgeslagen als Parquet. Het resultaat is direct zichtbaar in de benodigde storage:
-
-```{mermaid}
-flowchart TD
-    A["20 TB"] --> B["6 TB"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
+# Zes maanden en 120.000 orders houden de oefening op een laptop uitvoerbaar.
+rng = np.random.default_rng(2026)
+n = 120_000
+maanden = pd.period_range("2025-01", periods=6, freq="M").astype(str).to_numpy()
+orders = pd.DataFrame({
+    "order_id": np.arange(1, n + 1, dtype=np.int64),
+    "maand": rng.choice(maanden, size=n),
+    "land": rng.choice(["NL", "BE", "DE"], size=n, p=[0.6, 0.2, 0.2]),
+    "status": rng.choice(["afgerond", "geannuleerd"], size=n, p=[0.9, 0.1]),
+    "omzet_cent": rng.integers(500, 25_001, size=n, dtype=np.int64),
+})
+assert orders["order_id"].is_unique
+print("Python:", platform.python_version(), "Pandas:", pd.__version__)
+print("Platform:", platform.platform())
+print("Bronrijen:", len(orders))
 ```
 
-De eerste winst is daarmee binnen: minder opslag en minder netwerkverkeer.
+De baseline filtert afgeronde orders en groepeert daarna per maand en land. De resultaten worden gesorteerd, zodat zowel sleutels als waarden rechtstreeks vergelijkbaar zijn.
 
-## Stap 4 - Partitionering
+```{python}
+def baseline(df):
+    geldig = df.loc[df["status"] == "afgerond"]
+    return (geldig.groupby(["maand", "land"], sort=True)
+            .agg(omzet_cent=("omzet_cent", "sum"),
+                 orders=("order_id", "count")))
 
-De oorspronkelijke structuur bestaat uit één bestand, `sales.csv`. In de nieuwe structuur wordt de data verdeeld over mappen per jaar en maand, zoals `sales/year=2025/month=01/` en `sales/year=2025/month=02/`. Een query kan dan filteren op de partitiekolom:
-
-```sql
-WHERE year = 2026
-```
-
-Het resultaat is dat niet langer 20 TB gelezen hoeft te worden, maar slechts 500 GB.
-
-## Stap 5 - SELECT * Verwijderen
-
-De oorspronkelijke query leest alle kolommen:
-
-```sql
-SELECT *
-FROM sales
-```
-
-Uit analyse blijkt dat de tabel 120 kolommen bevat, terwijl er werkelijk slechts 6 nodig zijn. De nieuwe query selecteert alleen de benodigde kolommen:
-
-```sql
-SELECT
-    country,
-    region,
-    sales,
-    margin
-FROM sales
-```
-
-Dit levert minder I/O, minder geheugengebruik en snellere scans op.
-
-## Stap 6 - DuckDB Introduceren
-
-Oorspronkelijk leest de ETL-tool CSV-bestanden in met Python en Pandas:
-
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B["Python"]
-    B["Python"] --> C["Pandas"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-In de nieuwe situatie voert DuckDB de aggregaties uit op Parquet:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Aggregaties"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-Een voorbeeld van zo'n aggregatie:
-
-```sql
-SELECT
-    country,
-    SUM(sales)
-FROM sales
-GROUP BY country;
-```
-
-De winst is dat aggregaties direct op de Parquet-bestanden worden uitgevoerd.
-
-## Stap 7 - Query Profiling
-
-Het gereedschap voor deze stap is:
-
-```sql
-EXPLAIN ANALYZE
-```
-
-Met de analyse detecteren we scans, joins, sorteringen en aggregaties. Het doel is de duurste operatie te vinden, zodat de optimalisatie gericht kan worden ingezet.
-
-## Stap 8 - Join Optimalisatie
-
-In de huidige situatie bevat de pipeline 8 joins. Analyse laat zien dat 3 daarvan geen informatie opleveren. In de nieuwe situatie blijven daarom 5 joins over, wat resulteert in minder geheugengebruik en minder CPU-belasting.
-
-## Stap 9 - Aggregatielaag
-
-Oorspronkelijk leest het dashboard rechtstreeks de transacties, een volume van 500 miljoen records. In de nieuwe situatie worden de benodigde cijfers vooraf berekend:
-
-- dagomzet;
-- maandomzet;
-- omzet per land.
-
-Het resultaat is dat het dashboard 100.000 records leest in plaats van 500 miljoen.
-
-## Stap 10 - Polars Lazy Execution
-
-Oorspronkelijk wordt de data direct ingelezen:
-
-```python
-pl.read_parquet()
-```
-
-In de nieuwe situatie wordt een lazy scan gebruikt:
-
-```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
+referentie = baseline(orders)
+assert int(referentie["orders"].sum()) == int(orders["status"].eq("afgerond").sum())
+assert int(referentie["omzet_cent"].sum()) == int(
+    orders.loc[orders["status"] == "afgerond", "omzet_cent"].sum()
 )
+print("Resultaatgroepen:", len(referentie))
+print(referentie.head(6))
 ```
 
-Op dit moment vindt nog geen uitvoering plaats. Daardoor blijven alle optimalisaties beschikbaar voor de query-optimizer.
+## Fase 2: een gerichte optimalisatie
 
-## Stap 11 - Pushdown Optimalisaties
+In plaats van direct hardware uit te breiden, onderzoeken we eerst de bewerking. De tweede variant maakt een compacte tijdelijke tabel met alleen de benodigde groepssleutels en een conditionele bijdrage voor afgeronde orders. Deze variant hoeft niet sneller te zijn: ze verwerkt ook de geannuleerde rijen en maakt tijdelijke kolommen. Juist daarom is meten noodzakelijk.
 
-Aan de lazy scan wordt een filter toegevoegd:
+```{python}
+def alternatief(df):
+    afgerond = df["status"].eq("afgerond")
+    klein = pd.DataFrame({
+        "maand": df["maand"],
+        "land": df["land"],
+        "omzet_cent": df["omzet_cent"].where(afgerond, 0),
+        "orders": afgerond.astype("int64"),
+    })
+    return (klein.groupby(["maand", "land"], sort=True)
+            [["omzet_cent", "orders"]].sum())
 
-```python
-.filter(
-    pl.col("year") == 2026
-)
+kandidaat = alternatief(orders)
+pd.testing.assert_frame_equal(referentie, kandidaat, check_dtype=True)
+print("Alle sleutels, aantallen en omzetbedragen zijn exact gelijk.")
 ```
 
-Het effect is dat Polars alleen de relevante partities leest. Het resultaat: veel minder data in het geheugen.
+De validatie is een harde voorwaarde. We hebben nog geen prestatiewinst aangetoond. De volgende stap meet beide varianten onder dezelfde omstandigheden.
 
-## Stap 12 - Streaming Execution
+## Fase 3: daadwerkelijk benchmarken
 
-De feature-pipeline verwerkt 150 GB aan data, terwijl de server beschikt over 64 GB RAM. De oplossing is streaming execution:
+We gebruiken `time.perf_counter()` voor verstreken tijd, twee opwarmruns en negen meetrondes. Per ronde wisselt de uitvoeringsvolgorde. De controle op de uitkomst vindt na de getimede bewerking plaats, zodat de meting de transformatie afbakent. De gemeten waarden hangen af van deze machine, software en achtergrondbelasting; ze mogen niet worden vertaald naar een fictieve productiewinst.
 
-```python
-.collect(
-    streaming=True
-)
+```{python}
+varianten = {"baseline": baseline, "alternatief": alternatief}
+for functie in varianten.values():
+    for _ in range(2):
+        functie(orders)
+
+metingen = {naam: [] for naam in varianten}
+for ronde in range(9):
+    namen = list(varianten)
+    if ronde % 2:
+        namen.reverse()
+    for naam in namen:
+        start = time.perf_counter()
+        uitkomst = varianten[naam](orders)
+        duur = time.perf_counter() - start
+        pd.testing.assert_frame_equal(referentie, uitkomst)
+        metingen[naam].append(duur)
+
+resultaten = pd.DataFrame([
+    {"variant": naam,
+     "mediaan_ms": statistics.median(tijden) * 1000,
+     "minimum_ms": min(tijden) * 1000,
+     "maximum_ms": max(tijden) * 1000,
+     "runs": len(tijden)}
+    for naam, tijden in metingen.items()
+]).sort_values("variant").reset_index(drop=True)
+print(resultaten.round(3).to_string(index=False))
 ```
 
-Hiermee kunnen datasets worden verwerkt die groter zijn dan het beschikbare RAM.
+De mediaan beschrijft de centrale meting; minimum en maximum laten zien dat de omstandigheden variëren. Negen korte runs vormen geen statistisch bewijs voor een universele winnaar. We rapporteren bovendien geen piek-RSS of I/O-cijfers, want die zijn hier niet gemeten. Een productiebenchmark zou afzonderlijke processen, representatieve bestanden, cachebeleid, CPU-instellingen en meerdere datasets moeten omvatten.
 
-## Stap 13 - Datatype Optimalisatie
+### Een inhoudelijke resultaatcontrole
 
-Uit analyse blijkt dat veel kolommen als `Int64` zijn opgeslagen, terwijl de waarden klein zijn. Door over te stappen op kleinere typen als `Int16`, `Int32` en `Float32` daalt het geheugengebruik met 35%.
+Een maand-landtabel is alleen bruikbaar als alle geldige orders zijn meegenomen en de groepen uniek zijn. De controles hieronder toetsen beide eigenschappen expliciet.
 
-## Stap 14 - Categoricals
-
-Landnamen, zoals `Netherlands`, worden duizenden keren opgeslagen. De oplossing is het categorische datatype:
-
-```python
-pl.Categorical
+```{python}
+assert not referentie.reset_index().duplicated(["maand", "land"]).any()
+assert len(referentie) == len(kandidaat)
+assert (referentie["orders"] >= 0).all()
+assert (referentie["omzet_cent"] >= 0).all()
+print("Quality gate: geslaagd")
 ```
 
-Het resultaat is een aanzienlijke daling van het geheugengebruik.
+## Fase 4: architectuurkeuzes voor productie
 
-## Stap 15 - Parallel Processing
+De oorspronkelijke casus wilde onder meer CSV vervangen door Parquet, partitionering toepassen, scans beperken, DuckDB inzetten voor SQL-aggregaties, Polars voor lazy transformaties en aggregatielagen gebruiken voor dashboards. Deze ideeën blijven waardevol als **te toetsen hypothesen**:
 
-De hardware beschikt over 16 CPU-cores, maar oorspronkelijk werd effectief slechts 1 core benut. In de nieuwe situatie gebruiken DuckDB en Polars alle 16 cores. Het resultaat is een kortere verwerkingstijd.
+| Mogelijke wijziging | Te meten effect | Risico of randvoorwaarde |
+|---|---|---|
+| CSV naar Parquet | Opslagbytes, scantijd, CPU | Conversiekosten en compressieinstellingen |
+| Partitionering per maand | Gelezen bestanden en bytes | Veel kleine bestanden, scheve partities |
+| Alleen benodigde kolommen lezen | I/O en piekgeheugen | Zelfde resultaatkolommen en filters |
+| DuckDB-queryplan optimaliseren | Operatorprofiel en runtime | Gelijke joins, grain en totalen |
+| Polars lazy scan | Gelezen bytes, runtime, geheugen | Niet iedere operator streamt volledig |
+| Vooraf berekende Gold-totalen | Dashboardlatency en onderhoudstijd | Actualiteit, correcties en herverwerking |
+| Kleinere datatypes | Object- en procesgeheugen | Bereik, nullwaarden en geldprecisie |
+| Meer parallelisme | Throughput en latency | Oversubscription en extra geheugen |
 
-## Stap 16 - Benchmarking
+Een `EXPLAIN ANALYZE`-profiel kan in DuckDB helpen om operatorgedrag te onderzoeken. Polars kan met lazy scans predicate- en projection-pushdown toepassen. Zulke plannen zijn verklarend, maar vervangen geen herhaalde end-to-end-benchmark.
 
-Na iedere optimalisatie worden de metingen herhaald en vergeleken met de baseline:
+### Onderhouden aggregaties en correcte herverwerking
 
-| Stap | Runtime |
-|----------|----------|
-| Baseline | 240 min |
-| Parquet | 90 min |
-| Partitionering | 35 min |
-| Aggregatielaag | 12 min |
-| DuckDB + Polars | 5 min |
+Een vooraf berekende Gold-tabel kan dashboardwerk verminderen, maar moet worden bijgewerkt als nieuwe orders of correcties binnenkomen. Een nieuwe bronversie mag niet zomaar boven op een volledig opnieuw berekende maand worden opgeteld. Bewaar bronversies, leg de verwerkte perioden vast en vervang of merge de betreffende groepen met een expliciet publicatiecontract. In deze oefening is de aggregatie alleen in geheugen gecontroleerd: **transactionele commits, crashherstel en gelijktijdige schrijvers zijn niet getest**.
 
-## Resultaat
+### Kosten, portabiliteit en platformkeuze
 
-De ETL-runtime daalt van 240 minuten naar 5 minuten:
+Een productievariant kan Parquet op objectopslag gebruiken, met een lokale of beheerde query-engine. OneLake, ADLS en S3 zijn voorbeelden van opslagkeuzes; DuckDB, Polars en andere engines zijn mogelijke verwerkingskeuzes. De combinatie is niet verplicht. Een open bestandsformaat ondersteunt uitwisseling, maar metadata, rechten, transacties en orchestration kunnen nog steeds platformafhankelijk zijn. Vergelijk daarom niet alleen snelheid, maar ook opslagkosten, compute-uren, beheer, herstel en interoperabiliteit.
 
-```{mermaid}
-flowchart TD
-    A["240 minuten"] --> B["5 minuten"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
+## Besluitvorming op basis van de metingen
 
-```
+De oefening heeft twee aantoonbare resultaten: de zakelijke uitkomsten zijn gelijk en de runtime is werkelijk meerdere keren gemeten. Welke variant in een gegeven run sneller is, blijkt uit de gerenderde meettabel, niet uit een vooraf ingevulde claim. Zonder representatieve productiedata en procesgeheugenmeting volgt hieruit geen besluit om een hele organisatie naar een andere engine te migreren.
 
-Ook de andere workloads profiteren. De Machine Learning-pipeline gaat van 90 minuten naar 8 minuten, en de dashboard-refresh van 45 minuten naar 90 seconden.
+Voor een volgende, grotere proef leggen we eerst vast: dezelfde invoer, dezelfde querysemantiek, identieke resultaatcontroles, een duidelijk cacheprotocol, gemeten piekgeheugen, opslag- en netwerk-I/O, herhalingen en een acceptatiedrempel groter dan de normale meetvariatie.
 
-## Eindarchitectuur
+## Veelgemaakte fouten
 
-Het volledige ontwerp combineert cloudopslag, Parquet, partitionering en een medaillonarchitectuur met DuckDB, Polars, aggregaties en een feature store:
-
-```{mermaid}
-flowchart TD
-    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
-    B[("Parquet")] --> C["Partitioning"]
-    C["Partitioning"] --> D[("Bronze / Silver / Gold")]
-    D[("Bronze / Silver / Gold")] --> E["DuckDB"]
-    E["DuckDB"] --> F["Polars"]
-    F["Polars"] --> G["Aggregations"]
-    G["Aggregations"] --> H["Feature Store"]
-    H["Feature Store"] --> I["Analytics & ML"]
-    I["Analytics & ML"] --> J[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class J io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,E,F,G,H,I proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,D storage
-
-```
-
-## Prestatieverbeteringen
-
-De impact van de afzonderlijke optimalisaties is samengevat in de volgende tabel:
-
-| Optimalisatie | Impact |
-|------------|------------|
-| Parquet | ✅✅✅ |
-| Partitionering | ✅✅✅ |
-| DuckDB | ✅✅ |
-| Polars Lazy | ✅✅ |
-| Streaming | ✅ |
-| Datatypes | ✅ |
-| Categoricals | ✅ |
-| Parallelisme | ✅✅ |
-| Aggregatielagen | ✅✅✅ |
-
-## Financiële Impact
-
-De optimalisaties hebben ook een financieel effect. De cloud storage daalt van 20 TB naar 6 TB, zoals al zichtbaar werd bij de overstap op Parquet in stap 3.
-
-Aan de compute-kant leidt de kortere runtime tot minder CPU-uren. Het gevolg van beide effecten is lagere cloudkosten.
-
-## Waarom Werkt Deze Aanpak?
-
-De belangrijkste les van dit project is dat de winst niet komt van **grotere servers**, maar van **slimmere architectuur**.
-
-De aanbevolen moderne performance stack combineert daarom:
-
-- Parquet;
-- partitionering;
-- DuckDB;
-- Polars;
-- lazy execution;
-- streaming;
-- benchmarking.
-
-## Veelgemaakte Fouten
-
-- **Direct hardware toevoegen**: dat is vaak niet nodig.
-- **Geen baseline**: verbeteringen kunnen dan niet worden aangetoond.
-- **Geen partitionering**: dat leidt tot veel onnodige scans.
-- **CSV in productie**: daarmee gaan veel optimalisaties verloren.
-- **Geen aggregatielagen**: zware dashboards blijven dan zwaar.
+- Een fictieve daling van uren naar minuten als gemeten prestatie presenteren.
+- De baseline veranderen terwijl de geoptimaliseerde variant wordt getest.
+- Alleen het totaal controleren en ontbrekende land-maandgroepen missen.
+- Parquet, partitionering of streaming als gegarandeerde versnelling behandelen.
+- Queryruntime rapporteren zonder kosten van aggregatieverversing.
+- Datatypes verkleinen zonder bereik- en precisiecontrole.
+- Meer workers starten zonder CPU-, geheugen- en I/O-druk te meten.
+- Een lokale DataFrame-proef presenteren als bewijs voor terabyteverwerking.
 
 ## Best Practices
 
 ::: {.callout-tip}
-
-- Meet voordat je optimaliseert.
-- Optimaliseer eerst I/O.
-- Gebruik Parquet als standaardformaat.
-- Partitioneer datasets op natuurlijke querypatronen.
-- Gebruik DuckDB voor analytische workloads.
-- Gebruik Polars LazyFrames voor grote datasets.
-- Voer regelmatig benchmarks uit.
-- Denk architecturaal voordat je hardware uitbreidt.
-
+- Begin met de zakelijke grain, KPI-definitie en acceptatiecriteria.
+- Maak de brondata en alle essentiële datageneratie reproduceerbaar.
+- Voer dezelfde berekening uit vóór en na iedere wijziging.
+- Meet herhaaldelijk en rapporteer spreiding naast de mediaan.
+- Leg cachecondities, hardware, versies en meetgrenzen vast.
+- Onderzoek afzonderlijk I/O, CPU, geheugen, parallelisme en onderhoud.
+- Ontwerp gecontroleerde publicatie en herverwerking voordat aggregaties operationeel worden.
+- Maak platformkeuzes op basis van bewezen waarde en portabiliteit.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je alle technieken uit Deel V gecombineerd tot één volledig Performance Engineering-project. Je hebt geleerd hoe:
+Dit project verbindt de kern van Deel V: prestaties verbeteren begint met een correcte baseline en eindigt pas wanneer dezelfde zakelijke uitkomst onder vergelijkbare omstandigheden aantoonbaar beter wordt geproduceerd. De retailcase demonstreert volledige datageneratie, twee equivalente uitvoeringen, herhaalde runtime-metingen en een quality gate. Parquet, partitionering, DuckDB, Polars, lazy execution en aggregatielagen blijven belangrijke ontwerpopties, maar hun effect moet in de werkelijke omgeving afzonderlijk worden bewezen. Daarmee sluiten we Deel V af met een werkwijze die zowel **correctheid als meetbare efficiëntie** centraal stelt.
 
-- bottlenecks worden geïdentificeerd;
-- benchmarks worden uitgevoerd;
-- Parquet prestaties verbetert;
-- partitionering scans vermindert;
-- DuckDB query's optimaliseert;
-- Polars lazy execution gebruikt;
-- streaming execution geheugenproblemen oplost;
-- parallel verwerking CPU-capaciteit benut;
-- aggregatielagen dashboards versnellen.
+## Bronnen
 
-Hiermee is **Deel V – Performance & Optimization** afgerond. Je beschikt nu over alle kennis om moderne data-oplossingen niet alleen correct te bouwen, maar ook schaalbaar te maken.
-
-De combinatie van Parquet, DuckDB, Polars, lakehouse-architecturen, feature engineering, benchmarking en performance engineering vormt vandaag de dag de kern van veel moderne analytics-platformen binnen Microsoft Fabric, Databricks, Snowflake, AWS, Azure en cloud-native Data & AI omgevingen.
+- [Python: time.perf_counter](https://docs.python.org/3/library/time.html)
+- [Polars: lazy optimalisaties](https://docs.pola.rs/user-guide/lazy/optimizations/)
+- [Polars: queryplannen](https://docs.pola.rs/user-guide/lazy/query-plan/)
+- [DuckDB: Parquet](https://duckdb.org/docs/stable/data/parquet/overview)
+- [DuckDB: EXPLAIN ANALYZE](https://duckdb.org/docs/stable/guides/meta/explain_analyze.html)

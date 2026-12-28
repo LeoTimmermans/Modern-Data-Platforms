@@ -1,257 +1,278 @@
 ---
 title: "Benchmarking & Performance Testing"
-subtitle: "Meten voordat je optimaliseert"
+subtitle: "Meten, vergelijken en verbeteren zonder schijnzekerheid"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Meten voordat je optimaliseert
 
-In de voorgaande hoofdstukken hebben we gezien hoe prestaties kunnen worden verbeterd met:
+De retailer heeft in de voorgaande hoofdstukken onderzocht hoe DuckDB, Polars, geheugengebruik en parallelisme de verwerking beïnvloeden. Een wijziging die sneller lijkt, is echter niet automatisch een verbetering: de uitvoer kan veranderd zijn, een cache kan warm zijn geworden of het geheugenverbruik kan zijn toegenomen. Daarom verschuift de vraag van *welke techniek is sneller?* naar *hoe bewijzen we onder gecontroleerde omstandigheden dat dezelfde zakelijke taak beter wordt uitgevoerd?*
 
-- DuckDB optimalisaties;
-- Lazy Execution;
-- geheugenoptimalisatie;
-- multithreading;
-- partitionering;
-- Parquet.
+**Benchmarking** is het systematisch meten en vergelijken van een gedefinieerde workload. **Performance testing** onderzoekt hoe een systeem zich gedraagt onder bepaalde belastingen en randvoorwaarden. **Profiling** helpt vervolgens verklaren *waar* de tijd wordt besteed. Een profiler en een benchmark beantwoorden dus verschillende vragen.
 
-Maar er bestaat een fundamentele regel binnen Performance Engineering: **je kunt niet optimaliseren wat je niet meet.**
+## Wat meten we?
 
-Veel performanceproblemen worden opgelost op basis van aannames: "deze query voelt langzaam", "deze join lijkt duur", "deze hardware is waarschijnlijk te traag". In professionele omgevingen wordt echter niet gegokt; daar wordt gemeten. Dit proces noemen we Benchmarking en Performance Testing.
+| Metriek | Betekenis | Aandachtspunt |
+|---|---|---|
+| Runtime | Verstreken tijd voor een afgebakende taak | Inclusief of exclusief inlezen en opstarten? |
+| Latency | Tijd tot een verzoek is afgehandeld | Rapporteer ook staartlatency bij meerdere verzoeken |
+| Throughput | Afgehandelde taken of records per tijdseenheid | Alleen vergelijkbaar bij dezelfde definitie van een taak |
+| CPU | Verbruikte processortijd of bezetting | Een percentage zonder kern- en procescontext is ambigu |
+| Geheugen | Objectgrootte, RSS of piekgeheugen | Benoem welke maat is gebruikt |
+| I/O | Gelezen of geschreven bytes en wachttijd | Logische en fysieke I/O kunnen verschillen |
 
-## Benchmarking En Performance Testing
+Een korte runtime is niet voldoende wanneer de uitkomst onjuist is of de oplossing het beschikbare RAM overschrijdt. Leg daarom vooraf een **acceptatiecriterium** vast: bijvoorbeeld dezelfde maandtotalen, een maximaal geheugenbudget en een maximaal toelaatbare doorlooptijd.
 
-Benchmarking is het systematisch meten en vergelijken van prestaties. Het doel is niet in de eerste plaats iets sneller maken, maar eerst begrijpen waar tijd verloren gaat. Pas daarna volgt het optimaliseren.
-
-Performance Testing onderzoekt hoe een systeem zich gedraagt onder verschillende omstandigheden. De centrale vraag is: hoe presteert het systeem onder belasting? Voorbeelden van zulke omstandigheden zijn:
-
-- grotere datasets;
-- meer gebruikers;
-- meer gelijktijdige queries;
-- minder geheugen;
-- meer CPU-cores.
-
-## Eerst Meten, Dan Optimaliseren
-
-Neem de volgende query:
-
-```sql
-SELECT
-    country,
-    SUM(sales)
-FROM sales
-GROUP BY country;
-```
-
-Het gevoel zegt: deze query is langzaam. De werkelijkheid kan zijn dat 95% van de tijd wordt besteed aan het lezen van data, niet aan de query zelf. Zonder meting wordt dan de verkeerde kant geoptimaliseerd.
-
-Daarom geldt de wet van Performance Engineering: eerst **meten**, daarna **analyseren**, pas dan **optimaliseren**.
-
-## Wat Moet Je Meten?
-
-| Metric | Beschrijving |
-|------------|------------|
-| Runtime | totale uitvoeringstijd |
-| CPU Usage | processorbelasting |
-| Memory Usage | geheugengebruik |
-| I/O | gelezen data |
-| Throughput | records per seconde |
-| Latency | reactietijd |
-
-**Runtime.** Dit is de meest gebruikte metric. Query A duurt bijvoorbeeld 5 seconden en Query B 20 seconden; de eerste vergelijking is dan eenvoudig: welke is sneller?
-
-**CPU-gebruik.** Dit geeft aan hoeveel processorkracht wordt gebruikt, bijvoorbeeld 20% of 95%. Laag CPU-gebruik kan wijzen op een I/O-bottleneck.
-
-**Memory Usage.** Sommige optimalisaties verminderen de runtime, maar verhogen het geheugenverbruik, bijvoorbeeld van 8 GB naar 64 GB. Het is altijd een afweging tussen prestaties en resources.
-
-**I/O.** Hier meet je hoeveel data wordt gelezen, bijvoorbeeld 2 GB versus 200 GB. Deze metric is vaak belangrijker dan CPU.
-
-**Throughput.** Het aantal verwerkte records per tijdseenheid, bijvoorbeeld 5 miljoen records per seconde. Throughput wordt vooral gebruikt bij ETL, streaming en analytics.
-
-**Latency.** De reactietijd, bijvoorbeeld 150 milliseconden. Latency is belangrijk voor API's, dashboards en realtime modellen.
-
-## Baselines En De Benchmarkcyclus
-
-Een baseline-meting wordt altijd eerst uitgevoerd, voordat optimalisaties worden doorgevoerd. Een baseline van bijvoorbeeld 120 seconden runtime wordt later gebruikt als vergelijkingspunt voor iedere verbetering.
-
-Daarna volgt een vaste cyclus: vanaf de baseline wordt gemeten, geoptimaliseerd, opnieuw gemeten en vergeleken. De aanbevolen moderne benchmarkstrategie sluit die cyclus af met het documenteren van de resultaten:
+## Van baseline naar gecontroleerde verbetering
 
 ```{mermaid}
-flowchart TD
-    A["Baseline"] --> B["Meten"]
-    B["Meten"] --> C["Optimaliseren"]
-    C["Optimaliseren"] --> D["Meten"]
-    D["Meten"] --> E["Vergelijken"]
-    E["Vergelijken"] --> F["Documenteren"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E,F proc
-
+%%| echo: false
+%%| label: fig-benchmarkcyclus
+%%| fig-cap: "De benchmarkcyclus verbindt een vaste workload aan herhaalde metingen en een gecontroleerde beslissing."
+flowchart TB
+    A[/Zakelijke taak en meetdoel/] --> B[Leg workload en omgeving vast]
+    B --> C[Meet baseline herhaaldelijk]
+    C --> D[Wijzig één relevante factor]
+    D --> E[Meet opnieuw onder vergelijkbare condities]
+    E --> F{Uitkomst correct en winst overtuigend?}
+    F -->|Nee| G[Onderzoek variatie of herstel wijziging]
+    G --> D
+    F -->|Ja| H[/Documenteer resultaat en beperkingen/]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,H io
+    class B,C,D,E process
+    class F quality
+    class G warning
 ```
 
-## Herhaalbaarheid En Testomstandigheden
+Een baseline is niet één toevallige tijdmeting. Het is een reproduceerbare referentie van de *volledige taakdefinitie*, inclusief data, parameters, software, hardware, cachecondities en gekozen uitvoeringsgrenzen. Verander bij een eerste experiment bij voorkeur één factor tegelijk. Bij complexe systemen kan een gecontroleerd factorial experiment later geschikter zijn.
 
-Benchmarkresultaten moeten reproduceerbaar zijn. Vermijd daarom vandaag testen en volgende week vergelijken zonder dezelfde omstandigheden. Documenteer bij iedere meting:
+## Retailcase: twee uitvoeringen van dezelfde berekening
 
-- CPU;
-- geheugen;
-- dataset;
-- DuckDB-versie;
-- Polars-versie.
+::: {.callout-note}
+## Synthetische oefendata
 
-Zonder deze gegevens worden vergelijkingen onbetrouwbaar.
+We genereren fictieve retailorders voor drie landen met een vaste seed. Eén rij is één order, het bedrag staat in **hele centen**, en een status geeft aan of de order is afgerond. De landenverdeling en het aandeel afgeronde orders zijn bewust eenvoudig; er zijn geen retouren, wisselkoersen, btw-correcties, ontbrekende sleutels of tijdseffecten. De data is niet representatief voor een productiesysteem. De seed, aantallen en kansen sturen uitsluitend de simulatie en zijn geen modelvariabelen. De benchmarkresultaten die hieronder verschijnen worden echt tijdens uitvoering gemeten, maar gelden uitsluitend voor de gebruikte omgeving.
+:::
 
-## Micro- En Macrobenchmarks
+We gebruiken `numpy` en `pandas`, omdat beide varianten dan dezelfde reeds ingelezen bron kunnen verwerken. De proef meet **alleen de transformatie**, niet het genereren of inlezen van de data. Dat is een bewuste beperking: een aparte end-to-end-benchmark moet bron-I/O wel meenemen.
 
-Een microbenchmark is een kleine meting die specifieke code vergelijkt, bijvoorbeeld `group_by()` tegen `join()`.
-
-Een macrobenchmark meet een volledige workflow en is daardoor praktijkgerichter. Bijvoorbeeld:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet lezen")] --> B["Transformatie"]
-    B["Transformatie"] --> C["Aggregatie"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-## Cold Cache En Warm Cache
-
-Bij de eerste run, de cold cache, staat de data nog niet in de cache. Bestanden worden van schijf gelezen, waardoor deze run vaak trager is. Bij de tweede run, de warm cache, bevinden de bestanden zich al in het geheugen en is de uitvoering vaak veel sneller.
-
-Dit is belangrijk voor de interpretatie van resultaten. De eerste run kan bijvoorbeeld 20 seconden duren en de tweede run 3 seconden. **Beide cijfers kunnen correct zijn**; het gaat erom dat je weet welk scenario je meet.
-
-## Benchmarking Van DuckDB
-
-Voor DuckDB-workloads gebruik je `EXPLAIN ANALYZE`:
-
-```sql
-EXPLAIN ANALYZE
-SELECT
-    country,
-    SUM(sales)
-FROM sales
-GROUP BY country;
-```
-
-Dit toont de operators, de runtime en de verwerking per stap. Bij het profilen van de query controleer je de operators Scan, Filter, Join, Aggregate en Sort, met als doel de bottleneck te vinden.
-
-## Benchmarking Van Polars
-
-In Python meet je de runtime eenvoudig met de module `time`:
-
-```python
+```{python}
+import numpy as np
+import pandas as pd
+import platform
+import statistics
 import time
 
-start = time.time()
-
-...
-
-end = time.time()
+# Een vaste seed maakt de fictieve orderwaarden bij herhaald uitvoeren gelijk.
+rng = np.random.default_rng(2026)
+# 120.000 rijen houden de oefening uitvoerbaar op een gewone laptop.
+aantal_orders = 120_000
+orders = pd.DataFrame({
+    "order_id": np.arange(1, aantal_orders + 1, dtype=np.int64),
+    "country": rng.choice(["NL", "BE", "DE"], size=aantal_orders,
+                          p=[0.6, 0.2, 0.2]),
+    "status": rng.choice(["completed", "cancelled"], size=aantal_orders,
+                         p=[0.9, 0.1]),
+    "amount_cent": rng.integers(500, 25_001, size=aantal_orders,
+                                dtype=np.int64),
+})
+print("Python:", platform.python_version())
+print("Pandas:", pd.__version__, "NumPy:", np.__version__)
+print("Platform:", platform.platform())
+print("Rijen:", len(orders))
 ```
 
-Een goede benchmark voor Polars vergelijkt eager en lazy execution: `read_parquet()` tegen `scan_parquet()`. Meet daarbij niet alleen de runtime, maar ook het geheugen en de CPU.
+### Twee functioneel equivalente varianten
 
-## Partitionering En Joins Testen
+De vraag is: *wat is de totale omzet in centen en het aantal afgeronde orders per land?* De grain is één rij per land. De eerste variant filtert en groepeert; de tweede groepeert met een conditionele bijdrage. De tweede variant scant ook geannuleerde orders, maar telt daarvoor nul omzet en nul orders. We vergelijken dus **twee algoritmen voor dezelfde al ingelezen dataset**, niet twee producten of twee verschillende I/O-trajecten.
 
-Bij het testen van partitionering vergelijk je twee queries: Query 1 op ongepartitioneerde data en Query 2 op gepartitioneerde data. Meet daarbij runtime, geheugen en I/O.
+```{python}
+def variant_filter(df):
+    afgerond = df.loc[df["status"] == "completed"]
+    return (afgerond.groupby("country", sort=True)
+            .agg(omzet_cent=("amount_cent", "sum"),
+                 orders=("order_id", "count")))
 
-Bij join-benchmarking vergelijk je een gewone `JOIN` tegen `JOIN + filters`. Het resultaat is een objectieve prestatievergelijking.
 
-## Load, Stress En Scalability Testing
+def variant_conditioneel(df):
+    is_afgerond = df["status"].eq("completed")
+    tijdelijk = pd.DataFrame({
+        "country": df["country"],
+        "omzet_cent": df["amount_cent"].where(is_afgerond, 0),
+        "orders": is_afgerond.astype("int64"),
+    })
+    return (tijdelijk.groupby("country", sort=True)
+            [["omzet_cent", "orders"]].sum())
 
-**Load Testing.** Hierbij wordt steeds meer belasting toegevoegd, bijvoorbeeld 1 miljoen, 10 miljoen en 100 miljoen records. De vraag is: hoe schaalt de oplossing?
-
-**Stress Testing.** Dit is een extreem scenario dat onderzoekt wanneer het systeem breekt, bijvoorbeeld 500 GB Parquet op een machine met 16 GB RAM. Het doel is limieten vinden.
-
-**Scalability Testing.** Dit onderzoekt wat er gebeurt wanneer data groeit:
-
-| Records | Runtime |
-|------------|------------|
-| 1 miljoen | 1 sec |
-| 10 miljoen | 8 sec |
-| 100 miljoen | 85 sec |
-
-De analysevraag is of de performance acceptabel meegroeit.
-
-## Benchmarkinfrastructuur
-
-De omgeving waarin wordt gebenchmarkt bepaalt mede hoe betrouwbaar de resultaten zijn:
-
-- **Lokale machine**: eenvoudig en goedkoop, maar met wisselende resultaten.
-- **Dedicated omgeving**: de productiebenadering, waarbij op vaste hardware wordt gebenchmarkt; dit levert betrouwbaardere resultaten op.
-
-## Benchmarking In De Praktijk
-
-**DuckDB versus Pandas.** Een voorbeeldbenchmark analyseert 100 miljoen records en meet daarbij runtime, geheugen en CPU. De conclusie wordt dan niet gebaseerd op gevoel, maar op getallen.
-
-**Performance dashboard.** In grote omgevingen worden querytijd, CPU, geheugen, I/O en throughput continu gemonitord. Zo worden prestatieproblemen vroegtijdig herkend.
-
-**Lakehouse.** Binnen een lakehouse is benchmarking een vaste stap in de workflow, tussen de verwerking en de optimalisatie:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D["Benchmarking"]
-    D["Benchmarking"] --> E["Optimalisatie"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
+basis = variant_filter(orders)
+alternatief = variant_conditioneel(orders)
+pd.testing.assert_frame_equal(basis, alternatief, check_dtype=True)
+print("Resultaten zijn exact gelijk:")
+print(basis)
 ```
 
-## Benchmark Checklist
+**Correctheid gaat vóór snelheid.** De expliciete vergelijking voorkomt dat een variant ten onrechte sneller lijkt doordat hij minder of andere orders telt. Het gebruik van integer centen voorkomt floating-point-afrondingsverschillen in deze oefening.
 
-Controleer bij iedere benchmark altijd:
+## Een reproduceerbaar meetprotocol
 
-- runtime;
-- geheugen;
-- CPU;
-- I/O;
-- cache-effecten;
-- parallelisme;
-- datasetgrootte.
+Een monotone klok zoals `time.perf_counter()` is geschikt om verstreken tijd te meten. De meting moet de werkelijke berekening én het materialiseren van het resultaat omvatten. Voor korte microbenchmarks is `timeit` een nuttig alternatief. Profilers voegen instrumentatie toe en dienen primair voor bottleneckdiagnose, niet als onbeïnvloede stopwatch.
 
-## Veelgemaakte Fouten
+We warmen beide varianten op, wisselen de uitvoeringsvolgorde per ronde en verzamelen meerdere metingen. De gekozen aantallen zijn didactisch, niet voldoende om statistische significantie of productiesnelheid te claimen.
 
-- **Eén meting gebruiken**: resultaten kunnen afwijken.
-- **Geen baseline vastleggen**: verbeteringen zijn niet aantoonbaar.
-- **Cold en warm cache verwarren**: leidt tot misleidende conclusies.
-- **Alleen runtime meten**: geheugengebruik kan exploderen.
-- **Te vroeg optimaliseren**: meet eerst.
+```{python}
+functies = {
+    "filter": variant_filter,
+    "conditioneel": variant_conditioneel,
+}
+
+# Opwarmen voorkomt dat alleen de eerste uitvoering extra opstartwerk draagt.
+for functie in functies.values():
+    for _ in range(2):
+        functie(orders)
+
+metingen = {naam: [] for naam in functies}
+for ronde in range(9):
+    namen = list(functies)
+    if ronde % 2:
+        namen.reverse()
+    for naam in namen:
+        start = time.perf_counter()
+        resultaat = functies[naam](orders)
+        duur = time.perf_counter() - start
+        pd.testing.assert_frame_equal(basis, resultaat)
+        metingen[naam].append(duur)
+
+samenvatting = pd.DataFrame([
+    {
+        "variant": naam,
+        "mediaan_ms": statistics.median(tijden) * 1000,
+        "min_ms": min(tijden) * 1000,
+        "max_ms": max(tijden) * 1000,
+        "aantal_runs": len(tijden),
+    }
+    for naam, tijden in metingen.items()
+]).sort_values("variant").reset_index(drop=True)
+print(samenvatting.round(3).to_string(index=False))
+```
+
+### Interpretatie zonder schijnzekerheid
+
+De mediaan beschrijft een typische gemeten run in deze proef; minimum en maximum geven een eerste indruk van variatie. Negen runs leveren **geen** garantie voor stabiele resultaten. Een verschil dat klein is ten opzichte van de spreiding rechtvaardigt geen harde uitspraak over welke variant sneller is. Bovendien kan een verschil in allocaties of geheugenpiek onzichtbaar blijven wanneer alleen runtime wordt gemeten.
+
+De volgende berekening toont de verhouding van de twee *gemeten* medianen, maar maakt er nadrukkelijk geen algemene snelheidsclaim van.
+
+```{python}
+medianen = {naam: statistics.median(tijden)
+            for naam, tijden in metingen.items()}
+verhouding = medianen["filter"] / medianen["conditioneel"]
+print("Mediaan filter / conditioneel:", round(verhouding, 3))
+print("Dit is een omgevingsgebonden waarneming, geen universele speedup.")
+```
+
+Een productiebenchmark registreert aanvullend CPU-model, beschikbare kernen, RAM, besturingssysteem, threadlimieten, bestandsgrootte, compressie, storage, cachebeleid en piek-RSS. Test zo nodig in afzonderlijke processen om beïnvloeding door eerder gealloceerd geheugen te beperken. Voor een langdurige regressietest leg je ook een acceptatiedrempel vast die groter is dan normale meetruis.
+
+## Microbenchmarks en macrobenchmarks
+
+Een **microbenchmark** isoleert één operatie, bijvoorbeeld een filter of een aggregatie. Daarmee kun je een hypothese onderzoeken, maar de uitkomst hoeft niet representatief te zijn voor de hele pipeline. Een **macrobenchmark** meet de volledige keten, bijvoorbeeld van Parquet-scan via join en aggregatie tot het opgeslagen rapport. Daar tellen I/O, conversies, planning en materialisatie wél mee.
+
+| Vraag | Passende meting |
+|---|---|
+| Is deze expressie duurder dan een alternatief? | Microbenchmark met identieke input |
+| Wordt de maandrapportage werkelijk sneller? | End-to-end-macrobenchmark |
+| Waarom duurt een join lang? | Profiling en operatoranalyse |
+| Hoeveel rapporten kan de omgeving tegelijk afhandelen? | Loadtest met latency én throughput |
+
+Een benchmark is pas eerlijk wanneer beide varianten hetzelfde contract hebben. `read_parquet()` en `scan_parquet()` vergelijken kan nuttig zijn, maar vermeld of beide de volledige bron-I/O omvatten en of dezelfde filters, kolommen en resultaten worden verwerkt. Anders meet je mogelijk het verschil tussen twee taken in plaats van twee implementaties.
+
+## Cold cache en warm cache
+
+Bij een **warm-cachemeting** kunnen gegevens of metadata al in een cache aanwezig zijn. Een **cold-cachemeting** probeert juist een situatie zonder relevante vooraf geladen cache te onderzoeken. Er bestaan meerdere caches, zoals OS-pagecache, opslagcache en caches binnen een engine. De eerste uitvoering is daarom niet automatisch cold en de tweede niet automatisch warm. Een cache resetten kan bovendien verhoogde rechten vereisen en andere workloads beïnvloeden.
+
+Kies het scenario dat past bij de zakelijke vraag. Een dashboard dat elke minuut dezelfde gegevens leest heeft een ander gebruikspatroon dan een nachtelijke batch die nieuwe bestanden verwerkt. Documenteer welke cachecondities daadwerkelijk zijn gecontroleerd; claim geen cold-cachemeting als je die toestand niet hebt vastgesteld.
+
+## DuckDB en Polars gericht onderzoeken
+
+In DuckDB laat `EXPLAIN` het uitvoeringsplan zien zonder de query uit te voeren; `EXPLAIN ANALYZE` voert de query uit en rapporteert operatorinformatie. Operatorlooptijden bij parallelle uitvoering zijn niet zomaar op te tellen tot de wall-clocktijd. In Polars laat `LazyFrame.explain()` zien hoe een lazy query wordt geoptimaliseerd. Een plan verklaart de gekozen strategie, maar vervangt geen herhaalde runtimebenchmark.
+
+```sql
+-- Voorbeeld op een bestaande sales-tabel; geen onderdeel van de Python-retailcase.
+EXPLAIN ANALYZE
+SELECT country, SUM(amount_cent) AS omzet_cent
+FROM sales
+WHERE status = 'completed'
+GROUP BY country;
+```
+
+Voor Polars moet een eerlijke eager/lazy-vergelijking onderscheid maken tussen een al ingelezen DataFrame en een lazy scan vanaf opslag. Leg daarnaast de engine en versie vast. De officiële documentatie beschrijft queryplannen en optimalisaties; dat is een hulpmiddel voor de interpretatie van metingen, geen bewijs van een vaste versnelling.
+
+## Partitionering en joins testen
+
+Vergelijk gepartitioneerde en ongepartitioneerde bronnen met dezelfde query en hetzelfde logische resultaat. Leg het aantal bestanden, partitiegrootte, filters en daadwerkelijk gelezen bytes vast. Partitionering helpt vooral wanneer een filter voldoende bestanden kan overslaan; een slecht gekozen partitiekolom kan juist extra overhead geven.
+
+Bij joins moet de relatie tussen sleutels en de grain gelijk blijven. Een `JOIN` met een extra filter is alleen vergelijkbaar wanneer dat filter de bedoelde zakelijke vraag niet verandert. Controleer dus rijaantallen, sleuteluniciteit, nullbehandeling en aggregaties voordat je runtimes naast elkaar zet.
+
+## Load, stress en scalability testing
+
+**Load testing** onderzoekt prestaties onder verwachte belasting, bijvoorbeeld meerdere gelijktijdige dashboardverzoeken. **Stress testing** onderzoekt gedrag buiten de beoogde grenzen, inclusief foutafhandeling en herstel. **Scalability testing** meet hoe latency, throughput en resourcegebruik veranderen wanneer data, gebruikers of beschikbare capaciteit groeien.
+
+Bij oplopende belasting kijk je niet alleen naar de gemiddelde latency, maar ook naar hoge percentielen, foutpercentages, wachtrijen en het moment waarop throughput niet meer stijgt. Een grotere dataset is niet hetzelfde als meer gelijktijdige gebruikers. Maak die dimensies daarom afzonderlijk meetbaar. Een stressproef hoort in een gecontroleerde omgeving met begrensde belasting en herstelprocedure.
+
+## Benchmarkinfrastructuur en documentatie
+
+Een lokale laptop is geschikt voor exploratie, maar achtergrondprocessen, temperatuur, energiebeheer en gedeelde resources beïnvloeden metingen. Een gereserveerde omgeving met vastgelegde configuratie maakt vergelijkingen beter controleerbaar, zonder variatie volledig uit te sluiten. Bij cloudworkloads documenteer je ook regio, instanceklasse, storage, netwerk, concurrency en kosten.
+
+Een bruikbaar meetverslag bevat ten minste:
+
+1. Onderzoeksvraag, workload, grain en correctheidscriteria.
+2. Brondata, volume, schema en eventuele synthetische aannames.
+3. Softwareversies, hardware en uitvoeringsinstellingen.
+4. Cache- en opwarmbeleid, herhalingen en uitvoeringsvolgorde.
+5. Runtimeverdeling, CPU, I/O en geheugenpiek voor zover daadwerkelijk gemeten.
+6. Afwijkingen, fouten, kosten en conclusie met beperkingen.
+
+Een performance-dashboard kan deze metingen door de tijd volgen. Het dashboard is echter geen vervanging voor een gecontroleerde benchmark wanneer een wijziging causaal aan een prestatieverschil moet worden gekoppeld.
+
+## Veelgemaakte fouten
+
+- Eén uitvoering behandelen als een betrouwbaar resultaat.
+- Twee implementaties vergelijken die verschillende data of businesslogica verwerken.
+- Een warm-cachemeting onterecht als cold-cachemeting beschrijven.
+- Alleen runtime tonen en geheugenpiek, I/O of foutpercentages vergeten.
+- Voorbeeldcijfers presenteren als echte benchmarkresultaten.
+- Een profileruitvoer gebruiken alsof die geen meetoverhead heeft.
+- Een verschil binnen de normale meetvariatie als overtuigende verbetering presenteren.
 
 ## Best Practices
 
 ::: {.callout-tip}
-
-- Meet eerst voordat je optimaliseert.
-- Documenteer testomstandigheden.
-- Vergelijk altijd met een baseline.
-- Meet zowel runtime als geheugengebruik.
-- Vergelijk cold-cache en warm-cache scenario's.
-- Gebruik EXPLAIN ANALYZE voor DuckDB-workloads.
-- Benchmark met realistische datasets.
-- Optimaliseer op basis van data, niet op basis van aannames.
-
+- Formuleer eerst de zakelijke taak en de acceptatiecriteria.
+- Controleer exact dezelfde uitkomst vóór elke performancevergelijking.
+- Leg baseline, meetgrenzen, cachebeleid en omgeving vast.
+- Warm op, herhaal en wissel waar mogelijk de uitvoeringsvolgorde.
+- Rapporteer mediaan én spreiding, niet alleen de beste run.
+- Gebruik profiling om oorzaken te onderzoeken en benchmarks om effecten te meten.
+- Meet latency, throughput en resourcegebruik passend bij de workload.
+- Documenteer onzekerheid en generaliseer kleine oefenmetingen niet naar productie.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Benchmarking is de discipline van **eerlijk vergelijken**. Het oorspronkelijke principe, eerst meten en dan optimaliseren, blijft overeind, maar krijgt pas betekenis met een vaste taakdefinitie, gecontroleerde omstandigheden, correcte resultaten en herhaalde metingen. De retailcase laat zien hoe twee equivalente aggregaties onder dezelfde in-memory-condities kunnen worden gemeten. De uitkomsten zijn echte lokale waarnemingen, maar geen algemene uitspraak over pandas, DuckDB of Polars. In de volgende hoofdstukken kunnen deze meetprincipes worden toegepast op grotere architectuurkeuzes en end-to-end-optimalisaties.
 
-- wat benchmarking is;
-- wat performance testing is;
-- welke metrics belangrijk zijn;
-- hoe runtime, CPU, geheugen en I/O worden gemeten;
-- waarom baselines essentieel zijn;
-- wat het verschil is tussen cold en warm cache;
-- hoe load testing, stress testing en scalability testing werken;
-- hoe DuckDB en Polars kunnen worden gebenchmarkt;
-- hoe prestatieverbeteringen objectief kunnen worden aangetoond.
+## Bronnen en technische toelichting
 
-Benchmarking vormt de basis van iedere serieuze performance-optimalisatie. Zonder metingen zijn verbeteringen slechts aannames. Door prestaties systematisch te meten ontstaat inzicht in bottlenecks en wordt duidelijk welke optimalisaties daadwerkelijk waarde opleveren.
-
-In het volgende hoofdstuk behandelen we **Large Scale Analytics Patterns**, waarin we architecturen en ontwerpprincipes bespreken voor datasets van honderden gigabytes tot meerdere terabytes.
+- [Python: time.perf_counter](https://docs.python.org/3/library/time.html)
+- [Python: timeit](https://docs.python.org/3/library/timeit.html)
+- [Python: profiling versus benchmarking](https://docs.python.org/3/library/profile.html)
+- [DuckDB: EXPLAIN ANALYZE](https://duckdb.org/docs/stable/guides/meta/explain_analyze.html)
+- [Polars: queryplan](https://docs.pola.rs/user-guide/lazy/query-plan/)
+- [Polars: lazy API](https://docs.pola.rs/user-guide/concepts/lazy-api/)

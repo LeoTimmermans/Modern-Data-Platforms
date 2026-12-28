@@ -1,552 +1,325 @@
 ---
 title: "DuckDB Performance Engineering"
-subtitle: "Execution plans, query-optimalisatie en schaalbare analytics met SQL"
+subtitle: "Queryplannen onderzoeken en analytische workloads verantwoord optimaliseren"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom duurt de maandrapportage langer dan verwacht?
 
-DuckDB is ontworpen als analytische engine. Dat betekent dat de engine van nature snel is. Maar **snel is niet hetzelfde als optimaal**: twee query's die hetzelfde resultaat geven kunnen een factor tien tot honderd in uitvoeringstijd verschillen. In dit hoofdstuk leren we hoe we DuckDB-query's systematisch sneller maken.
+De retailer berekent maandelijks de omzet per klant en land. De uitkomst is betrouwbaar, maar bij grotere volumes duurt het vernieuwen van het dashboard steeds langer. Een SQL-query inkorten is dan niet noodzakelijk de oplossing: het gaat om de hoeveelheid werk die de engine uitvoert. In het vorige hoofdstuk leerden we een prestatieprobleem eerst te meten en te verklaren. Hier onderzoeken we die uitvoering concreet met DuckDB.
 
-In Deel II hebben we geleerd hoe DuckDB werkt. In dit hoofdstuk leren we hoe DuckDB denkt. Het verschil:
+De aanpak is overdraagbaar naar andere analytische engines: definieer een correcte uitkomst, bekijk het fysieke plan, lokaliseer een kostbare stap, wijzig één onderdeel en meet opnieuw. DuckDB is in dit hoofdstuk het instrument, niet het bewijs dat één product altijd de beste keuze is.
 
-```{mermaid}
-flowchart TD
-    A["Query's schrijven"] --> B["Query's begrijpen"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
+## Van SQL naar fysieke uitvoering
 
-```
-
-Performance Engineering begint bij inzicht in hoe een query wordt uitgevoerd.
-
-## De Analytische Architectuur Van DuckDB
-
-DuckDB is een kolom-gebaseerde, vectorized engine. Drie eigenschappen bepalen de prestaties:
-
-- kolomgewijze opslag in het geheugen;
-- vectorized execution;
-- een moderne query optimizer.
-
-Deze eigenschappen kennen we uit Deel I. Nu gaan we ze concreet benutten.
-
-## Execution Plans
-
-Elke query in DuckDB wordt eerst vertaald naar een query plan. Het plan beschrijft hoe de query wordt uitgevoerd:
+SQL beschrijft *welk resultaat* we willen. De query optimizer kiest vervolgens een uitvoeringsstrategie, bijvoorbeeld een scan, filter, hash-join of aggregatie. Een **execution plan** is de boom van fysieke operators die deze strategie zichtbaar maakt. **Cardinaliteit** is het aantal rijen dat een operator naar verwachting of daadwerkelijk verwerkt of produceert. Een onjuist geschatte cardinaliteit kan leiden tot een minder geschikte joinvolgorde of uitvoering.
 
 ```{mermaid}
-flowchart TD
-    A["SQL"] --> B["Parser"]
-    B["Parser"] --> C["Binder"]
-    C["Binder"] --> D["Optimizer"]
-    D["Optimizer"] --> E["Execution Plan"]
-    E["Execution Plan"] --> F["Uitvoering"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E,F proc
-
+%%| echo: false
+%%| label: fig-duckdb-query-uitvoering
+%%| fig-cap: "Van SQL-query en tabelstatistieken naar het fysieke uitvoeringsplan en resultaat."
+flowchart LR
+    A[/SQL-query/] --> B[Parser en planner]
+    B --> C[Optimizer]
+    C --> D[Physical execution plan]
+    D --> E[/Queryresultaat/]
+    F[(Tabellen en statistieken)] --> C
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,E io
+    class B,C,D process
+    class F storage
 ```
 
-Het plan is de sleutel tot performance-analyse.
+Het diagram laat de verantwoordelijkheden zien, niet de exacte interne implementatie van iedere DuckDB-versie. Het plan is een hypothese over een efficiënte uitvoering; de gemeten uitvoering laat zien wat werkelijk gebeurde.
 
-## EXPLAIN
+## Retailcase: reproduceerbare oefendata
 
-Met `EXPLAIN` bekijken we het plan zonder de query uit te voeren.
+::: {.callout-note}
+## Fictieve data en grenzen van de oefening
 
-```sql
-EXPLAIN
-SELECT
-    customer_id,
-    SUM(amount) AS total
-FROM orders
-WHERE order_date >= '2024-01-01'
-GROUP BY customer_id
-```
+We maken **synthetische** klant- en ordergegevens. De dataset bevat één rij per order en één rij per klant. Landen zijn vaste labels; orderbedragen zijn bewust verschillend per order en klanten krijgen meerdere orders. De vaste seed maakt de generatie reproduceerbaar. Er zijn geen ontbrekende sleutels, retouren, kortingsregels of historisch veranderende klantlanden opgenomen. De aantallen en datums zijn didactische keuzes, geen beschrijving van een echte retailer. De willekeurige waarden worden uitsluitend gebruikt om de oefendata te maken; er is geen modeltraining en geen verborgen targetvariabele.
+:::
 
-Het plan toont de operatoren die DuckDB gebruikt:
+Benodigd: Python, `duckdb` en `numpy`. De code werkt in de volgorde van dit hoofdstuk. We gebruiken een in-memory DuckDB-verbinding en schrijven geen oefendatabase naar schijf. Het herhaald renderen van het hoofdstuk genereert dezelfde fictieve tabellen opnieuw.
 
-```
-│ HASH_GROUP_BY          │
-│ GROUP BY customer_id   │
-│                        │
-│ ┌─────────────────────┐│
-│ │    SEQ_SCAN         ││
-│ │    Table: orders    ││
-│ │    Filters:         ││
-│ │    order_date>=...  ││
-└──────────────────────┘
-```
-
-Een belangrijk detail: de filters worden in de `SEQ_SCAN` uitgevoerd. Dit is predicate pushdown; de optimizer heeft de filter naar de scan verplaatst.
-
-## EXPLAIN ANALYZE
-
-`EXPLAIN` toont het plan. `EXPLAIN ANALYZE` voert de query daarnaast uit en meet de werkelijke tijd per operator.
-
-```sql
-EXPLAIN ANALYZE
-SELECT
-    customer_id,
-    SUM(amount) AS total
-FROM orders
-GROUP BY customer_id
-```
-
-Dat maakt het zo waardevol. Het plan toont per operator de werkelijke uitvoeringstijd, het aantal verwerkte rijen en het aantal uitgevoerde threads. Zo zie je precies waar de tijd naartoe gaat.
-
-Werk in de praktijk altijd volgens hetzelfde patroon:
-
-1. Voer `EXPLAIN ANALYZE` uit.
-2. Identificeer de duurste operator.
-3. Vermoed de oorzaak.
-4. Pas de query aan.
-5. Meet opnieuw.
-
-**Meten voordat je optimaliseert.**
-
-## Predicate Pushdown
-
-Predicate pushdown betekent: filters zo vroeg mogelijk uitvoeren.
-
-```sql
-SELECT
-    order_id,
-    amount
-FROM orders
-WHERE order_date >= '2024-01-01'
-  AND status = 'completed'
-```
-
-Zonder optimalisatie worden eerst alle rijen gelezen, daarna gefilterd en pas dan de kolommen geselecteerd:
-
-```{mermaid}
-flowchart TD
-    A["Alle rijen lezen"] --> B["Filteren"]
-    B["Filteren"] --> C["Kolommen selecteren"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
-Met optimalisatie worden alleen de gefilterde rijen en de benodigde kolommen gelezen:
-
-```{mermaid}
-flowchart TD
-    A["Alleen gefilterde rijen lezen"] --> B["Alleen benodigde kolommen lezen"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
-```
-
-DuckDB doet dit automatisch. Maar de optimizer kan alleen pushen wat hij kan herkennen.
-
-### Wat Pushdown Blokkeert
-
-Pushdown wordt geblokkeerd door filters binnen functies die de optimizer niet doorzichtig vindt:
-
-```sql
--- Minder ideaal
-WHERE YEAR(order_date) = 2024
-```
-
-Beter is een directe vergelijking op de kolom:
-
-```sql
--- Ideaal
-WHERE order_date >= '2024-01-01'
-  AND order_date <  '2025-01-01'
-```
-
-Door kolommen te vergelijken met constanten blijft pushdown mogelijk.
-
-## Projection Pushdown
-
-Projection pushdown betekent: lees alleen de kolommen die je nodig hebt.
-
-```sql
-SELECT
-    customer_id,
-    SUM(amount) AS total
-FROM orders
-GROUP BY customer_id
-```
-
-Dit scheelt veel, omdat in kolom-gebaseerde opslag alleen de opgevraagde kolommen worden gelezen. Bij een tabel met vijftig kolommen waarvan je er drie gebruikt, kost de query 3/50 van de I/O in plaats van 50/50. Vermijd daarom `SELECT *` in productiecode.
-
-## Parquet En DuckDB
-
-De sterkste combinatie in DuckDB is Parquet. DuckDB leest Parquet met alle optimalisaties:
-
-- column pruning;
-- predicate pushdown;
-- statistieken per row group;
-- zone maps.
-
-```sql
-SELECT
-    customer_id,
-    SUM(amount) AS total
-FROM read_parquet('data/orders/*.parquet')
-WHERE order_date >= '2024-01-01'
-GROUP BY customer_id
-```
-
-### Zone Maps
-
-Elke Parquet row group bevat minimale en maximale waarden per kolom, bijvoorbeeld:
-
-- **Row group 1**: 2023-01-01 t/m 2023-06-30;
-- **Row group 2**: 2023-07-01 t/m 2023-12-31;
-- **Row group 3**: 2024-01-01 t/m 2024-06-30.
-
-Een filter op 2024 slaat de eerste twee row groups volledig over. Er is dus geen I/O voor data die niet gelezen hoeft te worden.
-
-## Partitionering Benutten
-
-Bij gepartitioneerde Parquet-data kan DuckDB op partitiekolommen filteren.
-
-```sql
-SELECT
-    customer_id,
-    SUM(amount) AS total
-FROM read_parquet(
-    'data/orders/**/*.parquet',
-    hive_partitioning = true
-)
-WHERE year = 2024
-  AND month = 6
-GROUP BY customer_id
-```
-
-Het effect: zonder partitionering worden alle bestanden gelezen, met partitionering alleen de relevante partities. **Partitionering is de grootste hefboom voor grote datasets.**
-
-## Small Files Problem
-
-Duizenden kleine Parquet-bestanden zijn traag. Elk bestand kost:
-
-- een file open;
-- metadata-lezing;
-- een aparte read.
-
-Tienduizend kleine bestanden zijn daardoor niet gelijk aan tien grote bestanden, ook al bevatten ze dezelfde data. Compacteren voor batchverwerking loont bijna altijd.
-
-## Threads
-
-DuckDB gebruikt standaard alle beschikbare CPU-cores. Het huidige aantal threads is op te vragen:
-
-```sql
-PRAGMA threads;
-```
-
-Aanpassen kan expliciet:
-
-```sql
-SET threads = 8;
-```
-
-Aanpassen is vooral relevant op gedeelde servers of in containers. Te veel threads verstoort daar andere workloads; te weinig threads laat performance liggen. Kies bewust in plaats van standaard.
-
-## Memory Management
-
-DuckDB beheert zijn eigen geheugenbudget. De huidige limiet is op te vragen:
-
-```sql
-PRAGMA memory_limit;
-```
-
-Aanpassen gaat als volgt:
-
-```sql
-SET memory_limit = '8GB';
-```
-
-Bij overschrijding van het budget spilt DuckDB tijdelijke data uit naar schijf: *out-of-core processing*. Operaties zoals sorteren en hash-joins blijven daardoor werken op datasets die groter zijn dan het geheugen.
-
-Standaard gebruikt DuckDB hiervoor de database-directory. Voor grote sorteringen is het verstandig de temp directory expliciet in te stellen:
-
-```sql
-SET temp_directory = '/fast-disk/temp';
-```
-
-De snelheid van de temp-schijf bepaalt een deel van de query-tijd.
-
-## In-Memory Versus Persistent
-
-DuckDB draait in twee modi:
-
-- **In-memory** (`:memory:`): voor snelle exploratie, data die al in het geheugen past en eenmalige sessies.
-- **Persistent** (`duckdb.db`): voor herhaalde queries op dezelfde data, grote datasets, transacties en checkpoints.
-
-Een persistente database open je door een bestandsnaam op te geven:
-
-```python
+```{python}
 import duckdb
+import numpy as np
 
-con = duckdb.connect("analytics.db")
+# De seed en aantallen zijn vaste oefenkeuzes, geen gemeten retailvolumes.
+rng = np.random.default_rng(2026)
+aantal_klanten = 2_000
+aantal_orders = 40_000
+
+klant_ids = np.arange(1, aantal_klanten + 1)
+landen = np.array(["NL", "BE", "DE"])
+klant_landen = rng.choice(landen, size=aantal_klanten, p=[0.6, 0.2, 0.2])
+
+# Orders worden over 2024 verdeeld; herhaalde klant-ID's maken joins relevant.
+order_ids = np.arange(1, aantal_orders + 1)
+order_klanten = rng.choice(klant_ids, size=aantal_orders)
+order_dagen = rng.integers(0, 366, size=aantal_orders)
+order_datums = np.datetime64("2024-01-01") + order_dagen.astype("timedelta64[D]")
+order_bedragen = np.round(rng.uniform(5, 250, size=aantal_orders), 2)
+
+con = duckdb.connect(database=":memory:")
+con.execute("CREATE TABLE klanten (customer_id INTEGER, country VARCHAR)")
+con.executemany(
+    "INSERT INTO klanten VALUES (?, ?)",
+    [(int(k), str(l)) for k, l in zip(klant_ids, klant_landen)],
+)
+con.execute("CREATE TABLE orders (order_id INTEGER, customer_id INTEGER, order_date DATE, amount DOUBLE)")
+con.executemany(
+    "INSERT INTO orders VALUES (?, ?, ?, ?)",
+    [(int(o), int(k), str(d), float(b))
+     for o, k, d, b in zip(order_ids, order_klanten, order_datums, order_bedragen)],
+)
+
+print("DuckDB:", duckdb.__version__)
+print("Klanten en orders:", con.execute(
+    "SELECT (SELECT COUNT(*) FROM klanten), (SELECT COUNT(*) FROM orders)"
+).fetchone())
 ```
 
-## Data Lokaal Houden
+De generator maakt een klein, controleerbaar onderzoeksobject. De `executemany`-invoer is bewust eenvoudig gehouden; dit is **geen** demonstratie van een efficiënte bulkimport. Voor productiedata onderzoeken we doorgaans een geschikte bestands- of bulklaadroute.
 
-De snelste query is een query zonder netwerk. In plaats van data te importeren in een externe database, laad je de data in DuckDB zelf:
+## De baseline en het juiste resultaat
 
-```sql
-CREATE TABLE orders AS
-SELECT *
-FROM read_parquet('data/orders/*.parquet');
+We onderzoeken de omzet per klant en land voor juni 2024. De **grain** van het resultaat is één rij per klant met orders in de gekozen periode. De klanttabel moet per `customer_id` uniek zijn. Zonder die randvoorwaarde kan een join orders vermenigvuldigen en de omzet onjuist maken.
+
+```{python}
+# Controleer de dimensiesleutel vóór een performancevergelijking.
+dubbele_klanten = con.execute("""
+    SELECT COUNT(*) FROM (
+        SELECT customer_id FROM klanten
+        GROUP BY customer_id HAVING COUNT(*) > 1
+    )
+""").fetchone()[0]
+assert dubbele_klanten == 0
+
+query_basis = """
+SELECT k.customer_id, k.country,
+       SUM(o.amount) AS omzet, COUNT(*) AS aantal_orders
+FROM orders AS o
+JOIN klanten AS k ON o.customer_id = k.customer_id
+WHERE o.order_date >= DATE '2024-06-01'
+  AND o.order_date < DATE '2024-07-01'
+GROUP BY k.customer_id, k.country
+ORDER BY k.customer_id
+"""
+resultaat_basis = con.execute(query_basis).fetchall()
+print("Resultaatrijen:", len(resultaat_basis))
+print("Eerste vijf:", resultaat_basis[:5])
 ```
 
-Daarna analyseer je binnen DuckDB zelf. Voor bulkverwerking in een bestaande tabel gebruik je `INSERT` in plaats van `CREATE TABLE AS` (CTAS):
+De expliciete halfopen periode voorkomt grensproblemen met tijdstempels. `ORDER BY` is hier bedoeld om resultaten te vergelijken; het kan zelf extra werk veroorzaken. Voor een dashboard zonder vereiste sortering kan die stap mogelijk weg.
 
-```sql
-INSERT INTO orders
-SELECT *
-FROM read_parquet('data/orders_new/*.parquet');
+## EXPLAIN: wat is het plan?
+
+`EXPLAIN` toont het fysieke plan zonder de SELECT-query uit te voeren. De operatornamen en opmaak kunnen per versie verschillen. Zoek naar scans, filters, joins, aggregaties en eventuele sorteringen. De geschatte aantallen zijn geen waargenomen aantallen.
+
+```{python}
+plan = con.execute("EXPLAIN " + query_basis).fetchone()[1]
+print(plan)
 ```
 
-Beide zijn vectorized en parallel.
+Een `HASH_JOIN` kan hier logisch zijn omdat de ordertabel via een sleutel met de klantdimensie wordt verbonden. Een `HASH_GROUP_BY` of vergelijkbare operator aggregeert vervolgens per klant. De relevante vraag is niet of een operatornaam *goed* klinkt, maar of er onnodig veel rijen doorheen gaan.
 
-## Joins Efficient Uitvoeren
+## EXPLAIN ANALYZE: wat gebeurde werkelijk?
 
-Joins zijn vaak de duurste operatie.
+`EXPLAIN ANALYZE` voert de query uit en toont runtime-informatie en werkelijke cardinaliteiten. Operator-tijden zijn bij parallelle uitvoering niet simpelweg optelbaar tot de totale doorlooptijd. Gebruik de uitvoer om een hypothese te vormen, niet om zonder context een prestatieranglijst te maken.
 
-```sql
-SELECT
-    o.order_id,
-    c.country
-FROM orders o
-JOIN customers c
-    ON o.customer_id = c.customer_id
+```{python}
+profiel = con.execute("EXPLAIN ANALYZE " + query_basis).fetchone()[1]
+print(profiel)
 ```
 
-DuckDB kiest de join-volgorde op basis van statistieken. Een kleine tabel als build-zijde is doorgaans efficiënt. De optimizer doet dit automatisch, maar heldere tabellen met actuele statistieken helpen.
+Vergelijk de geschatte en werkelijke rijaantallen rond de scan, join en aggregatie. Grote verschillen verdienen onderzoek, maar bewijzen op zichzelf niet welke optimalisatie het beste is. De getoonde tijden zijn uitvoer van de eigen renderomgeving en geen algemeen geldende benchmark voor DuckDB.
 
-Gebruik daarnaast de kleinste join die het probleem oplost:
+## Minder lezen: predicate en projection pushdown
 
-- **`INNER JOIN`**: het goedkoopst;
-- **`LEFT JOIN`**: alleen wanneer nodig;
-- **`FULL OUTER JOIN`**: duur en zelden nodig.
+**Predicate pushdown** brengt een filter zo dicht mogelijk bij de bron. **Projection pushdown** beperkt de gelezen kolommen tot wat verderop nodig is. Een datumfilter kan daardoor de verwerking beperken; bij Parquet kunnen bovendien row groups worden overgeslagen wanneer hun statistieken dat toelaten. Een filter in SQL is echter niet automatisch bewijs dat er minder fysieke bytes zijn gelezen.
 
-## Aggregaties
+Een functie om een datumkolom, zoals `YEAR(order_date)`, is niet per definitie fout. Toch is een rechtstreeks bereikfilter vaak eenvoudiger te beoordelen en kan het gunstig zijn voor bronfiltering. Verifieer in het plan of de engine de expressie herkent.
 
-Aggregaties zijn een sterk punt van DuckDB.
-
-```sql
-SELECT
-    country,
-    COUNT(*) AS orders,
-    SUM(amount) AS revenue
-FROM orders
-GROUP BY country
+```{python}
+query_jaar = """
+SELECT COUNT(*) FROM orders
+WHERE EXTRACT(YEAR FROM order_date) = 2024
+"""
+query_bereik = """
+SELECT COUNT(*) FROM orders
+WHERE order_date >= DATE '2024-01-01'
+  AND order_date < DATE '2025-01-01'
+"""
+assert con.execute(query_jaar).fetchone() == con.execute(query_bereik).fetchone()
+print(con.execute("EXPLAIN " + query_bereik).fetchone()[1])
 ```
 
-De hash group-by is parallel en vectorized. Bij miljoenen unieke groepswaarden is wel voorzichtigheid geboden:
+Een tabel met vijftig kolommen waarvan er drie nodig zijn, levert **niet automatisch** een reductie tot 3/50 van de I/O op. Kolommen verschillen in grootte, compressie en leesoverhead. `SELECT *` vermijden is een nuttige ontwerpregel wanneer een expliciete projectie voldoende is, maar geen gegarandeerde versnelling.
 
-- verwacht hoger geheugengebruik;
-- overweeg vooraf te filteren;
-- overweeg te aggregeren op een coarser niveau.
+## Parquet, zone maps en partitionering
 
-## Window Functies
+Parquet bewaart kolomgegevens in row groups met metadata en vaak statistieken zoals minima en maxima. DuckDB kan die informatie benutten om bepaalde delen over te slaan. De winst hangt af van de verdeling van waarden, selectiviteit, row-group-indeling en beschikbare statistieken.
 
-Window functies vereisen vaak sortering.
+**Zone maps** verwijzen naar min/max-gebaseerde mogelijkheden om delen van data uit te sluiten. Dat is niet hetzelfde als de garantie dat ieder datumfilter precies de relevante records leest. Als iedere row group data uit alle maanden bevat, helpt een maandfilter mogelijk minder dan wanneer perioden goed gegroepeerd zijn.
+
+**Hive-partitionering** encodeert waarden in mappaden, bijvoorbeeld `year=2024/month=06/`. Als de query op die kolommen filtert, kunnen irrelevante partities worden overgeslagen. Dit moet worden afgewogen tegen het *small files problem*: veel kleine bestanden veroorzaken metadata- en open-overhead. Compacteren is een mogelijke ingreep, maar de optimale bestandsgrootte is workloadafhankelijk.
+
+De volgende SQL is een **niet-uitgevoerd voorbeeld** voor een bestaande Parquet-mapstructuur; er worden in deze oefening geen Parquet-bestanden aangemaakt:
 
 ```sql
-SELECT
-    order_id,
-    amount,
-    ROW_NUMBER() OVER (
-        PARTITION BY customer_id
-        ORDER BY order_date DESC
-    ) AS rn
-FROM orders
+SELECT customer_id, SUM(amount) AS omzet
+FROM read_parquet('data/orders/**/*.parquet', hive_partitioning = true)
+WHERE year = 2024 AND month = 6
+GROUP BY customer_id;
 ```
 
-Waak daarom voor overbodige sorteringen:
+Dit voorbeeld kan alleen worden uitgevoerd als die mappen, bestanden en kolommen werkelijk bestaan. De in-memory oefentabellen hierboven blijven de reproduceerbare basis van het hoofdstuk.
 
-- sorteer alleen op wat nodig is;
-- beperk de partitiegrootte waar mogelijk;
-- combineer meerdere window functies met dezelfde partitie in één query.
+## Joins: eerst correctheid, dan performance
 
-## Subqueries En CTE's
+Een join kan veel geheugen en CPU vragen. Een belangrijker eerste controle is de relatie tussen sleutels: als de klantdimensie meerdere rijen per klant bevat, wordt dezelfde order meerdere keren gekoppeld. De optimizer kan een efficiënte uitvoering kiezen, maar kan een fout datamodel niet herstellen.
 
-DuckDB optimaliseert CTE's meestal weg. Maar ingewikkelde, diep geneste query's blijven moeilijk te plannen.
+Een bruikbare optimalisatiehypothese is om orders eerst op klantniveau te aggregeren en pas daarna de kleine klantdimensie te koppelen. Voor de huidige case is dat semantisch gelijkwaardig, **omdat** `customer_id` uniek is in `klanten` en de filters uitsluitend ordervelden gebruiken.
 
-```sql
-WITH recent_orders AS (
-    SELECT
-        customer_id,
-        SUM(amount) AS total
+```{python}
+query_alternatief = """
+WITH omzet_per_klant AS (
+    SELECT customer_id, SUM(amount) AS omzet, COUNT(*) AS aantal_orders
     FROM orders
-    WHERE order_date >= '2024-01-01'
+    WHERE order_date >= DATE '2024-06-01'
+      AND order_date < DATE '2024-07-01'
     GROUP BY customer_id
 )
-SELECT
-    c.country,
-    SUM(r.total) AS revenue
-FROM recent_orders r
-JOIN customers c
-    ON r.customer_id = c.customer_id
-GROUP BY c.country
+SELECT k.customer_id, k.country, o.omzet, o.aantal_orders
+FROM omzet_per_klant AS o
+JOIN klanten AS k ON o.customer_id = k.customer_id
+ORDER BY k.customer_id
+"""
+resultaat_alternatief = con.execute(query_alternatief).fetchall()
+# Bij floating-point sommen kan een andere aggregatievolgorde minieme verschillen geven.
+assert len(resultaat_basis) == len(resultaat_alternatief)
+for basis, alternatief in zip(resultaat_basis, resultaat_alternatief):
+    assert basis[:2] == alternatief[:2]
+    assert np.isclose(basis[2], alternatief[2], rtol=1e-12, atol=1e-8)
+    assert basis[3] == alternatief[3]
+print("Functioneel gelijk binnen de vastgelegde numerieke tolerantie: ja")
+print(con.execute("EXPLAIN " + query_alternatief).fetchone()[1])
 ```
 
-Leesbare CTE's met duidelijke namen blijven de beste praktijk.
+Een andere schrijfwijze garandeert geen ander fysiek plan: de optimizer kan vergelijkbare strategieën kiezen. Daarom volgen we de werkelijke operatoren en metingen, in plaats van een herschrijving automatisch als sneller te presenteren.
 
-## Anti-Patterns
+## Aggregaties, cardinaliteit en windowfuncties
 
-Vier prestatiefouten komen in de praktijk steeds terug.
+`GROUP BY` moet groepssleutels en aggregatietoestand beheren. Veel unieke groepen kunnen meer geheugen vragen dan een beperkt aantal landen. Een voorafgaand filter kan helpen als het zakelijk dezelfde populatie selecteert. **Grofmaziger groeperen** vermindert mogelijk het werk, maar verandert ook het resultaat en is dus geen neutrale optimalisatie.
 
-**`SELECT *`.** Leest onnodige kolommen en blokkeert column pruning.
+Windowfuncties zoals `ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC)` berekenen waarden over gerelateerde rijen zonder de grain noodzakelijk te reduceren. Sorteren en partitioneren kunnen kostbaar zijn. Vermijd overbodige windowberekeningen en controleer of verschillende vensters dezelfde sortering kunnen benutten.
 
-```sql
--- Vermijd in productie
-SELECT *
-FROM orders
+## CTE's en materialisatie
+
+Een common table expression (CTE) maakt een query leesbaar en kan hergebruik mogelijk maken. In DuckDB worden CTE's standaard gematerialiseerd, maar de optimizer kan onder voorwaarden inlining toepassen. Hints zoals `AS MATERIALIZED` en `AS NOT MATERIALIZED` bestaan, maar zijn geen universele optimalisaties. Een dure CTE die herhaald wordt gebruikt kan profiteren van materialisatie; een eenmalige eenvoudige CTE mogelijk van inlining. Controleer het plan voordat je hints toevoegt.
+
+## Threads, geheugen en tijdelijke opslag
+
+DuckDB kan werk parallel uitvoeren. Meer threads leveren niet altijd een kortere runtime op: kleine workloads, gedeelde hardware en geheugenbeperkingen kunnen het omgekeerde effect hebben. De instellingen zijn opvraagbaar via `current_setting`; wijzig ze alleen wanneer een meting of resourceprobleem daar aanleiding toe geeft.
+
+```{python}
+instellingen = con.execute("""
+SELECT current_setting('threads') AS threads,
+       current_setting('memory_limit') AS memory_limit,
+       current_setting('temp_directory') AS temp_directory
+""").fetchone()
+print("Threads, geheugenlimiet, tijdelijke map:", instellingen)
 ```
 
-**`ORDER BY` zonder noodzaak.** Sorteren is duur. Sorteer alleen wanneer de volgorde in het resultaat nodig is.
+De `memory_limit` is geen harde bovengrens voor al het geheugen dat een proces gebruikt. Sommige allocaties vallen buiten de buffer manager. DuckDB ondersteunt voor verschillende grote operators spilling naar schijf, maar complexe queries kunnen nog steeds een out-of-memory-fout veroorzaken. Tijdelijke opslag moet voldoende capaciteit en passende snelheid hebben. Het verlagen van threads of geheugenlimiet kan in specifieke situaties helpen, maar moet worden getest.
 
-```sql
--- Sorteren zonder LIMIT
-SELECT
-    order_id,
-    amount
-FROM orders
-ORDER BY amount DESC
-```
+Een in-memory database is handig voor tijdelijke analyse; een persistente database is nuttig wanneer data en resultaten tussen sessies behouden moeten blijven. De keuze beïnvloedt opslag, opstart- en hergebruikgedrag en is geen simpele snelheidsrangorde. Lokale versus netwerkopslag verdient afzonderlijke meting.
 
-**`DISTINCT` als vangnet.** `DISTINCT` op brede tabellen is een volledige deduplicatie. Los dubbele data op bij de bron.
+## Een eerlijke benchmark uitvoeren
 
-```sql
-SELECT DISTINCT
-    order_id,
-    customer_id,
-    amount
-FROM orders
-```
+Een **benchmark** vergelijkt dezelfde functionele taak onder vastgelegde omstandigheden. We meten daarom beide queries meerdere keren met dezelfde verbinding en controleren vooraf de resultaten. De onderstaande tijden zijn **echte lokale metingen zodra de code wordt uitgevoerd**, maar uitsluitend geldig voor de uitvoeromgeving en kleine synthetische dataset. Ze zijn geen representatieve productiecijfers.
 
-**Functies om kolommen heen.** Een functie om de kolom heen blokkeert pushdown:
-
-```sql
-WHERE UPPER(status) = 'COMPLETED'
-```
-
-Beter:
-
-```sql
-WHERE status = 'COMPLETED'
-```
-
-Vergelijkingen direct op kolommen houden pushdown mogelijk.
-
-## Benchmarking
-
-Prestaties moeten objectief gemeten worden.
-
-```python
-import duckdb
+```{python}
+import statistics
 import time
 
-con = duckdb.connect()
+# Eén opwarmrun per query, daarna afwisselende metingen tegen volgorde-effecten.
+queries = [("basis", query_basis), ("alternatief", query_alternatief)]
+for _, sql in queries:
+    con.execute(sql).fetchall()
 
-start = time.perf_counter()
+metingen = {naam: [] for naam, _ in queries}
+for ronde in range(5):
+    volgorde = queries if ronde % 2 == 0 else list(reversed(queries))
+    for naam, sql in volgorde:
+        start = time.perf_counter()
+        con.execute(sql).fetchall()
+        metingen[naam].append(time.perf_counter() - start)
 
-result = con.sql("""
-    SELECT
-        customer_id,
-        SUM(amount) AS total
-    FROM read_parquet('data/orders/*.parquet')
-    GROUP BY customer_id
-""").fetchall()
-
-elapsed = time.perf_counter() - start
-
-print(f"{elapsed:.3f} seconds")
+for naam, tijden in metingen.items():
+    print(naam, "mediaan (s):", round(statistics.median(tijden), 6),
+          "min/max (s):", round(min(tijden), 6), round(max(tijden), 6))
 ```
 
-Voor betrouwbare benchmarks gelden vier regels:
+We gebruiken een mediaan om de invloed van incidentele uitschieters te beperken. Voor een serieuze performancebeslissing leggen we daarnaast CPU, RAM, DuckDB-versie, bestandsgrootte, bestandstype, threadinstellingen, cachetoestand en herhaalde sessies vast. De metingen hierboven gebruiken warme data in een in-memory database; daarmee testen we **niet** de invloed van Parquet-I/O of cloudlatentie.
 
-- meet meerdere keren en neem het gemiddelde;
-- houd de omgeving constant;
-- benchmark realistische datavolumes;
-- meet ook geheugengebruik, niet alleen tijd.
+::: {.callout-important}
+## Correctheid is een harde randvoorwaarde
 
-## DuckDB En Polars
+Een snellere query die andere orders meetelt, dubbele klantmatches produceert of de rapportagegrain verandert, is geen geldige optimalisatie. Vergelijk eerst de resultaten en pas daarna de tijden.
+:::
 
-Beide engines zijn sterk en vullen elkaar aan:
+## DuckDB en Polars: complementaire keuzes
 
-- **DuckDB**: SQL, joins, grote scans.
-- **Polars**: DataFrame-workflows, feature engineering.
+DuckDB biedt een SQL-gerichte analysemethode met queryplannen en profiling. Polars biedt een expressiegericht DataFrame-model met lazy planning. Beide kunnen op kolomgeoriënteerde bestanden werken. Kies op basis van de vereiste interface, de bestaande pipeline, integratie, beheersbaarheid en gemeten workload, niet op een onbewezen claim dat één engine altijd sneller is.
 
-Data gaat van DuckDB naar Polars zonder kopie:
+## Veelgemaakte fouten
 
-```python
-import duckdb
-import polars as pl
-
-con = duckdb.connect()
-
-df = con.sql("""
-    SELECT
-        customer_id,
-        SUM(amount) AS total
-    FROM read_parquet('data/orders/*.parquet')
-    GROUP BY customer_id
-""").pl()
-```
-
-Omgekeerd kan DuckDB een Polars DataFrame direct bevragen:
-
-```python
-result = con.sql("""
-    SELECT
-        country,
-        SUM(total) AS revenue
-    FROM df
-    GROUP BY country
-""")
-```
-
-DuckDB raadpleegt het Polars DataFrame direct via zero-copy integratie: geen tussenbestanden, geen kopie.
-
-## Prestatie Checklist
-
-Voor iedere productiequery:
-
-- gebruik Parquet en benut partitionering;
-- selecteer alleen benodigde kolommen;
-- filter zo vroeg en simpel mogelijk;
-- vermijd `SELECT *` en overbodige sorteringen;
-- check het plan met `EXPLAIN ANALYZE`;
-- stel threads en memory limit bewust in;
-- benchmark met realistische data.
-
-## Veelgemaakte Fouten
-
-- **Niet meten**: optimaliseren zonder te meten.
-- **Verkeerde focus**: micro-optimaliseren terwijl het bestandsformaat het probleem is.
-- **Small files**: te veel kleine Parquet-bestanden.
-- **Geblokkeerde pushdown**: filters binnen functies die pushdown blokkeren.
-- **Verouderd plan**: vergeten dat het query-plan veranderd kan zijn na een datawijziging.
+- **`EXPLAIN` behandelen als een meting:** het plan toont verwachtingen, niet de feitelijke runtime.
+- **Operator-tijden optellen:** parallelle uitvoering maakt die optelling misleidend.
+- **Aannemen dat een functie altijd pushdown blokkeert:** controleer de werkelijke plantransformatie.
+- **Een vaste I/O-winst aan column pruning toekennen:** opslaggrootte en compressie verschillen per kolom.
+- **CTE's automatisch als gratis beschouwen:** materialisatie en inlining hebben verschillende kosten.
+- **Meer threads of RAM als eerste oplossing kiezen:** onderzoek eerst de bottleneck.
+- **Een benchmark op kleine synthetische data generaliseren:** resultaten gelden alleen voor de gemeten omgeving.
+- **`DISTINCT` gebruiken om een onjuiste join te verbergen:** herstel eerst de sleutelrelatie.
 
 ## Best Practices
 
-```{mermaid}
-flowchart TD
-    A["Meet eerst"] --> B["Optimaliseer de grootste bottleneck"]
-    B["Optimaliseer de grootste bottleneck"] --> C["Meet opnieuw"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
-Performance Engineering is een iteratie, geen eenmalige handeling.
+::: {.callout-tip}
+- Leg de zakelijke grain en correcte totalen vast vóór optimalisatie.
+- Begin met `EXPLAIN`; gebruik `EXPLAIN ANALYZE` om aannames te toetsen.
+- Onderzoek filters, projecties, joins en tussenresultaten in het fysieke plan.
+- Beoordeel Parquet-statistieken, partities en bestandsaantallen samen.
+- Meet herhaald en noteer versies, hardware, instellingen en cachecondities.
+- Pas één gerichte wijziging tegelijk toe en controleer functionele gelijkwaardigheid.
+- Bewaar ook negatieve resultaten: een niet-werkende optimalisatie is nuttige kennis.
+:::
 
 ## Samenvatting
 
-DuckDB is snel door ontwerp. Maar optimale prestaties komen uit bewuste keuzes:
+Performance engineering begint niet met het herschrijven van SQL, maar met het verklaren van de uitvoering. DuckDB maakt het fysieke plan zichtbaar en kan met `EXPLAIN ANALYZE` de daadwerkelijke operatoren onderzoeken. Predicate en projection pushdown, Parquet-statistieken, joinstrategie, cardinaliteit, materialisatie en geheugenbeheer zijn mogelijke aangrijpingspunten. Hun effect is afhankelijk van de data en de workload. De retailcase laat zien hoe je van een betrouwbare baseline naar een controleerbare vergelijking gaat, zonder fictieve snelheidsclaims als bewijs te gebruiken.
 
-- lees minder data met projection en predicate pushdown;
-- gebruik Parquet met partitionering en zone maps;
-- begrijp query's met `EXPLAIN` en `EXPLAIN ANALYZE`;
-- stel threads en memory limit bewust in;
-- vermijd anti-patterns zoals `SELECT *` en overbodige sorteringen;
-- combineer DuckDB met Polars via zero-copy data-uitwisseling.
+## Bronnen en technische toelichting
 
-In het volgende hoofdstuk bekijken we dezelfde principes aan de Polars-kant, met Lazy Frames, query optimization en geheugenbeheer.
+- [DuckDB: EXPLAIN](https://duckdb.org/docs/1.4/guides/meta/explain)
+- [DuckDB: EXPLAIN ANALYZE](https://duckdb.org/docs/1.4/guides/meta/explain_analyze)
+- [DuckDB: CTE materialization](https://duckdb.org/docs/2.0/sql/query_syntax/with)
+- [DuckDB: tuning workloads](https://duckdb.org/docs/1.5/guides/performance/how_to_tune_workloads)
+- [DuckDB: out-of-memory issues](https://duckdb.org/docs/2.0/guides/performance/oom)
+- [Quarto: Mermaid-diagrammen](https://quarto.org/docs/authoring/diagrams.html)
+
+De uitvoer en de plannen kunnen verschillen tussen DuckDB-versies en omgevingen.

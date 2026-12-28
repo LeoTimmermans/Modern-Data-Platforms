@@ -1,94 +1,58 @@
 ---
-title: "Conclusie Van Deel V"
+title: "Conclusie van Deel V: Van werkend naar aantoonbaar efficiënt"
+subtitle: "Correctheid, prestatiemeting en schaalbaarheid als samenhangende ontwerpprincipes"
 ---
 
-In de voorgaande hoofdstukken hebben we onderzocht waarom sommige analytics-oplossingen seconden nodig hebben en andere uren. We hebben gezien dat prestaties niet worden bepaald door één enkele factor, maar door een combinatie van opslag, architectuur, geheugenbeheer, query-optimalisatie, parallelisme en workload-ontwerp.
+# Van functioneel correct naar aantoonbaar efficiënt
 
-Een belangrijke les uit dit deel is dat performanceproblemen zelden worden opgelost door simpelweg meer hardware toe te voegen. Veel grotere winst wordt gerealiseerd door minder data te lezen, slimmer op te slaan, efficiëntere query's te schrijven en een betere architectuur te kiezen:
+Een retailrapport kan inhoudelijk juist zijn en toch te laat beschikbaar komen. Een feature-pipeline kan correcte kenmerken berekenen, maar meer geheugen nodig hebben dan de omgeving kan leveren. En een dashboard kan vandaag snel reageren, terwijl dezelfde query bij groeiende volumes of meer gelijktijdige gebruikers onvoorspelbaar wordt. In Deel V hebben we onderzocht hoe zulke problemen systematisch kunnen worden aangepakt.
 
-```{mermaid}
-flowchart TD
-    A["Minder data lezen"] --> B["Slimmere opslag"]
-    B["Slimmere opslag"] --> C["Efficiëntere query's"]
-    C["Efficiëntere query's"] --> D["Betere architectuur"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
+De centrale verschuiving is niet van *correct* naar *snel*, alsof het eerste doel daarna minder belangrijk wordt. Het gaat om **correcte resultaten binnen expliciete grenzen voor tijd, middelen, kosten en betrouwbaarheid**. Een verwerking die sneller is doordat zij orders weglaat, groepen verwisselt of een verouderde aggregatie gebruikt, is geen verbetering. Daarom beginnen performancebeslissingen bij een vastgelegde zakelijke vraag, de grain van het resultaat en controleerbare acceptatiecriteria.
 
-```
+## Vier inzichten die de hoofdstukken verbinden
 
-## De Evolutie Van Data Processing
+### Minder gegevens lezen en verwerken
 
-Aan het begin van dit boek lag de focus op het kunnen lezen van data. Daarna hebben we geleerd hoe we data kunnen transformeren, vervolgens hoe we data kunnen analyseren en hoe we er voorspellingen mee kunnen maken.
+Een van de krachtigste ontwerpvragen is hoeveel werk werkelijk nodig is om het gevraagde resultaat te leveren. Kolomselectie, vroeg filteren, predicate- en projection-pushdown en het overslaan van irrelevante partities kunnen onnodige scans beperken. Ook vooraf berekende aggregaties kunnen herhaalde berekeningen voorkomen. Maar geen van deze technieken werkt onder alle omstandigheden even goed. Een fijnmazige partitie-indeling kan veel kleine bestanden opleveren; een aggregatielaag vraagt onderhoud en kan achterlopen op broncorrecties. De juiste keuze volgt uit het querypatroon en de gewenste actualiteit, niet uit een algemene regel dat een bepaalde techniek altijd sneller is.
 
-In dit deel hebben we een nieuwe stap gezet: data op schaal verwerken. Dat onderscheidt experimentele oplossingen van productieomgevingen.
+### CPU en geheugen doelgericht gebruiken
 
-## Wat Heb Je Geleerd?
+De hoofdstukken over DuckDB, Polars, geheugenoptimalisatie en parallel processing lieten zien dat efficiënte uitvoering meer vraagt dan een hoog aantal CPU-kernen. Vectorisatie, queryplanning, passende datatypes en het beperken van tijdelijke tussenresultaten kunnen de verwerking beïnvloeden. Threads, processen en ingebouwd engine-parallelisme bieden verschillende mogelijkheden, maar brengen ook overhead en concurrentie om geheugen, opslag en rekencapaciteit mee. Meer workers zijn daarom geen doel op zich. De relevante vraag is of de totale workload onder de gegeven resourcegrenzen beter wordt afgehandeld.
 
-Na afronding van Deel V begrijp je de volgende onderwerpen:
+### Meten vóór en na iedere verandering
 
-- **Performance fundamentals**: waar bottlenecks ontstaan, hoe I/O prestaties beïnvloedt, waarom geheugen belangrijk is en wanneer CPU daadwerkelijk de beperkende factor is.
-- **DuckDB performance engineering**: query-optimalisatie, execution plans, pushdown-technieken, partition pruning en aggregatie-optimalisatie.
-- **Polars performance engineering**: LazyFrames, query-optimalisatie, multithreading, streaming execution en efficiënte DataFrame-verwerking.
-- **Memory optimization**: datatype-optimalisatie, categorische velden, streaming workloads en werken met datasets groter dan RAM.
-- **Parallel processing**: multithreading, work partitioning, schaalbaarheid en CPU-optimalisatie.
-- **Benchmarking**: objectief meten, baselines vastleggen, bottlenecks identificeren en optimalisaties valideren.
-- **Large scale analytics**: Lakehouse Architectures, partitionering, aggregatielagen, semantic layers, feature stores en schaalbare analytics-platformen.
+Benchmarking verbindt een optimalisatievoorstel met aantoonbaar resultaat. Daarvoor moeten de invoer, de zakelijke berekening, de meetgrenzen en de omgeving vergelijkbaar blijven. Herhaalde metingen, opwarmbeleid, cachecondities en de spreiding van runtimes zijn nodig om een toevallig verschil niet als structurele winst te presenteren. Runtime alleen is bovendien onvoldoende: piekgeheugen, I/O, latency, throughput en foutgedrag kunnen een ander beeld geven. Profiling helpt om een bottleneck te begrijpen; benchmarking toetst of een wijziging daadwerkelijk voordeel oplevert.
 
-## De Moderne Analytics Stack
+### Schaalbaarheid is een architectuurafweging
 
-Doorheen dit boek zijn we steeds opnieuw teruggekomen op dezelfde architectuur:
+Wanneer gegevensvolumes en gebruikersaantallen groeien, wordt optimalisatie een vraagstuk van architectuur en beheer. Data locality, compute-storage separation, selectieve scans, caching en aggregatielagen kunnen bijdragen aan beheersbare groei. Tegelijkertijd hebben ze gevolgen voor verversing, kosten, gegevensoverdracht, herstel en governance. Een lokale analytische engine kan voor de ene workload passend zijn, terwijl een andere workload meer capaciteit of een beheerd platform vereist. De keuze is niet automatisch een overstap naar een specifieke technologie, maar een afweging tussen het gewenste resultaat en de volledige kosten van uitvoering en onderhoud.
 
-```{mermaid}
-flowchart TD
-    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Bronze / Silver / Gold")]
-    C[("Bronze / Silver / Gold")] --> D["DuckDB"]
-    D["DuckDB"] --> E["Polars"]
-    E["Polars"] --> F["Analytics & ML"]
-    F["Analytics & ML"] --> G[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class G io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
+## Wat het afsluitende retailproject liet zien
 
-```
+In het End-to-End Performance Project kwamen deze principes samen. Een kleine, fictieve dataset met orders werd gebruikt om twee implementaties van dezelfde omzetberekening te vergelijken. De businesslogica bleef expliciet: alleen afgeronde orders tellen mee, en het resultaat heeft één rij per maand en land. De code controleerde dat de groepssleutels, orderaantallen en omzetbedragen gelijk bleven. Daarna werden de runtimes meerdere keren gemeten.
 
-Dit is geen toevallige combinatie. Deze stack combineert eenvoud, prestaties, schaalbaarheid, lage kosten en flexibiliteit. Daardoor vormt ze tegenwoordig de basis van veel moderne Data & AI-platformen.
+Dat is een wezenlijker resultaat dan een indrukwekkende, maar onbewezen snelheidsclaim. Het project toonde **hoe** je een kandidaatoptimalisatie verantwoord toetst. Het bewees niet dat een bepaalde engine, opslagindeling of cloudarchitectuur bij tientallen terabytes dezelfde winst oplevert. Ook piekgeheugen, bron-I/O, onderhoud van materialisaties en operationeel herstel zijn niet in die kleine oefening aangetoond. Die grenzen horen bij de interpretatie van het resultaat, niet in een voetnoot die gemakkelijk wordt vergeten.
 
-## De Belangrijkste Les
+De grotere architectuurkeuzes uit het oorspronkelijke scenario blijven daarmee relevante onderzoeksvragen. Parquet kan voor analytische scans geschikt zijn, partitionering kan relevante bestanden helpen selecteren en een Gold-aggregatielaag kan dashboards ontlasten. Maar hun afzonderlijke bijdrage moet met dezelfde discipline worden gemeten, terwijl broncorrecties en de zakelijke definities behouden blijven.
 
-Misschien is de belangrijkste les van Deel V wel: **performance is een ontwerpkeuze.** Veel prestatieproblemen ontstaan niet door technologie. Ze ontstaan door inefficiënte opslag, onnodige scans, slechte query-ontwerpen, gebrek aan partitionering en duplicatie van data.
+## Performance Engineering stopt niet na een geslaagde benchmark
 
-Goede architectuur voorkomt deze problemen al voordat ze ontstaan.
+Een prestatieverbetering is altijd verbonden aan een bepaalde workload en omgeving. Nieuwe gegevens, gewijzigde querypatronen, extra gebruikers, software-updates en veranderende kosten kunnen de oorspronkelijke afweging verschuiven. Daarom is Performance Engineering geen eenmalige opschoonactie. Het is een terugkerende werkwijze: een baseline vastleggen, een bottleneck onderzoeken, gericht wijzigen, correctheid toetsen, opnieuw meten en het besluit documenteren.
 
-## Van Data Engineer Naar Analytics Architect
+In een operationele omgeving vraagt die werkwijze om eigenaarschap. Wie beheert de benchmark, wie stelt acceptatiegrenzen vast en wie onderzoekt regressies? Wanneer een rapport sneller wordt maar een andere omzetdefinitie gebruikt, is dat niet alleen een technisch probleem. Het raakt ook het vertrouwen in het gegevensproduct. Performance, datakwaliteit en governance moeten daarom samen worden bewaakt.
 
-Waar eerdere delen zich vooral richtten op de vraag hoe we een oplossing bouwen, richtte Deel V zich op een andere vraag: hoe bouwen we een oplossing die blijft werken wanneer de data 10×, 100× of 1000× groeit?
+De economische afweging is eveneens breder dan de prijs van een snellere server. Minder gelezen data kan opslag- en netwerkbelasting verminderen; een vooraf berekende tabel kan querykosten verlagen maar verversingswerk toevoegen. Een oplossing die minder CPU-tijd gebruikt kan alsnog duurder worden wanneer extra infrastructuur of complex beheer nodig is. Een verantwoord besluit kijkt naar de totale kosten per betrouwbaar geleverd resultaat, niet alleen naar de kortste gemeten runtime.
 
-Dat perspectief vormt de overgang van developer naar data engineer en uiteindelijk naar analytics architect.
+## Van optimaliseren naar moderniseren
 
-## Vooruitblik
+Deel V heeft laten zien hoe we bestaande analytische oplossingen efficiënter en schaalbaarder kunnen maken. Maar niet iedere bottleneck kan worden opgelost binnen de huidige architectuur. Soms blijkt uit de metingen dat een opslagformaat, een moeilijk onderhoudbare pipeline of een verouderde afhankelijkheid structureel in de weg zit. Dan verschuift de vraag van optimalisatie naar modernisering.
 
-Met Deel V is de technische kern van het boek afgerond. Je beschikt nu over kennis van Pandas, Polars, DuckDB, data engineering, Lakehouses, analytics, machine learning en performance engineering.
+Die overgang vraagt een andere vorm van zorgvuldigheid. Een nieuw platform kan aantrekkelijk lijken, maar bestaande systemen leveren vaak al jaren waarde. Een migratie moet daarom niet beginnen bij de nieuwste tool, maar bij een aantoonbaar probleem, een helder doel en een gecontroleerd pad van de huidige naar de gewenste situatie. Zakelijke uitkomsten moeten tijdens die overgang vergelijkbaar blijven; continuïteit, herstel en beheer mogen niet worden opgeofferd voor een prestatiebelofte.
 
-Maar in de praktijk staan veel organisaties nog voor een andere uitdaging: hoe migreren we van bestaande oplossingen naar deze nieuwe stack? Veel teams werken vandaag nog met Pandas-only workflows, traditionele databases, Excel-oplossingen, SQL Server ETL-processen, Spark-clusters en verouderde datawarehouses. De overstap naar Polars, DuckDB, Parquet en Lakehouses roept nieuwe vragen op.
+Daarbij wordt ook de keuzevrijheid belangrijk. Open formaten en interoperabele interfaces kunnen de afhankelijkheid van één engine beperken, maar portabiliteit omvat meer dan bestanden alleen. Tabelmetadata, rechten, orchestration, governance en operationele afspraken moeten eveneens worden meegenomen. Een goed gemeten optimalisatie kan dus het startpunt zijn van een bredere architectuurbeslissing, zonder die beslissing al vooraf vast te leggen.
 
-## Deel VI – Migration Guide
+## Afsluiting van Deel V
 
-In het volgende deel behandelen we onder andere:
+De belangrijkste les van Deel V is dat **een performant dataplatform niet simpelweg een snel dataplatform is**. Het levert correcte resultaten reproduceerbaar, binnen afgesproken resourcegrenzen en tegen beheersbare kosten, ook wanneer de omstandigheden veranderen. De combinatie van doelgerichte datareductie, efficiënte verwerking, eerlijke metingen en bewuste architectuurkeuzes maakt dat mogelijk.
 
-- [Migrating From Pandas To Polars](06.01_van_pandas_naar_polars.qmd) — Strategieën, verschillen en migratiepatronen.
-- [Migrating From SQL Databases To DuckDB](06.02_van_sql_naar_duckdb.qmd) — SQL-workloads moderniseren.
-- [Migrating From CSV To Parquet](06.03_van_csv_naar_parquet.qmd) — Opslag optimaliseren.
-- [Modernizing Data Pipelines](06.04_modernizing_data_pipelines.qmd) — Van traditionele ETL naar moderne Lakehouse-architecturen.
-- [Migration Patterns & Anti-Patterns](06.05_migration_patterns.qmd) — Lessen uit praktijkimplementaties.
-- [End-to-End Migration Project](06.06_end2end_migration_project.qmd) — Een volledige transformatie van een traditionele analytics-omgeving naar een moderne DuckDB- en Polars-stack.
-- [The Future of Data Platforms](06.07_the_future_of_data_platforms.qmd) — Open standaarden, Apache Arrow, AI-native platformen, datasoevereiniteit en de toekomst van moderne data-platformen.
-
-## Afsluiting
-
-Aan het begin van dit boek stond één vraag centraal: hoe kunnen we data efficiënt verwerken, analyseren en benutten? Sindsdien hebben we een complete reis gemaakt van bestanden naar DataFrames, naar data engineering, naar analytics, naar machine learning en uiteindelijk naar schaalbare, productieklare analytics-platformen.
-
-Met die fundering ben je klaar voor de volgende stap: het moderniseren van bestaande data-landschappen en workflows. Dat is precies waar Deel VI mee begint.
+Met dit inzicht kunnen we de volgende stap zetten. In **Deel VI: Modernisering & Migratie** onderzoeken we hoe organisaties bestaande gegevensoplossingen stapsgewijs kunnen vernieuwen, zonder hun bedrijfslogica, betrouwbaarheid of toekomstige keuzevrijheid te verliezen. De prestatiemetingen uit Deel V worden daarbij geen eindpunt, maar een onderbouwd vertrekpunt voor verandering.

@@ -1,274 +1,186 @@
 ---
 title: "Large Scale Analytics Patterns"
-subtitle: "Architecturen en ontwerpprincipes voor datasets van honderden gigabytes tot meerdere terabytes"
+subtitle: "Ontwerpkeuzes voor groeiende data, voorspelbare prestaties en beheersbare kosten"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Wanneer groeit een goede analyse uit haar architectuur?
 
-In de vorige hoofdstukken hebben we geleerd hoe we prestaties kunnen verbeteren met DuckDB, Polars, geheugenoptimalisatie, multithreading en benchmarking. Toch ontstaat er vanaf een bepaalde schaal een nieuw vraagstuk: hoe ontwerp je systemen die blijven werken wanneer data blijft groeien?
+De retailrapportage is correct en de benchmarkmethode uit het vorige hoofdstuk is vastgelegd. Maar de organisatie bewaart steeds meer orderregels, terwijl gebruikers dezelfde omzetvragen blijven stellen. Een query optimaliseren helpt slechts gedeeltelijk als iedere dashboardaanvraag opnieuw de volledige historie doorloopt. Dit hoofdstuk gaat daarom niet opnieuw over de definitie van een datalake of een medaillonarchitectuur uit Deel III. Het onderzoekt **welke ontwerpkeuzes de hoeveelheid werk, de onderhoudslast en de kosten bij groei beperken**.
 
-Veel oplossingen functioneren uitstekend op 10 GB, maar beginnen onder druk te komen bij 1 TB of 100 TB. Large Scale Analytics richt zich daarom niet alleen op snelle query's, maar vooral op **schaalbare architecturen**.
+Large-scale analytics is geen vaste grens van zoveel terabytes. De schaalvraag ontstaat wanneer dataomvang, gelijktijdige gebruikers, verversingsfrequentie of eisen aan beschikbaarheid niet meer goed passen bij de gekozen middelen. Een lokale engine kan voor een bepaalde analytische taak volstaan; een andere taak vraagt om gescheiden compute, meer parallelle capaciteit of vooraf berekende gegevensproducten. Eerst bepalen we de workload en het resultaatcontract, pas daarna de techniek.
 
-## Wat Is Large Scale Analytics?
+## Schaalbaarheid heeft meer dan één dimensie
 
-Large Scale Analytics omvat technieken en architecturen voor het verwerken van zeer grote datasets. Typische datasets variëren van 100 GB via 1 TB en 10 TB tot 100 TB en meer. Het doel is deze datasets efficiënt te analyseren zonder dat prestaties of kosten exploderen.
+**Verticaal schalen** betekent meer capaciteit op één machine; **horizontaal schalen** verdeelt werk over meerdere machines. Geen van beide is automatisch goedkoper of sneller. Bij groei van data kan een query meer bytes lezen, meer tussenresultaten produceren en meer netwerkverkeer veroorzaken. Bij groei van gebruikers kan dezelfde query vooral meer concurrentie om CPU, geheugen en I/O veroorzaken. Beoordeel daarom runtime, piekgeheugen, throughput, actualiteit en kosten gezamenlijk.
 
-De problemen ontstaan pas vanaf een bepaalde omvang. Een kleine dataset van 5 GB is vaak goed te verwerken met een laptop, DuckDB en Parquet; dat levert geen probleem op. Bij een grote dataset van 20 TB ontstaan nieuwe uitdagingen op het gebied van opslag, geheugen, netwerk, beheer en kosten.
+Een praktisch uitgangspunt is het **data reduction pattern**: verwerk niet meer rijen, kolommen en perioden dan de vraag nodig heeft. Een tweede uitgangspunt is **data locality**: beperk onnodige gegevensverplaatsing. Dat betekent niet dat iedere berekening letterlijk in de opslaglaag plaatsvindt. Het gaat om de combinatie van opslaglocatie, beschikbare compute, overdracht en omvang van het eindresultaat.
 
-## Schaalbaarheid
-
-Er zijn twee manieren om een systeem te laten meegroeien met de data:
-
-- **Horizontaal schalen**: meer machines toevoegen, bijvoorbeeld node 1, node 2 en node 3.
-- **Verticaal schalen**: een grotere machine gebruiken, met meer RAM, meer CPU en meer storage.
-
-Voor veel analytics workloads blijkt in de moderne praktijk echter dat **een slimmere architectuur meer oplevert dan een grotere server**.
-
-## Het Data Locality Principe
-
-De belangrijke regel luidt: breng berekeningen naar de data, niet data naar berekeningen. Data verplaatsen is namelijk duur.
-
-Een slechte aanpak downloadt eerst alle data en voert daarna pas de analyse uit:
+## Een tool-agnostische route van bron naar antwoord
 
 ```{mermaid}
-flowchart TD
-    A["10 TB downloaden"] --> B["Analyse uitvoeren"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
+%%| echo: false
+%%| label: fig-large-scale-keuzepaden
+%%| fig-cap: "Een analytische vraag kan via selectieve scans of een onderhouden aggregatielaag worden beantwoord, met dezelfde zakelijke kwaliteitscontrole."
+flowchart TB
+    A[/Vraag naar omzet per land en maand/] --> B{Welke actualiteit en detaillering?}
+    B -->|Actuele details| C[Selecteer relevante rijen en kolommen]
+    B -->|Veelgebruikte totalen| D[(Onderhouden aggregatielaag)]
+    E[(Bron- en transactiedata)] --> C
+    E --> F[Incrementeel bijwerken]
+    F --> D
+    C --> G{Controleer grain en totalen}
+    D --> G
+    G -->|Akkoord| H[/Rapportage/]
+    G -->|Afwijking| I[Onderzoek bronversie en definities]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,H io
+    class C,F process
+    class D,E storage
+    class B,G quality
+    class I warning
 ```
 
-Een goede aanpak voert de query uit bij de data en stuurt alleen het resultaat terug:
+Dit zijn alternatieve uitvoeringspaden, geen verplichte keten van specifieke engines. Een aggregatielaag bespaart herhaald rekenwerk, maar vereist verversing en controle. Een selectieve scan blijft nodig voor detailvragen die niet uit de aggregatie kunnen worden afgeleid.
 
-```{mermaid}
-flowchart TD
-    A["Query uitvoeren"] --> B[/"Resultaat terugsturen"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class B io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A proc
+## Minder lezen: projectie, filters en partition pruning
 
+**Projection pushdown** beperkt de gelezen kolommen; **predicate pushdown** probeert filters vroeg uit te voeren. **Partition pruning** kan hele partities uitsluiten wanneer de query op geschikte partitiewaarden filtert. Bij Parquet kan daarnaast metadata op bestand- en row-groupniveau helpen om werk te vermijden. Dit zijn verschillende mechanismen: een partitie-indeling garandeert niet dat elke query minder bytes leest.
+
+Partitionering op maand kan nuttig zijn voor maandrapportages, maar een zeer fijnmazige indeling kan veel kleine bestanden en metadata opleveren. De juiste keuze volgt uit filterpatronen, dataverdeling, bestandsaantallen en onderhoud. Een vuistregel voor bestandsgrootte is geen universele norm; test de relevante engine en opslagomgeving. Ook bij compute-storage separation blijven netwerkverkeer, verzoekkosten en gegevensoverdracht onderdeel van de afweging.
+
+## Retailcase: dezelfde omzet via twee paden
+
+::: {.callout-note}
+## Synthetische oefendata
+
+We maken fictieve orderregels voor zes maanden en drie landen. Iedere rij is één order, bedragen staan in gehele centen en een status onderscheidt afgeronde van geannuleerde orders. Een vaste seed maakt de oefening reproduceerbaar. De landen- en statuskansen zijn didactische keuzes; er zijn geen retouren, wisselkoersen, correcties, ontbrekende sleutels of late leveringen. De dataset is bewust klein en simuleert **geen** terabyteschaal. De seed en kansen sturen uitsluitend de generatie en zijn geen modelinput. De getoonde aantallen en totalen zijn oefenuitkomsten, geen bedrijfswaarnemingen of prestatiebenchmarks.
+:::
+
+De oefening gebruikt NumPy en pandas. We laten de volledige datageneratie zien en vergelijken functionele resultaten, niet runtimes. De gebruikte maandwaarden zijn demonstratieperioden en geen bewering over een echte retailer.
+
+```{python}
+import numpy as np
+import pandas as pd
+
+# Een vaste seed maakt de vergelijking bij heruitvoering identiek.
+rng = np.random.default_rng(2026)
+# Zes maanden en 60.000 orders houden de oefening overzichtelijk.
+aantal = 60_000
+maanden = pd.period_range("2025-01", periods=6, freq="M").astype(str).to_numpy()
+orders = pd.DataFrame({
+    "order_id": np.arange(1, aantal + 1, dtype=np.int64),
+    "maand": rng.choice(maanden, size=aantal),
+    "land": rng.choice(["NL", "BE", "DE"], size=aantal, p=[0.6, 0.2, 0.2]),
+    "status": rng.choice(["afgerond", "geannuleerd"], size=aantal, p=[0.9, 0.1]),
+    "omzet_cent": rng.integers(500, 25_001, size=aantal, dtype=np.int64),
+})
+assert orders["order_id"].is_unique
+print("Rijen:", len(orders), "| Maanden:", orders["maand"].nunique())
 ```
 
-## Data Lake En Lakehouse
+### Pad 1: een selectieve detailberekening
 
-Het Data Lake Pattern verzamelt data uit bronnen in één centrale opslag, waarop vervolgens analytics plaatsvindt:
+De zakelijke vraag is: *wat is de omzet en het aantal afgeronde orders per land in juni?* We filteren eerst op periode en status en lezen daarna alleen de benodigde kolommen. Dit toont het data reduction-principe op een DataFrame dat al in geheugen staat; het bewijst nog geen lagere Parquet-I/O.
 
-```{mermaid}
-flowchart TD
-    A[/"Bronnen"/] --> B[("Data Lake")]
-    B[("Data Lake")] --> C["Analytics"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-
+```{python}
+selectie = orders.loc[
+    (orders["maand"] == "2025-06") & (orders["status"] == "afgerond"),
+    ["land", "omzet_cent", "order_id"],
+]
+detail_resultaat = (selectie.groupby("land", sort=True)
+    .agg(omzet_cent=("omzet_cent", "sum"), orders=("order_id", "count")))
+print(detail_resultaat)
 ```
 
-Een Data Lake is goedkoop, schaalbaar en flexibel. Het Lakehouse Pattern is daar een evolutie van: een Data Lake aangevuld met eigenschappen van een Data Warehouse levert een Lakehouse op. Lakehouses domineren omdat ze de volgende eigenschappen combineren:
+### Pad 2: een onderhouden aggregatielaag
 
-| Eigenschap | Lakehouse |
-|------------|------------|
-| Goedkope opslag | ✅ |
-| SQL | ✅ |
-| BI | ✅ |
-| Machine Learning | ✅ |
-| Schaalbaarheid | ✅ |
+Voor veelgebruikte maandtotalen kan een Gold-achtige aggregatielaag zinvol zijn. De grain wordt expliciet **maand × land**. We berekenen die laag uit dezelfde geldige orders en beantwoorden vervolgens de junivraag. In productie zou deze laag gecontroleerd en eventueel incrementeel moeten worden bijgewerkt.
 
-## Medallion Architecture
-
-In een Medallion Architecture wordt data stapsgewijs verbeterd, via drie lagen:
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
+```{python}
+geldig = orders.loc[orders["status"] == "afgerond"]
+maand_land = (geldig.groupby(["maand", "land"], sort=True)
+    .agg(omzet_cent=("omzet_cent", "sum"), orders=("order_id", "count")))
+aggregaat_resultaat = maand_land.loc["2025-06"].sort_index()
+pd.testing.assert_frame_equal(detail_resultaat, aggregaat_resultaat)
+assert int(maand_land["omzet_cent"].sum()) == int(geldig["omzet_cent"].sum())
+assert int(maand_land["orders"].sum()) == len(geldig)
+print("Detailpad en aggregatiepad geven exact dezelfde juni-uitkomst.")
+print("Rijen in de aggregatielaag:", len(maand_land))
 ```
 
-Elke laag heeft een eigen strategie:
+De aggregatielaag bevat minder rijen dan de bron en kan herhaalde rapportvragen eenvoudiger maken. **Dit is geen gemeten versnelling.** Een eerlijke benchmark zou de kosten van opbouw, verversing, opslag, query-uitvoering en eventueel cachegedrag apart meten. Een eenmalige ad-hocvraag kan juist goedkoper zijn via een selectieve scan.
 
-- **Bronze**: alles bewaren, zonder te optimaliseren of te transformeren. Het doel is de historische waarheid vast te leggen.
-- **Silver**: opschonen, met activiteiten als validatie, standaardisatie en deduplicatie.
-- **Gold**: analytics. Deze laag bevat geoptimaliseerde datasets voor dashboards, ML en rapporten.
+## Actualiteit, correcties en materialisatie
 
-## Minder Data Verwerken
+Een **materialized view** of vooraf berekend gegevensproduct bewaart resultaten van een query. Dat vermindert herberekening, maar de inhoud kan verouderen. Bij nieuwe orders is incrementeel bijwerken mogelijk als de transformaties dat ondersteunen. Bij retouren, correcties en gewijzigde dimensies kan een eerdere maand opnieuw berekend moeten worden. Een **cache** heeft vergelijkbare actualiteitsvragen, maar verschilt in levensduur, beheer en invalidatiebeleid.
 
-De meest effectieve optimalisatie is minder data verwerken. Volgens het Data Reduction Pattern worden bijvoorbeeld 100 miljard records teruggebracht tot dagelijkse aggregaties. Het resultaat zijn veel kleinere datasets.
+Leg daarom vast: welke bronversie is verwerkt, welke perioden zijn compleet, hoe worden correcties teruggedraaid of herberekend, en hoe wordt dubbele verwerking voorkomen? Een snellere dashboardrespons met verouderde omzet is geen geslaagde optimalisatie. In een medaillonarchitectuur kan een Gold-laag zulke gecontroleerde aggregaties leveren, maar de laagindeling zelf garandeert geen performance.
 
-Het Aggregation Layer Pattern werkt volgens hetzelfde idee: veelgebruikte berekeningen worden vooraf uitgevoerd. Een dashboard leest dan niet miljarden transacties, maar de omzet per dag. Het voordeel is snellere dashboards.
+## Analytisch modelleren: star schema of wide table?
 
-Het Materialized Views Pattern slaat veelgebruikte queryresultaten op, zoals de verkopen per dag, in plaats van ze telkens opnieuw te berekenen.
+Een **star schema** bewaart feiten en dimensies afzonderlijk. Dat ondersteunt herbruikbare definities en dimensiebeheer, maar queries kunnen joins vereisen. Een **wide table** materialiseert meerdere attributen samen en kan joins bij veelgebruikte vragen beperken, tegen extra opslag, mogelijke duplicatie en complexere updates. Geen van beide wint altijd: meet de werkelijke querymix en controleer de grain. Bij veranderende klant- of productkenmerken moet duidelijk zijn welke historische waarde hoort bij een order.
 
-Het Caching Pattern speelt in op het feit dat veel query's worden herhaald. Een query die de eerste keer 10 seconden duurt, kan door caching de tweede keer in 1 seconde klaar zijn.
+Een **semantic layer** legt zakelijke definities zoals omzet en marge vast, zodat verschillende dashboards dezelfde betekenis gebruiken. Een **feature store** beheert kenmerken voor machine learning, met extra eisen aan tijdcorrectheid. Beide kunnen hergebruik bevorderen, maar horen hier alleen thuis voor zover ze onnodige herberekening en inconsistentie voorkomen. Data mesh en federated analytics zijn organisatorische en distributiekeuzes, geen zelfstandige versnellingstechnieken. Streaming en lambda-architecturen zijn evenmin standaardvereisten voor grote datasets: de gewenste actualiteit bepaalt of batch, streaming of een combinatie zinvol is.
 
-## Analytische Modellering
+## DuckDB, Polars en platformkeuzes
 
-Het Star Schema Pattern is de klassieke vorm van analytische modellering: een centrale fact table verwijst naar dimension tables. In het voorbeeld hieronder verwijst de fact table `Sales` naar de dimensies `Customer`, `Product` en `Date`:
+DuckDB kan SQL-analyses uitvoeren op Parquet-bronnen; Polars kan lazy expressies gebruiken en filters en kolomselecties vroeg in een plan verwerken. Dat maakt beide geschikt als mogelijke implementaties van selectieve analytische workloads. Het betekent niet dat zij verplicht samen moeten worden ingezet of dat lokale verwerking altijd geschikt is voor iedere terabyte-workload. Bij groei van data, gebruikers of beschikbaarheidseisen kunnen gedistribueerde of beheerde platformen passender zijn.
 
-```{mermaid}
-flowchart TD
-    A["Sales"] --> B["Customer"]
-    A["Sales"] --> C["Product"]
-    A["Sales"] --> D["Date"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
+Een lakehouse op bijvoorbeeld OneLake of andere objectopslag kan open Parquet-data beschikbaar stellen aan verschillende verwerkingsengines. Interoperabiliteit vraagt echter ook aandacht voor tabelmetadata, transacties, rechten, catalogi en versiebeheer. **Een open bestandsformaat alleen voorkomt geen vendor lock-in.** Scheid daarom de logische architectuur van de gekozen opslag- en computeproducten.
 
-```
+## Een besliskader voor schaalbaarheid
 
-Een star schema maakt BI-workloads efficiënt. Het Wide Table Pattern is een alternatief: één grote verrijkte tabel. Het voordeel is dat er minder joins nodig zijn; het nadeel is dat er meer opslag nodig is.
+| Vraag | Mogelijke keuze | Te toetsen risico |
+|---|---|---|
+| Worden veel onnodige kolommen gelezen? | Projectie en kolomgerichte opslag | Werkelijke I/O-reductie |
+| Vragen gebruikers vooral recente perioden? | Tijdpartitionering | Small files en onderhoud |
+| Komen dezelfde aggregaties vaak terug? | Onderhouden aggregatielaag | Verversingskosten en veroudering |
+| Zijn dimensiejoins duur? | Star schema afstemmen of gericht materialiseren | Duplicatie en historische juistheid |
+| Is overdracht de bottleneck? | Compute dichter bij data of resultaatreductie | Kosten en netwerkvertraging |
+| Groeit het aantal gelijktijdige gebruikers? | Capaciteitsbeheer of horizontaal schalen | Wachtrijen en kosten |
 
-## Partitionering
+Het besliskader levert hypothesen op, geen prestatiegaranties. Gebruik het benchmarkprotocol uit het hoofdstuk **Benchmarking & Performance Testing** om alternatieven met dezelfde zakelijke uitkomst te vergelijken. Meet naast runtime ook geheugenpiek, gelezen bytes, onderhoudsduur, throughput en kosten per bruikbaar resultaat.
 
-Partitionering is de belangrijkste schaalbaarheidstechniek. Data wordt opgeslagen in een mappenstructuur zoals `sales/year=2026/month=01/`. Een query met een filter op de partitiekolom leest dan slechts een kleine subset:
+## Veelgemaakte fouten
 
-```sql
-WHERE year = 2026
-```
-
-Dit mechanisme heet partition pruning: niet-relevante data wordt overgeslagen. Zonder pruning moet bijvoorbeeld 100 TB gelezen worden, met pruning slechts 2 TB. Dat is een groot verschil.
-
-De keuze van partitiekolommen volgt de querypatronen:
-
-- **Time-based partitioning**: de meest gebruikte vorm, met kolommen als `year`, `month` en `day`. Veel query's bevatten namelijk tijdsfilters.
-- **Domain partitioning**: partitionering op kolommen als `country`, `region` en `business_unit`. Dit is zinvol wanneer deze filters vaak voorkomen.
-
-## Small Files Problem
-
-Het small files problem ontstaat wanneer een dataset uit miljoenen bestandjes bestaat, bijvoorbeeld 1 miljoen bestanden van 50 KB. Het gevolg is veel metadata-overhead.
-
-De richtlijn is daarom: gebruik liever minder, maar grotere bestanden. Vaak ligt een goede bestandsgrootte tussen 100 MB en 1 GB.
-
-## Compute-Storage Separation En Pushdown
-
-Moderne cloudarchitecturen scheiden storage en compute. Voor storage worden bijvoorbeeld OneLake, ADLS of S3 gebruikt, voor compute DuckDB, Fabric of Databricks. Het voordeel is dat beide onafhankelijk kunnen schalen.
-
-Het Pushdown Pattern sluit hierop aan, met als belangrijk principe: laat de storagelaag zoveel mogelijk werk doen. Voorbeelden zijn filters, kolomselecties en partition pruning.
-
-## Semantic Layer En Feature Store
-
-Het Semantic Layer Pattern heeft als doel één versie van de waarheid. Gebruikers werken met begrippen als Revenue, Margin en Growth, niet met ruwe tabellen.
-
-Het Feature Store Pattern vormt de brug van analytics naar machine learning: features worden centraal beheerd. Dat levert hergebruik, consistentie en governance op.
-
-## Streaming En Lambda
-
-Niet alles is batch. Sommige workloads vereisen realtime verwerking, zoals IoT, monitoring, fraudedetectie en observability. Dit is het Streaming Analytics Pattern.
-
-De Lambda-architectuur was historisch populair en combineert een batch layer met een realtime layer. Tegenwoordig wordt deze vaak vervangen door Lakehouse-architecturen.
-
-## Data Mesh En Federated Analytics
-
-Data Mesh is een organisatiemodel waarin data wordt beheerd door domeinen, zoals Finance, Sales en Operations. Elk domein heeft eigen datasets en een eigen verantwoordelijkheid.
-
-Bij Federated Analytics blijft data op meerdere locaties staan; query's combineren de resultaten. Dit wordt vooral gebruikt in grote organisaties.
-
-## DuckDB En Polars Op Grote Schaal
-
-DuckDB heeft op grote schaal een typische rol bij het aggregeren van Parquet-data:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Aggregatie"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-De sterke punten van DuckDB zijn SQL, pushdown, Parquet-ondersteuning en lokale analytics.
-
-Polars wordt typisch ingezet voor feature engineering via LazyFrames:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["LazyFrames"]
-    B["LazyFrames"] --> C("Feature Engineering")
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class C actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-De sterke punten van Polars zijn memory efficiency, parallelisme en Apache Arrow.
-
-## Moderne Architectuur
-
-De aanbevolen architectuur brengt de patronen uit dit hoofdstuk samen. Cloud storage bevat Parquet-bestanden, georganiseerd in een Medallion Architecture; DuckDB en Polars verwerken de data voor analytics en machine learning:
-
-```{mermaid}
-flowchart TD
-    A[("OneLake / ADLS / S3")] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Bronze / Silver / Gold")]
-    C[("Bronze / Silver / Gold")] --> D["DuckDB"]
-    D["DuckDB"] --> E["Polars"]
-    E["Polars"] --> F["Analytics"]
-    F["Analytics"] --> G["Machine Learning"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E,F,G proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
-## Schaalbaarheids Checklist
-
-Controleer bij het ontwerp de volgende punten:
-
-- gebruik ik Parquet?
-- gebruik ik partitionering?
-- vermijd ik small files?
-- gebruik ik pushdown?
-- gebruik ik aggregatielagen?
-- gebruik ik een semantic layer?
-- zijn workloads reproduceerbaar?
-
-## Veelgemaakte Fouten
-
-- **Alles in één tabel**: moeilijk schaalbaar.
-- **Geen partitionering**: onnodig veel scans.
-- **Te veel kleine bestanden**: metadata-problemen.
-- **Geen Gold layer**: iedere analyse berekent alles opnieuw.
-- **Geen aggregatielagen**: onnodig zware dashboards.
+- Partitionering beschouwen als verplicht, ongeacht filterpatronen.
+- Een vaste optimale bestandsgrootte aannemen zonder de workload te meten.
+- Alleen queryruntime vergelijken en onderhoud van aggregatielagen negeren.
+- Materialisatie of caching inzetten zonder invalidatie- en actualiteitsbeleid.
+- Een wide table maken zonder de zakelijke grain en historische dimensiewaarden te controleren.
+- DuckDB en Polars als verplichte opeenvolgende engines presenteren.
+- Kleine synthetische voorbeelden als bewijs voor terabyteprestaties gebruiken.
+- Een open bestandsformaat verwarren met volledige platformportabiliteit.
 
 ## Best Practices
 
 ::: {.callout-tip}
-
-- Ontwerp voor groei vanaf dag één.
-- Gebruik een Medallion Architecture.
-- Partitioneer datasets op natuurlijke querypatronen.
-- Gebruik Parquet als standaard opslagformaat.
-- Voorkom het small-files-probleem.
-- Gebruik aggregatielagen voor veelgebruikte analyses.
-- Gebruik DuckDB voor analytische query's.
-- Gebruik Polars voor schaalbare data processing en feature engineering.
-
+- Begin met de zakelijke vraag, de grain en de gewenste actualiteit.
+- Verminder eerst onnodige rijen, kolommen en gegevensoverdracht.
+- Kies partities op basis van querypatronen en bewaak het aantal bestanden.
+- Materialiseer veelgebruikte resultaten alleen met een expliciet verversingscontract.
+- Controleer detail- en aggregatietotalen tegen dezelfde bronversie.
+- Vergelijk architecturen met reproduceerbare benchmarks inclusief onderhoud en kosten.
+- Houd opslagformaat, tabelmetadata, governance en compute als afzonderlijke ontwerpkeuzes zichtbaar.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Large-scale analytics draait niet om één aanbevolen stack, maar om **minder onnodig werk en beheersbare groei**. Data locality, selectieve scans, partitionering, aggregatielagen, caching en analytische modellering blijven waardevolle patronen uit de oorspronkelijke opzet. Hun waarde hangt echter af van de querymix, actualiteit, correctheid en totale kosten. De retailcase toont twee functioneel equivalente paden naar dezelfde omzetuitkomst, zonder daar ongefundeerde snelheidsclaims aan te verbinden. In het afsluitende performanceproject kunnen deze ontwerpkeuzes vervolgens als afzonderlijke, meetbare verbeteringen worden onderzocht.
 
-- wat Large Scale Analytics is;
-- welke architectuurpatronen schaalbaarheid ondersteunen;
-- waarom Data Lakes en Lakehouses belangrijk zijn;
-- hoe Medallion Architectures bijdragen aan prestaties;
-- waarom partitionering essentieel is;
-- hoe aggregation layers werken;
-- wat compute-storage separation is;
-- hoe semantic layers en feature stores bijdragen aan schaalbaarheid;
-- welke rol DuckDB en Polars spelen in moderne analytics-platformen.
+## Bronnen
 
-Large Scale Analytics draait niet om steeds grotere servers, maar om slimme architecturen. Door gebruik te maken van Parquet, partitionering, Lakehouses, Medallion Architectures, DuckDB en Polars kunnen organisaties datasets verwerken die variëren van enkele gigabytes tot vele terabytes zonder dat complexiteit of kosten onbeheersbaar worden.
-
-In het volgende hoofdstuk sluiten we Deel V af met een volledig **End-to-End Performance Project**, waarin alle optimalisatietechnieken uit dit deel samenkomen in één schaalbare analytics-oplossing.
+- [Apache Parquet: concepten en row groups](https://parquet.apache.org/docs/concepts/)
+- [Apache Parquet: bestandsformaat](https://parquet.apache.org/docs/file-format/)
+- [Polars: lazy optimalisaties](https://docs.pola.rs/user-guide/lazy/optimizations/)
+- [Polars: lazy API](https://docs.pola.rs/user-guide/concepts/lazy-api/)
+- [DuckDB: Parquet-overzicht](https://duckdb.org/docs/stable/data/parquet/overview)
