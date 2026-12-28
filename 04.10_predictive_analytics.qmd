@@ -1,5 +1,15 @@
-# Predictive Analytics
-## Van kansscores naar een confusion matrix
+---
+title: "Predictive Analytics"
+subtitle: "Van kansscores naar een confusion matrix"
+jupyter: modern-data-platforms
+format:
+  html:
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
 
 Een classificatiemodel voorspelt niet alleen of een klant opnieuw
 zal bestellen, maar kan ook een kans op herhaalaankoop berekenen.
