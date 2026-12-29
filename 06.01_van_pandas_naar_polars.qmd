@@ -1,268 +1,182 @@
 ---
-title: "Migrating From Pandas To Polars"
-subtitle: "Van klassieke DataFrames naar moderne, schaalbare data-verwerking"
+title: "Van Pandas naar Polars"
+subtitle: "Een Python-transformatie gecontroleerd moderniseren"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom een werkende Pandas-pipeline veranderen?
 
-Pandas is jarenlang de onbetwiste standaard geweest voor data-analyse in Python. Voor miljoenen ontwikkelaars was het de eerste kennismaking met DataFrames, filtering, aggregaties, joins, data cleaning en feature engineering. Veel moderne data-projecten zijn erop gebouwd.
+De retailer heeft een bestaande Python-transformatie die afgeronde orders per maand en land samenvat. De rapportage is correct en wordt dagelijks gebruikt. Toch vraagt het team zich af of de verwerking eenvoudiger te onderhouden is en of een andere uitvoeringsstrategie bij groeiende volumes zinvol kan worden. Is overstappen van Pandas naar Polars dan de juiste keuze?
 
-Maar terwijl datasets groter werden en hardware veranderde, werden ook de beperkingen van Pandas steeds zichtbaarder. Daarom onderzoeken organisaties steeds vaker of een migratie naar Polars zinvol is. Dit hoofdstuk helpt bij het beantwoorden van drie vragen: *waarom* migreren, *wanneer* migreren en *hoe* migreren?
+Niet automatisch. De migratie begint met het vastleggen van de **zakelijke betekenis** van het resultaat. Daarna kan een alternatieve implementatie worden getoetst. Dit hoofdstuk behandelt Polars als een mogelijke keuze, niet als een verplichte opvolger van Pandas.
 
-Voordat we technische verschillen bespreken staat één observatie centraal: **niet iedere Pandas-oplossing hoeft gemigreerd te worden.**
+## Wanneer behouden en wanneer migreren?
 
-## Wanneer Niet Migreren?
+Behoud Pandas wanneer de bestaande verwerking aan de eisen voldoet, het team deze goed beheerst en een overstap weinig aantoonbare waarde heeft. Een proef met Polars is interessanter wanneer transformaties groeien, een declaratieve expressiestijl onderhoudbaarheid kan verbeteren of de workload baat zou kunnen hebben bij lazy query-optimalisatie. Ook de compatibiliteit met downstream-bibliotheken en de kosten van onderhoud en opleiding wegen mee.
 
-**Kleine datasets.** Voor datasets van tienduizenden tot honderdduizenden records levert een migratie vaak weinig voordeel op. De investering in tijd en risico weegt niet op tegen de winst.
+Strategische autonomie kan aanleiding zijn om de volledige gegevensvoorziening te herzien, maar een wisseling tussen twee open Python-bibliotheken lost vendor lock-in in opslag, cloud of orkestratie niet vanzelf op. De relevante keuze blijft: welke verandering levert voldoende voordeel op, terwijl het migratiecontract intact blijft?
 
-**Stabiele oplossingen.** Wanneer een oplossing werkt, onderhouden wordt en voldoende snel is, bestaat er mogelijk geen directe noodzaak om iets te veranderen.
+## Wat verandert conceptueel?
 
-**Teamkennis.** Wanneer een team volledig rond Pandas is georganiseerd, kan een migratie extra opleidingskosten veroorzaken die niet opwegen tegen de baten.
+Pandas kent een rij-index die in bewerkingen betekenis kan hebben. Polars werkt zonder een vergelijkbare Pandas-index; betekenisvolle sleutels moeten expliciete kolommen zijn. Polars gebruikt expressies en biedt zowel eager verwerking als een lazy API waarin bewerkingen als queryplan worden opgebouwd. Bij een lazy scan kunnen filters en kolomselecties door de optimizer naar de bron worden verplaatst. Dat voordeel is afhankelijk van de bewerking en bron, en is niet hetzelfde als een gegarandeerde versnelling.
 
-## Wanneer Wel Migreren?
+Bij migratie vragen vooral nullwaarden, `NaN`, datatypes, sortering, tijdzones, joins en groepsaggregaties aandacht. Een ongesorteerde groepsuitvoer is niet fout zolang de zakelijke tabel als verzameling sleutel-waarderijen gelijk is; een afwijkende som of ontbrekende groep is dat wel. Daarom vergelijken we resultaten na expliciete sortering op zakelijke sleutels.
 
-**Grote datasets.** Bij workloads van miljoenen tot miljarden records worden de voordelen van Polars vaak duidelijk zichtbaar.
+## De retailcase en het migratiecontract
 
-**Performanceproblemen.** Symptomen die op migratie wijzen zijn lange runtimes, hoog geheugengebruik, trage pipelines en notebook-crashes.
+::: {.callout-note}
+### Fictieve oefendata
 
-**Moderne datapipelines.** Wanneer gewerkt wordt met Parquet, DuckDB, Lakehouses of feature engineering, past Polars vaak beter binnen de architectuur.
+We gebruiken een kleine, volledig fictieve ordertabel om semantische verschillen zichtbaar te maken. De zes records bevatten twee landen, twee maanden, een geannuleerde order en een ontbrekend bedrag. De aantallen en bedragen zijn handmatig gekozen om de controles overzichtelijk te houden; ze zijn geen representatieve verdeling van echte retaildata. Er is geen toeval en dus geen seed nodig. `status` en `bedrag` zijn gewone invoerkolommen, geen verborgen simulatievariabelen. Het voorbeeld bewijst functionele gelijkwaardigheid voor deze randgevallen, niet voor alle mogelijke productiedata.
+:::
 
-## Waarom Is Polars Ontstaan?
+Het contract is expliciet: alleen `afgerond` telt mee; ontbrekende bedragen zijn ongeldig en worden niet stilzwijgend als nul geïnterpreteerd; de uitvoer bevat één rij per maand en land met orderaantal en totale omzet. Voor deze oefening rekenen we met gehele euro's, zodat afrondingsverschillen geen rol spelen. In productie verdienen valuta, decimalen en tijdzones een afzonderlijk contract.
 
-Polars is niet ontworpen als vervanger van Pandas. Het is ontworpen om problemen op te lossen die moeilijk op te lossen zijn binnen de oorspronkelijke architectuur van Pandas.
+```{python}
+import pandas as pd
+import polars as pl
+from pandas.testing import assert_frame_equal
 
-Toen Pandas ontstond waren datasets kleiner, hadden CPU's minder cores en bestonden cloudplatformen nauwelijks. Pandas was een uitstekende oplossing voor die tijd. Vandaag werken organisaties met Parquet, Lakehouses, multicore CPU's, cloud storage en machine learning. Daarvoor zijn andere ontwerpkeuzes nodig.
+# Zes bewust gekozen orders tonen filtering, groepering en ontbrekende bedragen.
+orders = [
+    {"order_id": 1, "datum": "2026-01-04", "land": "NL", "status": "afgerond", "bedrag": 120},
+    {"order_id": 2, "datum": "2026-01-12", "land": "NL", "status": "afgerond", "bedrag": 80},
+    {"order_id": 3, "datum": "2026-01-18", "land": "BE", "status": "afgerond", "bedrag": 70},
+    {"order_id": 4, "datum": "2026-02-02", "land": "NL", "status": "geannuleerd", "bedrag": 900},
+    {"order_id": 5, "datum": "2026-02-09", "land": "BE", "status": "afgerond", "bedrag": 50},
+    {"order_id": 6, "datum": "2026-02-11", "land": "NL", "status": "afgerond", "bedrag": None},
+]
 
-## Architectuurvergelijking
-
-De belangrijkste kenmerken staan naast elkaar:
-
-- **Pandas**: eager execution, voornamelijk single-threaded, NumPy-gebaseerd, veel tijdelijke objecten.
-- **Polars**: lazy execution, multithreading, Apache Arrow, query-optimalisatie.
-
-## Eager Versus Lazy
-
-**Pandas.** Iedere stap wordt direct uitgevoerd:
-
-```python
-df = df.filter(...)
-df = df.groupby(...)
-df = df.sort_values(...)
+pd_orders = pd.DataFrame(orders)
+pl_orders = pl.DataFrame(orders, schema_overrides={"bedrag": pl.Int64})
+print(f"Bronrecords: {len(orders)}")
 ```
 
-Elke stap kost tijd en geheugen.
+## De bestaande Pandas-transformatie
 
-**Polars.** Bij lazy execution wordt eerst een plan opgebouwd:
+We houden de zakelijke definitie bewust los van de keuze voor een DataFrame-engine. Een onvolledige afgeronde order wordt voor deze oefening expliciet buiten de publicatie gehouden; in productie vereist dit een geregistreerde kwaliteitsafwijking.
 
-```python
-(
-    pl.scan_parquet(...)
-      .filter(...)
-      .group_by(...)
-      .agg(...)
-)
+```{python}
+def omzet_pandas(bron: pd.DataFrame) -> pd.DataFrame:
+    geldig = bron.loc[bron["status"].eq("afgerond")].copy()
+    # Afgeronde orders zonder bedrag mogen niet als nulomzet verdwijnen.
+    if geldig["bedrag"].isna().any():
+        geldig = geldig.loc[geldig["bedrag"].notna()].copy()
+    geldig["maand"] = pd.to_datetime(geldig["datum"]).dt.strftime("%Y-%m")
+    geldig["bedrag"] = geldig["bedrag"].astype("int64")
+    resultaat = (
+        geldig.groupby(["maand", "land"], as_index=False)
+        .agg(aantal_orders=("order_id", "count"), omzet=("bedrag", "sum"))
+        .sort_values(["maand", "land"])
+        .reset_index(drop=True)
+    )
+    return resultaat
+
+referentie = omzet_pandas(pd_orders)
+print(referentie.to_string(index=False))
 ```
 
-Pas bij `collect()` wordt de query uitgevoerd.
+Voor de oefening sluiten we de onvolledige order uit van de gepubliceerde aggregatie, maar in een productieproces hoort deze order óók in een afzonderlijke fout- of quarantainestroom terecht te komen. Zonder die registratie lijkt de rapportage compleet terwijl de bron dat niet is.
 
-Polars kan daardoor filters verplaatsen, kolommen verwijderen, scans minimaliseren en query's herschrijven. Het resultaat: **minder werk, minder geheugen, meer snelheid.**
+## Dezelfde verwerking met Polars
 
-## Apache Arrow
+We gebruiken een lazy plan om de bewerkingen declaratief vast te leggen. De berekening wordt pas bij `collect()` uitgevoerd. In deze oefening staat de bron al in het geheugen; daarmee tonen we geen voordeel van bestands-scans of pushdown aan.
 
-Een van de grootste architectuurverschillen zit in de onderliggende datastructuur. Pandas is historisch gebaseerd op NumPy; Polars is gebouwd rond Apache Arrow.
+```{python}
+def omzet_polars(bron: pl.DataFrame) -> pl.DataFrame:
+    return (
+        bron.lazy()
+        .filter(pl.col("status") == "afgerond")
+        .filter(pl.col("bedrag").is_not_null())
+        .with_columns(pl.col("datum").str.slice(0, 7).alias("maand"))
+        .group_by(["maand", "land"])
+        .agg(
+            pl.len().alias("aantal_orders"),
+            pl.col("bedrag").sum().alias("omzet"),
+        )
+        .sort(["maand", "land"])
+        .collect()
+    )
 
-Arrow levert efficiëntere geheugenstructuren, columnar processing, zero-copy operaties en betere interoperabiliteit.
-
-## Geen Index
-
-Een minder opvallend maar praktisch voordeel van Polars.
-
-Pandas koppelt aan ieder DataFrame een **index**. Die index gedraagt zich soms als rijnummer, soms als label, en soms als onzichtbare kolom. Terugkerende ergernissen:
-
-- `groupby()` verplaatst groeikolommen naar de index, zodat `reset_index()` of `as_index=False` nodig is;
-- na `concat()` ontstaan dubbele indexwaarden;
-- joins en exports sluiten de index niet in;
-- alignment op index levert onverwachte resultaten bij niet-overlappende labels.
-
-Polars heeft bewust **geen index**. Een kolom is een kolom, en rijen worden op positie geselecteerd wanneer dat nodig is.
-
-```python
-df.group_by("country").agg(
-    pl.col("sales").sum()
-)
+kandidaat = omzet_polars(pl_orders)
+print(kandidaat)
 ```
 
-Het resultaat bevat `country` altijd als gewone kolom. Geen `reset_index()`, geen `as_index=False`, geen dubbele indexwaarden na `concat()`: pipelines gedragen zich daardoor voorspelbaarder, vooral bij groeperen, samenvoegen en exporteren.
+## Functionele gelijkwaardigheid controleren
 
-## De Grootste Winst Komt Vaak Van Parquet
+De vergelijking gebruikt de expliciete sleutels en een gemeenschappelijk schema. We controleren niet alleen de omzet, maar ook het aantal groepen en orders. De test zou falen wanneer een land verdwijnt of een geannuleerde order meetelt.
 
-Veel Pandas-projecten lezen hun data met `pd.read_csv()`. Veel teams verwachten vervolgens dat de overstap naar Polars de grootste verbetering geeft. In werkelijkheid levert de stap van CSV naar Parquet vaak de meeste winst:
-
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B[("Parquet")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
+```{python}
+controle = kandidaat.to_pandas().astype({"aantal_orders": "int64", "omzet": "int64"})
+controle = controle[["maand", "land", "aantal_orders", "omzet"]]
+assert_frame_equal(referentie, controle, check_dtype=True)
+assert len(referentie) == 3
+assert referentie["aantal_orders"].sum() == 4
+assert referentie["omzet"].sum() == 320
+print("Migratiecontrole geslaagd: drie groepen, vier geldige orders, omzet 320.")
 ```
 
-En pas daarna volgt de migratie van de code zelf:
+Deze controle bewijst uitsluitend dat beide implementaties voor de getoonde invoer gelijkwaardige resultaten geven. Voor productie zijn aanvullende tests nodig met grotere volumes, dubbele sleutels, lege datasets, grensdatums, tijdzones en veranderende schema's.
 
-```{mermaid}
-flowchart TD
-    A["Pandas"] --> B["Polars"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-```
+## Randgevallen en semantische verschillen
 
-Een eerste moderniseringsstap is dus vaak opslagmodernisering, nog voordat Polars wordt geïntroduceerd.
+| Risico | Vereiste controle |
+|---|---|
+| Indexafhankelijkheid | Maak zakelijke sleutels expliciet als kolommen. |
+| Null versus NaN | Definieer ontbrekende waarden en toets filter- en aggregatieregels. |
+| Groepsvolgorde | Sorteer op sleutels voordat resultaten worden vergeleken. |
+| Datatypes | Vergelijk integer-, decimal-, string- en datumsemantiek. |
+| Joins | Controleer cardinaliteit, duplicaten en ontbrekende matches. |
+| Tijd | Leg tijdzone, kalender en maandgrenzen vast. |
+| Lege invoer | Definieer schema en verwachte uitvoer zonder records. |
 
-## API Overeenkomsten
+::: {.callout-warning}
+Een identieke rijtelling is geen voldoende migratietest. Twee tabellen kunnen evenveel rijen hebben en toch verschillende sleutels, totalen of betekenissen bevatten. Vergelijk de volledige zakelijke uitvoer en behandel afwijkingen als onderzoekspunten.
+:::
 
-Goed nieuws: Polars voelt bewust vertrouwd aan voor Pandas-gebruikers. Veel concepten blijven herkenbaar:
+## Prestaties en resourcegebruik
 
-- **Head**: `df.head()` werkt in beide libraries.
-- **Kolommen selecteren**: `df["sales"]` werkt in beide libraries.
+Pas na de correctheidstest is een prestatievergelijking zinvol. Meet bij een echte workload herhaaldelijk de volledige verwerking vanaf een vergelijkbaar invoerpunt, inclusief relevante I/O, conversies en materialisatie. Leg packageversies, hardware, cachebeleid, bronvolume en de spreiding van runtimes vast. Bekijk naast tijd ook piekgeheugen en operationele kosten.
 
-De grootste verandering zit daarom niet in syntax, maar in denken. In Pandas werkt men vaak stap voor stap:
+We publiceren hier **geen benchmarkcijfers**: de fictieve dataset is te klein om een zinvolle uitspraak over relatieve prestaties te onderbouwen. Polars kan in lazy verwerking optimalisaties toepassen, maar de impact moet voor de eigen workload worden gemeten.
 
-```{mermaid}
-flowchart TD
-    A["Stap"] --> B["Stap"]
-    B["Stap"] --> C["Stap"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-```
+## Gefaseerde invoering
 
-In Polars denkt men in een volledig plan dat eerst geoptimaliseerd en daarna uitgevoerd wordt:
+Begin bij één goed afgebakende transformatie. Laat de oude en nieuwe versie tijdelijk dezelfde bronversie verwerken en vergelijk de resultaten automatisch. Documenteer de afhankelijkheden van dashboards, notebooks en andere Python-packages. Spreek af wie verschillen onderzoekt en wanneer de oude implementatie kan worden uitgefaseerd. Een rollback betekent in deze context dat de bestaande, nog beschikbare Pandas-verwerking opnieuw de gepubliceerde uitvoer levert, met controle op bronversie en publicatiestatus.
 
-```{mermaid}
-flowchart TD
-    A["Volledig plan"] --> B["Optimaliseren"]
-    B["Optimaliseren"] --> C["Uitvoeren"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-```
+Een teammigratie omvat ook code-reviewafspraken, kennisoverdracht, versiebeheer en tests. De migratie is pas duurzaam wanneer niet alleen de code, maar ook het beheer overdraagbaar is.
 
-## Veelvoorkomende Migratiepatronen
+## Veelgemaakte fouten
 
-Vier patronen komen in de praktijk steeds terug.
-
-**Pattern 1 — CSV naar Parquet.** Eerst de opslag moderniseren, daarna de code.
-
-**Pattern 2 — Nieuwe projecten in Polars.** Bestaande Pandas-projecten blijven bestaan; nieuwe projecten starten in Polars. Een aanpak met laag risico.
-
-**Pattern 3 — Hybride omgeving.** Veel organisaties gebruiken Pandas en Polars naast elkaar. Dat is vaak prima.
-
-**Pattern 4 — DuckDB plus Polars.** Een combinatie die steeds populairder wordt:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D["Machine Learning"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-```
-
-DuckDB behandelt SQL, aggregaties en joins. Polars behandelt feature engineering, transformaties en pipelines.
-
-## Performance Vergelijking
-
-**Let op:** migreren uitsluitend voor snelheid is gevaarlijk. Altijd eerst meten:
-
-```{mermaid}
-flowchart TD
-    A["Benchmark"] --> B["Migratie"]
-    B["Migratie"] --> C["Benchmark"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-```
-
-Nooit migreren en hopen op winst:
-
-```{mermaid}
-flowchart TD
-    A["Migreren"] --> B["Hopen op winst"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-```
-
-## Teammigratie
-
-Technologie migreren is eenvoudig; mensen migreren is moeilijker. Teammigratie wordt vaak onderschat. Investeer daarom in training, kennisdeling, codevoorbeelden en standaarden.
-
-## Anti-Patterns
-
-**In Pandas** zie je vaak:
-
-- **Veel tijdelijke DataFrames**: tussenresultaten als `df1`, `df2`, `df3`, `df4` maken het pad onoverzichtelijk en geheugenintensief.
-- **Grote CSV-workflows**: `read_csv()` op tientallen gigabytes werkt, maar is traag en geheugenintensief.
-- **Alles in geheugen**: niet schaalbaar.
-
-**In Polars** is de lijst korter:
-
-- **Alles eager gebruiken**: dan gaat een groot voordeel verloren.
-- **Te vroeg `collect()`**: een `.collect()` halverwege pipelines breekt optimalisaties af.
-
-## Migratiestrategie
-
-De aanbevolen volgorde:
-
-1. Benchmark de huidige situatie.
-2. Migreer opslag: CSV → Parquet.
-3. Identificeer kritieke workloads.
-4. Bouw een Polars proof of concept.
-5. Voer de migratie gefaseerd uit.
-6. Evalueer volledig.
-
-## Open Standaarden
-
-Een migratie naar Polars is meer dan een performance-upgrade. Het is vaak onderdeel van een bredere beweging richting Apache Arrow, Parquet, open standaarden en vendor-neutrale architecturen.
-
-## Europese Soevereiniteit
-
-Een interessant effect van de overstap naar technologieën zoals Polars, DuckDB, Arrow en Parquet is dat organisaties minder afhankelijk worden van specifieke leveranciers. Data blijft opgeslagen in open formaten, waardoor organisaties meer controle behouden over hun data, hun architectuur en hun toekomstige migraties.
-
-## Veelgemaakte Fouten
-
-- **Alles tegelijk migreren**: te veel risico.
-- **Geen benchmark uitvoeren**: geen objectieve vergelijking.
-- **Alleen naar snelheid kijken**: onderhoudbaarheid blijft belangrijk.
-- **Teamadoptie negeren**: technologie alleen is niet voldoende.
-- **Lazy execution niet gebruiken**: het belangrijkste voordeel gaat verloren.
+- Een één-op-één vervanging van API-aanroepen zonder het zakelijke contract te controleren.
+- De Pandas-index onbedoeld als impliciete sleutel gebruiken.
+- Ongeordende groepen rij voor rij vergelijken zonder expliciete sortering.
+- Ontbrekende bedragen stilzwijgend als nul verwerken.
+- Alleen de kernberekening benchmarken en conversie- of I/O-kosten weglaten.
+- De oude pipeline uitschakelen voordat monitoring en herstel zijn ingericht.
 
 ## Best Practices
 
 ::: {.callout-tip}
-
-- Migreer stap voor stap.
-- Begin met opslagmodernisering (Parquet).
-- Benchmark vóór en na iedere migratie.
-- Gebruik LazyFrames wanneer mogelijk.
-- Combineer DuckDB en Polars waar dat logisch is.
-- Investeer in kennisopbouw binnen teams.
-- Bouw nieuwe projecten bij voorkeur direct in Polars.
-- Zie migratie als een architectuurtraject, niet alleen als een codeconversie.
-
+- Leg de zakelijke grain, filters en nullregels vóór de migratie vast.
+- Begin met een kleine representatieve pilot en voeg gerichte randgevallen toe.
+- Maak sleutels en datatypes expliciet in beide implementaties.
+- Automatiseer vergelijking van schema, sleutels, aantallen en totalen.
+- Meet prestaties pas na een geslaagde correctheidscontrole.
+- Houd een geteste terugvalroute beschikbaar tot de nieuwe verwerking is geaccepteerd.
+- Documenteer de redenen om te migreren én de redenen om Pandas te behouden.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Een migratie van Pandas naar Polars is geen doel op zich. De kern is het behouden van de betekenis van een gegevensproduct terwijl de implementatie verandert. In de retailcase hebben we eerst het contract vastgelegd, daarna twee implementaties gemaakt en ten slotte hun zakelijke uitvoer gecontroleerd. De controle is reproduceerbaar, maar de kleine fictieve dataset rechtvaardigt geen prestatieclaim. De volgende stap in een echte organisatie is een pilot met representatieve gegevens, expliciete acceptatiecriteria en een herstelpad. Zo wordt een bibliotheekwissel een beheerste modernisering.
 
-- waarom Polars is ontstaan;
-- wanneer migratie zinvol is;
-- wanneer migratie niet nodig is;
-- wat de architectuurverschillen zijn tussen Pandas en Polars;
-- waarom Polars bewust geen index gebruikt;
-- hoe lazy execution werkt;
-- hoe Apache Arrow prestaties beïnvloedt;
-- welke migratiepatronen succesvol zijn;
-- welke fouten vaak worden gemaakt;
-- hoe Polars past binnen moderne open data-architecturen.
+## Bronnen en technische toelichting
 
-De migratie van Pandas naar Polars is zelden een doel op zichzelf. Ze maakt meestal deel uit van een bredere modernisering richting Parquet, DuckDB, Lakehouses en open standaarden. Door deze stap gecontroleerd en gefaseerd uit te voeren kan een organisatie profiteren van betere prestaties, lagere infrastructuurkosten en een toekomstbestendige data-architectuur.
-
-In het volgende hoofdstuk behandelen we **Migrating From SQL Databases To DuckDB**, waarin we onderzoeken hoe analytische workloads kunnen worden gemoderniseerd zonder bestaande databases volledig te vervangen.
+- [Polars: Coming from Pandas](https://docs.pola.rs/user-guide/migration/pandas/).
+- [Polars: Using the lazy API](https://docs.pola.rs/user-guide/lazy/using/).
+- [Polars: Lazy optimizations](https://docs.pola.rs/user-guide/lazy/optimizations/).

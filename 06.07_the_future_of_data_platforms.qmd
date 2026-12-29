@@ -1,436 +1,175 @@
 ---
 title: "The Future of Data Platforms"
-subtitle: "Open standaarden, AI-native architecturen en datasoevereiniteit"
+subtitle: "Ontwerpen voor verandering, betrouwbaarheid en keuzevrijheid"
 ---
 
-## Inleiding
+# Wat blijft wanneer technologie verandert?
 
-We zijn aan het einde van het boek aangekomen.
+De retailer uit het vorige hoofdstuk heeft een afgebakend gegevensproduct van CSV naar een gecontroleerde Parquet- en SQL-verwerking gebracht. De functionele vergelijking was geslaagd, maar een productieomschakeling was nog niet verantwoord: duurzame publicatie, beheer, beveiliging en schaaltests bleven open. Juist dat verschil tussen een werkende proef en een blijvend betrouwbare voorziening vormt het vertrekpunt voor dit slothoofdstuk.
 
-In de voorgaande delen hebben we een complete moderne data-stack opgebouwd.
+De toekomst van data-platformen laat zich niet aflezen uit de populariteit van de nieuwste engine. Producten, diensten en interfaces veranderen. De moeilijker te vervangen onderdelen zijn de zakelijke betekenis van gegevens, afspraken met afnemers, kwaliteitsregels en verantwoordelijkheden. Een toekomstbestendige architectuur maakt verandering mogelijk zonder die kern te verliezen.
 
-Van fundamenten en DataFrames, via Data Engineering en Analytics, tot Performance Engineering en migraties.
+## Duurzame principes, veranderlijke implementaties
 
-In dit laatste hoofdstuk kijken we vooruit.
+Een gegevensproduct moet antwoord geven op vragen die niet van één leverancier afhangen: wat is de grain, welke sleutel identificeert een record, hoe behandelen we nullwaarden, welke bronversie is gebruikt, wanneer is publicatie toegestaan en hoe herstellen we een fout? De implementatie kan veranderen van lokale bestanden naar een beheerd warehouse of lakehouse, terwijl deze afspraken blijven bestaan.
 
-Niet naar de volgende tool.
+Ook de technische principes uit Deel I behouden hun verklarende waarde: columnar representatie, vectorisatie, lazy execution en queryoptimalisatie helpen om werk en gegevensbeweging te begrijpen. Zij zijn geen verplicht recept. Een relationele database kan voor een transactionele toepassing geschikter zijn dan een data lake; een beheerd warehouse kan voor een BI-team minder beheerlast opleveren dan een zelf samengestelde stack.
 
-Maar naar de trends die de komende jaren bepalen hoe data-platformen worden ontworpen.
+## Open formaten en interoperabiliteit
 
----
+**Interoperabiliteit** betekent dat afzonderlijke systemen volgens overeengekomen afspraken gegevens kunnen uitwisselen en interpreteren. **Portabiliteit** gaat verder: gegevens, logica en beheer moeten naar een andere omgeving kunnen worden overgebracht. Een open bestandsformaat is een nuttige voorwaarde voor sommige migraties, maar geen garantie voor volledige portabiliteit.
 
-## Waarom Een Vooruitblik?
+Parquet ondersteunt getypeerde, kolomgeoriënteerde analytische opslag. Dat zegt op zichzelf niets over transacties tussen meerdere bestanden, wie een tabel mag wijzigen of hoe een volledige dataset atomisch wordt gepubliceerd. SQL is een brede gemeenschappelijke taal, maar dialecten en functies verschillen. Open API's vereisen nog steeds versieafspraken, toegangsbeheer en tests bij afnemers.
 
-Technologie verandert snel.
+| Laag | Toetsvraag bij een mogelijke overstap |
+|---|---|
+| Bestanden | Kan een onafhankelijke reader alle relevante waarden en types lezen? |
+| Tabellen | Kunnen versies, schema's en commits correct worden geïnterpreteerd? |
+| Verwerking | Levert een tweede engine dezelfde zakelijke uitkomst? |
+| Metadata | Zijn definities, eigenaars en lineage exporteerbaar? |
+| Beveiliging | Kunnen rechten en controles veilig worden overgenomen? |
+| Uitvoering | Zijn scheduling, retries, backfills en monitoring overdraagbaar? |
+| Afnemers | Blijven interfaces, actualiteit en semantiek behouden? |
 
-Tools die vandaag leidend zijn, zijn over vijf jaar mogelijk vervangen.
+Het juiste architectuurgesprek begint dus niet met de vraag of één bestand open is, maar met de vraag welke afhankelijkheden bij een overstap daadwerkelijk moeten worden vervangen.
 
-Maar niet alles verandert even snel.
+## Open table formats: meer dan Parquet
 
-De principes die in dit boek centraal stonden, zijn juist stabiel:
+Een *open table format* beheert tabellen bovenop datafiles met aanvullende metadata en regels voor wijzigingen. Apache Iceberg, Delta Lake en Apache Hudi zijn voorbeelden van verschillende ecosystemen. Ze moeten niet worden behandeld als identieke implementaties of als een universele opvolger van ieder datawarehouse.
 
-- columnar opslag;
-- Apache Arrow;
-- open formaten;
-- lazy execution;
-- query-optimalisatie;
-- architectuurdenken.
+Bij een beheerde tabel kunnen snapshots, schema-evolutie en transactionele publicatie relevant zijn. Iceberg documenteert onder meer schema- en partition evolution en snapshots. Delta Lake documenteert onder meer een transactielog, ACID-transacties, schema enforcement en time travel. De feitelijke garanties hangen af van protocolversies, engine-ondersteuning en opslagconfiguratie. Een los Parquet-bestand erft deze tabelgaranties niet automatisch.
 
-De toekomst van data-platformen is minder een voorspelling van nieuwe tools, en meer een verlengstuk van deze principes.
+Voor de retailer zou een open table format pas een volgende stap zijn wanneer gelijktijdige schrijvers, correcties, historische versies of beheerde publicatie dat rechtvaardigen. Eerst moet het probleem worden aangetoond; daarna vergelijken we de mogelijkheden en beperkingen van de beschikbare implementaties.
 
----
+## Opslag en rekenkracht ontkoppelen
 
-## Open Standaarden Als Kern
+De **ontkoppeling van opslag en compute** houdt in dat gegevens niet uitsluitend bruikbaar zijn binnen één verwerkingsproces. Verschillende engines kunnen dezelfde onderliggende data benaderen, mits zij het relevante bestands- en tabelprotocol ondersteunen. Dat kan ruimte bieden voor verschillende workloads, zoals interactieve SQL-analyse en grootschalige verwerking.
 
-De belangrijkste trend van de afgelopen jaren zet door:
+De keerzijde is dat gedeelde opslag nieuwe coördinatievragen oproept: wie schrijft, wie beheert de catalogus, hoe worden schemawijzigingen aangekondigd en hoe voorkomen we inconsistente lezers? Het loskoppelen van componenten verwijdert verantwoordelijkheden niet; het maakt hun grenzen zichtbaarder. Soms is een geïntegreerd platform juist eenvoudiger te beheren. De juiste afweging betreft totale kosten, beheerbaarheid, beveiliging, interoperabiliteit en herstel, niet alleen technische modulariteit.
 
-```text
-Data loskoppelen
-van specifieke platformen
-```
+## Apache Arrow als uitwisselingslaag
 
-Steeds meer organisaties kiezen architecturen waarin data ligt in:
+Apache Arrow specificeert onder andere een taalneutrale kolomrepresentatie in geheugen en interfaces voor gegevensuitwisseling. Het kan kopieën en serialisatiekosten verminderen wanneer producer en consumer compatibele representaties gebruiken. *Zero-copy* betekent in dat geval dat een buffer kan worden gedeeld zonder de waarden opnieuw te kopiëren. Het is geen garantie bij iedere datatypeconversie, procesgrens of librarycombinatie.
 
-```text
-Open formaten
+Arrow is ook niet hetzelfde als Parquet. Parquet is primair een bestandsformaat voor analytische opslag; Arrow beschrijft onder meer de representatie en uitwisseling van data tijdens verwerking. Het onderscheid helpt om een architectuur niet op één vermeend universeel formaat te baseren.
 
-Op open opslag
+## AI-native data-platformen: nieuwe eisen, bekende verantwoordelijkheden
 
-In open ecosystemen
-```
+De term *AI-native* wordt voor verschillende productvisies gebruikt. In dit boek gebruiken we hem beperkt: een data-platform dat naast traditionele analytics ook AI-toepassingen kan ondersteunen met beheerde bronnen, herleidbaarheid, toegang en evaluatie. Dat is een ontwerpdoel, geen kwaliteitslabel.
 
----
+AI-toepassingen kunnen documenten, tekst, beeld, audio en embeddings gebruiken naast tabellen. Een embedding is een numerieke representatie die bijvoorbeeld semantisch zoeken kan ondersteunen. Zulke gegevens hebben eigen versie-, toegangs- en kwaliteitsvragen. Een vectorindex kan zoekresultaten leveren, maar vervangt geen bronregistratie of beoordeling van de gevonden informatie.
 
-### Waarom Dit Versnelt
+Voor een toepassing die documenten gebruikt om antwoorden te formuleren, moeten onder meer de volgende vragen beantwoord worden:
 
-Organisaties hebben geleerd dat technologiekeuzes tijdelijk zijn.
+- Welke documentversie en bron zijn gebruikt?
+- Mag de gebruiker de onderliggende informatie inzien?
+- Is de informatie actueel en volledig genoeg voor de vraag?
+- Kan een antwoord naar de juiste bron worden herleid?
+- Hoe testen we fouten, onjuiste antwoorden en ontbrekende dekking?
+- Wie beslist of een AI-uitkomst een zakelijke handeling mag beïnvloeden?
 
-Data is dat niet.
+AI kan bepaalde taken bij data-inspectie, documentatie en analyse ondersteunen. Het maakt menselijke verantwoordelijkheid voor definities, autorisatie en acceptatie niet overbodig. SQL, statistiek, DataFrames en kwaliteitscontroles blijven onderdeel van een betrouwbaar gegevenslandschap.
 
-Een klanttabel uit 2010 is nog steeds waardevol.
+## Data contracts en governance als blijvend fundament
 
-De database waarin die stond, waarschijnlijk niet meer.
+Een **datacontract** legt vast wat een producent en afnemer over gegevens mogen verwachten. Denk aan veldnamen, types, sleutels, grain, actualiteit, kwaliteitsregels, wijzigingsbeleid en verantwoordelijke eigenaren. In de eerdere hoofdstukken werden deze afspraken concreet bij de migratie van omzetgegevens: de order-ID bleef tekst, een ontbrekend bedrag werd niet stilzwijgend nul en een afgekeurde batch mocht de geldige publicatie niet vervangen.
 
-Die asymmetrie verklaart waarom open standaarden steeds centraler komen te staan.
+Governance maakt zulke afspraken bestuurbaar. Wie mag het contract wijzigen? Welke afnemers moeten worden geïnformeerd? Welke controles zijn verplicht en wie onderzoekt een incident? Een geavanceerde catalogus of automatische kwaliteitsscan kan helpen, maar kan deze beslissingen niet zelfstandig legitimeren. Juist bij meerdere engines en AI-afnemers wordt een gedeelde betekenislaag belangrijk.
 
----
+## Digitale soevereiniteit: controle die aantoonbaar is
 
-## Open Table Formats
+**Digitale soevereiniteit** gebruiken we hier als het vermogen van een organisatie om onder passende juridische, contractuele, technische en operationele voorwaarden controle te houden over haar gegevensvoorziening. Het gaat om meer dan de locatie van bestanden of het gebruik van open source. Ook rechtsmacht, toegang, leveranciersrelaties, continuïteit, export, herstel en de beschikbaarheid van deskundigheid tellen mee.
 
-Een concrete ontwikkeling binnen deze trend zijn open table formats.
+Voor Europese organisaties is dit een relevante ontwerpafweging. De Europese Commissie heeft in 2026 onder meer aandacht besteed aan open en interoperabele ecosystemen en meetbare criteria voor cloudsoevereiniteit. Dat betekent niet dat iedere organisatie één specifieke cloud, leverancier of technologiestack moet kiezen. De juiste eisen hangen af van het gebruik, de gevoeligheid van gegevens en de toepasselijke verplichtingen.
 
-Projecten zoals:
+Een praktische soevereiniteitstoets vraagt bijvoorbeeld of een organisatie gegevens en metadata kan exporteren, de verwerking elders kan reconstrueren, toegangsregels kan handhaven en binnen een afgesproken termijn kan herstellen. Een positief antwoord moet met een proef of controle worden onderbouwd; een contractuele productbelofte alleen is niet voldoende.
 
-- Apache Iceberg;
-- Delta Lake;
-- Apache Hudi;
+## De retailarchitectuur opnieuw beoordelen
 
-brengen datawarehouse-eigenschappen naar open opslag.
+De pilot uit 06.06 vormt een bruikbaar vertrekpunt. Het is een fictieve oefencase met een kleine dataset, geen bewijs voor een volledig productieplatform. De status hieronder onderscheidt aangetoonde oefeneigenschappen van openstaande productievragen.
 
----
+| Vraag | Beoordeling na de pilot | Logische volgende stap |
+|---|---|---|
+| Kunnen twee readers de gegevens lezen? | In de oefening met PyArrow en DuckDB gecontroleerd | Extra afnemers en versies testen |
+| Is de zakelijke betekenis expliciet? | Ja, voor de omzet per maand en land | Contract met afnemers vastleggen |
+| Zijn nullwaarden en sleutels behouden? | Voor de oefenrecords gecontroleerd | Representatieve randgevallen toevoegen |
+| Is gelijktijdige publicatie veilig? | Niet aangetoond | Transactionele commit en concurrentietest |
+| Zijn metadata en lineage overdraagbaar? | Niet aangetoond | Export en reconstructie testen |
+| Is herstel na een procescrash mogelijk? | Niet aangetoond | Duurzame herstelproef uitvoeren |
+| Is volledige digitale soevereiniteit geborgd? | Niet aangetoond | Juridische, contractuele en operationele toets |
 
-### Wat Ze Bieden
+De waarde van deze evaluatie is niet dat alle vakjes positief zijn. Ze laat zien waar een architectuur al bewijs heeft en waar nog een aanname staat. Dat is een eerlijker maat voor toekomstbestendigheid dan een lijst moderne producten.
 
-Op een data lake gebaseerd op Parquet voegen open table formats toe:
+## Ontwerpen voor verandering
 
-- transacties met ACID-garanties;
-- schema evolution;
-- time travel naar historische versies;
-- betrouwbaar gelijktijdige schrijfacties.
-
-Daarmee verdwijnt een historisch verschil:
-
-```text
-Data Lakes waren flexibel maar onbetrouwbaar
-
-Data Warehouses waren betrouwbaar maar gesloten
-```
-
-Open table formats combineren beide werelden op open opslag.
-
----
-
-## Ontkoppeling Van Opslag En Rekenkracht
-
-Moderne platformen zijn steeds vaker opgebouwd als aparte lagen.
+Een toekomstbestendig platform hoeft niet iedere toekomstige technologie vooraf te ondersteunen. Het moet vooral veranderingen mogelijk maken zonder oncontroleerbaar verlies van gegevensbetekenis of continuïteit. Het onderstaande diagram verbindt de belangrijkste verantwoordelijkheden. Het is bewust geen verplichte implementatiestack.
 
 ```{mermaid}
-flowchart TD
-    A["Opslag"] --> B["Tabel-formaat"]
-    B["Tabel-formaat"] --> C["Compute Engines"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
+%%| echo: false
+%%| label: fig-toekomstbestendige-verantwoordelijkheden
+%%| fig-cap: "Toekomstbestendigheid ontstaat uit samenhang tussen gegevenscontracten, opslag, verwerking, governance en toetsbare overdraagbaarheid."
+flowchart TB
+    A[/Zakelijke vraag en afnemers/] --> B[Definities en datacontracten]
+    B --> C[(Gegevens en beheerde versies)]
+    C --> D[Verwerking en publicatie]
+    D --> E[/Betrouwbaar gegevensproduct/]
+    F{Kwaliteit, beveiliging en governance} --> B
+    F --> C
+    F --> D
+    E --> G{Overdraagbaarheid en herstel getest?}
+    G -->|Ja| H[(Wijziging beheersbaar)]
+    G -->|Nee| I[Afhankelijkheden onderzoeken]
+    I --> B
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,E io
+    class C,H storage
+    class B,D process
+    class F,G quality
+    class I warning
 ```
 
----
-
-### Wat Dat Betekent
-
-Opgeslagen data is niet langer gebonden aan één engine.
-
-Dezelfde Parquet-data kan worden bevraagd met:
-
-- DuckDB;
-- Polars;
-- Spark;
-- een cloud data warehouse.
-
-Tools worden vervangbaar.
-
-Data blijft behouden.
-
-Dit is precies de architectuurfilosofie die in dit boek is opgebouwd.
-
----
-
-## Apache Arrow Als Universele Laag
-
-Apache Arrow groeit uit tot de standaard laag tussen systemen.
-
----
-
-### Vandaag
-
-Arrow maakt het mogelijk om data zero-copy uit te wisselen tussen:
-
-- Polars;
-- DuckDB;
-- Pandas;
-- Spark;
-- vele andere tools.
-
----
-
-### Morgen
-
-Steeds meer engines nemen Arrow rechtstreeks op als geheugenformaat.
-
-Daarmee verdwijnt het klassieke probleem van data-uitwisseling:
-
-```{mermaid}
-flowchart TD
-    A["Converteren"] --> B["Kopiëren"]
-    B["Kopiëren"] --> C["Wachten"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
-Data stroomt in plaats daarvan direct tussen systemen.
-
----
-
-## AI-Native Data Platforms
-
-De grootste verandering van de komende jaren wordt gedreven door AI.
-
-Niet omdat AI tools vervangt.
-
-Maar omdat AI nieuwe eisen stelt aan data-platformen.
-
----
-
-### Nieuwe Data
-
-AI-workloads vragen om data die traditionele platformen niet gewend zijn:
-
-- tekst en documenten;
-- afbeeldingen en audio;
-- embeddings en vectoren;
-- semi-gestructureerde en ongestructureerde data.
-
-Data-platformen moeten naast tabellen ook deze data kunnen beheren, doorzoeken en versies.
-
----
-
-### Nieuwe Workloads
-
-Machine Learning verplaatst van experiment naar productie.
-
-Dat betekent:
-
-- reproduceerbare pipelines;
-- versiebeheer op features en modellen;
-- feature stores zoals in Deel IV zijn behandeld;
-- continue monitoring van datakwaliteit.
-
-De principes uit Data Engineering en Machine Learning Pipelines komen hier samen.
-
----
-
-### Nieuwe Gebruikers
-
-Met AI verschuift de rol van data-professionals.
-
-Vragen die vroeger door analytici werden gesteld, worden deels door AI beantwoord.
-
-Dat stelt hogere eisen aan:
-
-```text
-Data kwaliteit
-
-Governance
-
-Documentatie
-
-Betrouwbaarheid
-```
-
-AI is zo goed als de data waarop het draait.
-
----
-
-## Datasoevereiniteit
-
-Naast technologie groeit ook het organisatorische en politieke besef dat data strategisch belangrijk is.
-
-Datasoevereiniteit betekent dat een organisatie controle houdt over:
-
-- waar data staat;
-- wie er toegang toe heeft;
-- onder welke voorwaarden deze wordt verwerkt;
-- en of de data later kan worden verplaatst.
-
----
-
-### Van Bijvraag Naar Ontwerpeis
-
-Vroeger was dit een juridische nakomersvraag.
-
-Steeds vaker is het een architecturale eis aan het begin van elk project:
-
-```text
-Kunnen we later nog weg?
-
-Blijft onze data bruikbaar?
-
-Zit onze data vast aan één leverancier?
-```
-
-Open formaten zijn hierop het antwoord.
-
-Daarom waren ze al een rode draad in dit boek.
-
----
-
-## Europese Digitale Onafhankelijkheid
-
-In Europa krijgt deze ontwikkeling extra momentum.
-
-Regelgeving zoals de GDPR heeft duidelijk gemaakt dat data niet vrijblijvend is.
-
-Recentere Europese initiatieven rond digitale soevereiniteit versterken die richting verder.
-
----
-
-### Consequenties Voor Architecturen
-
-Europese organisaties kiezen daardoor steeds vaker voor:
-
-- open source technologieën;
-- open formaten zonder leveranciersafhankelijkheid;
-- opslag en verwerking binnen controleerbare grenzen;
-- architecturen die migratie mogelijk houden.
-
-Dat past precies bij de stack die in dit boek is behandeld:
-
-```text
-Parquet
-
-+
-
-Open Table Formats
-
-+
-
-DuckDB
-
-+
-
-Polars
-
-+
-
-Open Lakehouse Architecturen
-```
-
-Deze stack is geen tijdelijke trend.
-
-Ze volgt uit de combinatie van technische en Europese eisen.
-
----
-
-## Data Contracts En Governance
-
-Naarmate platformen groeien, groeit het belang van afspraken.
-
-Data contracts leggen vast wat producenten en consumenten van data van elkaar mogen verwachten:
-
-- welke velden bestaan;
-- welke types gelden;
-- welke kwaliteit wordt gegarandeerd;
-- wanneer wijzigingen worden aangekondigd.
-
-Gecombineerd met data quality pipelines en orchestration vormen ze de bestuurlijke laag van moderne platformen.
-
-Technologie maakt platforms mogelijk.
-
-Governance maakt ze betrouwbaar.
-
----
-
-## Trends Die We Verwachten
-
-Samengevat zijn dit de ontwikkelingen die de komende jaren zichtbaar zullen worden:
-
----
-
-### Meer Openheid
-
-Open formaten en open table formats worden de standaard, niet de uitzondering.
-
----
-
-### Meer Engines Per Platform
-
-Organisaties stoppen met kiezen tussen engines.
-
-Ze kiezen een opslaglaag en gebruiken per taak de juiste engine.
-
----
-
-### Meer AI In De Platformen Zelf
-
-AI wordt niet alleen een consument van data, maar ook onderdeel van het platform: automatische kwaliteitsscans, slimme pipeline-aanbevelingen en natuurlijke taal als nieuwe interface voor analytics.
-
----
-
-### Meer Nadruk Op Soevereiniteit
-
-Controle over data wordt een ontwerpeis, gestuurd door regelgeving, risicobeheersing en publieke opinie.
-
----
-
-### Meer composability
-
-Monolithische platformen maken plaats voor samenstelbare bouwstenen die elk gebaseerd zijn op open standaarden.
-
----
-
-## Wat Betekent Dit Voor Jou?
-
-De vraag is niet welke tools je over vijf jaar gebruikt.
-
-De vraag is welke vaardigheden blijven werken.
-
----
-
-### Vaardigheden Die Blijven
-
-- denken in kolommen, partities en execution plans;
-- SQL als blijvende taal van analytics;
-- data engineering-principes zoals ETL, incremental loading en data quality;
-- architectuurdenken: open formaten, portabiliteit en schaalbaarheid;
-- kritische houding ten opzichte van lock-in.
-
----
-
-### Vaardigheden Die Verschuiven
-
-- de specifieke syntax van één tool is minder bepalend dan de concepten erachter;
-- het verschil tussen Pandas, Polars en DuckDB zit in uitvoeringsmodellen, niet in doel;
-- wie de concepten beheerst, wisselt makkelijk van tool.
-
-Dit is precies waarom dit boek begon met fundamenten en pas daarna met tools.
-
----
-
-## Tot Slot
-
-Dit boek begon met een simpele observatie:
-
-```text
-Data lijkt op het eerste gezicht eenvoudig.
-
-Rijen, kolommen, waarden.
-```
-
-Onder die eenvoud bleek een complete technologie-stack schuil te gaan.
-
-Je hebt geleerd hoe die stack werkt, van columnar storage en Apache Arrow tot Lakehouses, Machine Learning en Performance Engineering.
-
-En je hebt gezien hoe organisaties bestaande systemen stap voor stap moderniseren naar open, schaalbare architecturen.
-
----
-
-De volgende generatie data-platformen wordt gebouwd door mensen die:
-
-- de fundamenten begrijpen;
-- de juiste tool per taak kiezen;
-- open standaarden gebruiken;
-- controle houden over hun data.
-
-Daarvoor heb je in dit boek de basis gelegd.
-
-In de conclusie van dit deel blikken we terug op de volledige reis die we in dit boek hebben gemaakt — van de eerste tabel tot de toekomst van data-platformen.
+In @fig-toekomstbestendige-verantwoordelijkheden is de toets op overdraagbaarheid geen eindcontrole die één keer wordt uitgevoerd. Bij een nieuwe engine, tabelprotocol, cloudomgeving of AI-afnemer kunnen andere afhankelijkheden zichtbaar worden. Daarom horen kleine, herhaalbare migratieproeven bij de levenscyclus van het platform.
+
+Een bruikbaar besliskader begint met vijf vragen: welk probleem moet veranderen, welke zakelijke betekenis mag niet veranderen, welk bewijs hebben we, wat kost het beheer en hoe kunnen we terug? Als deze vragen niet beantwoord zijn, is een technologiekeuze te vroeg.
+
+## Veelgemaakte fouten
+
+- Een populaire technologie verwarren met een onvermijdelijke toekomstige standaard.
+- Parquet, Arrow en een open table format als hetzelfde soort laag behandelen.
+- Zero-copy of ontkoppelde opslag als universele prestatiegarantie presenteren.
+- Open source of open bestanden gelijkstellen aan volledige digitale soevereiniteit.
+- AI-toepassingen toevoegen zonder bronherkomst, rechten en evaluatie te regelen.
+- Governance beschouwen als een latere administratieve stap.
+- Portabiliteit claimen zonder een daadwerkelijke export- of herstelproef.
+
+## Best Practices
+
+::: {.callout-tip}
+- Ontwerp rond gegevensbetekenis en afnemerscontracten, niet rond productnamen.
+- Maak onderscheid tussen bestandsformaat, tabelprotocol, geheugenrepresentatie en verwerking.
+- Kies aanvullende componenten alleen wanneer zij een aantoonbaar probleem oplossen.
+- Behandel AI-data met dezelfde discipline voor kwaliteit, rechten en herleidbaarheid als tabulaire data.
+- Maak governance en beveiliging expliciet bij iedere architectuurwijziging.
+- Toets interoperabiliteit, portabiliteit en herstel met concrete proeven.
+- Formuleer toekomstscenario's als hypotheses, niet als zekere voorspellingen.
+:::
+
+## Samenvatting
+
+De toekomst van data-platformen is geen vaste technologieroute. Open formaten, beheerde tabellen, gescheiden opslag en verwerking en efficiënte gegevensuitwisseling bieden waardevolle ontwerpopties, maar geen automatische garantie op correctheid of onafhankelijkheid. AI vergroot de verscheidenheid aan gegevens en afnemers en daarmee het belang van herleidbaarheid, kwaliteitscontrole en governance. Digitale soevereiniteit wordt pas concreet wanneer gegevens, metadata, rechten en processen aantoonbaar beheersbaar en verplaatsbaar zijn.
+
+De rode draad van dit boek blijft daarom geldig wanneer de tools veranderen: begrijp de gegevens, maak afspraken expliciet, meet wat werkelijk gebeurt, valideer de zakelijke uitkomst en ontwerp herstel vanaf het begin. **Een platform is toekomstbestendig wanneer het kan veranderen zonder het vertrouwen in zijn gegevensproducten te verliezen.**
+
+## Bronnen en technische toelichting
+
+- [Apache Arrow: specificaties](https://arrow.apache.org/docs/format/index.html).
+- [Apache Iceberg: schema- en partition evolution](https://iceberg.apache.org/docs/1.10.2/evolution/).
+- [Apache Iceberg: projectoverzicht](https://iceberg.apache.org/).
+- [Delta Lake: officiële documentatie](https://docs.delta.io/).
+- [Delta Lake: opslaggaranties](https://docs.delta.io/delta-storage/).
+- [Europese Commissie: open en interoperabele digitale ecosystemen](https://commission.europa.eu/news-and-media/news/commission-boosts-open-and-interoperable-digital-ecosystems-public-administrations-2026-06-03_en).
+- [Europese Commissie: cloudsoevereiniteit en meetcriteria](https://commission.europa.eu/news-and-media/news/commission-advances-cloud-sovereignty-through-strategic-procurement-2026-04-17_en).

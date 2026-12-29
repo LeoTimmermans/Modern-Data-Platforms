@@ -1,442 +1,107 @@
 ---
-title: "Conclusie Van Deel VI"
+title: "Conclusie van Deel VI: Ontwerpen voor verandering"
+subtitle: "Van gecontroleerde modernisering naar duurzame data-architectuur"
+lang: nl
+format:
+  html:
+    toc: true
+    number-sections: false
 ---
 
-In de voorgaande delen van dit boek hebben we een moderne data-stack opgebouwd.
+# Van bouwen naar veranderen
 
-We begonnen bij de fundamentele concepten achter DataFrames, columnar storage en Lakehouse-architecturen.
+Een bestaande gegevensvoorziening vervangen is iets anders dan een nieuwe oplossing ontwerpen. Bij nieuwbouw kunnen we de uitgangspunten grotendeels zelf bepalen. Bij modernisering zijn er al gebruikers, rapportages, bedrijfsregels, afhankelijkheden en beheerafspraken. Een technisch betere implementatie kan daardoor toch een slechtere uitkomst voor de organisatie opleveren.
 
-Daarna leerden we werken met:
+Deel VI heeft die spanning centraal gesteld. We onderzochten hoe transformaties, analytische workloads, opslagformaten en pipelines kunnen veranderen zonder hun zakelijke betekenis te verliezen. Vervolgens verbonden we deze afzonderlijke keuzes aan migratiepatronen, acceptatiemomenten en een afgebakend eindproject. De centrale les is dat **modernisering geen wedstrijd tussen tools is, maar een beheerst verandertraject**.
 
-- Pandas;
-- Polars;
-- DuckDB.
+# Modernisering begint met een afweging
 
-Vervolgens bouwden we complete oplossingen voor:
+Een bestaande oplossing verdient eerst een eerlijke beoordeling. Is het probleem aantoonbaar? Is de oorzaak technisch, organisatorisch of een combinatie? En is volledige vervanging noodzakelijk om het probleem op te lossen?
 
-- [Data Engineering](03_data_engineering.qmd);
-- [Analytics](04_analytics_data_science.qmd);
-- [Machine Learning](04.11_machine_learning_pipelines.qmd);
-- [Performance Engineering](05_performance.qmd).
+Er zijn minstens drie verdedigbare uitkomsten:
 
-Aan het einde van Deel V beschikten we over een duidelijk beeld van hoe moderne data-platformen eruitzien.
+- **Behouden:** de huidige oplossing voldoet aan het contract en de veranderkosten wegen niet op tegen de verwachte baten.
+- **Gericht verbeteren:** een bottleneck, kwaliteitsprobleem of beheerlast kan worden aangepakt zonder de hele keten te vervangen.
+- **Migreren:** de bestaande architectuur belemmert aantoonbaar de afgesproken doelen en een alternatief kan onder gecontroleerde voorwaarden worden ingevoerd.
 
-Maar er bleef één belangrijke vraag over:
+Deze opties vragen om dezelfde discipline: inventariseer afhankelijkheden, maak kosten en risico's zichtbaar en formuleer vooraf wat als verbetering telt. Pandas hoeft niet plaats te maken voor Polars, een operationele database niet voor DuckDB en CSV niet in iedere situatie voor Parquet. Een data lake of lakehouse is evenmin een verplicht eindstation. De workload en het gewenste resultaat bepalen de keuze.
 
-```text
-Hoe komen organisaties
-van hun huidige situatie
-naar die moderne architectuur?
-```
+::: {.callout-important}
+## Beslisprincipe
 
-Dat was precies het doel van Deel VI.
+Een migratie is pas gerechtvaardigd wanneer het beoogde voordeel voldoende concreet is om te toetsen, en wanneer de risico's van verandering expliciet zijn afgewogen tegen die van behoud.
+:::
 
----
+# Het migratiecontract als rode draad
 
-## Van Bouwen Naar Veranderen
+De herziene migratiehoofdstukken gebruiken een **migratiecontract**: een vooraf vastgelegde verzameling afspraken over wat de nieuwe gegevensvoorziening moet behouden en welke verbetering zij moet aantonen. Het contract vormt de verbinding tussen technische uitvoering en zakelijke acceptatie.
 
-In de eerdere delen lag de nadruk vooral op:
+| Contractdimensie | Centrale toetsvraag |
+|---|---|
+| Zakelijke betekenis | Blijven definities, filters, sleutels en aggregaties correct? |
+| Gegevenskwaliteit | Zijn nullwaarden, duplicaten en ongeldige records volgens afspraak behandeld? |
+| Functionele gelijkwaardigheid | Komen de afgesproken resultaten overeen met de referentie? |
+| Operationele continuïteit | Blijven beschikbaarheid, monitoring en toegangsrechten passend? |
+| Heruitvoering en herstel | Kan een batch veilig opnieuw draaien en kan een afgekeurde publicatie worden teruggedraaid? |
+| Performance en kosten | Zijn relevante verschillen eerlijk en reproduceerbaar gemeten? |
+| Governance en eigenaarschap | Is duidelijk wie beslist, beheert en afwijkingen oplost? |
+| Portabiliteit | Welke gegevens, definities en processen kunnen onafhankelijk worden overgedragen? |
 
-```text
-Nieuwe oplossingen bouwen
-```
+Het contract is geen administratieve bijlage. Het bepaalt welke tests worden uitgevoerd, wie de resultaten beoordeelt en wanneer een nieuwe oplossing mag worden geactiveerd. Een geslaagde code-uitvoering is daarbij niet hetzelfde als een geaccepteerde migratie. Een afwijzing bij een kwaliteits- of acceptatiecontrole is geen mislukking van de werkwijze, maar een teken dat de controle haar functie vervult.
 
-In dit deel lag de nadruk op:
+# Wat de retailpilot heeft aangetoond
 
-```text
-Bestaande oplossingen verbeteren
-```
+In het end-to-endproject van hoofdstuk 06.06 stond één gegevensproduct centraal: maandelijkse omzet per land. De oefening bracht bronbehoud, conversie naar Parquet, analytische verwerking met DuckDB, controles op zakelijke resultaten en een publicatie- en herstelstrategie samen.
 
-Dit verschil lijkt klein.
+De belangrijkste waarde van deze pilot ligt in de **controleerbare aanpak**, niet in een vooraf veronderstelde snelheids- of kostenwinst. De opzet maakt zichtbaar welke voorwaarden nodig zijn om een nieuwe verwerking naast een bestaande referentie te beoordelen: dezelfde bronversie, dezelfde zakelijke definities en expliciete regels voor acceptatie.
 
-In de praktijk is het enorm.
+Tegelijk is de reikwijdte begrensd. Een afgebakende oefening kan niet zonder aanvullende tests aantonen dat een volledige productieomgeving voldoet aan eisen rond belasting, beveiliging, gelijktijdige verwerking, uitwijk, toegangsbeheer of operationele ondersteuning. Ook een in code beschreven test geldt pas als uitgevoerd bewijs wanneer de uitvoering daadwerkelijk is gecontroleerd.
 
-Een Greenfield-project begint vanaf nul.
+Voor een productieomschakeling blijven daarom aanvullende besluiten nodig: acceptatie door de afnemers, vastgelegde operationele verantwoordelijkheden, metingen onder representatieve omstandigheden en een geteste herstelprocedure. **De pilot illustreert hoe bewijs wordt opgebouwd; zij vervangt geen productieacceptatie.**
 
-Een migratieproject begint met:
+# Open standaarden en digitale soevereiniteit
 
-- bestaande systemen;
-- bestaande gebruikers;
-- bestaande processen;
-- bestaande afhankelijkheden.
+Open bestandsformaten en uitwisselbare interfaces kunnen helpen om gegevens buiten één toepassing bruikbaar te houden. Maar leesbare bestanden zijn nog geen volledig verplaatsbaar platform. Metadata, toegangsregels, catalogi, orchestration, verwerkingslogica en operationele kennis kunnen alsnog aan een specifieke omgeving verbonden zijn.
 
-Dat maakt modernisering vaak complexer dan nieuwbouw.
+Daarom beoordelen we digitale soevereiniteit vanuit drie samenhangende vragen:
 
----
+1. **Controle:** wie kan bepalen waar gegevens worden opgeslagen en verwerkt, en wie heeft toegang?
+2. **Verplaatsbaarheid:** kunnen gegevens én de noodzakelijke definities en processen naar een alternatief worden overgebracht?
+3. **Continuïteit:** kan de organisatie haar dienstverlening voortzetten als een omgeving, contract of leverancier verandert?
 
-## Wat Heb Je Geleerd?
+Een architectuur hoeft niet volledig leveranciersneutraal te zijn om verantwoord te zijn. Wel moet duidelijk zijn welke afhankelijkheden bewust zijn gekozen, wat een overstap zou kosten en welke onderdelen aantoonbaar overdraagbaar zijn. Portabiliteit is daarmee geen etiket, maar een eigenschap die per architectuurlaag moet worden onderzocht.
 
-Na afronding van Deel VI begrijp je hoe moderne migratietrajecten worden uitgevoerd.
+# De belangrijkste inzichten uit het boek
 
----
+Deel VI sluit een leerlijn af die steeds dezelfde kernvraag vanuit een ander perspectief onderzocht: **hoe maken we gegevens bruikbaar zonder hun betekenis en betrouwbaarheid uit het oog te verliezen?**
 
-### Pandas Naar Polars
+| Deel | Bijdrage aan die vraag |
+|---|---|
+| I. Fundamenten | Begrijpen hoe gegevens worden gerepresenteerd, opgeslagen en uitgevoerd. |
+| II. Data Processing | Transformaties formuleren met expliciete sleutels, grain, datatypes en nullregels. |
+| III. Data Engineering | Van losse bewerkingen naar beheerbare en controleerbare gegevensproducten. |
+| IV. Analytics & Data Science | Gegevens omzetten in onderbouwde analyses en modellen, met aandacht voor interpretatie en beperkingen. |
+| V. Performance | Correcte oplossingen doelmatig maken op basis van reproduceerbare metingen. |
+| VI. Modernisering & Migratie | Bestaande oplossingen verantwoord behouden, verbeteren of vervangen. |
 
-Je hebt geleerd:
+De afzonderlijke technologieën zijn belangrijk omdat ze verschillende manieren bieden om deze doelen te bereiken. Maar de principes achter de keuzes blijven belangrijker dan de syntax van één bibliotheek of de inrichting van één platform. Wie de zakelijke betekenis van gegevens, het uitvoeringsmodel, de kwaliteitscontroles en de operationele randvoorwaarden begrijpt, kan nieuwe technologieën ook kritisch beoordelen.
 
-- wanneer migratie zinvol is;
-- wanneer migratie niet nodig is;
-- hoe Lazy Execution verschilt van Eager Execution;
-- hoe bestaande Python-projecten gefaseerd kunnen worden gemoderniseerd.
+# Ontwerpen voor verandering
 
----
+De toekomst van een dataplatform wordt niet veiliggesteld door vandaag de nieuwste stack te kiezen. Zij wordt voorbereid door veranderingen mogelijk te maken zonder dat de organisatie telkens opnieuw hoeft te ontdekken wat haar gegevens betekenen, wie verantwoordelijk is of hoe een resultaat gecontroleerd kan worden.
 
-### SQL Databases Naar DuckDB
+Dat vraagt om een beperkt aantal blijvende gewoonten: leg contracten vast, meet voordat je optimaliseert, maak afhankelijkheden zichtbaar, test herstel, documenteer beslissingen en bewaak de keuzevrijheid waar die zakelijk relevant is. Modernisering wordt daarmee een herhaalbaar vermogen van de organisatie in plaats van een eenmalig vervangingsproject.
 
-Je begrijpt nu dat DuckDB meestal geen vervanging is voor operationele databases.
+::: {.callout-tip title="Best Practices voor duurzame modernisering"}
+- Begin bij de zakelijke vraag en de bestaande afhankelijkheden, niet bij een productkeuze.
+- Beschrijf vóór de verandering het contract en de referentieresultaten.
+- Kies de kleinste verandering die het aantoonbare probleem oplost.
+- Maak kwaliteitscontroles, acceptatie en rollback onderdeel van het ontwerp.
+- Onderbouw performance- en kostenclaims met reproduceerbare metingen.
+- Beoordeel portabiliteit over gegevens, metadata, processen en beheer heen.
+- Leg eigenaarschap en het uiteindelijke migratiebesluit expliciet vast.
+:::
 
-In plaats daarvan heb je geleerd hoe:
+De afsluitende gedachte van dit boek is daarom eenvoudig: **een modern dataplatform wordt niet bepaald door de technologie die het gebruikt, maar door de betrouwbaarheid van zijn gegevens, de kwaliteit van zijn ontwerpkeuzes en het vermogen om gecontroleerd te veranderen.**
 
-```text
-OLTP
-
-en
-
-OLAP
-```
-
-van elkaar kunnen worden gescheiden.
-
----
-
-### CSV Naar Parquet
-
-Je hebt gezien waarom deze migratie vaak de grootste directe winst oplevert.
-
-Door de overstap naar Parquet ontstaan voordelen op het gebied van:
-
-- prestaties;
-- opslag;
-- schaalbaarheid;
-- interoperabiliteit.
-
----
-
-### Modernisering Van Pipelines
-
-Je hebt geleerd hoe traditionele ETL-processen kunnen evolueren naar:
-
-```{mermaid}
-flowchart TD
-    A["ELT"] --> B[("Data Lakes")]
-    B[("Data Lakes")] --> C[("Lakehouses")]
-    C[("Lakehouses")] --> D["Medallion Architecturen"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C storage
-
-```
-
-waardoor oplossingen eenvoudiger schaalbaar en beter beheersbaar worden.
-
----
-
-### Migration Patterns
-
-Een van de belangrijkste lessen van dit deel.
-
-Je hebt geleerd waarom succesvolle migraties meestal:
-
-- klein beginnen;
-- stapsgewijs verlopen;
-- continu worden gevalideerd;
-- gebaseerd zijn op benchmarks.
-
----
-
-### End-to-End Migraties
-
-Tot slot hebben we alle concepten samengebracht in een volledig moderniseringstraject.
-
-Van:
-
-```text
-CSV
-
-Pandas
-
-SQL Server
-
-Excel
-```
-
-naar:
-
-```text
-Parquet
-
-DuckDB
-
-Polars
-
-Lakehouse Architecturen
-```
-
----
-
-## De Belangrijkste Les
-
-Misschien is de belangrijkste les uit Deel VI:
-
-```text
-Succesvolle migraties
-zijn geen technologieprojecten.
-```
-
-Ze zijn:
-
-```text
-Verandertrajecten.
-```
-
-Technologie speelt een belangrijke rol.
-
-Maar succesvolle migraties worden uiteindelijk bepaald door:
-
-- planning;
-- governance;
-- kennisdeling;
-- validatie;
-- organisatievermogen.
-
----
-
-## Open Standaarden Als Fundament
-
-Een tweede belangrijke rode draad in dit deel was het belang van:
-
-```text
-Open Standaarden
-```
-
-We hebben gezien hoe technologieën zoals:
-
-- Parquet;
-- Apache Arrow;
-- SQL;
-- DuckDB;
-- Polars;
-
-organisaties helpen om architecturen te bouwen die minder afhankelijk zijn van specifieke leveranciers.
-
-Hierdoor ontstaat meer:
-
-- flexibiliteit;
-- portabiliteit;
-- toekomstbestendigheid.
-
----
-
-## Europese Digitale Soevereiniteit
-
-Steeds meer Europese organisaties beschouwen data als een strategisch bedrijfsmiddel.
-
-Daardoor verschuift de discussie van:
-
-```text
-Welke tool gebruiken we?
-```
-
-naar:
-
-```text
-Hoe behouden we controle
-over onze data?
-```
-
----
-
-Belangrijke vragen worden:
-
-```text
-Kunnen we later migreren?
-```
-
----
-
-```text
-Blijft onze data bruikbaar
-in andere systemen?
-```
-
----
-
-```text
-Zijn onze architecturen
-vendor-neutraal genoeg?
-```
-
----
-
-Het antwoord ligt vaak niet in één specifieke technologie.
-
-Het ligt in architectuurkeuzes die gebaseerd zijn op:
-
-- open formaten;
-- open standaarden;
-- interoperabiliteit;
-- verplaatsbaarheid van data.
-
----
-
-## Van Vendor-Centric Naar Data-Centric
-
-Historisch werden data-platformen vaak gebouwd rondom één leverancier.
-
-Steeds vaker zien we een verschuiving naar:
-
-```text
-Data-Centric Architecturen
-```
-
-waarbij:
-
-```{mermaid}
-flowchart TD
-    A["Data"] --> B["Open Opslag"]
-    B["Open Opslag"] --> C["Open Formaten"]
-    C["Open Formaten"] --> D["Open Ecosystemen"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-
-```
-
-centraal staan.
-
-Deze ontwikkeling zal de komende jaren waarschijnlijk verder versnellen.
-
----
-
-## Wat Neem Je Mee Uit Dit Boek?
-
-Wanneer we terugkijken op het volledige traject hebben we een reis gemaakt van:
-
-```text
-Fundamenten
-```
-
-naar:
-
-```text
-Data Processing
-```
-
-naar:
-
-```text
-Data Engineering
-```
-
-naar:
-
-```text
-Analytics
-```
-
-naar:
-
-```text
-Machine Learning
-```
-
-naar:
-
-```text
-Performance Engineering
-```
-
-en uiteindelijk:
-
-```text
-Modernisering
-```
-
----
-
-Je beschikt nu over kennis van:
-
-- DataFrames;
-- Apache Arrow;
-- Parquet;
-- Pandas;
-- Polars;
-- DuckDB;
-- Data Lakes;
-- Lakehouses;
-- Analytics;
-- Feature Engineering;
-- Machine Learning;
-- Performance Engineering;
-- Migratiestrategieën.
-
----
-
-## De Toekomst
-
-Technologie zal blijven veranderen.
-
-Nieuwe tools zullen verschijnen.
-
-Nieuwe platformen zullen ontstaan.
-
-Nieuwe leveranciers zullen de markt betreden.
-
-Maar de principes die in dit boek zijn behandeld blijven relevant:
-
-```text
-Open standaarden
-
-Columnar opslag
-
-Schaalbaarheid
-
-Data kwaliteit
-
-Interoperabiliteit
-
-Portabiliteit
-
-Architectuurdenken
-```
-
-Deze concepten vormen de basis van vrijwel ieder modern data-platform.
-
----
-
-## Afsluiting
-
-Dit boek begon met een eenvoudige vraag:
-
-```text
-Hoe werkt moderne data-verwerking?
-```
-
-Gaandeweg bleek dat die vraag veel verder reikt dan alleen technologie.
-
-Het gaat uiteindelijk over het ontwerpen van systemen die:
-
-- begrijpelijk zijn;
-- schaalbaar zijn;
-- betrouwbaar zijn;
-- toekomstbestendig zijn.
-
-Moderne data-platformen draaien niet om één tool.
-
-Niet om één cloud.
-
-Niet om één leverancier.
-
-Ze draaien om het creëren van duurzame architecturen waarin data waardevol, toegankelijk en beheersbaar blijft.
-
-Met die kennis beschik je over een stevig fundament om mee te bouwen aan de volgende generatie data-, analytics- en AI-platformen.
-
-```text
-Van data
-
-naar informatie
-
-naar inzicht
-
-naar innovatie.
-```
+Met die blik verschuift de aandacht van het najagen van een eindarchitectuur naar het duurzaam beheren van keuzes. De bijlagen bieden vervolgens naslag en beslisondersteuning om deze principes in nieuwe situaties toe te passen.

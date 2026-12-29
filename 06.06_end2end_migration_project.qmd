@@ -1,948 +1,377 @@
 ---
 title: "End-to-End Migration Project"
-subtitle: "Een volledig traject van een traditioneel data-landschap naar een moderne, open data-architectuur"
+subtitle: "Een retailgegevensproduct gecontroleerd migreren van bron tot publicatie"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Van afzonderlijke migraties naar één project
 
-In de voorgaande hoofdstukken hebben we afzonderlijke migratiestappen besproken:
+Een Europese retailer wil de maandelijkse omzet per land voortaan uit een gecontroleerde analytische gegevensvoorziening leveren. De bestaande CSV-export en rapportage functioneren, maar bronversies, foutafhandeling en terugval zijn onvoldoende expliciet. Een nieuwe opslagvorm of query-engine is pas waardevol wanneer dezelfde zakelijke uitkomst beschikbaar blijft en de omschakeling beheersbaar is.
 
-- Pandas naar Polars;
-- SQL-databases naar DuckDB-workloads;
-- CSV naar Parquet;
-- traditionele ETL naar moderne Lakehouse-pipelines.
+De voorgaande hoofdstukken van dit deel behandelden transformaties, analytische verwerking, opslag, pipelinebetrouwbaarheid en migratiestrategie afzonderlijk. Hier verbinden we die beslissingen in één uitvoerbaar project. We demonstreren geen migratie van een compleet bedrijf met honderden pipelines: dat zou niet eerlijk reproduceerbaar zijn binnen één hoofdstuk.
 
-In de praktijk vinden deze migraties zelden afzonderlijk plaats.
+## De organisatie en het projectbereik
 
-Meestal maken ze deel uit van een groter traject:
+De fictieve retailer heeft meerdere bron- en rapportagesystemen. We kiezen één afgebakend gegevensproduct als pilot: **aantal afgeronde orders en omzet per maand en land**. De oude route leest CSV en berekent de rapportage met Python. De kandidaatroute bewaart de bron, converteert gecontroleerd naar Parquet en gebruikt DuckDB voor SQL-aggregatie. Een afzonderlijke PyArrow-reader controleert de opslag. Polars is hier geen verplichte tussenstap: een extra engine zou zonder aanvullende transformatie vooral complexiteit toevoegen.
 
-```text
-Modernisering van een data-platform
-```
+## Het projectcontract
 
-In dit hoofdstuk brengen we alle concepten uit Deel VI samen in één volledig migratieproject.
+| Dimensie | Acceptatiecriterium |
+|---|---|
+| Bron | De bronbatch is identificeerbaar en blijft ongewijzigd beschikbaar. |
+| Grain | Eén bronrij per `order_id`; resultaat één rij per `(maand, land)`. |
+| Sleutel | Order-ID blijft tekst, inclusief voorloopnullen. |
+| Status | Alleen `afgerond` telt mee; `geannuleerd` niet. |
+| Null | Een ontbrekend bedrag blijft onbekend en telt niet als nul mee. |
+| Bedrag | Gehele euro's in de oefening; in productie een afgesproken decimalen- en valutacontract. |
+| Correctheid | Alle groepssleutels, aantallen en omzetbedragen komen exact overeen. |
+| Kwaliteit | Een ongeldig schema of dubbele sleutel blokkeert de kandidaat. |
+| Heruitvoering | Dezelfde bronversie levert dezelfde publicatie op. |
+| Herstel | Een afgekeurde kandidaat verandert de vorige geldige publicatie niet. |
+| Portabiliteit | De Parquet-data zijn ook met een onafhankelijke reader te lezen. |
+| Performance | Alleen werkelijk gemeten lokale waarden worden gerapporteerd, zonder extrapolatie. |
 
-Het doel is niet alleen om nieuwe technologie te introduceren.
+Het contract is de grens tussen een technische proef en een geaccepteerde migratie. Productieacceptatie vraagt aanvullend goedkeuring van afnemers, beveiliging, SLA's en beheer.
 
-Het doel is om een bestaande omgeving:
+## De geïntegreerde architectuur
 
-```text
-Eenvoudiger
-
-Sneller
-
-Goedkoper
-
-Toekomstbestendiger
-```
-
-te maken.
-
----
-
-## De Organisatie
-
-### Situatie
-
-Een middelgrote Europese retailorganisatie heeft de afgelopen tien jaar een omvangrijk analytics-landschap opgebouwd.
-
----
-
-### Bronnen
-
-De organisatie gebruikt:
-
-- ERP-systeem;
-- CRM-systeem;
-- webshop;
-- marketingplatform;
-- Excel-bestanden.
-
----
-
-### Jaarlijkse Groei
-
-```text
-Data groeit met 40%
-per jaar
-```
-
----
-
-### Huidige Omvang
-
-```text
-25 TB historische data
-```
-
----
-
-## De Bestaande Architectuur
-
-### Overzicht
+@fig-retail-migratie-architectuur toont de volledige gegevensroute. De bron wordt niet vervangen door de kandidaat. Validatie vindt zowel vóór conversie als vóór publicatie plaats. De oude publicatie blijft beschikbaar als de nieuwe kandidaat wordt afgekeurd.
 
 ```{mermaid}
-flowchart TD
-    A["SQL Server"] --> B[("CSV Exports")]
-    B[("CSV Exports")] --> C["SSIS"]
-    C["SSIS"] --> D[("Data Warehouse")]
-    D[("Data Warehouse")] --> E["Excel"]
-    E["Excel"] --> F[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class F io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,D storage
-
+%%| echo: false
+%%| label: fig-retail-migratie-architectuur
+%%| fig-cap: "End-to-end retailmigratie met bronbehoud, Parquet-kandidaat, onafhankelijke validatie en gecontroleerde publicatie."
+flowchart TB
+    A[/CSV-bronbatch/] --> B[(Bronbehoud en manifest)]
+    B --> C{Schema en sleutels geldig?}
+    C -->|Ja| D[Getypeerde conversie]
+    D --> E[(Parquet-kandidaat)]
+    E --> F[DuckDB-aggregatie]
+    E --> G[Onafhankelijke Parquet-controle]
+    F --> H{Zakelijk contract akkoord?}
+    G --> H
+    H -->|Ja| I[/Geldige omzetpublicatie/]
+    C -->|Nee| J[Afkeuren en registreren]
+    H -->|Nee| J
+    J --> K[(Vorige publicatie behouden)]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,I io
+    class B,E,K storage
+    class D,F,G process
+    class C,H quality
+    class J warning
 ```
 
----
+Dit diagram is een logisch ontwerp. De oefening gebruikt een lokale in-memory publicatiestatus; een productieomgeving heeft een duurzame, veilige commit of versiepointer nodig.
 
-## Problemen
+## Fase 1: reproduceerbare bron en baseline
 
-### Performance
+::: {.callout-note}
+### Fictieve oefendata
 
-Dagelijkse ETL:
+We gebruiken zes handmatig gekozen, volledig fictieve orders uit twee maanden en twee landen, in lijn met de eerdere migratiehoofdstukken. Eén order is geannuleerd en één afgeronde order heeft een ontbrekend bedrag. De order-ID's bevatten voorloopnullen. De bedragen zijn gehele euro's, niet bedoeld als volledige financiële productieimplementatie. Er is geen toeval of seed. De zes records dienen om randgevallen en gelijkwaardigheid te controleren; zij simuleren geen terabyteschaal, kosten of productieruntime.
+:::
 
-```text
-6 uur runtime
+De code gebruikt de Python-standaardbibliotheek, `pyarrow` en `duckdb`. Alle bestanden komen in een tijdelijke map terecht en worden na de oefening verwijderd. Herhaald renderen overschrijft daardoor geen bestaande projectbestanden.
+
+```{python}
+import csv
+from collections import defaultdict
+from copy import deepcopy
+from datetime import date
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter
+import statistics
+import pyarrow as pa
+import pyarrow.parquet as pq
+import duckdb
+
+# Handgekozen randgevallen: annulering, nullbedrag en voorloopnullen.
+bronregels = [
+    ("000001", "2026-01-04", "NL", "afgerond", "120"),
+    ("000002", "2026-01-12", "NL", "afgerond", "80"),
+    ("000003", "2026-01-18", "BE", "afgerond", "70"),
+    ("000004", "2026-02-02", "NL", "geannuleerd", "900"),
+    ("000005", "2026-02-09", "BE", "afgerond", "50"),
+    ("000006", "2026-02-11", "NL", "afgerond", ""),
+]
+kolommen = ["order_id", "datum", "land", "status", "bedrag"]
+project_tmp = TemporaryDirectory(prefix="retail_migratie_")
+project = Path(project_tmp.name)
+bronpad = project / "orders_bron.csv"
+parquetpad = project / "orders_kandidaat.parquet"
+
+with bronpad.open("w", encoding="utf-8", newline="") as bestand:
+    schrijver = csv.writer(bestand)
+    schrijver.writerow(kolommen)
+    schrijver.writerows(bronregels)
+bronhash = sha256(bronpad.read_bytes()).hexdigest()
+print("Bronrecords:", len(bronregels), "| SHA-256-prefix:", bronhash[:12])
 ```
 
----
+De referentie leest de daadwerkelijke CSV en interpreteert bedragen volgens het broncontract. De uitvoer wordt op de zakelijke groepssleutel gesorteerd, zodat we niet afhankelijk zijn van toevallige rijvolgorde.
 
-### Storage
+```{python}
+def lees_bron(pad):
+    with pad.open(encoding="utf-8", newline="") as bestand:
+        lezer = csv.DictReader(bestand)
+        if lezer.fieldnames != kolommen:
+            raise ValueError("Onverwacht CSV-schema")
+        return list(lezer)
 
-```text
-25 TB opslag
+def controleer_records(rijen):
+    sleutels = set()
+    for rij in rijen:
+        if set(rij) != set(kolommen):
+            raise ValueError("Onverwachte kolommen")
+        sleutel = rij["order_id"]
+        if not sleutel or sleutel in sleutels:
+            raise ValueError("Ontbrekende of dubbele order-ID")
+        sleutels.add(sleutel)
+        date.fromisoformat(rij["datum"])
+        if not rij["land"] or rij["status"] not in {"afgerond", "geannuleerd"}:
+            raise ValueError("Ongeldig land of status")
+        if rij["bedrag"] != "" and not rij["bedrag"].isdigit():
+            raise ValueError("Ongeldig bedrag")
+
+def referentie_omzet(rijen):
+    totalen = defaultdict(lambda: [0, 0])
+    for rij in rijen:
+        if rij["status"] == "afgerond" and rij["bedrag"] != "":
+            sleutel = (rij["datum"][:7], rij["land"])
+            totalen[sleutel][0] += 1
+            totalen[sleutel][1] += int(rij["bedrag"])
+    return [(maand, land, *totalen[(maand, land)]) for maand, land in sorted(totalen)]
+
+bron = lees_bron(bronpad)
+controleer_records(bron)
+referentie = referentie_omzet(bron)
+assert len(bron) == 6 and len(referentie) == 3
+assert sum(r[2] for r in referentie) == 4
+assert sum(r[3] for r in referentie) == 320
+print("Referentie:", referentie)
 ```
 
----
+## Fase 2: opslagmodernisering
 
-### Onderhoud
+We schrijven een expliciet Arrow-schema naar Parquet. De datum krijgt een datumtype, `order_id` blijft tekst en een leeg bedrag wordt een null. Snappy is een bewuste voorbeeldkeuze, geen aangetoonde optimale codec.
 
-Meer dan:
+```{python}
+doelschema = pa.schema([
+    pa.field("order_id", pa.string(), nullable=False),
+    pa.field("datum", pa.date32(), nullable=False),
+    pa.field("land", pa.string(), nullable=False),
+    pa.field("status", pa.string(), nullable=False),
+    pa.field("bedrag", pa.int64(), nullable=True),
+])
 
-```text
-300 ETL Jobs
+def maak_tabel(rijen):
+    controleer_records(rijen)
+    records = [
+        {"order_id": r["order_id"], "datum": date.fromisoformat(r["datum"]),
+         "land": r["land"], "status": r["status"],
+         "bedrag": None if r["bedrag"] == "" else int(r["bedrag"])}
+        for r in rijen
+    ]
+    return pa.Table.from_pylist(records, schema=doelschema)
+
+tabel = maak_tabel(bron)
+pq.write_table(tabel, parquetpad, compression="snappy")
+teruggelezen = pq.read_table(parquetpad)
+assert teruggelezen.schema.equals(doelschema, check_metadata=False)
+assert teruggelezen.to_pylist() == tabel.to_pylist()
+assert sha256(bronpad.read_bytes()).hexdigest() == bronhash
+print("Parquet gecontroleerd:", teruggelezen.num_rows, "records")
 ```
 
----
+Dit bewijst dat de oefenrecords inclusief nullwaarden en sleutels behouden zijn. De bron blijft intact. Een echte migratie vereist bovendien schema-evolutie, valuta-afspraken, meerdere batches en tests met de gekozen downstream-readers.
 
-### Governance
+## Fase 3: analytische verwerking
 
-Documentatie ontbreekt grotendeels.
+DuckDB leest het Parquet-bestand rechtstreeks. De query voert dezelfde status- en nullfilter uit als de referentie en aggregeert naar maand en land. De SQL-uitvoer wordt expliciet gesorteerd.
 
----
+```{python}
+con = duckdb.connect(database=":memory:")
+query = """
+SELECT strftime(datum, '%Y-%m') AS maand,
+       land,
+       COUNT(*)::BIGINT AS orders,
+       SUM(bedrag)::BIGINT AS omzet
+FROM read_parquet(?)
+WHERE status = 'afgerond' AND bedrag IS NOT NULL
+GROUP BY maand, land
+ORDER BY maand, land
+"""
 
-### Afhankelijkheden
+def kandidaat_omzet(pad):
+    return [tuple(r) for r in con.execute(query, [str(pad)]).fetchall()]
 
-Slechts enkele medewerkers begrijpen het volledige landschap.
-
----
-
-## Stap 1 - Inventarisatie
-
-### Eerste Activiteit
-
-Niet migreren.
-
----
-
-Wel:
-
-```text
-Inventariseren
+kandidaat = kandidaat_omzet(parquetpad)
+assert kandidaat == referentie
+print("DuckDB-kandidaat:", kandidaat)
 ```
 
----
+Een andere SQL-engine of een Polars-transformatie kan dezelfde verantwoordelijkheid vervullen. De keuze is afhankelijk van de workload, de beschikbare kennis en de beheeromgeving. Een extra tool is geen kwaliteitsverbetering op zichzelf.
 
-## Wat Inventariseren We?
+## Fase 4: kwaliteitscontrole en functionele acceptatie
 
-### Databronnen
+Een gelijk totaalbedrag is onvoldoende: fouten in land- of maandtoewijzing kunnen elkaar opheffen. Daarom vergelijken we de volledige gesorteerde uitvoer en toetsen we de onafhankelijke Parquet-reader. We leggen daarnaast de uitgesloten records expliciet vast.
 
-- ERP
-- CRM
-- Marketing
-- E-commerce
-
----
-
-### Datasets
-
-```text
-650 datasets
+```{python}
+uitgesloten = [
+    {"order_id": r["order_id"], "reden": "geannuleerd" if r["status"] != "afgerond" else "bedrag ontbreekt"}
+    for r in bron if r["status"] != "afgerond" or r["bedrag"] == ""
+]
+assert len(uitgesloten) == 2
+assert kandidaat == referentie
+assert teruggelezen.column("order_id").to_pylist()[0] == "000001"
+assert teruggelezen.column("bedrag").to_pylist()[-1] is None
+print("Acceptatie geslaagd; uitgesloten records:", uitgesloten)
 ```
 
----
+De twee uitgesloten records zijn niet hetzelfde soort fout: een annulering is een geldige zakelijke status; een ontbrekend bedrag is een kwaliteitsuitzondering. Een productiecontract moet vastleggen of die uitzondering in quarantaine mag blijven of de gehele batch blokkeert.
 
-### Rapportages
+## Fase 5: gecontroleerde publicatie
 
-```text
-120 dashboards
+We bewaren de gepubliceerde uitvoer in een kleine in-memory versieregistratie. De kandidaat wordt pas vervangen nadat alle controles zijn geslaagd. Deze demonstratie claimt geen transactionele veiligheid bij gelijktijdige schrijvers of een procescrash.
+
+```{python}
+publicaties = {}
+uitvoeringslog = []
+bronversie = "retail-demo-v1"
+
+def publiceer_als_geldig(versie, rijen, verwacht):
+    try:
+        nieuwe_tabel = maak_tabel(rijen)
+        # Voor de oefening gebruiken we een tijdelijke kandidaatlocatie.
+        proefpad = project / "controle_kandidaat.parquet"
+        pq.write_table(nieuwe_tabel, proefpad, compression="snappy")
+        uitkomst = kandidaat_omzet(proefpad)
+        if uitkomst != verwacht:
+            raise ValueError("Zakelijke afwijking")
+        publicaties[versie] = deepcopy(uitkomst)
+        status, fout = "geaccepteerd", None
+    except (ValueError, TypeError, KeyError, duckdb.Error, pa.ArrowException) as exc:
+        status, fout = "afgekeurd", str(exc)
+    uitvoeringslog.append({"bronversie": versie, "status": status, "bronrecords": len(rijen), "fout": fout})
+    return status
+
+assert publiceer_als_geldig(bronversie, bron, referentie) == "geaccepteerd"
+assert publicaties[bronversie] == referentie
+print("Publicatiestatus:", uitvoeringslog[-1]["status"])
 ```
 
----
+## Fase 6: idempotentie en rollback
 
-### ETL-processen
+Dezelfde bronversie wordt opnieuw aangeboden. Daarna testen we een foutieve kandidaat met een dubbele order-ID. In beide gevallen moet de geldige publicatie behouden blijven.
 
-```text
-300+
+```{python}
+vorige_publicatie = deepcopy(publicaties[bronversie])
+assert publiceer_als_geldig(bronversie, bron, referentie) == "geaccepteerd"
+assert publicaties[bronversie] == vorige_publicatie
+
+foutieve_bron = deepcopy(bron)
+foutieve_bron.append(deepcopy(bron[0]))
+assert publiceer_als_geldig(bronversie, foutieve_bron, referentie) == "afgekeurd"
+assert publicaties[bronversie] == vorige_publicatie
+print("Heruitvoering stabiel; afkeuring laat de publicatie intact.")
 ```
 
----
+Dit is een inhoudelijke rollbacktest, geen volledig productieherstel. In een echte omgeving moeten ook publicatiepointers, toegangsrechten, afnemersconfiguratie en herstart na gedeeltelijke fouten worden getest.
 
-## Belangrijke Ontdekking
+## Performance en kosten: wat hebben we werkelijk gemeten?
 
-### Verrassing
+De kleine dataset is ongeschikt om claims over terabytes, cloudkosten of grootschalige versnelling te doen. We kunnen wel lokale verwerkingstijden inspecteren. De meting hieronder omvat alleen de referentieaggregatie in Python en de DuckDB-query op het reeds bestaande Parquet-bestand. Conversie, netwerk, opstartkosten en dashboardrefresh vallen buiten deze meting.
 
-Ongeveer:
-
-```text
-35%
+```{python}
+# Korte, herhaalde lokale inspectie; geen representatieve productiebenchmark.
+metingen = {"Python op ingelezen CSV-records": [], "DuckDB op Parquet": []}
+for _ in range(3):
+    referentie_omzet(bron)
+    kandidaat_omzet(parquetpad)
+for ronde in range(7):
+    volgorde = list(metingen) if ronde % 2 == 0 else list(reversed(metingen))
+    for naam in volgorde:
+        start = perf_counter()
+        uitkomst = referentie_omzet(bron) if naam.startswith("Python") else kandidaat_omzet(parquetpad)
+        duur_ms = (perf_counter() - start) * 1000
+        assert uitkomst == referentie
+        metingen[naam].append(duur_ms)
+for naam, tijden in metingen.items():
+    print(f"{naam}: mediaan {statistics.median(tijden):.3f} ms ({len(tijden)} runs)")
+print("CSV-bytes:", bronpad.stat().st_size, "| Parquet-bytes:", parquetpad.stat().st_size)
 ```
 
-van de pipelines blijkt niet meer actief gebruikt te worden.
-
----
-
-## Eerste Besparing
-
-Verwijderen van overbodige workloads.
-
----
-
-Nog vóór de migratie begint.
-
----
-
-## Stap 2 - Baseline Vastleggen
-
-### Metingen
-
-| Onderdeel | Huidige Situatie |
-|------------|------------|
-| ETL Runtime | 6 uur |
-| Dashboard Refresh | 55 minuten |
-| Storage | 25 TB |
-| Dagelijkse Kosten | Baseline |
-| Data Quality Issues | Regelmatig |
-
----
-
-### Waarom?
-
-Later kunnen we objectief vergelijken.
-
----
-
-## Stap 3 - Storage Modernisering
-
-### Oude Situatie
-
-```text
-CSV
-```
-
----
-
-### Nieuwe Situatie
-
-```text
-Parquet
-```
-
----
-
-## Pilot
-
-Eerste conversie:
-
-```text
-2 TB verkoopdata
-```
-
----
-
-## Resultaat
-
-Storage:
-
-```{mermaid}
-flowchart TD
-    A["2 TB"] --> B["620 GB"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
-```
-
----
-
-### Winst
-
-- minder opslag;
-- minder netwerkverkeer;
-- sneller lezen.
-
----
-
-## Stap 4 - Data Lake Introductie
-
-### Oude Situatie
-
-Data verspreid over:
-
-- databases;
-- fileservers;
-- exports.
-
----
-
-### Nieuwe Situatie
-
-```text
-Data Lake
-```
-
----
-
-## Structuur
-
-```{mermaid}
-flowchart TD
-    A[/"Brondata"/] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Data Lake")]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C storage
-
-```
-
----
-
-Alle data wordt centraal opgeslagen.
-
----
-
-## Stap 5 - Medallion Architectuur
-
-### Nieuwe Structuur
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
----
-
-## Bronze
-
-Ongewijzigde brondata.
-
----
-
-## Silver
-
-Gevalideerde en opgeschoonde data.
-
----
-
-## Gold
-
-Business-klare datasets.
-
----
-
-## Resultaat
-
-Duidelijke verantwoordelijkheden.
-
----
-
-## Stap 6 - Parallele Uitvoering
-
-### Strangler Fig Pattern
-
-Nieuwe omgeving draait naast de oude.
-
----
-
-#### Oude
-
-```text
-SQL + SSIS
-```
-
----
-
-#### Nieuwe
-
-```text
-Parquet + DuckDB + Polars
-```
-
----
-
-Beide leveren dezelfde rapportages.
-
----
-
-## Waarom?
-
-Validatie.
-
-Risicobeperking.
-
----
-
-## Stap 7 - DuckDB Introduceren
-
-### Analytics Workloads
-
-Worden losgekoppeld van SQL Server.
-
----
-
-#### Oude Situatie
-
-```{mermaid}
-flowchart TD
-    A[/"Dashboard"/] --> B["SQL Server"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-
-```
-
----
-
-#### Nieuwe Situatie
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Resultaat
-
-Minder belasting op operationele systemen.
-
----
-
-## Stap 8 - Polars Introduceren
-
-### Doel
-
-Moderniseren van Python-pipelines.
-
----
-
-#### Oude Situatie
-
-```python
-Pandas
-```
-
----
-
-#### Nieuwe Situatie
-
-```python
-Polars
-```
-
----
-
-## Startpunt
-
-Alleen nieuwe projecten.
-
----
-
-Daarna:
-
-Gefaseerde migratie.
-
----
-
-## Waarom Gefaseerd?
-
-Team kan ervaring opbouwen.
-
----
-
-Risico blijft beperkt.
-
----
-
-## Stap 9 - Data Quality Inbouwen
-
-### Oude Situatie
-
-Kwaliteitsproblemen worden ontdekt door gebruikers.
-
----
-
-### Nieuwe Situatie
-
-Automatische controles.
-
----
-
-#### Voorbeelden
-
-- nullwaarden;
-- duplicaten;
-- schema-validatie;
-- business rules.
-
----
-
-## Resultaat
-
-Problemen worden eerder ontdekt.
-
----
-
-## Stap 10 - Orchestration Moderniseren
-
-### Oude Situatie
-
-Losse scripts.
-
----
-
-### Nieuwe Situatie
-
-Georkestreerde pipelines.
-
----
-
-#### Workflow
-
-```{mermaid}
-flowchart TD
-    A[/"Bron"/] --> B[("Bronze")]
-    B[("Bronze")] --> C[("Silver")]
-    C[("Silver")] --> D[("Gold")]
-    D[("Gold")] --> E["Analytics"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C,D storage
-
-```
-
----
-
-## Voordeel
-
-Meer inzicht.
-
-Meer controle.
-
----
-
-## Stap 11 - Dashboard Migratie
-
-### Oude Situatie
-
-Dashboards lezen rechtstreeks uit SQL Workloads.
-
----
-
-### Nieuwe Situatie
-
-Dashboards gebruiken Gold-datasets.
-
----
-
-## Resultaat
-
-Minder complexiteit.
-
-Snellere refreshes.
-
----
-
-## Stap 12 - Machine Learning Integratie
-
-### Oude Situatie
-
-Data Scientists maken eigen kopieën.
-
----
-
-### Nieuwe Situatie
-
-```{mermaid}
-flowchart TD
-    A[("Gold Layer")] --> B("Feature Engineering")
-    B("Feature Engineering") --> C["Feature Store"]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class B actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Resultaat
-
-Meer consistentie.
-
----
-
-## Resultaat Na 12 Maanden
-
-### Vergelijking
-
-| Onderdeel | Voor | Na |
-|------------|------------|------------|
-| Storage | 25 TB | 8 TB |
-| Dashboard Refresh | 55 min | 4 min |
-| ETL Runtime | 6 uur | 28 min |
-| Pipelines | 300 | 140 |
-| Data Quality Issues | hoog | laag |
-| Handmatige Processen | veel | beperkt |
-
----
-
-## Belangrijkste Technische Wijzigingen
-
-### Opslag
-
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B[("Parquet")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-
-```
-
----
-
-### Architectuur
-
-```{mermaid}
-flowchart TD
-    A[("Warehouse")] --> B[("Lakehouse")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-
-```
-
----
-
-### Analytics
-
-```{mermaid}
-flowchart TD
-    A["SQL Server"] --> B["DuckDB"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
-```
-
----
-
-### Python
-
-```{mermaid}
-flowchart TD
-    A["Pandas"] --> B["Polars"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
-```
-
----
-
-## Financiële Impact
-
-### Opslag
-
-Sterke reductie door:
-
-- compressie;
-- consolidatie;
-- minder duplicatie.
-
----
-
-### Compute
-
-Kortere runtimes.
-
----
-
-### Onderhoud
-
-Minder pipelines.
-
----
-
-## Open Architectuur
-
-### Nieuwe Filosofie
-
-Niet:
-
-```text
-Vendor First
-```
-
----
-
-Maar:
-
-```text
-Data First
-```
-
----
-
-## Open Standaarden
-
-Nieuwe architectuur gebruikt:
-
-- Parquet;
-- Arrow;
-- SQL;
-- Open APIs.
-
----
-
-## Gevolg
-
-Workloads blijven verplaatsbaar.
-
----
-
-## Europese Digitale Soevereiniteit
-
-### Nieuwe Eis
-
-De organisatie wil toekomstige afhankelijkheden beperken.
-
----
-
-Daarom wordt gekozen voor:
-
-```text
-Open opslag
-```
-
----
-
-Niet:
-
-```text
-Platform-specifieke opslag
-```
-
----
-
-## Resultaat
-
-Data kan later worden gebruikt door:
-
-- DuckDB;
-- Polars;
-- Fabric;
-- Spark;
-- Databricks;
-- andere toekomstige oplossingen.
-
----
-
-### Data Blijft Eigendom
-
-Van de organisatie.
-
-Niet van het platform.
-
----
-
-## Eindarchitectuur
-
-### Nieuwe Situatie
-
-```{mermaid}
-flowchart TD
-    A["ERP"] --> E[("Parquet")]
-    B["CRM"] --> E[("Parquet")]
-    C["Webshop"] --> E[("Parquet")]
-    D["Marketing"] --> E[("Parquet")]
-    E[("Parquet")] --> F[("Data Lake")]
-    F[("Data Lake")] --> G[("Bronze / Silver / Gold")]
-    G[("Bronze / Silver / Gold")] --> H["DuckDB"]
-    H["DuckDB"] --> I["Polars"]
-    I["Polars"] --> J["Analytics"]
-    I["Polars"] --> K["Machine Learning"]
-    I["Polars"] --> L[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class L io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,H,I,J,K proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class E,F,G storage
-
-```
-
----
-
-## Waarom Deze Migratie Slaagde
-
-### Factor 1
-
-```text
-Inventarisatie
-```
-
----
-
-### Factor 2
-
-```text
-Gefaseerde migratie
-```
-
----
-
-### Factor 3
-
-```text
-Parallel draaien
-```
-
----
-
-### Factor 4
-
-```text
-Open standaarden
-```
-
----
-
-### Factor 5
-
-```text
-Meten en benchmarken
-```
-
----
-
-## Veelgemaakte Fouten Die Werden Vermeden
-
-### Geen Big Bang
-
----
-
-### Geen Onmiddellijke Vervanging
-
----
-
-### Geen Vendor Lock-In
-
----
-
-### Geen Ongedocumenteerde Migratie
-
----
-
-### Geen Technologie-Hype Gedreven Besluiten
-
----
+Deze uitkomsten zijn omgevingsafhankelijk. Bij zes records kan Parquet door metadata-overhead zelfs groter zijn dan CSV. Voor een migratiebesluit zijn representatieve volumes, dezelfde infrastructuur, cachebeleid, herhaalde end-to-end-metingen, geheugen- en I/O-profielen en volledige kostenregistratie nodig. De eerder beschreven fictieve besparingen van een grootschalige organisatie worden hier niet als werkelijk behaalde resultaten overgenomen.
+
+## Governance, portabiliteit en operationele acceptatie
+
+De proef controleert Parquet met PyArrow en leest hetzelfde bestand met DuckDB. Daarmee is een beperkt deel van interoperabiliteit aangetoond. Portabiliteit van een compleet platform vereist meer: metadata, catalogi, beveiliging, orkestratie, gegevenslocatie, contracten en operationele kennis moeten ook overdraagbaar zijn.
+
+Voor de retailer hoort bij activering een benoemde eigenaar, vastgelegde bron- en codeversie, kwaliteitsrapport, monitoring, afnemersacceptatie en een getest herstelplan. Microsoft Fabric, een cloudlakehouse of een bestaande database kunnen passende implementaties zijn; de keuze volgt uit de eisen en niet uit dit voorbeeld.
+
+## Eindbeoordeling van het migratieproject
+
+| Controle | Oefenuitkomst | Productiestatus |
+|---|---|---|
+| Bronbehoud en integriteit | Gecontroleerd met SHA-256 | Aanvullende versieopslag nodig |
+| Schema en sleutel | Gecontroleerd | Meer randgevallen nodig |
+| Zakelijke gelijkwaardigheid | Exact gelijk op alle groepen | Representatieve batches nodig |
+| Onafhankelijke reader | PyArrow en DuckDB gebruikt | Afnemers afzonderlijk testen |
+| Idempotentie | Inhoudelijk aangetoond | Concurrentie en crashes testen |
+| Afkeuring en herstel | Vorige in-memory versie behouden | Duurzame rollback nodig |
+| Performance | Lokale inspectie uitgevoerd | Productiebenchmark nodig |
+| Governance en beveiliging | Ontwerpafspraken beschreven | Formele acceptatie nodig |
+
+**Besluit:** de afgebakende technische pilot voldoet aan de geteste functionele criteria. Een productieomschakeling is **nog niet** geaccepteerd, omdat operationele, beveiligings- en schaaltests buiten deze oefening vallen. Dat onderscheid is essentieel: een succesvolle demonstratie is geen bewijs dat een volledige organisatie is gemigreerd.
+
+## Veelgemaakte fouten
+
+- Een nieuw platform bouwen zonder de bestaande zakelijke baseline te bewaren.
+- De bron overschrijven voordat conversie en herstel zijn geaccepteerd.
+- Alleen totale omzet vergelijken in plaats van alle groepssleutels en waarden.
+- Een nullbedrag stilzwijgend als nul interpreteren.
+- Een kandidaat publiceren voordat alle controles zijn afgerond.
+- Idempotentie verwarren met veilige gelijktijdige publicatie.
+- Lokale millisecondenmetingen extrapoleren naar terabytes en cloudkosten.
+- Open bestandsformaten gelijkstellen aan volledige leveranciers-onafhankelijkheid.
 
 ## Best Practices
 
 ::: {.callout-tip}
-
-Begin met inventariseren.
-
-:::
-
-::: {.callout-tip}
-
-Migreer stap voor stap.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Parquet als fundament.
-
-:::
-
-::: {.callout-tip}
-
-Introduceer Lakehouse-principes vroeg in het traject.
-
-:::
-
-::: {.callout-tip}
-
-Maak gebruik van DuckDB voor analytics.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Polars voor moderne data pipelines.
-
-:::
-
-::: {.callout-tip}
-
-Bouw op open standaarden.
-
-:::
-
-::: {.callout-tip}
-
-Bescherm keuzevrijheid en datasoevereiniteit.
-
+- Kies één afgebakend gegevensproduct als eerste migratiepilot.
+- Leg bronversie, grain, zakelijke regels en acceptatiecriteria vooraf vast.
+- Behoud de oorspronkelijke bron tot de migratie is geaccepteerd.
+- Valideer schema, sleutels, nullwaarden en alle zakelijke groepen.
+- Publiceer uitsluitend een volledig gecontroleerde kandidaat.
+- Test heruitvoering, foutafhandeling en herstel voordat afnemers omschakelen.
+- Meet prestaties en kosten alleen onder gedocumenteerde, representatieve omstandigheden.
+- Beoordeel portabiliteit en governance op het niveau van de volledige gegevensketen.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je alle migratieconcepten uit Deel VI samengebracht in één volledig moderniseringstraject.
+Een end-to-end migratie verbindt bronbehoud, opslagconversie, analytische verwerking, datakwaliteit, publicatie en herstel. In deze retailpilot hebben we een CSV-bron identificeerbaar bewaard, getypeerd naar Parquet geconverteerd, met DuckDB dezelfde omzet per maand en land berekend en met een tweede reader de gegevens gecontroleerd. De functionele uitkomst bleef gelijk: vier meetellende orders en een omzet van 320 in drie groepen. Een tweede uitvoering veranderde de publicatie niet; een dubbele sleutel leidde tot afkeuring zonder verlies van de vorige geldige versie. De pilot toont de kracht van expliciete contracten en acceptatie, maar is geen bewijs voor een volledige productieomschakeling of algemene prestatieverbetering.
 
-Je hebt geleerd hoe:
+## Bronnen en technische toelichting
 
-- inventarisatie wordt uitgevoerd;
-- CSV wordt vervangen door Parquet;
-- Data Lakes worden geïntroduceerd;
-- Lakehouses worden opgebouwd;
-- DuckDB analytische workloads moderniseert;
-- Polars pipelines versnelt;
-- governance wordt verbeterd;
-- open standaarden vendor lock-in verminderen;
-- datasoevereiniteit onderdeel wordt van architectuurkeuzes.
+- [Apache Arrow: Parquet lezen en schrijven](https://arrow.apache.org/docs/python/parquet/parquet.html).
+- [PyArrow: write_table](https://arrow.apache.org/docs/python/generated/pyarrow.parquet.write_table.html).
+- [PyArrow: read_table](https://arrow.apache.org/docs/python/generated/pyarrow.parquet.read_table.html).
+- [DuckDB: Parquet-overzicht](https://duckdb.org/docs/stable/data/parquet/overview).
 
-Dit project laat zien dat succesvolle migraties zelden draaien om één tool of één platform. Ze draaien om het stapsgewijs moderniseren van architectuur, processen en technologie, met behoud van controle over data en toekomstige keuzes.
-
-In het volgende hoofdstuk sluiten we niet alleen Deel VI maar ook het volledige boek af met **The Future of Data Platforms**, waarin we kijken naar open standaarden, AI-native architecturen, digitale soevereiniteit en de toekomstige ontwikkeling van de data-industrie.
+```{python}
+#| echo: false
+con.close()
+project_tmp.cleanup()
+```

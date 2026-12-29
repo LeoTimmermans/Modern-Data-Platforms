@@ -1,564 +1,138 @@
 ---
-title: "Inleiding tot Deel VI – Modernisering & Migratie"
-subtitle: "Van bestaande oplossingen naar moderne data-platformen"
+title: "Inleiding tot Deel VI: Modernisering & Migratie"
+subtitle: "Van bestaande gegevensvoorzieningen naar beheerste verandering"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom modernisering een andere uitdaging is
 
-In de voorgaande delen van dit boek hebben we stap voor stap een moderne data-stack opgebouwd.
+De retailer uit de voorgaande delen kan betrouwbare omzetrapportages produceren en heeft geleerd de prestaties van die verwerking te meten. Toch blijft een nieuwe vraag bestaan. Een deel van de gegevens komt via CSV-exports binnen, verschillende teams onderhouden eigen Python-scripts en sommige dashboards zijn afhankelijk van een complexe reeks ETL-taken. De omgeving functioneert, maar wijzigingen kosten tijd en het overzicht over afhankelijkheden is niet altijd volledig. Bovendien wil de organisatie onderzoeken hoe afhankelijk zij is van een beperkt aantal leveranciers en welke zeggenschap zij heeft over haar gegevens. Moet zij nu alles vervangen door een modern dataplatform?
 
-We begonnen met de fundamentele concepten achter moderne data-verwerking.
+**Niet noodzakelijk.** In Deel V hebben we geleerd om een bottleneck te onderzoeken voordat we optimaliseren. In dit deel passen we dezelfde discipline toe op de architectuur als geheel: eerst vaststellen welk probleem werkelijk moet worden opgelost, vervolgens bepalen welke verandering nodig is en ten slotte aantonen dat de nieuwe situatie verantwoord kan worden gebruikt.
 
-Daarna leerden we werken met:
+Deel VI gaat daarom niet over het automatisch vervangen van oude tools door nieuwe. Het gaat over **beheerste verandering in een omgeving die al bedrijfswaarde levert**. Daarbij blijven zakelijke definities, beschikbaarheid, herstelbaarheid, kosten en toekomstige keuzevrijheid belangrijker dan de aantrekkelijkheid van een nieuwe technologie.
 
-- Pandas;
-- Polars;
-- DuckDB.
+## Moderniseren is niet hetzelfde als migreren
 
-Vervolgens hebben we complete data-platformen ontworpen met:
+**Migratie** is het verplaatsen van gegevens, workloads of functionaliteit naar een andere technische omgeving. Denk aan een bestaande gegevensstroom die voortaan een ander opslagformaat gebruikt, of een analytische query die op een andere engine wordt uitgevoerd. **Modernisering** is breder: zij kan ook betekenen dat afhankelijkheden worden vereenvoudigd, kwaliteitscontroles worden toegevoegd, onderhoud beter wordt georganiseerd of een architectuur beter aansluit op veranderende eisen. Daarvoor hoeft niet altijd een platform te worden vervangen.
 
-- Parquet;
-- [Data Lakes](03.07-data-lakes.qmd);
-- [Lakehouses](03.08-lakehouse-architectures.qmd);
-- [Medallion Architectures](03.09-medallion-architecture.qmd);
-- [Data Pipelines](03.03-etl-pipelines.qmd).
+Het onderscheid voorkomt een veelgemaakte denkfout. Een systeem dat de gewenste resultaten betrouwbaar en tegen aanvaardbare kosten levert, hoeft niet te verdwijnen omdat er een nieuw alternatief beschikbaar is. Omgekeerd kan een ogenschijnlijk kleine vervanging ingrijpende gevolgen hebben als andere toepassingen afhankelijk zijn van specifieke datatypes, sortering, rechten of uitvoeringsmomenten.
 
-Daarna hebben we deze fundamenten gebruikt voor:
+## De brownfield-realiteit
 
-- [Analytics](04_analytics_data_science.qmd);
-- Data Science;
-- [Machine Learning](04.11_machine_learning_pipelines.qmd);
-- [Feature Engineering](04.05_feature_engineering.qmd).
+Een **greenfield-omgeving** wordt grotendeels vanaf een nieuw uitgangspunt ontworpen. Een **brownfield-omgeving** bevat al systemen, gegevens, processen, gebruikers en afspraken waarmee rekening moet worden gehouden. De meeste voorbeelden in dit deel vertrekken vanuit die tweede situatie.
 
-Tot slot hebben we geleerd hoe deze oplossingen kunnen worden geoptimaliseerd voor:
+Bij onze retailer zijn de webshop, het ERP-systeem en de rapportages geen losse bouwstenen. Een dagelijkse omzetrapportage kan bijvoorbeeld afhankelijk zijn van een export, een verrijking met productgegevens en een geplande aggregatie. Als één onderdeel verandert, moet worden nagegaan welke andere onderdelen dezelfde aannames gebruiken. Ook het team dat storingen oplost en de gebruiker die op een vaste rapportagetijd rekent, maken deel uit van de migratieopgave.
 
-- prestaties;
-- schaalbaarheid;
-- grote datasets.
+Daarom begint een modernisering met inventarisatie: wat wordt gebruikt, door wie, met welke afhankelijkheden en welke kwaliteitseisen? Een bestaande oplossing is niet alleen een technisch obstakel; zij bevat vaak jarenlang opgebouwde bedrijfslogica die bij een vervanging behouden moet blijven.
 
-Aan het einde van Deel V beschikken we over een compleet beeld van hoe moderne data-platformen eruitzien.
+## Wanneer veranderen en wanneer behouden?
 
-Maar voor veel organisaties ontstaat dan een belangrijke vraag:
-
-```text
-Hoe komen we daar?
-```
-
----
-
-## De Praktische Uitdaging
-
-Vrijwel geen enkele organisatie begint met een leeg blad papier.
-
-Bestaande omgevingen bevatten vaak:
-
-- Excel-oplossingen;
-- CSV-bestanden;
-- SQL Server databases;
-- traditionele ETL-processen;
-- datawarehouses;
-- Pandas-scripts;
-- handmatige rapportages.
-
-Deze systemen zijn vaak jarenlang gegroeid.
-
-Ze functioneren.
-
-Ze leveren waarde.
-
-Maar ze brengen ook uitdagingen met zich mee.
-
-Bijvoorbeeld:
-
-- hoge beheerkosten;
-- complexe afhankelijkheden;
-- schaalbaarheidsproblemen;
-- prestatieproblemen;
-- beperkte flexibiliteit.
-
----
-
-## Waarom Migreren?
-
-Nieuwe technologie is zelden een doel op zichzelf.
-
-Een migratie moet altijd een probleem oplossen.
-
-Bijvoorbeeld:
-
-```text
-Langzame verwerking
-```
-
----
-
-```text
-Hoge cloudkosten
-```
-
----
-
-```text
-Moeilijk onderhoudbare pipelines
-```
-
----
-
-```text
-Beperkte schaalbaarheid
-```
-
----
-
-```text
-Vendor lock-in
-```
-
----
-
-De vraag is daarom niet:
-
-```text
-Welke tool is het nieuwste?
-```
-
-Maar:
-
-```text
-Welke architectuur
-is het meest toekomstbestendig?
-```
-
----
-
-## Van Greenfield Naar Brownfield
-
-Veel technische documentatie gaat uit van een ideale situatie:
-
-```text
-Nieuwe organisatie
-
-Nieuwe omgeving
-
-Nieuwe architectuur
-```
-
-Dit noemen we vaak een:
-
-```text
-Greenfield omgeving
-```
-
----
-
-De realiteit ziet er meestal anders uit.
-
-Organisaties hebben:
-
-- bestaande data;
-- bestaande rapportages;
-- bestaande processen;
-- bestaande teams.
-
-Dat noemen we:
-
-```text
-Brownfield omgevingen
-```
-
----
-
-Dit deel richt zich vooral op die realiteit.
-
----
-
-## Evolutie In Plaats Van Revolutie
-
-Een van de belangrijkste lessen uit succesvolle migraties is:
-
-```text
-Niet alles hoeft tegelijk.
-```
-
-Sterker nog:
-
-Grote, allesomvattende migraties behoren tot de meest risicovolle IT-projecten die bestaan.
-
-Succesvolle organisaties moderniseren meestal stap voor stap.
-
-Bijvoorbeeld:
+Er zijn verschillende verdedigbare antwoorden op dezelfde moderniseringsvraag. Een organisatie kan een systeem **behouden** wanneer het voldoet aan de afgesproken eisen. Zij kan **optimaliseren** wanneer de architectuur bruikbaar is maar een meetbare bottleneck heeft. Zij kan **gedeeltelijk moderniseren** wanneer een afgebakend onderdeel eenvoudiger of beter beheerbaar kan worden gemaakt. Een **migratie** van een groter geheel komt in beeld wanneer de bestaande beperkingen niet met gerichte ingrepen kunnen worden opgelost **of wanneer andere randvoorwaarden een verandering noodzakelijk maken**. Die randvoorwaarden kunnen ook strategisch of juridisch zijn: een organisatie kan afhankelijkheden willen verminderen, een leveranciersrisico onaanvaardbaar vinden of aan specifieke eisen voor gegevensverwerking en zeggenschap moeten voldoen.
 
 ```{mermaid}
-flowchart TD
-    A[("CSV")] --> B[("Parquet")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-
+%%| echo: false
+%%| label: fig-moderniseringskeuze
+%%| fig-cap: "Een moderniseringsbesluit begint bij een aantoonbare behoefte en kan ook uitkomen op behoud van de bestaande oplossing."
+flowchart TB
+    A[/Bestaande gegevensvoorziening/] --> B{Voldoet zij aan de afgesproken eisen?}
+    B -->|Ja, ook strategisch en juridisch| C[Behouden en monitoren]
+    B -->|Nee| D{Is het probleem gericht op te lossen?}
+    D -->|Ja, binnen bestaande opzet| E[Optimaliseren]
+    D -->|Ja, in een afgebakend onderdeel| F[Gedeeltelijk moderniseren]
+    D -->|Nee, structurele beperking| G[Migratie onderzoeken]
+    E --> H{Toets het migratiecontract}
+    F --> H
+    G --> H
+    H -->|Akkoord| I[/Gecontroleerd besluit/]
+    H -->|Niet akkoord| J[Herzien of terugvallen]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,I io
+    class C,E,F,G process
+    class B,D,H quality
+    class J warning
 ```
 
----
+De afgesproken eisen omvatten ook strategische, contractuele en juridische randvoorwaarden. Een technisch goed functionerende oplossing kan dus toch aanleiding geven tot een migratieonderzoek. Dit schema is een **denkkader**, geen algoritme dat zelfstandig een architectuurbesluit neemt. Soms is een gecoördineerde omschakeling nodig vanwege sterke afhankelijkheden; soms kan een nieuwe verwerking langdurig naast de oude bestaan. De keuze moet steeds worden onderbouwd met de eigenschappen van de workload en de risico's voor de organisatie.
 
-Daarna:
+## Het migratiecontract: wanneer is een verandering geslaagd?
 
-```{mermaid}
-flowchart TD
-    A["Pandas"] --> B["Polars"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
+In eerdere delen gebruikten we datacontracten om afspraken over gegevens vast te leggen. Bij een migratie hebben we daarnaast een **migratiecontract** nodig: een expliciete set acceptatiecriteria voor de overgang van de bestaande naar de nieuwe situatie. Dat contract verbindt de technische uitvoering met de zakelijke verantwoordelijkheid.
 
-```
+| Dimensie | Vraag bij acceptatie |
+|---|---|
+| Functionele correctheid | Zijn de afgesproken zakelijke uitkomsten gelijkwaardig? |
+| Datakwaliteit | Zijn sleutels, aantallen, totalen en relevante uitzonderingen gecontroleerd? |
+| Prestaties | Zijn latency, runtime of throughput onder vergelijkbare omstandigheden gemeten? |
+| Continuïteit | Blijven kritieke processen beschikbaar tijdens en na de omschakeling? |
+| Herstel | Is duidelijk hoe een mislukte stap wordt hersteld of teruggedraaid? |
+| Kosten | Zijn ook beheer, opslag, compute en overgangskosten meegenomen? |
+| Governance | Blijven eigenaarschap, rechten, herkomst en auditmogelijkheden intact? |
+| Portabiliteit | Kunnen gegevens en noodzakelijke processen later opnieuw worden verplaatst? |
+| Strategische en juridische geschiktheid | Voldoet de oplossing aan eisen rond leveranciersafhankelijkheid, rechtsmacht en soevereiniteit? |
 
----
+Niet iedere dimensie krijgt bij iedere migratie dezelfde drempel. Een kleine interne analyse heeft andere beschikbaarheidseisen dan een bedrijfskritische rapportage. De criteria moeten daarom **vooraf** worden gekozen en vastgelegd. Een migratie die een snellere query oplevert maar omzetregels verandert of herstel onmogelijk maakt, is niet zonder meer geslaagd.
 
-Daarna:
+Voor de retailer kan een eerste acceptatiecriterium zijn dat de nieuwe en oude verwerking voor dezelfde bronversie exact dezelfde orderaantallen en omzet per maand en land opleveren. De vereiste rapportagetijd, toegangsrechten en herstelprocedure worden daarnaast expliciet afgesproken. In de volgende hoofdstukken werken we zulke controles technisch uit.
 
-```{mermaid}
-flowchart TD
-    A[("Traditioneel Data Warehouse")] --> B[("Lakehouse")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
+## Strategische en juridische redenen om te migreren
 
-```
+Niet iedere migratie begint met een trage pipeline of hoge beheerkosten. **Vendor lock-in** ontstaat wanneer een organisatie zo afhankelijk wordt van een leverancier, product of ecosysteem dat overstappen technisch, financieel of organisatorisch moeilijk is. Dat kan zichtbaar worden in gesloten bestandsformaten, platformspecifieke query's, exclusieve diensten, licentievoorwaarden, geïntegreerde identiteitsvoorzieningen of kennis die slechts bij één leverancier beschikbaar is. Ook als de huidige oplossing goed werkt, kan het verminderen van die afhankelijkheid een legitieme reden zijn om te moderniseren.
 
----
+Voor een Europese organisatie kan daarnaast **digitale soevereiniteit** zwaar wegen. Zij kan bijvoorbeeld meer controle willen over de locatie van gegevens, de rechtsmacht waaraan een dienstverlener is blootgesteld, toegang door buitenlandse autoriteiten, operationele continuïteit en de mogelijkheid om bij geopolitieke veranderingen van leverancier te wisselen. Een organisatie kan daarom bewust kiezen voor Europese aanbieders, eigen infrastructuur, open technologie of een combinatie daarvan. Dat is een strategische keuze, niet noodzakelijk een reactie op een technisch defect.
 
-Deze incrementele aanpak vormt de rode draad van dit deel.
+Soms zijn er bovendien **bindende randvoorwaarden** uit wetgeving, aanbesteding, contracten of sectorspecifiek beleid. Dan is de vraag niet alleen of een bestaande dienst goed functioneert, maar ook of de gekozen inrichting nog is toegestaan. Het gebruik van een niet-EU leverancier is echter niet op zichzelf algemeen verboden voor Europese organisaties. De beoordeling hangt onder meer af van de gegevens, de verwerking, de betrokken rechtsgebieden en de concrete verplichtingen. Bij persoonsgegevens moeten eventuele internationale doorgiften afzonderlijk aan de toepasselijke privacyregels worden getoetst.
 
----
+Het onderscheid tussen *willen* en *moeten* migreren is belangrijk. Bij een strategische voorkeur kunnen kosten, afhankelijkheden en alternatieven tegen elkaar worden afgewogen. Bij een bindende eis moet de organisatie eerst vaststellen welke oplossingen daadwerkelijk aan die eis voldoen. In beide gevallen blijft het migratiecontract gelden: ook een noodzakelijke overstap moet zakelijke correctheid, continuïteit en herstelbaarheid beschermen.
 
-## Een Veranderende Datawereld
+## Gefaseerd veranderen zonder de continuïteit te verliezen
 
-Ook de datawereld zelf verandert snel.
+Een gefaseerde aanpak kan risico's beperken doordat de organisatie ervaring opdoet met een afgebakende workload. Eerst kan bijvoorbeeld één CSV-gebaseerde stroom worden onderzocht, daarna één Python-transformatie en vervolgens de afhankelijkheden met een dashboard. De bestaande oplossing kan tijdelijk als referentie blijven dienen, zodat afwijkingen zichtbaar worden voordat gebruikers volledig omschakelen.
 
-Tien jaar geleden draaiden veel organisaties om:
+Dat betekent niet dat iedere migratie in kleine onafhankelijke stappen mogelijk is. Sterke koppelingen, wijzigingen in gedeelde schema's of contractuele beschikbaarheidseisen kunnen een gezamenlijke overgang noodzakelijk maken. Ook parallel draaien kost middelen en kan inconsistentie veroorzaken als de bronversies uiteenlopen. Een beheerst traject maakt daarom expliciet **wanneer de oude en nieuwe omgeving dezelfde invoer gebruiken, wanneer de omschakeling plaatsvindt en wat er bij afkeur gebeurt**.
 
-```text
-Relationele databases
+De details van migratiepatronen, cutover, rollback en risicobeheersing behandelen we later. Voor nu volstaat het principe dat een migratie niet alleen een nieuwe eindtoestand ontwerpt, maar ook de weg ernaartoe.
 
-+
+## Open standaarden, portabiliteit en digitale soevereiniteit
 
-ETL
+Een moderne architectuur moet niet alleen vandaag bruikbaar zijn. Zij moet ook ruimte laten om toekomstige keuzes te heroverwegen. Open bestandsformaten zoals Parquet en uitwisselbare interfaces kunnen daarbij helpen. Ze maken het mogelijk om gegevens met verschillende engines te verwerken, maar **een open bestand is nog geen volledig portable gegevensvoorziening**. Ook tabelmetadata, toegangsrechten, catalogi, orchestration, applicatielogica en operationele afspraken kunnen afhankelijk zijn van een platform.
 
-+
+Interoperabiliteit betekent dat systemen op een afgesproken manier kunnen samenwerken. Portabiliteit gaat een stap verder: gegevens of workloads kunnen met beheersbare inspanning worden verplaatst. Digitale soevereiniteit voegt de vraag toe hoeveel zeggenschap een organisatie heeft over locatie, toegang, verwerking en toekomstige verplaatsing van haar gegevens. Het gaat daarbij ook om juridische en operationele afhankelijkheden die niet verdwijnen door gegevens uitsluitend binnen Europa op te slaan. Die begrippen overlappen, maar zijn niet hetzelfde.
 
-Data Warehouses
-```
+Een organisatie kan daarom bewust kiezen voor een geïntegreerd platform, een combinatie van diensten of een meer ontkoppelde architectuur. Het gaat niet om een principiële afwijzing van leveranciers, maar om inzicht in de afhankelijkheden die een keuze creëert. Bij modernisering horen zowel de voordelen van integratie als de kosten van een latere verandering op tafel.
 
----
+## De route door Deel VI
 
-Tegenwoordig zien we steeds vaker:
+We beginnen met afgebakende veranderingen en eindigen bij een samenhangend migratieproject:
 
-```text
-Parquet
+- **Van Pandas naar Polars** onderzoekt wanneer een Python-transformatie kan worden overgezet en welke semantische verschillen daarbij gecontroleerd moeten worden.
+- **Van SQL naar DuckDB** behandelt het verplaatsen van analytische SQL-workloads, zonder te veronderstellen dat operationele databases vervangen moeten worden.
+- **Van CSV naar Parquet** richt zich op schema's, conversie, compatibiliteit en gecontroleerde opslagmigratie.
+- **Modernizing Data Pipelines** verbindt veranderingen met bestaande afhankelijkheden, kwaliteit, uitvoering en beheer.
+- **Migration Patterns** onderzoekt strategieën voor fasering, parallelle uitvoering, validatie en terugval.
+- **End-to-End Migration Project** brengt deze principes samen in een controleerbare praktijkcase.
+- **The Future of Data Platforms** kijkt vooruit naar duurzame architectuurprincipes, interoperabiliteit en veranderende eisen.
 
-+
+De titels van de eerste hoofdstukken noemen herkenbare technologieovergangen. Ze zijn geen aanbeveling om iedere bestaande oplossing te vervangen. Telkens staat de vraag centraal **welke verandering gerechtvaardigd is en hoe de organisatie kan vaststellen dat zij geslaagd is**.
 
-Lakehouses
+## Van architectuur naar beheerste verandering
 
-+
+In Deel III bouwden we betrouwbare gegevensvoorzieningen. In Deel V onderzochten we hoe we hun prestaties correct en reproduceerbaar verbeteren. Deel VI voegt een nieuwe verantwoordelijkheid toe: **bestaande oplossingen veranderen zonder hun bedrijfswaarde uit het oog te verliezen**.
 
-DuckDB
+Dat begint niet bij de keuze voor een tool, maar bij een aantoonbare technische, zakelijke, strategische of juridische aanleiding, een passend veranderpad en een vooraf afgesproken migratiecontract. Soms is behoud de beste keuze. Soms volstaat een gerichte optimalisatie. En soms is migratie nodig. De kwaliteit van het besluit blijkt niet uit hoe modern de eindarchitectuur oogt, maar uit wat de organisatie tijdens en na de verandering betrouwbaar kan blijven leveren.
 
-+
+## Bronnen en verdere verdieping
 
-Polars
+- [Europese Commissie: Cloud Sovereignty Framework](https://commission.europa.eu/document/download/2ad80a48-166f-4c77-a513-80c53ca2a128_en?filename=Cloud+Sovereignty+Framework+-+Implementation+guidance). Beoordelingskader voor onder meer strategische, juridische en operationele soevereiniteit.
+- [Europese Commissie: open en interoperabele digitale ecosystemen](https://commission.europa.eu/news-and-media/news/commission-boosts-open-and-interoperable-digital-ecosystems-public-administrations-2026-06-03_en). Toelichting op het verminderen van afhankelijkheid van niet-Europese leveranciers.
+- [European Data Protection Board: instrumenten voor internationale doorgifte](https://www.edpb.europa.eu/topics/international-transfers-and-international-cooperation/tools-for-transfers-and-derogations_nl). Uitleg over waarborgen bij doorgifte van persoonsgegevens buiten de EU.
+- [EUR-Lex: Data Act](https://eur-lex.europa.eu/EN/legal-content/summary/rules-on-fair-access-to-and-use-of-data-data-act.html?fromSummary=24). Onder meer regels die overstappen tussen dataverwerkingsdiensten ondersteunen.
 
-+
-
-Machine Learning
-
-+
-
-AI
-```
-
----
-
-Deze verschuiving vraagt niet alleen om nieuwe technologie.
-
-Ze vraagt ook om nieuwe manieren van denken.
-
----
-
-## Open Standaarden Worden Steeds Belangrijker
-
-Een tweede belangrijk thema in dit deel is:
-
-```text
-Keuzevrijheid
-```
-
-Steeds meer organisaties streven naar oplossingen die gebaseerd zijn op:
-
-- open standaarden;
-- open formaten;
-- interoperabiliteit;
-- portabiliteit.
-
-Niet omdat één leverancier slecht zou zijn.
-
-Maar omdat flexibiliteit steeds waardevoller wordt.
-
----
-
-## Europese Digitale Soevereiniteit
-
-Binnen Europa groeit daarnaast de aandacht voor:
-
-```text
-Digitale Soevereiniteit
-```
-
-Organisaties willen steeds beter begrijpen:
-
-```text
-Waar bevindt onze data zich?
-```
-
----
-
-```text
-Wie controleert onze data?
-```
-
----
-
-```text
-Hoe eenvoudig kunnen we migreren?
-```
-
----
-
-```text
-Hoe afhankelijk zijn we van
-één leverancier?
-```
-
----
-
-Het doel is niet om specifieke leveranciers uit te sluiten.
-
-Het doel is om architecturen te ontwerpen waarin:
-
-```text
-Data eigendom blijft
-van de organisatie.
-```
-
----
-
-Dat leidt tot een toenemende voorkeur voor:
-
-- open standaarden;
-- open ecosystemen;
-- open bestandsformaten;
-- vendor-neutrale architecturen.
-
----
-
-## Data Moet Verplaatsbaar Zijn
-
-Een belangrijk uitgangspunt van moderne data-platformen is:
-
-```text
-Data moet verplaatsbaar zijn.
-```
-
-Wanneer data uitsluitend bruikbaar is binnen één platform ontstaat het risico op:
-
-```text
-Vendor Lock-In
-```
-
----
-
-Daarom zien we een sterke opkomst van standaarden zoals:
-
-- Parquet;
-- Apache Arrow;
-- SQL;
-- Iceberg;
-- Delta Lake;
-- OpenAPI.
-
----
-
-Deze technologieën zorgen ervoor dat organisaties:
-
-- eenvoudiger kunnen migreren;
-- meerdere platformen kunnen combineren;
-- meer controle houden over hun eigen data.
-
----
-
-## Van Platformdenken Naar Ecosysteemdenken
-
-Traditioneel werd vaak gedacht in termen van één leverancier.
-
-Bijvoorbeeld:
-
-```{mermaid}
-flowchart TD
-    A["Opslag"] --> B[("Database")]
-    B[("Database")] --> C["Analytics"]
-    C["Analytics"] --> D["AI"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-
-```
-
-binnen één platform.
-
----
-
-Moderne architecturen werken steeds vaker volgens een andere filosofie:
-
-```text
-Open opslag
-
-+
-
-Open standaarden
-
-+
-
-Keuzevrijheid
-```
-
----
-
-Daardoor kan een organisatie vandaag werken met:
-
-```text
-Azure
-```
-
-en morgen met:
-
-```text
-een andere cloud
-```
-
-zonder alle data opnieuw te hoeven ontwerpen.
-
----
-
-## De Rode Draad Van Deel VI
-
-In dit deel staat één centrale vraag centraal:
-
-```text
-Hoe transformeren we
-een bestaande omgeving
-naar een moderne data-stack?
-```
-
----
-
-Niet alleen technisch.
-
-Maar ook organisatorisch.
-
-En niet alleen voor nieuwe projecten.
-
-Juist voor bestaande omgevingen.
-
----
-
-## Wat Behandelen We In Deel VI?
-
-In dit deel behandelen we onder andere:
-
-### Migrating From Pandas To Polars
-
-Wanneer migreren zinvol is, welke voordelen Polars biedt en hoe bestaande Pandas-code stap voor stap kan worden gemoderniseerd.
-
----
-
-### Migrating From SQL Databases To DuckDB
-
-Het moderniseren van analytische workloads en het combineren van bestaande databases met moderne query-engines.
-
----
-
-### Migrating From CSV To Parquet
-
-Het vervangen van traditionele opslagformaten door moderne kolomgeoriënteerde dataformaten.
-
----
-
-### Modernizing Data Pipelines
-
-Van klassieke ETL-processen naar schaalbare Lakehouse-pipelines met DuckDB, Polars en Parquet.
-
----
-
-### Migration Patterns & Anti-Patterns
-
-Succesfactoren, valkuilen en lessen uit praktijkmigraties.
-
----
-
-### End-to-End Migration Project
-
-Een volledige modernisering van een bestaande analytics-omgeving.
-
----
-
-### The Future of Data Platforms
-
-Open standaarden, Apache Arrow, AI-native platformen, datasoevereiniteit, Europese digitale onafhankelijkheid en de toekomst van moderne data-platformen.
-
----
-
-## Wat Kun Je Na Deel VI?
-
-Na afronding van dit deel kun je:
-
-- migratiekansen identificeren;
-- bestaande architecturen beoordelen;
-- moderniseringsstrategieën ontwikkelen;
-- migratierisico's beperken;
-- vendor lock-in herkennen;
-- open standaarden toepassen;
-- toekomstbestendige data-platformen ontwerpen.
-
-Belangrijker nog:
-
-Je begrijpt niet alleen hoe moderne data-platformen werken.
-
-Je begrijpt ook hoe organisaties daar stap voor stap naartoe kunnen groeien.
-
----
-
-## De Laatste Stap In Dit Boek
-
-Deel I tot en met Deel V draaiden vooral om:
-
-```text
-Begrijpen
-
-Bouwen
-
-Optimaliseren
-```
-
-Deel VI richt zich op:
-
-```text
-Transformeren
-```
-
-Want uiteindelijk is technologie pas waardevol wanneer organisaties haar daadwerkelijk kunnen toepassen.
-
-Dat is precies waar dit laatste deel over gaat.
-
-Van bestaande oplossingen.
-
-Naar moderne data-platformen.
-
-Van heden.
-
-Naar toekomst.
+De toepasselijkheid van juridische verplichtingen moet per organisatie, sector en gegevensverwerking worden vastgesteld. Dit hoofdstuk formuleert architectuurafwegingen, geen juridisch oordeel over individuele leveranciers.

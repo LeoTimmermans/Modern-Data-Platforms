@@ -1,1073 +1,276 @@
 ---
 title: "Modernizing Data Pipelines"
-subtitle: "Van traditionele ETL naar moderne Lakehouse-architecturen"
+subtitle: "Van werkende ETL naar controleerbare, herstelbare gegevensproducten"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom een werkende pipeline moderniseren?
 
-Veel organisaties hebben in de afgelopen tien tot twintig jaar een omvangrijk landschap van data pipelines opgebouwd.
+De retailer ontvangt iedere dag een orderexport. Een script leest de records, verwijdert onvolledige regels en publiceert omzet per land. De rapportage werkt, maar bij een mislukte uitvoering is niet duidelijk welke bronversie is gebruikt, waarom records zijn uitgesloten en of opnieuw draaien dubbele resultaten veroorzaakt. De belangrijkste modernisering is daarom niet een nieuwe tool, maar een expliciete scheiding tussen **inname, kwaliteitscontrole, transformatie en publicatie**.
 
-Typische componenten zijn:
+In het eerste hoofdstuk van dit deel veranderden we een Python-transformatie, in het tweede hoofdstuk de analytische uitvoeringsomgeving en in het derde hoofdstuk het opslagformaat. Hier verbinden we die onderdelen tot een betrouwbaar proces. De bestaande pipeline is de referentie; de nieuwe uitvoering moet zowel zakelijk als operationeel voldoen.
 
-- SQL Server Integration Services (SSIS);
-- cron jobs;
-- batch scripts;
-- opgeslagen procedures;
-- handmatige exports;
-- Excel-workflows.
+## Wat betekent pipelinemodernisering?
 
-Deze oplossingen zijn vaak organisch gegroeid.
+Drie soorten verandering zijn mogelijk. **Procesverbetering** verwijdert overbodige handelingen en maakt eigenaarschap duidelijk. **Implementatiemodernisering** verbetert bijvoorbeeld tests, logging en idempotentie zonder de architectuur te vervangen. **Architectuurverandering** verplaatst verwerking of opslag naar andere componenten. Een organisatie kan één of meer van deze routes kiezen. Een stabiele ETL-pipeline met goede controles hoeft niet te worden omgebouwd naar een lakehouse.
 
-Ze werken.
+## Wanneer behouden en wanneer veranderen?
 
-Maar gaandeweg ontstaat er meestal een combinatie van:
+Behoud een bestaande pipeline wanneer zij de vereiste gegevens tijdig, correct en herstelbaar levert tegen aanvaardbare kosten. Moderniseer gericht wanneer bronafspraken onduidelijk zijn, fouten pas in dashboards worden ontdekt, afhankelijkheden niet traceerbaar zijn of heruitvoering onveilige neveneffecten heeft. Vergelijk altijd de veranderkosten met het verwachte voordeel en de risico's voor afnemers.
 
-- hoge complexiteit;
-- beperkte flexibiliteit;
-- oplopende onderhoudskosten;
-- onvoldoende schaalbaarheid.
+## De bestaande retailpipeline
 
-Daarom kiezen steeds meer organisaties ervoor om hun data pipelines te moderniseren.
+De referentie neemt alleen afgeronde orders met een bekend bedrag mee. De uitkomst heeft als *grain* één rij per maand en land. De oorspronkelijke werkwijze bevat nog geen afzonderlijke kwaliteitsregistratie of gecontroleerde publicatie.
 
-Niet omdat de bestaande oplossing direct vervangen moet worden.
+::: {.callout-note}
+### Fictieve oefendata
 
-Maar omdat moderne architecturen vaak:
+De zes handgekozen orders zijn fictief en sluiten aan op de eerdere hoofdstukken. Ze bevatten twee landen, twee maanden, een geannuleerde order en één afgeronde order met ontbrekend bedrag. De bedragen zijn gehele euro's, uitsluitend om de controles overzichtelijk te maken. Er is geen toeval of seed en de gegevens vertegenwoordigen geen productievolume of prestatiemeting. Het veld `batch_id` identificeert alleen de aangeleverde bronversie; het is geen modelvariabele.
+:::
 
-```text
-Eenvoudiger
+```{python}
+from collections import defaultdict
+from datetime import date, datetime, timezone
+from copy import deepcopy
 
-Sneller
+batch_id = "retail-2026-02-demo-v1"
+orders = [
+    {"order_id": "000001", "datum": "2026-01-04", "land": "NL", "status": "afgerond", "bedrag": 120},
+    {"order_id": "000002", "datum": "2026-01-12", "land": "NL", "status": "afgerond", "bedrag": 80},
+    {"order_id": "000003", "datum": "2026-01-18", "land": "BE", "status": "afgerond", "bedrag": 70},
+    {"order_id": "000004", "datum": "2026-02-02", "land": "NL", "status": "geannuleerd", "bedrag": 900},
+    {"order_id": "000005", "datum": "2026-02-09", "land": "BE", "status": "afgerond", "bedrag": 50},
+    {"order_id": "000006", "datum": "2026-02-11", "land": "NL", "status": "afgerond", "bedrag": None},
+]
 
-Goedkoper
+def oude_omzetpipeline(bron):
+    totalen = defaultdict(lambda: [0, 0])
+    for rij in bron:
+        if rij["status"] == "afgerond" and rij["bedrag"] is not None:
+            sleutel = (rij["datum"][:7], rij["land"])
+            totalen[sleutel][0] += 1
+            totalen[sleutel][1] += rij["bedrag"]
+    return [(maand, land, *totalen[(maand, land)]) for maand, land in sorted(totalen)]
 
-Schaalbaarder
+referentie = oude_omzetpipeline(orders)
+print("Referentie:", referentie)
 ```
 
-zijn.
+Deze referentie beschrijft de bestaande zakelijke uitkomst, niet een voorbeeld van goede foutafhandeling. De nieuwe pipeline moet dezelfde uitkomst opleveren en daarnaast onvolledige orders zichtbaar registreren.
 
----
+## Het pipelinecontract
 
-## Wat Is Een Data Pipeline?
+| Onderdeel | Acceptatiecriterium |
+|---|---|
+| Invoer | Een benoemde bronbatch met uniek identificeerbare orders. |
+| Grain | Eén record per order in de bron; één resultaat per maand en land. |
+| Zakelijke logica | Alleen afgeronde orders met bekend bedrag tellen mee. |
+| Kwaliteit | Ongeldige afgeronde orders worden geregistreerd, niet als nul geboekt. |
+| Correctheid | Sleutels, aantallen en omzet zijn gelijk aan de referentie. |
+| Idempotentie | Dezelfde batch opnieuw aanbieden verandert de publicatie niet. |
+| Publicatie | Alleen een volledig gevalideerde kandidaat wordt zichtbaar. |
+| Herstel | Een afgekeurde batch laat de laatst geldige publicatie intact. |
+| Herleidbaarheid | Batch-ID, aantallen, afkeuringen en publicatiestatus worden vastgelegd. |
+| Actualiteit | De bronversie en het publicatiemoment zijn bekend; een echte SLA wordt apart overeengekomen. |
 
-### Definitie
+Het contract heeft twee kanten: **functionele gelijkwaardigheid** en **operationele betrouwbaarheid**. Beide moeten aantoonbaar worden getoetst.
 
-Een data pipeline verplaatst en transformeert data van bron naar eindbestemming.
+## ETL en ELT als ontwerpkeuzes
 
----
+Bij ETL vinden transformaties vóór het laden in de doelomgeving plaats. Bij ELT worden gegevens eerst geladen en daarna verwerkt. Geen van beide patronen is automatisch beter. De keuze hangt af van bronbelasting, herbruikbaarheid, kosten, gegevensminimalisatie en beveiliging. Gevoelige gegevens kunnen vereisen dat al vóór persistente opslag wordt gefilterd of geanonimiseerd. Een landing-, validatie- en publicatiestap kan in beide modellen bestaan.
 
-### Eenvoudig Voorbeeld
+De Bronze-, Silver- en Gold-benamingen uit Deel III kunnen deze verantwoordelijkheden structureren, maar vereisen niet per definitie drie fysieke opslagsystemen. In dit hoofdstuk gebruiken we bewust een kleine lokale implementatie zonder verplichte lakehouse-stack.
+
+## Verantwoordelijkheden scheiden
+
+Het proces in @fig-pipeline-kwaliteitsgates onderscheidt een kandidaatresultaat van een geaccepteerde publicatie. Een fout mag nooit leiden tot een gedeeltelijk vervangen rapportagetabel.
 
 ```{mermaid}
-flowchart TD
-    A[("CSV")] --> B["Opschonen"]
-    B["Opschonen"] --> C[("Database")]
-    C[("Database")] --> D[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class D io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,C storage
-
+%%| echo: false
+%%| label: fig-pipeline-kwaliteitsgates
+%%| fig-cap: "Een gemoderniseerde pipeline publiceert uitsluitend na bronvalidatie en zakelijke acceptatie; bij afkeuring blijft de laatst geldige uitvoer beschikbaar."
+flowchart TB
+    A[/Bronbatch/] --> B{Schema en sleutels geldig?}
+    B -->|Nee| H[Afkeuren en registreren]
+    B -->|Ja| C[Valide records en quarantaine]
+    C --> D[Transformatie en aggregatie]
+    D --> E[(Kandidaatresultaat)]
+    E --> F{Migratiecontract akkoord?}
+    F -->|Nee| H
+    F -->|Ja| G[/Geldige versie publiceren/]
+    H --> I[(Vorige publicatie behouden)]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,G io
+    class E,I storage
+    class C,D process
+    class B,F quality
+    class H warning
 ```
 
----
+Dit is een **logisch acceptatiemodel**. Een productieplatform moet de publicatiestap daadwerkelijk atomisch of via een gelijkwaardig veilig mechanisme uitvoeren.
 
-### Moderne Voorbeelden
+## De gemoderniseerde pipeline
 
-```{mermaid}
-flowchart TD
-    A["ERP"] --> B[("Data Lake")]
-    B[("Data Lake")] --> C[("Gold Layer")]
-    C[("Gold Layer")] --> D[/"Power BI"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class D io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C storage
+De implementatie hieronder gebruikt functies met expliciete verantwoordelijkheden. Een batch met ongeldige structuur of dubbele order-ID's wordt afgekeurd. Een afgeronde order zonder bedrag wordt in quarantaine geregistreerd en buiten de omzet gehouden, zoals in het referentiecontract. Voor productie moet worden vastgelegd of een dergelijke kwaliteitsafwijking ook de gehele batch moet blokkeren.
 
+```{python}
+VERPLICHT = {"order_id", "datum", "land", "status", "bedrag"}
+
+def controleer_bron(bron):
+    ids = set()
+    for rij in bron:
+        if set(rij) != VERPLICHT:
+            raise ValueError("Afwijkend bronschema")
+        if not isinstance(rij["order_id"], str) or not rij["order_id"]:
+            raise ValueError("Ongeldige ordersleutel")
+        if rij["order_id"] in ids:
+            raise ValueError("Dubbele ordersleutel")
+        ids.add(rij["order_id"])
+        date.fromisoformat(rij["datum"])
+        if not isinstance(rij["land"], str) or not rij["land"]:
+            raise ValueError("Ongeldig land")
+        if rij["status"] not in {"afgerond", "geannuleerd"}:
+            raise ValueError("Onbekende status")
+        if rij["bedrag"] is not None and (type(rij["bedrag"]) is not int or rij["bedrag"] < 0):
+            raise ValueError("Ongeldig bedrag")
+
+def splits_kwaliteit(bron):
+    geldig, quarantaine = [], []
+    for rij in bron:
+        if rij["status"] == "afgerond" and rij["bedrag"] is None:
+            quarantaine.append({"order_id": rij["order_id"], "reden": "bedrag ontbreekt"})
+        else:
+            geldig.append(rij)
+    return geldig, quarantaine
+
+def maak_aggregatie(geldig):
+    return oude_omzetpipeline(geldig)
+
+# De publicatie is een aparte, in deze oefening in-memory beheerde toestand.
+publicaties = {}
+registraties = []
+
+def verwerk_batch(identificatie, bron, verwachte_uitvoer):
+    try:
+        controleer_bron(bron)
+        geldig, quarantaine = splits_kwaliteit(bron)
+        kandidaat = maak_aggregatie(geldig)
+        if kandidaat != verwachte_uitvoer:
+            raise ValueError("Zakelijke uitkomst wijkt af van de referentie")
+        # Publiceer pas nadat alle controles zijn geslaagd.
+        publicaties[identificatie] = deepcopy(kandidaat)
+        status = "geaccepteerd"
+        fout = None
+    except (ValueError, TypeError, KeyError) as exc:
+        quarantaine = []
+        status = "afgekeurd"
+        fout = str(exc)
+    registraties.append({
+        "batch_id": identificatie,
+        "status": status,
+        "bronrecords": len(bron),
+        "quarantaine": len(quarantaine),
+        "fout": fout,
+    })
+    return status
+
+assert verwerk_batch(batch_id, orders, referentie) == "geaccepteerd"
+assert publicaties[batch_id] == referentie
+print("Gepubliceerd:", publicaties[batch_id])
+print("Laatste registratie:", registraties[-1])
 ```
 
----
+De registratie bevat bewust geen verzonnen runtime of SLA. In een echte pipeline worden ook start- en eindtijd, codeversie, bronlocatie, foutcategorie en eigenaar vastgelegd. Het hier gebruikte geheugenobject is een didactische vervanging voor een gecontroleerde opslag- en publicatievoorziening.
 
-of:
+## Functionele gelijkwaardigheid
 
-```{mermaid}
-flowchart TD
-    A[/"API"/] --> B[("Parquet")]
-    B[("Parquet")] --> C["DuckDB"]
-    C["DuckDB"] --> D["Machine Learning"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
+De referentie en de kandidaat worden op volledige zakelijke sleutels en waarden vergeleken. Een identiek totaal zonder identieke groepen zou onvoldoende zijn.
 
+```{python}
+assert len(referentie) == 3
+assert sum(r[2] for r in referentie) == 4
+assert sum(r[3] for r in referentie) == 320
+assert publicaties[batch_id] == oude_omzetpipeline(orders)
+print("Gelijkwaardigheid bevestigd: drie groepen, vier orders en omzet 320.")
 ```
 
----
+## Idempotentie en herstel
 
-## Waarom Moderniseren?
+Een tweede uitvoering met dezelfde bronbatch moet dezelfde gepubliceerde inhoud opleveren. De registratielog mag een nieuwe uitvoeringspoging bevatten, maar dat is niet hetzelfde als een tweede zakelijke publicatie. Vervolgens testen we een ongeldige batch met een dubbele sleutel. De laatst geldige uitvoer moet onveranderd blijven.
 
-### Historische Realiteit
+```{python}
+voor_herhaling = deepcopy(publicaties[batch_id])
+assert verwerk_batch(batch_id, orders, referentie) == "geaccepteerd"
+assert publicaties[batch_id] == voor_herhaling
 
-Veel organisaties hebben pipelines die er ongeveer zo uitzien:
-
-```{mermaid}
-flowchart TD
-    A[("Database")] --> B[("CSV Export")]
-    B[("CSV Export")] --> C["Script"]
-    C["Script"] --> D[("Nieuwe Database")]
-    D[("Nieuwe Database")] --> E[("Data Warehouse")]
-    E[("Data Warehouse")] --> F["Excel"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,D,E storage
-
+foutieve_orders = deepcopy(orders)
+foutieve_orders.append(deepcopy(orders[0]))
+assert verwerk_batch(batch_id, foutieve_orders, referentie) == "afgekeurd"
+assert publicaties[batch_id] == voor_herhaling
+assert registraties[-1]["status"] == "afgekeurd"
+print("Heruitvoering stabiel; afgekeurde batch heeft publicatie niet gewijzigd.")
 ```
 
----
+Dit toont **inhoudelijke idempotentie** in een kleine demonstratie. In productie moet ook worden voorkomen dat meerdere processen dezelfde batch gelijktijdig publiceren. Daarvoor zijn transactionele opslag, versiecontroles of een ander expliciet publicatieprotocol nodig.
 
-### Problemen
+## Metadata en monitoring
 
-- veel tussenstappen;
-- veel afhankelijkheden;
-- foutgevoelig;
-- moeilijk onderhoudbaar.
+De uitvoeringsregistratie helpt vragen beantwoorden die bij de oude pipeline onduidelijk bleven: welke batch is verwerkt, hoeveel records kwamen binnen, welke poging faalde en wat is de laatst geldige publicatie? De code hierboven registreert pogingen, niet een volledige audit trail. Voor een productieomgeving zijn duurzame logging, toegangscontrole, waarschuwingen en lineage naar bron- en uitvoerversies nodig.
 
----
+Monitor minimaal het aantal ontvangen en afgekeurde records, de duur van de verwerking, het tijdstip van de laatst geldige publicatie en de afstand tot de afgesproken actualiteit. Een dashboard dat stilzwijgend oude gegevens toont, kan zakelijk schadelijker zijn dan een zichtbare foutmelding.
 
-## Moderne Visie
+## Batch en event-driven verwerking
 
-Het doel is niet:
+De dagelijkse orderexport is een geschikte batchcase zolang het rapport geen hogere actualiteit vereist. Event-driven verwerking kan passend zijn wanneer nieuwe orders of bestanden sneller beschikbaar moeten worden, maar vraagt extra afspraken over dubbele gebeurtenissen, volgorde, late aankomsten en herverwerking. De trigger verandert niets aan het migratiecontract: de gepubliceerde uitkomst moet correct en herleidbaar blijven.
 
-```text
-Meer technologie
-```
+## Gefaseerde migratie en rollback
 
----
+Begin met een afgebakende pipeline en laat de bestaande en nieuwe route dezelfde bronversie verwerken. Vergelijk de resultaten automatisch en schakel pas na functionele én operationele acceptatie de afnemers om. Bij grotere omgevingen kan dat per bron of per domein gebeuren. Een volledige bigbangvervanging vergroot de gevolgen van onbekende afhankelijkheden.
 
-Maar:
+Rollback vereist een werkende oude route, toegang tot de juiste bronversie, een geldige vorige publicatie en duidelijk eigenaarschap. Een back-up van de code alleen is niet genoeg.
 
-```text
-Minder complexiteit
-```
+## Open standaarden en digitale soevereiniteit
 
----
+Open bestandsformaten en interfaces kunnen gegevensverplaatsing eenvoudiger maken. Toch blijven metadata, rechten, orchestration en operationele afhankelijkheden onderdeel van het portabiliteitsvraagstuk. Een overstap naar Parquet, DuckDB, Polars of een lakehouse is daarom geen automatisch bewijs van digitale soevereiniteit. Europese organisaties moeten ook rechtsmacht, contractuele eisen, continuïteit en toegang tot gegevens over de hele keten beoordelen.
 
-## ETL Naar ELT
+## Veelgemaakte fouten
 
-Een van de grootste verschuivingen in moderne data-platformen.
-
----
-
-## Traditionele ETL
-
-### Proces
-
-```{mermaid}
-flowchart TD
-    A["Extract"] --> B["Transform"]
-    B["Transform"] --> C["Load"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
----
-
-### Voorbeeld
-
-```{mermaid}
-flowchart TD
-    A[("Database")] --> B["Transformatie"]
-    B["Transformatie"] --> C[("Data Warehouse")]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,C storage
-
-```
-
----
-
-Alle transformaties gebeuren vóór opslag.
-
----
-
-## Moderne ELT
-
-### Proces
-
-```{mermaid}
-flowchart TD
-    A["Extract"] --> B["Load"]
-    B["Load"] --> C["Transform"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
----
-
-### Voorbeeld
-
-```{mermaid}
-flowchart TD
-    A[/"Brondata"/] --> B[("Data Lake")]
-    B[("Data Lake")] --> C["Transformaties"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-
-```
-
----
-
-### Voordeel
-
-Ruwe data blijft bewaard.
-
----
-
-## Waarom ELT Populair Werd
-
-Omdat opslag goedkoop werd.
-
----
-
-Vroeger:
-
-```text
-Opslag duur
-
-Compute goedkoop
-```
-
----
-
-Vandaag:
-
-```text
-Opslag goedkoop
-
-Flexibiliteit belangrijk
-```
-
----
-
-## Data Lakes Als Fundament
-
-### Oude Situatie
-
-```{mermaid}
-flowchart TD
-    A[/"Bron"/] --> B["ETL"]
-    B["ETL"] --> C[("Warehouse")]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class C storage
-
-```
-
----
-
-### Nieuwe Situatie
-
-```{mermaid}
-flowchart TD
-    A[/"Bron"/] --> B[("Data Lake")]
-    B[("Data Lake")] --> C["Analytics"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-
-```
-
----
-
-### Voordeel
-
-Data blijft beschikbaar.
-
----
-
-## Lakehouse Architectuur
-
-### Volgende Evolutie
-
-```text
-Data Lake
-
-+
-
-Warehouse Functionaliteit
-```
-
----
-
-### Resultaat
-
-```text
-Lakehouse
-```
-
----
-
-Hier komen:
-
-- analytics;
-- BI;
-- machine learning;
-
-samen.
-
----
-
-## Medallion Architectuur
-
-### Moderne Standaard
-
-```{mermaid}
-flowchart TD
-    A[("Bronze")] --> B[("Silver")]
-    B[("Silver")] --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
-```
-
----
-
-## Bronze
-
-### Doel
-
-Onbewerkte data opslaan.
-
----
-
-#### Voorbeelden
-
-```text
-CSV
-
-JSON
-
-API Responses
-
-Database Exports
-```
-
----
-
-### Regel
-
-Data niet aanpassen.
-
----
-
-## Silver
-
-### Doel
-
-Opschonen.
-
----
-
-Activiteiten:
-
-- validatie;
-- standaardisatie;
-- deduplicatie.
-
----
-
-### Resultaat
-
-Betrouwbare data.
-
----
-
-## Gold
-
-### Doel
-
-Business Ready Data.
-
----
-
-Gebruikt voor:
-
-- dashboards;
-- machine learning;
-- rapportages.
-
----
-
-## Waarom Deze Architectuur Werkt
-
-Iedere laag heeft een duidelijke verantwoordelijkheid.
-
----
-
-### Daardoor
-
-Minder:
-
-- duplicatie;
-- complexiteit;
-- discussie.
-
----
-
-Meer:
-
-- transparantie;
-- herbruikbaarheid;
-- governance.
-
----
-
-## Legacy Pipeline Analyse
-
-### Eerste Stap
-
-Maak een inventarisatie.
-
----
-
-Documenteer:
-
-- bronnen;
-- transformaties;
-- afhankelijkheden;
-- outputs.
-
----
-
-## Veelvoorkomend Probleem
-
-Niemand weet precies:
-
-```text
-Welke pipeline
-waarvoor verantwoordelijk is.
-```
-
----
-
-### Oplossing
-
-Eerst documenteren.
-
-Daarna migreren.
-
----
-
-## Pipeline Consolidatie
-
-### Oude Situatie
-
-```text
-Script A
-
-Script B
-
-Script C
-
-Script D
-```
-
----
-
-Iedereen bouwt eigen oplossingen.
-
----
-
-### Nieuwe Situatie
-
-```text
-Gedeelde Pipeline
-```
-
----
-
-### Resultaat
-
-Minder onderhoud.
-
----
-
-## Van CSV Naar Parquet
-
-Een van de eerste moderniseringsstappen.
-
----
-
-#### Oud
-
-```text
-CSV
-```
-
----
-
-#### Nieuw
-
-```text
-Parquet
-```
-
----
-
-### Voordelen
-
-- compressie;
-- schema's;
-- pushdown;
-- partitionering.
-
----
-
-## DuckDB In Moderne Pipelines
-
-### Typische Taken
-
-- validatie;
-- joins;
-- aggregaties;
-- kwaliteitscontroles.
-
----
-
-#### Voorbeeld
-
-```sql
-SELECT
-    country,
-    SUM(revenue)
-FROM sales
-GROUP BY country;
-```
-
----
-
-### Direct Op Parquet
-
-Geen traditionele database nodig.
-
----
-
-## Polars In Moderne Pipelines
-
-### Typische Taken
-
-- transformaties;
-- feature engineering;
-- cleaning;
-- verrijking.
-
----
-
-#### Workflow
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Polars"]
-    B["Polars"] --> C["Features"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Batch Pipelines
-
-### Traditionele Benadering
-
-Pipeline draait:
-
-```text
-Iedere nacht
-```
-
----
-
-### Nog Steeds Relevant
-
-Voor:
-
-- rapportages;
-- forecasting;
-- analyses.
-
----
-
-## Event-Driven Pipelines
-
-### Moderne Variant
-
-Pipeline start wanneer een gebeurtenis plaatsvindt.
-
----
-
-#### Voorbeelden
-
-```text
-Nieuw bestand
-
-Nieuwe order
-
-Nieuwe sensorwaarde
-```
-
----
-
-### Voordeel
-
-Snellere beschikbaarheid.
-
----
-
-## Data Quality Inbouwen
-
-### Oude Situatie
-
-Kwaliteit achteraf controleren.
-
----
-
-### Nieuwe Situatie
-
-Kwaliteit in de pipeline opnemen.
-
----
-
-#### Voorbeelden
-
-Controle op:
-
-- nullwaarden;
-- duplicaten;
-- ontbrekende kolommen;
-- datatypes.
-
----
-
-## Metadata
-
-### Belangrijk Onderdeel
-
-Pipelines moeten niet alleen data verwerken.
-
----
-
-Maar ook informatie over data.
-
----
-
-#### Voorbeelden
-
-- eigenaar;
-- bron;
-- updatefrequentie;
-- kwaliteitsscores.
-
----
-
-## Orchestration
-
-### Waarom?
-
-Pipelines bestaan uit meerdere stappen.
-
----
-
-#### Workflow
-
-```{mermaid}
-flowchart TD
-    A[/"Brondata"/] --> B["Validatie"]
-    B["Validatie"] --> C["Transformatie"]
-    C["Transformatie"] --> D["Opslag"]
-    D["Opslag"] --> E[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A,E io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-
-```
-
----
-
-### Orchestration Regelt
-
-- planning;
-- monitoring;
-- afhankelijkheden;
-- foutafhandeling.
-
----
-
-## Veelgebruikte Moderne Tools
-
-Voorbeelden:
-
-- Fabric Pipelines;
-- Airflow;
-- Dagster;
-- Prefect.
-
----
-
-## Monitoring
-
-### Oude Situatie
-
-Problemen ontdekken via gebruikers.
-
----
-
-### Nieuwe Situatie
-
-Automatische monitoring.
-
----
-
-Meet bijvoorbeeld:
-
-- runtime;
-- fouten;
-- datakwaliteit;
-- volumes.
-
----
-
-## Pipeline Migratiepatronen
-
-### Pattern 1
-
-#### Strangler Fig Pattern
-
-Oude en nieuwe omgeving bestaan tijdelijk naast elkaar.
-
----
-
-### Voordeel
-
-Laag risico.
-
----
-
-## Pattern 2
-
-#### Bron Voor Bron
-
-Iedere databron apart migreren.
-
----
-
-### Zeer Praktisch
-
-Voor grotere organisaties.
-
----
-
-## Pattern 3
-
-#### Domein Voor Domein
-
-Bijvoorbeeld:
-
-```text
-Finance
-
-Sales
-
-Operations
-```
-
----
-
-Ieder domein migreert zelfstandig.
-
----
-
-## Anti-Pattern
-
-### Big Bang Migratie
-
-Alles tegelijk vervangen.
-
----
-
-### Risico
-
-Zeer hoog.
-
----
-
-Vaak mislukken dit soort trajecten.
-
----
-
-## Open Standaarden
-
-Pipelines moeten idealiter gebaseerd zijn op:
-
-- Parquet;
-- Arrow;
-- SQL;
-- Open API's.
-
----
-
-Niet op proprietaire opslagformaten.
-
----
-
-## Europese Digitale Soevereiniteit
-
-Steeds meer Europese organisaties kijken niet alleen naar prestaties.
-
----
-
-Ook vragen als:
-
-```text
-Kunnen wij later migreren?
-```
-
----
-
-```text
-Blijft onze data bruikbaar
-buiten één specifiek platform?
-```
-
----
-
-worden belangrijker.
-
----
-
-## Daarom Zijn Open Formaten Belangrijk
-
-Data opgeslagen als:
-
-```text
-Parquet
-```
-
-kan worden gebruikt door:
-
-- DuckDB;
-- Polars;
-- Spark;
-- Fabric;
-- Databricks;
-- Snowflake.
-
----
-
-### Resultaat
-
-Meer keuzevrijheid.
-
-Minder afhankelijkheid.
-
----
-
-## Moderne Referentiearchitectuur
-
-### Aanbevolen Situatie
-
-```{mermaid}
-flowchart TD
-    A[/"Bronnen"/] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Bronze")]
-    C[("Bronze")] --> D[("Silver")]
-    D[("Silver")] --> E[("Gold")]
-    E[("Gold")] --> F["DuckDB"]
-    F["DuckDB"] --> G["Polars"]
-    G["Polars"] --> H["Analytics"]
-    H["Analytics"] --> I["Machine Learning"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class F,G,H,I proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C,D,E storage
-
-```
-
----
-
-## Migratiestrategie
-
-### Stap 1
-
-```text
-Inventariseer alle pipelines
-```
-
----
-
-### Stap 2
-
-```text
-Documenteer afhankelijkheden
-```
-
----
-
-### Stap 3
-
-```text
-Migreer opslag naar Parquet
-```
-
----
-
-### Stap 4
-
-```text
-Introduceer Lakehouse-principes
-```
-
----
-
-### Stap 5
-
-```text
-Automatiseer kwaliteitscontroles
-```
-
----
-
-### Stap 6
-
-```text
-Moderniseer orkestratie
-```
-
----
-
-## Veelgemaakte Fouten
-
-### Alles Tegelijk Migreren
-
-Te veel risico.
-
----
-
-### Geen Data Quality
-
-Problemen worden verplaatst.
-
-Niet opgelost.
-
----
-
-### Oude Complexiteit Kopiëren
-
-Nieuwe technologie.
-
-Zelfde problemen.
-
----
-
-### Geen Metadata Vastleggen
-
-Moeilijk beheerbaar.
-
----
-
-### Proprietaire Afhankelijkheden Vergroten
-
-Verkleint toekomstige flexibiliteit.
-
----
+- Een werkende pipeline vervangen zonder de bestaande afhankelijkheden te inventariseren.
+- ETL en ELT behandelen als respectievelijk verouderd en modern.
+- Ongeldige records stilzwijgend laten verdwijnen.
+- Alleen zakelijke totalen testen en heruitvoering of foutscenario's vergeten.
+- Een gedeeltelijk resultaat publiceren voordat alle controles klaar zijn.
+- De bronversie, codeversie of publicatiestatus niet vastleggen.
+- Een toolstack voorschrijven zonder de workload en beheerorganisatie te beoordelen.
 
 ## Best Practices
 
 ::: {.callout-tip}
-
-Begin met vereenvoudigen voordat je moderniseert.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Parquet als standaard opslaglaag.
-
-:::
-
-::: {.callout-tip}
-
-Werk volgens een Medallion Architecture.
-
-:::
-
-::: {.callout-tip}
-
-Integreer datakwaliteit in iedere pipeline.
-
-:::
-
-::: {.callout-tip}
-
-Automatiseer monitoring en orkestratie.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik DuckDB voor SQL-workloads.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik Polars voor transformaties en feature engineering.
-
-:::
-
-::: {.callout-tip}
-
-Baseer architecturen op open standaarden en portabiliteit.
-
+- Begin met het vastleggen van verantwoordelijkheden en het pipelinecontract.
+- Behoud een goede bestaande oplossing wanneer gerichte verbetering volstaat.
+- Scheid bronvalidatie, kwaliteitsregistratie, transformatie en publicatie.
+- Controleer zakelijke gelijkwaardigheid én operationele heruitvoerbaarheid.
+- Publiceer uitsluitend een volledig geaccepteerde versie.
+- Registreer bronversie, aantallen, fouten en publicatiestatus duurzaam.
+- Test rollback voordat afnemers definitief omschakelen.
+- Beoordeel open standaarden en soevereiniteit op het niveau van de hele keten.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Pipelinemodernisering draait niet primair om een andere engine of opslaglaag, maar om betrouwbaarder gedrag van de gehele gegevensstroom. In de retailcase hebben we een bestaande omzetberekening behouden, verantwoordelijkheden gescheiden, een pipelinecontract vastgelegd en een kandidaat pas na controles gepubliceerd. Heruitvoering veranderde de zakelijke uitkomst niet en een foutieve batch liet de vorige publicatie intact. Dit is een gecontroleerde demonstratie, geen volledig productieplatform. Voor echte invoering blijven duurzame opslag, gelijktijdigheid, monitoring, beveiliging en herstelproeven noodzakelijk.
 
-- waarom traditionele ETL-landschappen vaak complex worden;
-- wat het verschil is tussen ETL en ELT;
-- waarom Data Lakes en Lakehouses populair zijn geworden;
-- hoe een Medallion Architecture werkt;
-- hoe DuckDB en Polars passen binnen moderne pipelines;
-- welke migratiepatronen succesvol zijn;
-- waarom open standaarden belangrijk zijn;
-- hoe moderne pipelines bijdragen aan flexibiliteit en datasoevereiniteit.
+## Bronnen en verdere verdieping
 
-Het moderniseren van data pipelines draait niet om het vervangen van technologie, maar om het vereenvoudigen van architectuur. Door gebruik te maken van Parquet, Lakehouses, Medallion Architecturen, DuckDB en Polars ontstaat een platform dat eenvoudiger schaalbaar, beter beheersbaar en beter voorbereid is op toekomstige ontwikkelingen.
-
-In het volgende hoofdstuk behandelen we **Migration Patterns & Anti-Patterns**, waarin we de belangrijkste succesfactoren en valkuilen van moderniseringstrajecten onderzoeken.
+- [Apache Airflow: Core Concepts](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/index.html).
+- [Microsoft Learn: Data Factory in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/data-factory/data-factory-overview).
+- [Apache Parquet: Overview](https://parquet.apache.org/docs/overview/).
+- [DuckDB: Documentation](https://duckdb.org/docs/stable/).

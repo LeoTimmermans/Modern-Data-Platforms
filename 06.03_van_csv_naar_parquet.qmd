@@ -1,957 +1,278 @@
 ---
 title: "Migrating From CSV To Parquet"
-subtitle: "De eenvoudigste migratie met vaak de grootste impact"
+subtitle: "Een opslagmigratie uitvoeren zonder gegevensbetekenis te verliezen"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom een werkende CSV-stroom moderniseren?
 
-Van alle moderniseringstrajecten die in dit deel worden besproken, levert één migratie vaak de snelste en meest directe voordelen op:
+De retailer levert dagelijks ordergegevens aan in CSV. De export is eenvoudig te openen, wordt door bestaande partners ondersteund en veroorzaakt op zichzelf geen problemen. Toch leest het analyseteam dezelfde bestanden herhaaldelijk in en moet iedere verwerking opnieuw afspraken maken over datatypes en ontbrekende waarden. Kan Parquet de analytische opslag verbeteren zonder de bronuitwisseling te verstoren?
+
+Een overstap is geen automatisme. CSV kan uitstekend blijven functioneren als aanleverformaat, terwijl een gecontroleerde Parquet-kopie voor analyse wordt gepubliceerd. De vraag is niet of Parquet moderner is, maar of de nieuwe opslagvorm het migratiecontract respecteert en een aantoonbaar voordeel oplevert.
+
+## Wanneer CSV behouden en wanneer Parquet kiezen?
+
+CSV is passend voor eenvoudige uitwisseling, handmatige inspectie, kleine datasets en bestaande interfaces. Parquet is een open, kolomgericht opslagformaat met getypeerde kolommen, metadata en mogelijkheden voor compressie en selectief lezen. Die eigenschappen kunnen waardevol zijn bij herhaalde analytische scans. Ze garanderen geen betere prestaties voor iedere workload.
+
+Bij een kleine, incidentele export kunnen de kosten van een extra conversiestap zwaarder wegen dan de voordelen. Bij een dataset die door meerdere analytische processen wordt gelezen, kan een gevalideerde Parquet-kopie juist het beheer van datatypes vereenvoudigen. Ook een hybride inrichting, CSV als broncontract en Parquet als afgeleid gegevensproduct, is een volwaardige uitkomst.
+
+## Wat verandert bij de opslagmigratie?
+
+CSV bewaart tekstuele veldwaarden, waarbij de betekenis mede wordt bepaald door scheidingstekens, tekencodering, quoting, nullconventies en een extern schema. Parquet bewaart een expliciet schema met fysieke en logische typen. Bij conversie moeten we daarom bepalen of een order-ID tekst blijft, hoe een datum wordt geïnterpreteerd en of een ontbrekend bedrag daadwerkelijk ontbreekt.
+
+Parquet organiseert gegevens in kolommen en row groups. Een geschikte reader kan daardoor kolommen selectief lezen en soms gegevensblokken overslaan op basis van filters en beschikbare statistieken. **Projection pushdown** beperkt de benodigde kolommen; **predicate pushdown** probeert filters zo vroeg mogelijk toe te passen. Het feit dat een bestand Parquet is, bewijst niet dat iedere query beide optimalisaties benut.
+
+Een Parquet-bestand is bovendien geen complete tabelbeheerlaag. Versiebeheer, transacties, rechten en de vraag welke bestanden samen de geldige tabel vormen, vereisen aanvullende afspraken of voorzieningen.
+
+## Het migratiecontract
+
+Voor onze retailcase leggen we vooraf vast wat gelijk moet blijven:
+
+| Dimensie | Acceptatiecriterium |
+|---|---|
+| Grain | Eén rij per order. |
+| Sleutel | `order_id` blijft unieke tekst, inclusief voorloopnullen. |
+| Schema | Kolommen, volgorde en datatypes zijn expliciet. |
+| Nullwaarden | Een leeg bedrag wordt een null, niet nul. |
+| Datums | ISO-datums worden gecontroleerd naar het type `date` omgezet. |
+| Volledigheid | Geen rijen verdwijnen of worden toegevoegd. |
+| Zakelijke betekenis | Geldige orderaantallen en omzet blijven gelijk. |
+| Compatibiliteit | De doelreader kan het bestand en de typen verwerken. |
+| Herstel | Het oorspronkelijke CSV-bestand blijft behouden tot acceptatie. |
+
+Voor echte gegevens horen hier ook bronversie, eigenaarschap, privacyclassificatie, beschikbaarheid en verversingsafspraken bij. De acceptatiecriteria moeten vóór de omschakeling worden goedgekeurd.
+
+### Van conversie naar migratieacceptatie
+
+Het migratiecontract is niet alleen een checklist achteraf. In @fig-csv-parquet-acceptatie zien we waarom zowel de broncontrole als de vergelijking na conversie nodig zijn. Een afgekeurde kandidaat wordt niet gepubliceerd; de CSV-bron blijft beschikbaar voor herstel en een nieuwe poging.
 
 ```{mermaid}
-flowchart TD
-    A[("CSV")] --> B[("Parquet")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-
+%%| echo: false
+%%| label: fig-csv-parquet-acceptatie
+%%| fig-cap: "Een CSV-naar-Parquet-migratie wordt pas gepubliceerd nadat bron, schema en zakelijke resultaten zijn goedgekeurd."
+flowchart TB
+    A[/CSV-bron en datacontract/] --> B{Bron en schema geldig?}
+    B -->|Nee| H[Afkeuren en herstellen]
+    B -->|Ja| C[Gecontroleerd converteren]
+    C --> D[(Parquet-kandidaat)]
+    D --> E{Sleutels, records en totalen gelijk?}
+    E -->|Nee| H
+    E -->|Ja| F[/Parquet publiceren/]
+    H --> G[(CSV-bron behouden)]
+    G --> B
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,F io
+    class D,G storage
+    class C process
+    class B,E quality
+    class H warning
 ```
 
-Veel organisaties investeren maanden in:
+## De bestaande CSV-export
 
-- nieuwe databases;
-- cloudplatformen;
-- ETL-tools;
-- datawarehouses.
+::: {.callout-note}
+### Fictieve oefendata
 
-Terwijl een relatief eenvoudige overstap van CSV naar Parquet soms al leidt tot:
+We gebruiken zes handmatig gekozen, volledig fictieve orders uit twee maanden en twee landen. De gegevens bevatten een geannuleerde order, een ontbrekend bedrag en order-ID's met voorloopnullen. Deze gevallen maken datatype- en nullfouten zichtbaar. De bedragen zijn gehele euro's, geen productiegeschikte valutarepresentatie. Er is geen toeval of seed. De oefening is bedoeld om correctheid te toetsen, niet om realistische compressie- of snelheidsresultaten te simuleren.
+:::
 
-- aanzienlijk lagere opslagkosten;
-- kortere verwerkingstijden;
-- minder geheugengebruik;
-- snellere analyses.
+De volgende code maakt een tijdelijke werkmap. Alle bestanden zijn afgeleid en worden na het voorbeeld verwijderd. Het bronbestand wordt tijdens de conversie niet overschreven.
 
-Daarom is CSV → Parquet vaak een ideale eerste stap binnen een groter migratietraject.
+```{python}
+import csv
+from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import pyarrow as pa
+import pyarrow.csv as pacsv
+import pyarrow.compute as pc
+import pyarrow.parquet as pq
 
----
+# De zes records sluiten inhoudelijk aan op de retailcase uit 06.01 en 06.02.
+records = [
+    ("000001", "2026-01-04", "NL", "afgerond", "120"),
+    ("000002", "2026-01-12", "NL", "afgerond", "80"),
+    ("000003", "2026-01-18", "BE", "afgerond", "70"),
+    ("000004", "2026-02-02", "NL", "geannuleerd", "900"),
+    ("000005", "2026-02-09", "BE", "afgerond", "50"),
+    ("000006", "2026-02-11", "NL", "afgerond", ""),
+]
+kolommen = ["order_id", "datum", "land", "status", "bedrag"]
+werkmap = TemporaryDirectory(prefix="csv_parquet_migratie_")
+csv_pad = Path(werkmap.name) / "orders_bron.csv"
+parquet_pad = Path(werkmap.name) / "orders_kandidaat.parquet"
 
-## Waarom CSV Zo Populair Werd
-
-CSV is eenvoudig.
-
-Een CSV-bestand:
-
-- is leesbaar;
-- werkt op vrijwel ieder platform;
-- vereist geen speciale software;
-- bestaat al tientallen jaren.
-
----
-
-#### Voorbeeld
-
-```csv
-customer_id,name,revenue
-1,Alice,100
-2,Bob,250
-3,Carol,130
+with csv_pad.open("w", encoding="utf-8", newline="") as bestand:
+    schrijver = csv.writer(bestand)
+    schrijver.writerow(kolommen)
+    schrijver.writerows(records)
+print("CSV-records aangemaakt:", len(records))
 ```
 
----
-
-### Voordelen
-
-- eenvoudig;
-- universeel;
-- menselijk leesbaar;
-- makkelijk uitwisselbaar.
-
----
-
-### Nadeel
-
-CSV is ontworpen voor:
-
-```text
-Uitwisseling
-```
-
----
-
-Niet voor:
-
-```text
-Analytics
-```
-
----
-
-## De Grenzen Van CSV
-
-Wanneer datasets groeien ontstaan problemen.
-
----
-
-### Geen Compressie
-
-CSV slaat alle tekst volledig op.
-
----
-
-#### Voorbeeld
-
-```text
-Nederland
-
-Nederland
-
-Nederland
-
-Nederland
-```
-
----
-
-Steeds opnieuw opgeslagen.
-
----
-
-### Geen Datatypes
-
-CSV kent geen:
-
-- integers;
-- floats;
-- datums;
-- booleans.
-
----
-
-Alles begint als tekst.
-
----
-
-### Geen Metadata
-
-CSV bevat geen informatie over:
-
-- kolommen;
-- schema's;
-- statistieken.
-
----
-
-### Geen Pushdown
-
-Een query als:
-
-```text
-WHERE year = 2026
-```
-
-kan niet vooraf worden geoptimaliseerd.
-
----
-
-Het volledige bestand moet gelezen worden.
-
----
-
-## Waarom Parquet Ontstond
-
-Parquet werd ontworpen voor:
-
-```text
-Analytics
-```
-
----
-
-Specifiek voor:
-
-- grote datasets;
-- Data Lakes;
-- Machine Learning;
-- cloud storage;
-- moderne query-engines.
-
----
-
-## Columnar Storage
-
-### CSV
-
-Opslag per rij.
-
----
-
-```text
-A B C
-
-A B C
-
-A B C
-```
-
----
-
-## Parquet
-
-Opslag per kolom.
-
----
-
-```text
-A A A
-
-B B B
-
-C C C
-```
-
----
-
-### Voordeel
-
-Alleen benodigde kolommen hoeven gelezen te worden.
-
----
-
-## Een Simpel Voorbeeld
-
-### Vraag
-
-Toon:
-
-```text
-country
-
-sales
-```
-
----
-
-#### CSV
-
-Moet iedere kolom lezen.
-
----
-
-#### Parquet
-
-Leest alleen:
-
-```text
-country
-
-sales
-```
-
----
-
-### Resultaat
-
-Veel minder I/O.
-
----
-
-## Compressie
-
-### CSV
-
-Beperkte mogelijkheden.
-
----
-
-### Parquet
-
-Ondersteunt compressie standaard.
-
----
-
-#### Veelgebruikte Compressie
-
-- Snappy;
-- Gzip;
-- ZSTD.
-
----
-
-## Typische Resultaten
-
-Een CSV-bestand van:
-
-```text
-100 GB
-```
-
----
-
-krimpt vaak naar:
-
-```text
-10-30 GB
-```
-
----
-
-afhankelijk van de data.
-
----
-
-## Schema's
-
-### CSV
-
-Schema ontbreekt.
-
----
-
-Iedere keer opnieuw interpreteren.
-
----
-
-## Parquet
-
-Schema ingebouwd.
-
----
-
-#### Voorbeelden
-
-```text
-Integer
-
-Float
-
-Date
-
-Boolean
-```
-
----
-
-### Gevolg
-
-Snellere verwerking.
-
----
-
-## Metadata
-
-Parquet slaat automatisch metadata op.
-
----
-
-Bijvoorbeeld:
-
-- kolomnamen;
-- datatypes;
-- statistieken;
-- partities.
-
----
-
-### Waarde
-
-Query-engines kunnen slimmer werken.
-
----
-
-## Predicate Pushdown
-
-### Query
-
-```sql
-WHERE year = 2026
-```
-
----
-
-#### CSV
-
-Volledig bestand lezen.
-
----
-
-#### Parquet
-
-Niet-relevante data overslaan.
-
----
-
-### Resultaat
-
-Dramatisch minder I/O.
-
----
-
-## Projection Pushdown
-
-### Query
-
-```sql
-SELECT
-    country,
-    revenue
-```
-
----
-
-#### CSV
-
-Alle kolommen lezen.
-
----
-
-#### Parquet
-
-Alleen benodigde kolommen lezen.
-
----
-
-## Waarom DuckDB Van Parquet Houdt
-
-DuckDB is ontworpen rondom:
-
-```text
-Columnar Data
-```
-
----
-
-#### Ideale Combinatie
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-### Resultaat
-
-Snelle analytics zonder database.
-
----
-
-## Waarom Polars Van Parquet Houdt
-
-Ook Polars is gebouwd rondom:
-
-```text
-Apache Arrow
-```
-
----
-
-Parquet sluit direct aan op deze architectuur.
-
----
-
-#### Workflow
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B[("scan_parquet()")]
-    B[("scan_parquet()")] --> C["Lazy Execution"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-
-```
-
----
-
-### Maximale Optimalisatie
-
----
-
-## Eerste Migratiestap
-
-### Inventarisatie
-
-Bekijk:
-
-- aantal CSV-bestanden;
-- bestandsgrootte;
-- frequentie van gebruik.
-
----
-
-### Stel Vragen
-
-```text
-Welke bestanden worden vaak gelezen?
-```
-
----
-
-```text
-Welke bestanden zijn groot?
-```
-
----
-
-```text
-Welke workloads zijn traag?
-```
-
----
-
-## Prioriteren
-
-Begin met:
-
-```text
-Grote
-
-Veelgebruikte
-
-Trage
-```
-
-datasets.
-
----
-
-Niet met de eenvoudigste.
-
----
-
-## Migratie Met Polars
-
-### CSV Lezen
-
-```python
-df = pl.read_csv(
-    "sales.csv"
+## Expliciete schema-afspraken
+
+Automatische type-inferentie kan voorloopnullen verwijderen of een bedrag onbedoeld als floating-pointwaarde behandelen. We lezen daarom eerst alle velden als tekst en zetten pas na controles naar het doelschema om. De lege string is in dit broncontract uitsluitend bij `bedrag` een ontbrekende waarde; voor andere kolommen is leeg ongeldig.
+
+```{python}
+tekstschema = {naam: pa.string() for naam in kolommen}
+bron_tekst = pacsv.read_csv(
+    csv_pad,
+    read_options=pacsv.ReadOptions(encoding="utf8"),
+    convert_options=pacsv.ConvertOptions(
+        column_types=tekstschema,
+        strings_can_be_null=False,
+    ),
 )
+assert bron_tekst.column_names == kolommen
+assert bron_tekst.num_rows == len(records)
+
+bronrijen = bron_tekst.to_pylist()
+assert all(r["order_id"] and r["datum"] and r["land"] and r["status"] for r in bronrijen)
+assert len({r["order_id"] for r in bronrijen}) == len(bronrijen)
+assert all(r["bedrag"] == "" or r["bedrag"].isdigit() for r in bronrijen)
+
+# De conversie naar gehele euro's is een expliciete keuze van het oefencontract.
+getypeerde_rijen = [
+    {
+        "order_id": r["order_id"],
+        "datum": date.fromisoformat(r["datum"]),
+        "land": r["land"],
+        "status": r["status"],
+        "bedrag": None if r["bedrag"] == "" else int(r["bedrag"]),
+    }
+    for r in bronrijen
+]
+doelschema = pa.schema([
+    pa.field("order_id", pa.string(), nullable=False),
+    pa.field("datum", pa.date32(), nullable=False),
+    pa.field("land", pa.string(), nullable=False),
+    pa.field("status", pa.string(), nullable=False),
+    pa.field("bedrag", pa.int64(), nullable=True),
+])
+bron_tabel = pa.Table.from_pylist(getypeerde_rijen, schema=doelschema)
+assert bron_tabel.schema.equals(doelschema)
+print(bron_tabel.schema)
 ```
 
----
+Voor productiegegevens zijn aanvullende controles nodig voor valuta, decimalen, ongeldige datums, onverwachte kolommen, tekencodering en bronconventies. Een conversiefout moet leiden tot afkeuring of quarantaine, niet tot een stilzwijgende standaardwaarde.
 
-### Parquet Schrijven
+## Gecontroleerde conversie naar Parquet
 
-```python
-df.write_parquet(
-    "sales.parquet"
-)
+PyArrow schrijft de getypeerde tabel naar Parquet. We kiezen expliciet voor Snappy-compressie, zonder te beweren dat dit voor iedere dataset de beste keuze is. De oorspronkelijke CSV blijft ongewijzigd.
+
+```{python}
+pq.write_table(bron_tabel, parquet_pad, compression="snappy")
+teruggelezen = pq.read_table(parquet_pad)
+assert teruggelezen.schema.equals(doelschema, check_metadata=False)
+print("Parquet-bestand geschreven en schema opnieuw gelezen.")
 ```
 
----
+## Functionele gelijkwaardigheid
 
-### Klaar
+Een succesvolle schrijfbewerking is geen migratieacceptatie. We controleren daarom alle records op sleutel en waarde, inclusief nullwaarden, en toetsen daarnaast de zakelijke aggregatie. De vergelijking gebruikt geen rijvolgorde als impliciete sleutel.
 
-Eerste migratie uitgevoerd.
+```{python}
+bron_per_id = {r["order_id"]: r for r in bron_tabel.to_pylist()}
+doel_per_id = {r["order_id"]: r for r in teruggelezen.to_pylist()}
+assert len(bron_per_id) == bron_tabel.num_rows
+assert len(doel_per_id) == teruggelezen.num_rows
+assert bron_per_id == doel_per_id
+assert "000001" in doel_per_id
+assert doel_per_id["000006"]["bedrag"] is None
 
----
+# Alleen afgeronde orders met een bekend bedrag tellen mee in de omzet.
+def zakelijke_controle(rijen):
+    geldig = [r for r in rijen if r["status"] == "afgerond" and r["bedrag"] is not None]
+    return len(geldig), sum(r["bedrag"] for r in geldig)
 
-## Migratie Met DuckDB
-
-### CSV
-
-```sql
-SELECT *
-FROM read_csv_auto(
-    'sales.csv'
-);
+assert zakelijke_controle(bron_tabel.to_pylist()) == zakelijke_controle(teruggelezen.to_pylist())
+assert zakelijke_controle(teruggelezen.to_pylist()) == (4, 320)
+print("Migratiecontract geslaagd: zes records, vier geldige orders, omzet 320.")
 ```
 
----
+Deze test bewijst gelijkwaardigheid voor de oefendataset. Bij een productieovergang moeten ook schema-evolutie, grotere datasets, dubbele bronleveringen en onafhankelijke downstream-readers worden getest.
 
-### Parquet
+## Compressie en query-optimalisatie
 
-```sql
-COPY (
-  SELECT *
-  FROM read_csv_auto(
-      'sales.csv'
-  )
-)
-TO 'sales.parquet'
-(FORMAT PARQUET);
+Parquet kan compressie en kolomselectie ondersteunen. De bestandsgrootte is echter afhankelijk van data, encoding, codec en row-group-indeling. De kleine oefendataset is niet representatief voor een productieworkload. We tonen de lokale bestandsgrootten uitsluitend als inspectie, niet als algemene benchmark.
+
+```{python}
+print("CSV-bytes:", csv_pad.stat().st_size)
+print("Parquet-bytes:", parquet_pad.stat().st_size)
+print("Parquet-row-groups:", pq.ParquetFile(parquet_pad).metadata.num_row_groups)
+alleen_kolommen = pq.read_table(parquet_pad, columns=["land", "bedrag"])
+assert alleen_kolommen.column_names == ["land", "bedrag"]
 ```
 
----
+Het selecteren van twee kolommen illustreert projection pushdown. Of een filter op bijvoorbeeld `land = 'NL'` daadwerkelijk row groups overslaat, hangt af van de reader, metadata en bestandsindeling. Een queryplan kan dat helpen onderzoeken; een prestatieclaim vereist daarnaast echte metingen onder gedocumenteerde omstandigheden.
 
-## Eén Groot Bestand Of Meerdere?
+## Eén bestand of meerdere?
 
-### Kleine Dataset
+Voor de zes oefenrecords is één Parquet-bestand overzichtelijk. Bij grotere datasets kan partitionering helpen wanneer queries vaak dezelfde partities selecteren. Maar een grote hoeveelheid kleine bestanden of partities kan beheer en leesprestaties nadelig beïnvloeden. Kies daarom pas een indeling nadat leespatronen, schrijffrequentie, cardinaliteit en operationele kosten bekend zijn.
 
-Vaak:
+Een Parquet-dataset met meerdere bestanden heeft bovendien afspraken nodig over welke bestanden samen één geldige versie vormen. Bij updates of verwijderingen is mogelijk een tabelbeheerlaag nodig. Dat is een afzonderlijke architectuurkeuze.
 
-```text
-1 Parquet bestand
-```
+## Gefaseerde migratie en rollback
 
----
+Er zijn drie verdedigbare patronen:
 
-### Grote Dataset
+1. **Nieuwe gegevens in Parquet:** de historische CSV-archieven blijven beschikbaar; nieuwe aanleveringen krijgen na validatie een Parquet-kopie. Controleer dat analyses niet onbedoeld twee schema's combineren.
+2. **Gefaseerde historische conversie:** migreer afgebakende perioden en vergelijk iedere batch op sleutels, rijen, nullwaarden en totalen. Publiceer alleen goedgekeurde batches.
+3. **Gecontroleerde omschakeling:** zet afnemers pas na een parallelle test over op een gevalideerde Parquet-dataset. Houd de oude CSV-route tijdelijk beschikbaar en documenteer terugval.
 
-Meestal:
+Bij rollback moet duidelijk zijn welke bronversie hoort bij welke gepubliceerde dataset. Het bewaren van de oorspronkelijke CSV alleen is onvoldoende als dashboards, catalogi of toegangsrechten al zijn omgezet.
 
-```text
-Partitioneren
-```
+## Open standaarden en digitale soevereiniteit
 
----
+Parquet is een open formaat dat door verschillende tools kan worden gelezen. Dat kan portabiliteit en keuzevrijheid ondersteunen, maar **een open bestand elimineert vendor lock-in niet**. Cloudopslag, catalogi, beveiliging, orchestration en tabellenmetadata kunnen nog steeds leveranciersafhankelijk zijn. Ook verschillen Parquet-readers in ondersteunde typen en functies; interoperabiliteit moet worden getest.
 
-## Tijdsgebaseerde Partitionering
+Voor Europese organisaties kan een opslagmigratie deel uitmaken van een bredere strategie voor digitale soevereiniteit. Daarbij tellen ook rechtsmacht, locatie van gegevens, toegang door derden en toekomstige verplaatsbaarheid mee. Een CSV-naar-Parquet-conversie lost die vraagstukken niet zelfstandig op.
 
-### Structuur
+## Veelgemaakte fouten
 
-```text
-sales/
-
-year=2025/
-
-year=2026/
-```
-
----
-
-### Voordeel
-
-Snellere filtering.
-
----
-
-## Legacy ETL Moderniseren
-
-### Oude Situatie
-
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B["ETL"]
-    B["ETL"] --> C[("Database")]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,C storage
-
-```
-
----
-
-### Nieuwe Situatie
-
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B[("Parquet")]
-    B[("Parquet")] --> C["DuckDB"]
-    C["DuckDB"] --> D["Analytics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-
-```
-
----
-
-Minder stappen.
-
----
-
-## Effect Op Dashboards
-
-### Traditioneel
-
-Iedere refresh:
-
-```text
-CSV lezen
-```
-
----
-
-### Met Parquet
-
-Alleen relevante data lezen.
-
----
-
-### Resultaat
-
-Kortere refresh-tijden.
-
----
-
-## Effect Op Machine Learning
-
-Veel ML-pipelines beginnen met:
-
-```python
-read_csv()
-```
-
----
-
-#### Moderne Variant
-
-```python
-scan_parquet()
-```
-
----
-
-### Resultaat
-
-Betere schaalbaarheid.
-
----
-
-## Migratiepatronen
-
-### Pattern 1
-
-#### Nieuwe Data In Parquet
-
-Historische CSV-bestanden blijven bestaan.
-
-Nieuwe data wordt als Parquet opgeslagen.
-
----
-
-### Pattern 2
-
-#### Gefaseerde Conversie
-
-Maandelijks datasets migreren.
-
----
-
-### Pattern 3
-
-#### Volledig Lakehouse
-
-CSV volledig vervangen.
-
----
-
-## Wanneer Niet Migreren?
-
-CSV blijft nuttig voor:
-
-- eenvoudige uitwisseling;
-- exports;
-- handmatige inspectie;
-- kleine datasets.
-
----
-
-CSV verdwijnt niet.
-
----
-
-Maar wordt steeds minder vaak gebruikt als:
-
-```text
-Primair analyseformaat
-```
-
----
-
-## Open Standaarden
-
-Parquet is een open standaard.
-
----
-
-Dat betekent:
-
-- geen vendor lock-in;
-- brede ondersteuning;
-- toekomstbestendigheid.
-
----
-
-Ondersteund door:
-
-- DuckDB;
-- Polars;
-- Spark;
-- Databricks;
-- Fabric;
-- Snowflake.
-
----
-
-## Europese Soevereiniteit
-
-Voor Europese organisaties wordt data-portabiliteit steeds belangrijker.
-
----
-
-Wanneer data wordt opgeslagen in:
-
-```text
-Parquet
-```
-
-blijft zij bruikbaar binnen verschillende ecosystemen.
-
----
-
-Organisaties behouden daardoor meer controle over:
-
-- hun data;
-- hun architectuur;
-- toekomstige migraties.
-
----
-
-## Veelgemaakte Fouten
-
-### Alleen Bestanden Converteren
-
-Zonder processen aan te passen.
-
----
-
-### Geen Partitionering
-
-Mist grote voordelen.
-
----
-
-### Alles In Eén Groot Bestand
-
-Onnodig inflexibel.
-
----
-
-### CSV Blijven Gebruiken In Productie
-
-Ondermijnt prestatievoordelen.
-
----
-
-### Geen Benchmarks Uitvoeren
-
-Impact blijft onbekend.
-
----
-
-## Migratiestrategie
-
-### Stap 1
-
-```text
-Inventariseer CSV-landschap
-```
-
----
-
-### Stap 2
-
-```text
-Meet huidige prestaties
-```
-
----
-
-### Stap 3
-
-```text
-Migreer grootste datasets
-```
-
----
-
-### Stap 4
-
-```text
-Introduceer partitionering
-```
-
----
-
-### Stap 5
-
-```text
-Valideer resultaten
-```
-
----
-
-### Stap 6
-
-```text
-Schakel workloads over
-```
-
----
+- Een bestand converteren zonder vooraf een datacontract vast te leggen.
+- Order-ID's automatisch als getallen interpreteren en voorloopnullen verliezen.
+- Lege bedragen stilzwijgend als nul behandelen.
+- Alleen het aantal rijen vergelijken en sleutels of zakelijke totalen vergeten.
+- Compressievoordelen of snelheidswinst beloven zonder metingen.
+- Partitionering invoeren zonder inzicht in querypatronen.
+- Parquet verwarren met een beheerde, transactionele tabel.
+- De CSV-bron verwijderen voordat afnemers en rollback zijn getest.
 
 ## Best Practices
 
 ::: {.callout-tip}
-
-Gebruik CSV voor uitwisseling en Parquet voor analytics.
-
-:::
-
-::: {.callout-tip}
-
-Begin migraties met de grootste datasets.
-
-:::
-
-::: {.callout-tip}
-
-Combineer Parquet met DuckDB en Polars.
-
-:::
-
-::: {.callout-tip}
-
-Partitioneer datasets op natuurlijke querypatronen.
-
-:::
-
-::: {.callout-tip}
-
-Benchmark voor en na migratie.
-
-:::
-
-::: {.callout-tip}
-
-Gebruik open standaarden voor maximale portabiliteit.
-
-:::
-
-::: {.callout-tip}
-
-Zie Parquet als fundament van een modern Data Lake of Lakehouse.
-
-:::
-
-::: {.callout-tip}
-
-Bewaar eigenaarschap van data door opslag los te koppelen van verwerkingsplatformen.
-
+- Behoud CSV als aanleverformaat wanneer dat voor bronpartners passend is.
+- Leg scheidingstekens, encoding, nullconventies, sleutels en datatypes expliciet vast.
+- Valideer het schema vóór conversie en opnieuw na het lezen van Parquet.
+- Vergelijk alle sleutels en zakelijke waarden, niet alleen bestandsgrootten.
+- Publiceer pas na acceptatie en bewaar bronversie en herstelpad.
+- Kies compressie en partitionering op basis van gemeten workloads.
+- Test de beoogde readers en beoordeel portabiliteit van de hele gegevensketen.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+CSV naar Parquet migreren is geen simpele vervanging van een bestandsextensie. Het is een gecontroleerde verandering van de opslagrepresentatie, waarbij sleutels, datatypes, nullwaarden en zakelijke uitkomsten behouden moeten blijven. In de retailcase hebben we de CSV-bron volgens expliciete afspraken gelezen, een getypeerde Parquet-kopie gemaakt en de gegevens en aggregaties opnieuw gecontroleerd. De oefening toont correctheid voor de gekozen randgevallen, maar bewijst geen algemene prestatieverbetering. CSV kan voor uitwisseling behouden blijven terwijl Parquet voor analyse wordt ingezet. De uiteindelijke keuze hangt af van de workload, de beheerlast en de eisen aan portabiliteit.
 
-- waarom CSV oorspronkelijk populair werd;
-- waarom Parquet is ontwikkeld;
-- wat columnar storage is;
-- hoe compressie opslagkosten verlaagt;
-- hoe predicate en projection pushdown werken;
-- waarom DuckDB en Polars optimaal samenwerken met Parquet;
-- hoe een migratie naar Parquet wordt uitgevoerd;
-- welke migratiepatronen succesvol zijn;
-- waarom Parquet een belangrijke rol speelt binnen open en vendor-neutrale architecturen.
+## Bronnen en technische toelichting
 
-Van alle migraties binnen moderne data-platformen levert CSV naar Parquet vaak de snelste en meest zichtbare winst op. Door opslag te moderniseren ontstaat direct voordeel voor analytics, machine learning, data engineering en toekomstige migraties.
+- [Apache Parquet: overzicht](https://parquet.apache.org/docs/overview/).
+- [Apache Arrow: Parquet lezen en schrijven](https://arrow.apache.org/docs/python/parquet/parquet.html).
+- [PyArrow: write_table](https://arrow.apache.org/docs/python/generated/pyarrow.parquet.write_table.html).
+- [PyArrow: read_table](https://arrow.apache.org/docs/python/generated/pyarrow.parquet.read_table.html).
+- [PyArrow: datatypebehandeling](https://arrow.apache.org/docs/python/parquet/parquet_type_handling.html).
 
-In het volgende hoofdstuk behandelen we **Modernizing Data Pipelines**, waarin we klassieke ETL-processen transformeren naar moderne Lakehouse-pipelines met Parquet, DuckDB, Polars en Medallion Architecturen.
+```{python}
+#| echo: false
+# Ruim uitsluitend de door deze oefening aangemaakte tijdelijke bestanden op.
+werkmap.cleanup()
+```

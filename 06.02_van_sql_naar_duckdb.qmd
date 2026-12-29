@@ -1,329 +1,302 @@
 ---
-title: "Migrating From SQL Databases To DuckDB"
-subtitle: "Analytische workloads moderniseren zonder bestaande databases te vervangen"
+title: "Van SQL naar DuckDB"
+subtitle: "Analytische SQL-workloads gecontroleerd moderniseren"
+jupyter: modern-data-platforms
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
 
-## Inleiding
+# Waarom analytische SQL-workloads moderniseren?
 
-Veel organisaties vertrouwen al jarenlang op relationele databases zoals SQL Server, PostgreSQL, MySQL en Oracle. Deze systemen vormen vaak het hart van operationele processen: ze beheren klanten, orders, facturen, producten en transacties.
+De retailer uit het vorige hoofdstuk berekent de maandelijkse omzet per land. Die analyse kan in Python worden uitgevoerd, maar ook rechtstreeks met SQL op een bestaande database. Als de analytische query's concurreren met het verwerken van bestellingen, ontstaat een architectuurvraag: moet de database worden vervangen, of kan de analyse worden losgekoppeld zonder de operationele processen te verstoren?
 
-Wanneer organisaties kennismaken met DuckDB ontstaat daarom vaak de vraag: *moeten we onze database vervangen?* In de meeste gevallen is het antwoord **nee**. DuckDB is meestal geen vervanging voor operationele databases, maar een aanvulling op bestaande architecturen. Het is vooral ontworpen voor analytics, niet voor transaction processing. Dit hoofdstuk onderzoekt hoe organisaties analytische workloads kunnen moderniseren zonder bestaande databases volledig af te bouwen.
+De titel *Van SQL naar DuckDB* is een verkorte aanduiding. **SQL is een taal; DuckDB is een analytische database-engine die SQL uitvoert.** We vervangen de taal dus niet. We onderzoeken of een bestaande analytische workload elders kan draaien, met behoud van de zakelijke betekenis en met controle over gegevensverplaatsing, actualiteit en beheer.
 
-## Het Grootste Misverstand Over DuckDB
+## Wat migreren we eigenlijk?
 
-Veel mensen vergelijken DuckDB direct met SQL Server, PostgreSQL of MySQL. Dat is slechts gedeeltelijk correct: DuckDB is ontworpen voor een andere categorie problemen.
+Drie veranderingen moeten worden onderscheiden:
 
-## OLTP versus OLAP
+1. **Querymigratie:** dezelfde zakelijke berekening uitvoeren met een andere SQL-engine.
+2. **Gegevensmigratie:** een gecontroleerde kopie van relevante gegevens beschikbaar maken, bijvoorbeeld in Parquet.
+3. **Architectuurmodernisering:** analytische verwerking ontkoppelen van de operationele database, inclusief beheer en verversingsafspraken.
 
-**OLTP** (Online Transaction Processing) draait om operationele systemen zoals een webshop, ERP, CRM of boekhoudsysteem. De workload bestaat uit veel kleine transacties van veel gebruikers, met real-time updates en vele inserts en updates. Een typische query zoekt één specifieke rij:
+Deze stappen zijn onafhankelijk te beoordelen. Een organisatie kan een query naar een analytische replica verplaatsen zonder het opslagformaat te veranderen. Omgekeerd kan zij gegevens in Parquet publiceren zonder DuckDB als vaste engine te kiezen.
 
-```sql
-SELECT *
+## Wanneer behouden en wanneer veranderen?
+
+Een bestaande database behouden is verstandig wanneer zij de vereiste analyses betrouwbaar uitvoert en de belasting van operationele transacties beheersbaar blijft. Een aparte analytische engine kan passend zijn wanneer analytische queries de operationele verwerking hinderen, de analyse vooral op snapshots draait of verschillende teams dezelfde geëxporteerde gegevens moeten onderzoeken.
+
+De beslissing omvat meer dan querytijd. Een export introduceert een verversingsinterval, extra opslag, beheer van schema's en mogelijk nieuwe toegangsrisico's. Een analytische replica of beheerd warehouse kan daarom in een andere situatie beter passen. DuckDB is hier een **kandidaat voor een afgebakende analytische workload**, geen vervanging voor iedere serverdatabase.
+
+## OLTP en OLAP als architectuurafweging
+
+Een operationele database ondersteunt vaak **OLTP** (*online transaction processing*): veel korte transacties die actuele gegevens betrouwbaar wijzigen. **OLAP** (*online analytical processing*) richt zich op het lezen, combineren en aggregeren van gegevens voor analyse. Dit zijn workloadpatronen, geen absolute productcategorieën.
+
+De kernvraag is of een analyse de operationele beschikbaarheid en responstijd beïnvloedt. Loskoppeling kan die belasting verminderen, maar betekent dat een analytische kopie niet vanzelf even actueel is als de bron. Leg daarom een **freshness-contract** vast: op welk bronmoment heeft het rapport betrekking en hoe wordt een mislukte verversing zichtbaar?
+
+```{mermaid}
+%%| echo: false
+%%| label: fig-sql-duckdb-ontkoppeling
+%%| fig-cap: "De operationele database blijft de bron van waarheid; een gecontroleerde gegevenslevering voedt een afzonderlijke analytische verwerking."
+flowchart TB
+    A[/Webshop en bestellingen/] --> B[(Operationele database)]
+    B --> C[Gecontroleerde extractie]
+    C --> D{Schema en kwaliteit akkoord?}
+    D -->|Ja| E[(Analytische kopie / Parquet)]
+    E --> F[DuckDB-analyse]
+    F --> G[/Rapportage/]
+    D -->|Nee| H[Afkeuren en herstellen]
+    classDef io fill:#ffedd5,stroke:#c2410c,color:#431407
+    classDef storage fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef process fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class A,G io
+    class B,E storage
+    class C,F process
+    class D quality
+    class H warning
+```
+
+Het diagram beschrijft een mogelijke architectuur, geen verplichte implementatie. De extractie moet een consistente bronversie opleveren en het rapport mag pas na acceptatie worden gepubliceerd.
+
+## De retailcase en de oefendata
+
+::: {.callout-note}
+### Fictieve ordergegevens
+
+De zes handmatig vastgelegde records zijn fictief en dienen om een controleerbare SQL-migratie te demonstreren. Ze bevatten twee landen, twee maanden, een geannuleerde order en een afgeronde order met ontbrekend bedrag. De waarden zijn bewust klein en niet representatief voor echte retailtransacties. Er is geen toeval of seed. De invoervelden sturen uitsluitend de demonstratie; er is geen modeltraining of verborgen label. Het voorbeeld toont semantische gelijkwaardigheid voor deze gevallen, geen productiebenchmark.
+:::
+
+We gebruiken een lokale SQLite-database als **didactische referentie-engine**. Dat betekent niet dat de retailer SQLite in productie gebruikt. Het maakt de referentiequery zonder server, credentials of netwerk reproduceerbaar. In een echte migratie wordt de query tegen de daadwerkelijke brondatabase en haar SQL-dialect gevalideerd.
+
+```{python}
+import sqlite3
+from pathlib import Path
+import pandas as pd
+import duckdb
+
+# Handgekozen records testen filtering, groepssleutels en ontbrekende omzet.
+orders = [
+    (1, "2026-01-04", "NL", "afgerond", 120),
+    (2, "2026-01-12", "NL", "afgerond", 80),
+    (3, "2026-01-18", "BE", "afgerond", 70),
+    (4, "2026-02-02", "NL", "geannuleerd", 900),
+    (5, "2026-02-09", "BE", "afgerond", 50),
+    (6, "2026-02-11", "NL", "afgerond", None),
+]
+
+bron = sqlite3.connect(":memory:")
+bron.execute("""
+    CREATE TABLE orders (
+        order_id INTEGER PRIMARY KEY,
+        datum TEXT NOT NULL,
+        land TEXT NOT NULL,
+        status TEXT NOT NULL,
+        bedrag INTEGER
+    )
+""")
+bron.executemany("INSERT INTO orders VALUES (?, ?, ?, ?, ?)", orders)
+bron.commit()
+print(f"Aantal bronorders: {bron.execute('SELECT COUNT(*) FROM orders').fetchone()[0]}")
+```
+
+## Het migratiecontract
+
+Voor dit voorbeeld gelden de volgende afspraken:
+
+| Dimensie | Acceptatiecriterium |
+|---|---|
+| Grain | Eén resultaatrij per maand en land. |
+| Filter | Alleen orders met status `afgerond`. |
+| Bedrag | Ontbrekende bedragen worden apart geteld en niet als nulomzet gepubliceerd. |
+| Tijd | De eerste zeven tekens van de ISO-datum bepalen de kalendermaand. |
+| Correctheid | Groepssleutels, orderaantallen en omzet zijn identiek. |
+| Bronversie | Beide engines gebruiken dezelfde zes records. |
+| Continuïteit | De referentieverwerking blijft beschikbaar tot acceptatie. |
+| Performance | Geen acceptatieclaim op basis van deze kleine oefening. |
+
+Voor de oefening worden afgeronde orders zonder bedrag uit de gepubliceerde omzetberekening gehouden. In productie hoort daar een afzonderlijke kwaliteitsmelding of quarantainestroom bij. Bedragen zijn gehele euro's; voor valuta en financiële precisie zijn expliciete `DECIMAL`-afspraken nodig.
+
+## De bestaande SQL-workload
+
+De referentiequery is bewust beperkt tot breed herkenbare SQL-functies. We sorteren expliciet, omdat de uitvoervolgorde anders niet onderdeel van het contract is.
+
+```{python}
+referentie_sql = """
+SELECT substr(datum, 1, 7) AS maand,
+       land,
+       COUNT(*) AS aantal_orders,
+       SUM(bedrag) AS omzet
 FROM orders
-WHERE order_id = 12345;
+WHERE status = 'afgerond'
+  AND bedrag IS NOT NULL
+GROUP BY substr(datum, 1, 7), land
+ORDER BY maand, land
+"""
+
+referentie = pd.read_sql_query(referentie_sql, bron)
+print(referentie.to_string(index=False))
 ```
 
-**OLAP** (Online Analytical Processing) draait om analyse: dashboards, rapportages, forecasting en data science. Hier domineren grote scans, aggregaties en joins. Een typische query rekent over hele tabellen:
+De referentie levert drie groepen. De geannuleerde order telt niet mee en de ontbrekende omzet wordt niet stilzwijgend toegevoegd. We houden ook bij hoeveel records door de kwaliteitsregel worden uitgesloten.
 
-```sql
-SELECT
-    country,
-    SUM(revenue)
-FROM sales
-GROUP BY country;
+```{python}
+uitgesloten = bron.execute("""
+    SELECT COUNT(*) FROM orders
+    WHERE status = 'afgerond' AND bedrag IS NULL
+""").fetchone()[0]
+assert uitgesloten == 1
+print(f"Afgeronde orders zonder bedrag: {uitgesloten}")
 ```
 
-## Waar Past DuckDB?
+## Dezelfde analyse met DuckDB
 
-DuckDB is ontworpen voor OLAP, niet voor OLTP. Daarom moet een migratie meestal worden gezien als **analytics moderniseren**, niet als *database vervangen*.
+In deze stap kopiëren we de bronrecords naar een **aparte in-memory DuckDB-verbinding**. Dit is een gecontroleerde kopie voor de oefening, geen live koppeling met de operationele database. De SQL blijft vrijwel identiek; de waarde van de migratie zit in de andere uitvoeringsomgeving en de controle daarop.
 
-## Traditioneel Versus Modern
+```{python}
+analytisch = duckdb.connect(database=":memory:")
+analytisch.execute("""
+    CREATE TABLE orders (
+        order_id INTEGER,
+        datum VARCHAR,
+        land VARCHAR,
+        status VARCHAR,
+        bedrag BIGINT
+    )
+""")
+analytisch.executemany("INSERT INTO orders VALUES (?, ?, ?, ?, ?)", orders)
 
-Veel organisaties werken ongeveer als volgt:
+kandidaat_sql = """
+SELECT substr(datum, 1, 7) AS maand,
+       land,
+       COUNT(*) AS aantal_orders,
+       SUM(bedrag) AS omzet
+FROM orders
+WHERE status = 'afgerond'
+  AND bedrag IS NOT NULL
+GROUP BY substr(datum, 1, 7), land
+ORDER BY maand, land
+"""
 
-```{mermaid}
-flowchart TD
-    A["SQL Server"] --> B["ETL"]
-    B["ETL"] --> C[("Data Warehouse")]
-    C[("Data Warehouse")] --> D[/"Dashboards"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class D io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class C storage
+kandidaat = analytisch.execute(kandidaat_sql).df()
+print(kandidaat.to_string(index=False))
 ```
 
-Deze architectuur werkt, maar brengt vaak kosten en complexiteit met zich mee. Steeds vaker zien we daarom:
+## Functionele gelijkwaardigheid controleren
 
-```{mermaid}
-flowchart TD
-    A[("SQL Database")] --> B[("Parquet")]
-    B[("Parquet")] --> C["DuckDB"]
-    C["DuckDB"] --> D["Analytics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-```
+We vergelijken de volledige tabel na het normaliseren van integer-datatypes. Dat is een technische conversie voor de test, geen aanpassing van zakelijke bedragen. Een verschil in sleutels, aantallen of omzet leidt tot een fout.
 
-Het resultaat: **minder componenten, minder complexiteit, meer flexibiliteit.**
+```{python}
+from pandas.testing import assert_frame_equal
 
-## Waarom Migreren?
+kolommen = ["maand", "land", "aantal_orders", "omzet"]
 
-**Prestatieproblemen.** Veel analytische query's zijn niet ontworpen voor transactionele databases. Een eenvoudige aggregatie als:
+def normaliseer_resultaat(df):
+    resultaat = df[kolommen].copy()
+    resultaat["aantal_orders"] = resultaat["aantal_orders"].astype("int64")
+    resultaat["omzet"] = resultaat["omzet"].astype("int64")
+    return resultaat.sort_values(["maand", "land"]).reset_index(drop=True)
 
-```sql
-SELECT
-    customer_id,
-    SUM(revenue)
-FROM sales
-GROUP BY customer_id;
-```
-
-wordt op honderden miljoenen records zwaar voor een OLTP-systeem.
-
-**Kosten.** Licenties, compute, opslag en onderhoud kunnen voor analytische workloads aanzienlijk oplopen.
-
-**Complexe ETL-landschappen.** Veel organisaties hebben een lange keten van extractie, transformatie en lading:
-
-```{mermaid}
-flowchart TD
-    A[("Database")] --> B["ETL"]
-    B["ETL"] --> C[("Data Warehouse")]
-    C[("Data Warehouse")] --> D["Datamarts"]
-    D["Datamarts"] --> E[/"Dashboards"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class E io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,C storage
-```
-
-De vraag ontstaat: *kan dit eenvoudiger?*
-
-## De Eerste Stap: Exporteren Naar Parquet
-
-Vaak de veiligste eerste migratiestap. Niet de SQL Server verwijderen, maar de data exporteren naar Parquet.
-
-Waarom Parquet? Omdat het compressie, columnar storage, partitionering en interoperabiliteit biedt. Het resultaat: analytics kan buiten de database plaatsvinden.
-
-## De Database Blijft Bestaan
-
-Belangrijk principe: **de brondatabase behouden**. DuckDB wordt toegevoegd voor analyse, niet voor operationele transacties.
-
-## Analytics Uit De Database Halen
-
-In de traditionele situatie belast iedere dashboardgebruiker dezelfde operationele database:
-
-```{mermaid}
-flowchart TD
-    A[/"Dashboard"/] --> B[("Database")]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-```
-
-In de moderne situatie loopt analytics via Parquet en DuckDB, met **minder druk op operationele systemen**:
-
-```{mermaid}
-flowchart TD
-    A[("Database")] --> B[("Parquet")]
-    B[("Parquet")] --> C["DuckDB"]
-    C["DuckDB"] --> D[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class D io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-```
-
-## DuckDB Direct Op Parquet
-
-DuckDB leest direct uit bestanden, zonder dat er een database nodig is:
-
-```sql
-SELECT
-    country,
-    SUM(revenue)
-FROM read_parquet(
-    'sales.parquet'
+assert_frame_equal(
+    normaliseer_resultaat(referentie),
+    normaliseer_resultaat(kandidaat),
+    check_dtype=True,
 )
-GROUP BY country;
+assert len(referentie) == 3
+assert int(referentie["aantal_orders"].sum()) == 4
+assert int(referentie["omzet"].sum()) == 320
+print("Migratiecontract geslaagd: 3 groepen, 4 geldige orders, omzet 320.")
 ```
 
-## SQL Kennis Blijft Waardevol
+Dit bewijst alleen gelijkwaardigheid voor de getoonde gegevens en SQL. Een productieacceptatie vereist ook tests voor dubbele orders, lege bronnen, grensdatums, tijdzones, collation, nullgedrag, numerieke precisie, veranderende schema's en het SQL-dialect van de oorspronkelijke database.
 
-Goed nieuws: een migratie naar DuckDB betekent niet SQL opnieuw leren. Integendeel — de meeste bestaande kennis blijft bruikbaar. Constructies als `SELECT`, `GROUP BY` en `JOIN` werken grotendeels hetzelfde.
+## Gegevensverplaatsing en Parquet
 
-## Historische Data Migreren
+DuckDB kan ook rechtstreeks Parquet-bestanden bevragen. Parquet is daarbij een mogelijke **uitwisselingslaag**, niet automatisch een noodzakelijke stap. Een gecontroleerde export moet de bronversie, het schema, de volledigheid en het publicatiemoment vastleggen. Open opslagformaten vergroten de keuzeruimte, maar lossen rechtenbeheer, catalogi, orchestration en governance niet vanzelf op.
 
-Een populair patroon is operationele data in SQL Server laten staan en historische data naar Parquet verhuizen. Het voordeel: goedkoper, sneller en schaalbaarder.
+Onderstaand voorbeeld schrijft bewust naar een tijdelijke map. Bij heruitvoering wordt een nieuwe tijdelijke map gemaakt; we gebruiken geen productiepad. De uitvoer wordt na gebruik verwijderd.
 
-## Data Lake Strategie
+```{python}
+from tempfile import TemporaryDirectory
 
-In een moderne architectuur stroomt data van SQL Server via Parquet naar een data lake, waar DuckDB direct op analyseert:
-
-```{mermaid}
-flowchart TD
-    A["SQL Server"] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Data Lake")]
-    C[("Data Lake")] --> D["DuckDB"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C storage
+with TemporaryDirectory(prefix="retail_duckdb_") as mapnaam:
+    parquet_pad = Path(mapnaam) / "orders_snapshot.parquet"
+    # De analytische kopie wordt als uitwisselbaar bestand gepubliceerd.
+    # Het pad komt uit een eigen tijdelijke map, niet uit gebruikersinvoer.
+    veilig_pad = str(parquet_pad).replace("'", "''")
+    analytisch.execute(f"COPY orders TO '{veilig_pad}' (FORMAT PARQUET)")
+    parquet_resultaat = analytisch.execute("""
+        SELECT substr(datum, 1, 7) AS maand,
+               land,
+               COUNT(*) AS aantal_orders,
+               SUM(bedrag) AS omzet
+        FROM read_parquet(?)
+        WHERE status = 'afgerond' AND bedrag IS NOT NULL
+        GROUP BY substr(datum, 1, 7), land
+        ORDER BY maand, land
+    """, [str(parquet_pad)]).df()
+    assert_frame_equal(
+        normaliseer_resultaat(referentie),
+        normaliseer_resultaat(parquet_resultaat),
+        check_dtype=True,
+    )
+    print("Parquet-snapshot levert dezelfde zakelijke aggregatie.")
 ```
 
-Analytics wordt daarmee losgekoppeld van operationele systemen.
+In een echte architectuur worden snapshots niet willekeurig overschreven. Gebruik versiebeheer, atomische publicatie waar nodig en een vastgelegde retentie- en herstelprocedure.
 
-## DuckDB Naast Bestaande Databases
+## Performance en operationele beperkingen
 
-**PostgreSQL.** Een veelvoorkomend scenario: PostgreSQL blijft verantwoordelijk voor transacties, applicaties en updates, terwijl DuckDB analytics, aggregaties en reporting verzorgt. Deze hybride architectuur is vaak ideaal.
+Een nieuwe engine moet worden beoordeeld op de volledige workload: bronextractie, gegevensoverdracht, query, materialisatie en publicatie. Herhaal metingen op representatieve volumes en leg hardware, versies, cachetoestand, gelijktijdige gebruikers en piekgeheugen vast. Deze oefening bevat **geen benchmark** en levert geen bewijs dat DuckDB sneller is.
 
-**SQL Server.** Zelfde gedachte: SQL Server beheert de operationele processen, DuckDB verwerkt de analytische workloads.
+DuckDB is een embedded analytische engine. Dat vraagt een andere beheerafweging dan een centrale databaseserver. Onderzoek onder meer gelijktijdige schrijfprocessen, de levenscyclus van verbindingen, bestandsvergrendeling, backup en herstel, toegangscontrole en beschikbaarheid voor meerdere gebruikers. Een gedeeld bedrijfskritisch transactioneel systeem wordt niet automatisch beter door het naar een lokale analytische engine te verplaatsen.
 
-## Wanneer Niet Migreren?
+## Gefaseerde invoering en rollback
 
-**Transactiesystemen.** Webshops, ERP- en CRM-systemen blijven meestal in een traditionele database.
+Een veilige pilot werkt met één afgebakende query en een consistente bron-snapshot. Eerst leggen we de referentie-uitvoer en kwaliteitsregels vast, daarna draaien beide varianten parallel. Afwijkingen blokkeren publicatie. Pas na acceptatie krijgt de nieuwe verwerking een eigen geplande uitvoering en monitoring. De oude route blijft tijdelijk beschikbaar voor rollback.
 
-**Veel schrijfbewerkingen.** Wanneer workloads bestaan uit `INSERT`, `UPDATE` en `DELETE`, is DuckDB meestal niet de primaire oplossing.
+Rollback vereist meer dan het bewaren van SQL: ook de bronversie, schema's, toegang, publicatierechten en downstream-afhankelijkheden moeten terug te zetten zijn. Bij een nieuwe export moet bovendien worden bepaald of een vertraagd rapport acceptabel is en hoe gebruikers die vertraging herkennen.
 
-## Wanneer Wel Migreren?
+## Vendor lock-in en digitale soevereiniteit
 
-**Analytics.** Dashboards, forecasting, data science, machine learning en BI.
+Het loskoppelen van analytische verwerking kan de afhankelijkheid van een specifieke databaseleverancier verminderen. SQL en Parquet kunnen uitwisseling ondersteunen, maar platformspecifieke functies, metadata, toegangsrechten en operationele integraties blijven mogelijke lock-in. Ook een Europese organisatie die meer controle wil over rechtsmacht en gegevensverwerking moet daarom de **volledige gegevensketen** beoordelen, niet alleen de query-engine.
 
-**Grote historische datasets.** Bijvoorbeeld 100 GB, 500 GB of zelfs 10 TB.
+Strategische voorkeuren, contractuele eisen en wettelijke verplichtingen zijn verschillende migratieredenen. Het gebruik van een niet-Europese leverancier is niet op zichzelf een algemeen verbod. De toepasselijke eisen moeten per organisatie en verwerking worden vastgesteld.
 
-**Data lakes.** DuckDB sluit hier uitstekend op aan.
+## Veelgemaakte fouten
 
-## SQL Data Warehouse Migraties
-
-De oude situatie verplaatst data naar een traditioneel data warehouse:
-
-```{mermaid}
-flowchart TD
-    A[("Database")] --> B[("Data Warehouse")]
-    B[("Data Warehouse")] --> C[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C io
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-```
-
-De nieuwe situatie analyseert direct op Parquet met DuckDB:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C[/"Dashboard"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-```
-
-Potentiële voordelen: minder infrastructuur, minder beheer en meer flexibiliteit.
-
-## DuckDB En Polars
-
-In deze moderne combinatie verwerkt DuckDB de data met SQL, joins en aggregaties, waarna Polars de feature engineering, transformaties en pipelines verzorgt:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D["Machine Learning"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-```
-
-## Open Standaarden
-
-DuckDB gebruikt SQL, Parquet en Arrow — allemaal open standaarden. Dat is strategisch belangrijk: migreren blijft daardoor eenvoudiger.
-
-Bij klassieke oplossingen staan data, database en analytics vaak binnen één leverancier:
-
-```{mermaid}
-flowchart TD
-    A["Data"] --> B[("Database")]
-    B[("Database")] --> C["Analytics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-```
-
-DuckDB stimuleert een andere aanpak:
-
-```{mermaid}
-flowchart TD
-    A["Open Data"] --> B["Open Formaten"]
-    B["Open Formaten"] --> C["Open Tools"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-```
-
-## Europese Soevereiniteit
-
-Voor Europese organisaties wordt dit een steeds belangrijker thema. Wanneer data wordt opgeslagen als Parquet en verwerkt met DuckDB, Polars en Arrow, blijft de organisatie vrijer in toekomstige keuzes.
-
-De strategische vraag is niet *welke leverancier gebruiken we?*, maar **kunnen we later nog wisselen?** Die vraag wordt steeds strategischer.
-
-## Migratiestrategie
-
-De aanbevolen volgorde:
-
-1. Benchmark de huidige situatie.
-2. Exporteer naar Parquet.
-3. Analyseer met DuckDB.
-4. Valideer resultaten.
-5. Migreer dashboards.
-6. Breid stapsgewijs uit.
-
-## Veelgemaakte Fouten
-
-- **Database vervangen zonder noodzaak**: vaak niet nodig.
-- **OLTP en OLAP verwarren**: leidt tot verkeerde keuzes.
-- **Geen benchmarking**: geen objectieve evaluatie.
-- **Alles tegelijk migreren**: risicovol.
-- **Operationele workloads verwaarlozen**: de bronomgeving blijft belangrijk.
+- SQL als synoniem voor een specifieke database beschouwen.
+- De operationele bron vervangen terwijl alleen analytische ontlasting nodig is.
+- Een geslaagde query-uitvoering verwarren met zakelijke gelijkwaardigheid.
+- De verversingsvertraging van een analytische kopie niet communiceren.
+- Nullwaarden, tijdzones, decimalen of sortering impliciet laten.
+- Parquet als volledige oplossing voor governance of portabiliteit presenteren.
+- Een benchmark uitvoeren zonder extractie- en publicatiekosten mee te nemen.
+- De oude route uitzetten voordat herstel is getest.
 
 ## Best Practices
 
 ::: {.callout-tip}
-
-- Zie DuckDB als aanvulling op bestaande databases.
-- Migreer analytische workloads eerst.
-- Gebruik Parquet als tussenlaag.
-- Benchmark vóór iedere migratiestap.
-- Maak gebruik van bestaande SQL-kennis.
-- Werk gefaseerd.
-- Gebruik open standaarden om toekomstige migraties eenvoudiger te maken.
-- Ontwerp architecturen die keuzevrijheid behouden.
-
+- Maak expliciet of de verandering de query, de gegevens of de architectuur betreft.
+- Behoud de operationele database als bron van waarheid zolang dat passend is.
+- Leg grain, filters, tijddefinities, nullregels en bronversie vooraf vast.
+- Vergelijk de volledige zakelijke uitvoer, niet alleen de rijtelling.
+- Publiceer analytische snapshots pas na kwaliteitscontrole.
+- Meet prestaties op representatieve workloads en onder gedocumenteerde condities.
+- Neem actualiteit, beveiliging, concurrency, kosten en herstel op in het besluit.
+- Beoordeel portabiliteit en soevereiniteit over de gehele gegevensketen.
 :::
 
 ## Samenvatting
 
-In dit hoofdstuk heb je geleerd:
+Een migratie *van SQL naar DuckDB* betekent in werkelijkheid dat een analytische SQL-workload een andere uitvoeringsomgeving krijgt. De bestaande operationele database hoeft daarvoor niet te verdwijnen. In de retailcase legden we eerst het zakelijke contract vast, voerden dezelfde aggregatie uit op een lokale referentie-engine en DuckDB en vergeleken vervolgens de resultaten. Ook een Parquet-snapshot werd aan hetzelfde contract getoetst. Dat is een reproduceerbare methode voor een kleine pilot, maar nog geen bewijs van prestaties, schaalbaarheid of operationele geschiktheid. De migratie is pas verantwoord wanneer ook gegevensactualiteit, beheer, continuïteit en herstel aantoonbaar voldoen.
 
-- waarom DuckDB geen traditionele OLTP-database is;
-- wat het verschil is tussen OLTP en OLAP;
-- wanneer migratie zinvol is;
-- wanneer bestaande databases behouden moeten blijven;
-- hoe Parquet als migratielaag kan worden gebruikt;
-- hoe DuckDB naast SQL Server en PostgreSQL kan functioneren;
-- hoe open standaarden vendor lock-in verminderen;
-- waarom datasoevereiniteit een steeds belangrijkere rol speelt.
+## Bronnen en technische toelichting
 
-De overstap naar DuckDB betekent meestal niet het vervangen van bestaande databases. Het betekent het moderniseren van analytische workloads door gebruik te maken van open standaarden, Parquet-bestanden en een flexibelere analytics-architectuur.
-
-In het volgende hoofdstuk behandelen we **Migrating From CSV To Parquet**, waarin we onderzoeken waarom deze migratie vaak de grootste directe winst oplevert op het gebied van prestaties, opslag en schaalbaarheid.
+- [DuckDB-documentatie: Parquet](https://duckdb.org/docs/stable/data/parquet/overview.html).
+- [DuckDB-documentatie: Concurrency](https://duckdb.org/docs/stable/connect/concurrency).
+- [DuckDB-documentatie: SQL-dialect](https://duckdb.org/docs/stable/sql/dialect/overview).
+- [SQLite-documentatie](https://www.sqlite.org/docs.html).
