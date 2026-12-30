@@ -1,0 +1,33 @@
+{
+  "previous_reported": {
+    "counts": {
+      "customers": 300,
+      "products": 80,
+      "orders": 1000,
+      "order_items": 1872
+    },
+    "completed_orders": 922,
+    "cancelled_orders": 78,
+    "revenue": "646206.97",
+    "hash": "37b024287a69eda763107f08a9d60c2a2f077f63a0b6658723cf47ffc7b193a2"
+  },
+  "reconstructed": {
+    "counts": {
+      "customers": 300,
+      "products": 80,
+      "orders": 1000,
+      "order_items": 1872
+    },
+    "completed_orders": 922,
+    "cancelled_orders": 78,
+    "revenue": "646206.97",
+    "hash": "297e21bd04dc3384cdc53057dc26f391891af0cc3f18504c0169e666b05499b2"
+  },
+  "matches": {
+    "counts": true,
+    "completed_orders": true,
+    "cancelled_orders": true,
+    "revenue": true,
+    "hash": false
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "algorithm": "mdp-record-hash-v1",
+  "all_records_hash": "37b024287a69eda763107f08a9d60c2a2f077f63a0b6658723cf47ffc7b193a2",
+  "config_sha256": "cdc2749fbfc5716731ffd27babf16702b3c42f256a0da3462070f52a749ccfca",
+  "distributions": {
+    "category": {
+      "Books": 13,
+      "Clothing": 16,
+      "Electronics": 17,
+      "Home": 16,
+      "Sports": 18
+    },
+    "channel": {
+      "App": 238,
+      "Partner": 51,
+      "Store": 205,
+      "Webshop": 506
+    },
+    "country": {
+      "BE": 54,
+      "DE": 19,
+      "NL": 227
+    },
+    "discount_pct": {
+      "0.00": 1212,
+      "10.00": 224,
+      "15.00": 120,
+      "20.00": 98,
+      "30.00": 38,
+      "5.00": 180
+    },
+    "quantity": {
+      "1": 1283,
+      "2": 386,
+      "3": 120,
+      "4": 53,
+      "5": 30
+    },
+    "segment": {
+      "Business": 30,
+      "Consumer": 219,
+      "Loyalty": 51
+    },
+    "status": {
+      "Cancelled": 78,
+      "Completed": 922
+    }
+  },
+  "profile": "SMALL",
+  "python": "3.12.16",
+  "run_type": "independent_process_SMALL_reproducibility",
+  "table_hashes": {
+    "customers": "f5d5b437bee7559b83f00fd990a9e35948af81649b0854bd536993f7864fe700",
+    "order_items": "f4e701158bfbce7353e8a482cd6b33bca4906fa3436f06aa3462c78f781805f2",
+    "orders": "6fec2d5157b93a2a8314201c0ded31d6cb9161138bacdc7fedd4be3fa1909dd4",
+    "products": "c2dfd3134a4717f4661c6f518f4e28b9a0c5b7ffb9ed3e10c16261a3926324aa"
+  },
+  "validation": {
+    "issue_count_reported": 0,
+    "issues": [],
+    "issues_truncated": false,
+    "metrics": {
+      "cancelled_orders": 78,
+      "channel_counts": {
+        "App": 238,
+        "Partner": 51,
+        "Store": 205,
+        "Webshop": 506
+      },
+      "completed_orders": 922,
+      "discount_cases": {
+        "positive": 660,
+        "zero": 1212
+      },
+      "realized_revenue_eur": "646206.97"
+    },
+    "passed": true,
+    "record_counts": {
+      "customers": 300,
+      "order_items": 1872,
+      "orders": 1000,
+      "products": 80
+    },
+    "reproducibility_check": "not_implemented",
+    "statistical_tolerance_check": "not_implemented"
+  }
+}

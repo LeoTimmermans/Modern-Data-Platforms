@@ -1,0 +1,85 @@
+{
+  "manifest_kind": "approval_candidate",
+  "profile": "SMALL",
+  "generator": "v2",
+  "created_utc": "2026-12-30T13:55:44.172086+00:00",
+  "configurations": [
+    {
+      "file": "RETAIL_DATASET_PROFILES_v1.1.yaml",
+      "present": true,
+      "bytes": 2840,
+      "sha256": "44920f0191531b5ae05e927a78f81b3a0c657c228e8c6fd7e2d76952592ebebc",
+      "declared_version": "1.1.0",
+      "declared_status": "UNSPECIFIED"
+    },
+    {
+      "file": "RETAIL_DISTRIBUTION_CONTROL_v2.0.yaml",
+      "present": true,
+      "bytes": 1920,
+      "sha256": "5ad8fd5dd30d6f56665e04136ff05272e4fb3a4d5e5cd7daba19ff939a593706",
+      "declared_version": "2.0",
+      "declared_status": "draft"
+    },
+    {
+      "file": "RETAIL_STATISTICAL_PARAMETERS_v1.0.yaml",
+      "present": true,
+      "bytes": 3358,
+      "sha256": "cdc2749fbfc5716731ffd27babf16702b3c42f256a0da3462070f52a749ccfca",
+      "declared_version": "1.0.0",
+      "declared_status": "UNSPECIFIED"
+    },
+    {
+      "file": "RETAIL_STATISTICAL_ACCEPTANCE_v1.0.yaml",
+      "present": true,
+      "bytes": 2706,
+      "sha256": "e7125ed91f0838dac32710044b208b81d7a393877293ab0e770f6b19d519c3d7",
+      "declared_version": "1.0.0-candidate",
+      "declared_status": "PENDING_APPROVAL"
+    }
+  ],
+  "evidence": [
+    {
+      "file": "SMALL_V2_CENTRAL_ACCEPTANCE.json",
+      "present": true,
+      "bytes": 16068,
+      "sha256": "0054ac0800a54d65b48132ebd2c9e223b150b5171e902f1ce0678e3ae4abcee4"
+    },
+    {
+      "file": "SMALL_V2_REMAINING_CHECKS.json",
+      "present": true,
+      "bytes": 23798,
+      "sha256": "778f14380696caf5cc54fc495922b8035fe5d0f0886b8f2481d1afe7896175f9"
+    },
+    {
+      "file": "SMALL_V2_CONDITIONAL_CALENDAR.json",
+      "present": true,
+      "bytes": 5172,
+      "sha256": "a23cbf71f41b32c3ea9d56c18a5ba44d9f8635420d054957a125c4f780127f02"
+    },
+    {
+      "file": "SMALL_V2_PROFILE_PREFIX_TRIAL.json",
+      "present": true,
+      "bytes": 1728,
+      "sha256": "f87cfb54f44d5a31c3fcb9dab9fa80fe78ef49f45dbf9a6e2bded1457ae6e4f0"
+    },
+    {
+      "file": "SMALL_V2_LARGE_BOUNDARY.json",
+      "present": true,
+      "bytes": 1378,
+      "sha256": "342adc4434c1169417dd042321c920a82ca90adf978cb749b8ae453a65808f93"
+    },
+    {
+      "file": "SMALL_V2_RELEASE_GATE.json",
+      "present": true,
+      "bytes": 2954,
+      "sha256": "10b0cb84d38d348b881df8894d1c76470ba46e815fc2847f45ce3b680a538aef"
+    }
+  ],
+  "technical_gate_consistent_with_pending_approval": true,
+  "acceptance_yaml_provenance": "candidate; original historical acceptance YAML not verified",
+  "approver": null,
+  "approved_at_utc": null,
+  "approval_decision": "PENDING",
+  "release_decision": "NOT_READY",
+  "automatic_publication": false
+}

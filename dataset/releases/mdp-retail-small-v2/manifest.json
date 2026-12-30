@@ -1,0 +1,72 @@
+{
+  "release_id": "mdp-retail-small-v2",
+  "profile": "SMALL",
+  "generator": "v2",
+  "created_at_utc": "2026-12-30T14:06:02.933458+00:00",
+  "seed": 20261229,
+  "approval": {
+    "approver": "Leo Timmermans",
+    "approved_at_utc": "2026-12-30T14:00:17.293207+00:00",
+    "scope": "SMALL v2 only",
+    "decision": "APPROVED",
+    "historical_original_acceptance_yaml_verified": false,
+    "source": "Expliciete goedkeuring door projecteigenaar in gesprek"
+  },
+  "release_gate_sha256": "c493150d2ed9c0bb0656600cda879ccea3108372f9f469a4bc0016e7615c8a00",
+  "approval_record_sha256": "7b3c0bb2eed0c1e657d1cf6fcfcb1496e47901ccbd9414b8f493e93dff340101",
+  "configuration_sha256": {
+    "RETAIL_DATASET_PROFILES_v1.1.yaml": "44920f0191531b5ae05e927a78f81b3a0c657c228e8c6fd7e2d76952592ebebc",
+    "RETAIL_DISTRIBUTION_CONTROL_v2.0.yaml": "f1cc9fdf003a52765c08ebf69a3f135c69a5e7c7088c7eb3fa2742e199d4322d",
+    "RETAIL_STATISTICAL_PARAMETERS_v1.0.yaml": "cdc2749fbfc5716731ffd27babf16702b3c42f256a0da3462070f52a749ccfca",
+    "RETAIL_STATISTICAL_ACCEPTANCE_v1.0.yaml": "6095790988879239d310592960e2f831d9362b21f25343324c35afa98bf3867e"
+  },
+  "files": {
+    "customers": {
+      "filename": "customers.parquet",
+      "rows": 300,
+      "sha256": "2b2ee5e140a45428cee4d78f5598f67c7ed7696e7546d7f5d3c2f82df829aeea",
+      "bytes": 3243
+    },
+    "products": {
+      "filename": "products.parquet",
+      "rows": 80,
+      "sha256": "282299eb3d2f6f85e215991d7c0c5b78805fd637bfb2f8bd57512d64ac6bfe87",
+      "bytes": 2602
+    },
+    "orders": {
+      "filename": "orders.parquet",
+      "rows": 1000,
+      "sha256": "a818f60f8c7893814bb3de7be6e1af929be567eccebc3e5c1a8854b0a3ca2922",
+      "bytes": 13438
+    },
+    "order_items": {
+      "filename": "order_items.parquet",
+      "rows": 1872,
+      "sha256": "4ecb4972d2c0c9d52cc6aef79eb5fba1798d0c45e34a9e5abb705374f4dbaf0d",
+      "bytes": 9894
+    }
+  },
+  "record_counts": {
+    "customers": 300,
+    "products": 80,
+    "orders": 1000,
+    "order_items": 1872
+  },
+  "expected_aggregates": {
+    "realized_revenue_eur": "876967.42",
+    "completed_orders": 920,
+    "cancelled_orders": 80,
+    "channel_counts": {
+      "Webshop": 550,
+      "Store": 200,
+      "App": 200,
+      "Partner": 50
+    },
+    "discount_cases": {
+      "positive": 660,
+      "zero": 1212
+    }
+  },
+  "publication_status": "LOCAL_PACKAGE_ONLY",
+  "scope_note": "STANDARD/LARGE alleen op grensconsistentie getoetst"
+}

@@ -1,0 +1,44 @@
+{
+  "profile": "SMALL",
+  "comparison_scope": "STANDARD boundary 1001; LARGE pending",
+  "checks": {
+    "customers_SMALL_in_STANDARD": {
+      "status": "PASS",
+      "rows": 300,
+      "small_sha256": "31df6754edd0981d91f1f747167dfbb4cace6251fd3217d98d29fecdcda05083",
+      "expanded_prefix_sha256": "31df6754edd0981d91f1f747167dfbb4cace6251fd3217d98d29fecdcda05083",
+      "first_differences": []
+    },
+    "products_SMALL_in_STANDARD": {
+      "status": "PASS",
+      "rows": 80,
+      "small_sha256": "fb31e5f829516c18430f653ebcb70d80577faa979407583bba9924d215bfed52",
+      "expanded_prefix_sha256": "fb31e5f829516c18430f653ebcb70d80577faa979407583bba9924d215bfed52",
+      "first_differences": []
+    },
+    "orders_SMALL_in_STANDARD": {
+      "status": "PASS",
+      "rows": 1000,
+      "small_sha256": "03ceb7c02bb0f3b6665877a4b90a6ebce17dbcd47a0efd74f4fa61c6b3583eb4",
+      "expanded_prefix_sha256": "03ceb7c02bb0f3b6665877a4b90a6ebce17dbcd47a0efd74f4fa61c6b3583eb4",
+      "first_differences": []
+    },
+    "order_items_SMALL_in_STANDARD": {
+      "status": "PASS",
+      "rows": 1872,
+      "small_sha256": "4e7bb4b263eaaad6e842dafa1178e548aeb25a51cd9fb9413211ec903b6aa81a",
+      "expanded_prefix_sha256": "4e7bb4b263eaaad6e842dafa1178e548aeb25a51cd9fb9413211ec903b6aa81a",
+      "first_differences": []
+    },
+    "SMALL_in_LARGE": {
+      "status": "NOT_READY",
+      "reason": "LARGE-zone (vanaf order 50001) nog niet uitgevoerd; geen LARGE-profielbewijs"
+    }
+  },
+  "failed": [],
+  "pending": [
+    "SMALL_in_LARGE"
+  ],
+  "release_evidence_status": "NOT_READY",
+  "note": "Geen formeel STANDARD/LARGE-releasebewijs totdat beide profielen zijn geverifieerd."
+}

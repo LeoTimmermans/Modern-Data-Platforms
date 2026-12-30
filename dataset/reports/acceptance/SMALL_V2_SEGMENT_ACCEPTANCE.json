@@ -1,0 +1,41 @@
+{
+  "check": "customer_selection_by_segment",
+  "passed": true,
+  "rows": [
+    {
+      "segment": "Business",
+      "customers": 30,
+      "weight": 140,
+      "expected_pct": 11.9149,
+      "actual_orders": 128,
+      "actual_pct": 12.8,
+      "difference_pp": 0.8851,
+      "tolerance_pp": 3.0734,
+      "passed": true
+    },
+    {
+      "segment": "Consumer",
+      "customers": 225,
+      "weight": 100,
+      "expected_pct": 63.8298,
+      "actual_orders": 638,
+      "actual_pct": 63.8,
+      "difference_pp": -0.0298,
+      "tolerance_pp": 4.5584,
+      "passed": true
+    },
+    {
+      "segment": "Loyalty",
+      "customers": 45,
+      "weight": 190,
+      "expected_pct": 24.2553,
+      "actual_orders": 234,
+      "actual_pct": 23.4,
+      "difference_pp": -0.8553,
+      "tolerance_pp": 4.0663,
+      "passed": true
+    }
+  ],
+  "policy": "max(3 percentage points, 3 standard errors)",
+  "release": "NOT_READY"
+}

@@ -1,0 +1,64 @@
+# MDP Retail: kandidaat formele acceptatieconfiguratie.
+# Niet gelijkstellen aan een teruggevonden oorspronkelijke acceptatie-YAML.
+acceptance_version: '1.0.0-candidate'
+status: PENDING_APPROVAL
+source_parameters_file: RETAIL_STATISTICAL_PARAMETERS_v1.0.yaml
+source_statistics_version: '1.0.0'
+source_contract_version: '1.0.0'
+source_profiles_config_version: '1.1.0'
+source_provenance: 'OneDrive RETAIL_STATISTICAL_PARAMETERS_v1.0.yaml; oorspronkelijke acceptance YAML niet aangetroffen'
+policy:
+  categorical_tolerance:
+    floor_proportion: 0.03
+    z_multiplier: 3
+profile_policy:
+  SMALL:
+    categorical_frequency_fit: true
+    required_presence:
+      - completed_order
+      - cancelled_order
+      - zero_discount
+      - positive_discount
+      - repeat_customer
+      - multi_item_order
+      - all_channels
+      - all_product_categories
+checks:
+  customer_country: {source: customers.country, target_config: customers.countries}
+  customer_segment: {source: customers.segment, target_config: customers.segments}
+  customer_active: {source: customers.active, target_config: customers.active}
+  product_category: {source: products.category, target_config: products.categories}
+  product_active: {source: products.active, target_config: products.active}
+  order_status: {source: orders.status, target_config: orders.statuses}
+  order_channel: {source: orders.channel, target_config: orders.channels}
+  item_quantity: {source: order_items.quantity, target_config: order_items.quantity}
+  item_discount: {source: order_items.discount_pct, target_config: order_items.discounts}
+additional_checks:
+  product_popularity:
+    method: rank_weighted
+    rank_assignment: stable_product_id_order
+    weight_formula: max_1_floor_10000_div_rank
+    target_source: order_items.product_popularity
+    status: REQUIRES_RUNNER_FORMULA_SUPPORT
+  order_calendar:
+    month:
+      weights: {'1': 75, '2': 80, '3': 90, '4': 95, '5': 100, '6': 105, '7': 95, '8': 100, '9': 110, '10': 115, '11': 130, '12': 160}
+    weekday:
+      # Monday=0, Sunday=6
+      weights: {'0': 100, '1': 100, '2': 105, '3': 110, '4': 125, '5': 135, '6': 120}
+    year:
+      weights: {'2023': 90, '2024': 100, '2025': 110}
+    date_selection: weighted_calendar_day_with_registration_constraint
+    status: REQUIRES_CONDITIONAL_DATE_MODEL_CHECK
+  cross_profile_consistency:
+    profiles: {}
+    status: REQUIRES_APPROVED_STANDARD_LARGE_COUNTS_AND_GENERATORS
+  independent_process_reproducibility:
+    required: true
+    minimum_distinct_processes: 2
+  original_acceptance_yaml_provenance:
+    status: NOT_VERIFIED
+release_policy:
+  fail_on_any_failed_check: true
+  block_on_not_implemented_or_not_ready: true
+  publish_automatically: false

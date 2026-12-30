@@ -1,0 +1,484 @@
+{
+  "profile": "SMALL",
+  "marginal_and_zone_passed": true,
+  "release_accepted": false,
+  "release_status": "FAIL",
+  "failed_checks": 1,
+  "unimplemented_checks": 0,
+  "results": [
+    {
+      "check": "customer_country",
+      "category": "NL",
+      "n": 300,
+      "observed_count": 210,
+      "expected_share": 0.7,
+      "observed_share": 0.7,
+      "difference_pp": 0.0,
+      "tolerance_pp": 7.9373,
+      "status": "PASS"
+    },
+    {
+      "check": "customer_country",
+      "category": "BE",
+      "n": 300,
+      "observed_count": 60,
+      "expected_share": 0.2,
+      "observed_share": 0.2,
+      "difference_pp": 0.0,
+      "tolerance_pp": 6.9282,
+      "status": "PASS"
+    },
+    {
+      "check": "customer_country",
+      "category": "DE",
+      "n": 300,
+      "observed_count": 30,
+      "expected_share": 0.1,
+      "observed_share": 0.1,
+      "difference_pp": 0.0,
+      "tolerance_pp": 5.1962,
+      "status": "PASS"
+    },
+    {
+      "check": "customer_segment",
+      "category": "Consumer",
+      "n": 300,
+      "observed_count": 225,
+      "expected_share": 0.75,
+      "observed_share": 0.75,
+      "difference_pp": 0.0,
+      "tolerance_pp": 7.5,
+      "status": "PASS"
+    },
+    {
+      "check": "customer_segment",
+      "category": "Business",
+      "n": 300,
+      "observed_count": 30,
+      "expected_share": 0.1,
+      "observed_share": 0.1,
+      "difference_pp": 0.0,
+      "tolerance_pp": 5.1962,
+      "status": "PASS"
+    },
+    {
+      "check": "customer_segment",
+      "category": "Loyalty",
+      "n": 300,
+      "observed_count": 45,
+      "expected_share": 0.15,
+      "observed_share": 0.15,
+      "difference_pp": 0.0,
+      "tolerance_pp": 6.1847,
+      "status": "PASS"
+    },
+    {
+      "check": "customer_active",
+      "category": "True",
+      "n": 300,
+      "observed_count": 243,
+      "expected_share": 0.85,
+      "observed_share": 0.81,
+      "difference_pp": -4.0,
+      "tolerance_pp": 6.1847,
+      "status": "PASS"
+    },
+    {
+      "check": "customer_active",
+      "category": "False",
+      "n": 300,
+      "observed_count": 57,
+      "expected_share": 0.15,
+      "observed_share": 0.19,
+      "difference_pp": 4.0,
+      "tolerance_pp": 6.1847,
+      "status": "PASS"
+    },
+    {
+      "check": "product_category",
+      "category": "Electronics",
+      "n": 80,
+      "observed_count": 16,
+      "expected_share": 0.2,
+      "observed_share": 0.2,
+      "difference_pp": 0.0,
+      "tolerance_pp": 13.4164,
+      "status": "PASS"
+    },
+    {
+      "check": "product_category",
+      "category": "Home",
+      "n": 80,
+      "observed_count": 20,
+      "expected_share": 0.25,
+      "observed_share": 0.25,
+      "difference_pp": 0.0,
+      "tolerance_pp": 14.5237,
+      "status": "PASS"
+    },
+    {
+      "check": "product_category",
+      "category": "Clothing",
+      "n": 80,
+      "observed_count": 20,
+      "expected_share": 0.25,
+      "observed_share": 0.25,
+      "difference_pp": 0.0,
+      "tolerance_pp": 14.5237,
+      "status": "PASS"
+    },
+    {
+      "check": "product_category",
+      "category": "Sports",
+      "n": 80,
+      "observed_count": 12,
+      "expected_share": 0.15,
+      "observed_share": 0.15,
+      "difference_pp": 0.0,
+      "tolerance_pp": 11.9765,
+      "status": "PASS"
+    },
+    {
+      "check": "product_category",
+      "category": "Books",
+      "n": 80,
+      "observed_count": 12,
+      "expected_share": 0.15,
+      "observed_share": 0.15,
+      "difference_pp": 0.0,
+      "tolerance_pp": 11.9765,
+      "status": "PASS"
+    },
+    {
+      "check": "product_active",
+      "category": "True",
+      "n": 80,
+      "observed_count": 71,
+      "expected_share": 0.9,
+      "observed_share": 0.8875,
+      "difference_pp": -1.25,
+      "tolerance_pp": 10.0623,
+      "status": "PASS"
+    },
+    {
+      "check": "product_active",
+      "category": "False",
+      "n": 80,
+      "observed_count": 9,
+      "expected_share": 0.1,
+      "observed_share": 0.1125,
+      "difference_pp": 1.25,
+      "tolerance_pp": 10.0623,
+      "status": "PASS"
+    },
+    {
+      "check": "order_status",
+      "category": "Completed",
+      "n": 1000,
+      "observed_count": 920,
+      "expected_share": 0.92,
+      "observed_share": 0.92,
+      "difference_pp": 0.0,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "order_status",
+      "category": "Cancelled",
+      "n": 1000,
+      "observed_count": 80,
+      "expected_share": 0.08,
+      "observed_share": 0.08,
+      "difference_pp": 0.0,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "order_channel",
+      "category": "Webshop",
+      "n": 1000,
+      "observed_count": 550,
+      "expected_share": 0.55,
+      "observed_share": 0.55,
+      "difference_pp": 0.0,
+      "tolerance_pp": 4.7196,
+      "status": "PASS"
+    },
+    {
+      "check": "order_channel",
+      "category": "Store",
+      "n": 1000,
+      "observed_count": 200,
+      "expected_share": 0.2,
+      "observed_share": 0.2,
+      "difference_pp": 0.0,
+      "tolerance_pp": 3.7947,
+      "status": "PASS"
+    },
+    {
+      "check": "order_channel",
+      "category": "App",
+      "n": 1000,
+      "observed_count": 200,
+      "expected_share": 0.2,
+      "observed_share": 0.2,
+      "difference_pp": 0.0,
+      "tolerance_pp": 3.7947,
+      "status": "PASS"
+    },
+    {
+      "check": "order_channel",
+      "category": "Partner",
+      "n": 1000,
+      "observed_count": 50,
+      "expected_share": 0.05,
+      "observed_share": 0.05,
+      "difference_pp": 0.0,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "item_quantity",
+      "category": "1",
+      "n": 1872,
+      "observed_count": 1283,
+      "expected_share": 0.7,
+      "observed_share": 0.68536325,
+      "difference_pp": -1.4637,
+      "tolerance_pp": 3.1774,
+      "status": "PASS"
+    },
+    {
+      "check": "item_quantity",
+      "category": "2",
+      "n": 1872,
+      "observed_count": 386,
+      "expected_share": 0.18,
+      "observed_share": 0.20619658,
+      "difference_pp": 2.6197,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "item_quantity",
+      "category": "3",
+      "n": 1872,
+      "observed_count": 120,
+      "expected_share": 0.07,
+      "observed_share": 0.06410256,
+      "difference_pp": -0.5897,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "item_quantity",
+      "category": "4",
+      "n": 1872,
+      "observed_count": 53,
+      "expected_share": 0.03,
+      "observed_share": 0.02831197,
+      "difference_pp": -0.1688,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "item_quantity",
+      "category": "5",
+      "n": 1872,
+      "observed_count": 30,
+      "expected_share": 0.02,
+      "observed_share": 0.01602564,
+      "difference_pp": -0.3974,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "item_discount",
+      "category": "0.00",
+      "n": 1872,
+      "observed_count": 1212,
+      "expected_share": 0.65,
+      "observed_share": 0.6474359,
+      "difference_pp": -0.2564,
+      "tolerance_pp": 3.3072,
+      "status": "PASS"
+    },
+    {
+      "check": "item_discount",
+      "category": "5.00",
+      "n": 1872,
+      "observed_count": 180,
+      "expected_share": 0.1,
+      "observed_share": 0.09615385,
+      "difference_pp": -0.3846,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "item_discount",
+      "category": "10.00",
+      "n": 1872,
+      "observed_count": 224,
+      "expected_share": 0.12,
+      "observed_share": 0.11965812,
+      "difference_pp": -0.0342,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "item_discount",
+      "category": "15.00",
+      "n": 1872,
+      "observed_count": 120,
+      "expected_share": 0.06,
+      "observed_share": 0.06410256,
+      "difference_pp": 0.4103,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "item_discount",
+      "category": "20.00",
+      "n": 1872,
+      "observed_count": 98,
+      "expected_share": 0.05,
+      "observed_share": 0.05235043,
+      "difference_pp": 0.235,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "item_discount",
+      "category": "30.00",
+      "n": 1872,
+      "observed_count": 38,
+      "expected_share": 0.02,
+      "observed_share": 0.02029915,
+      "difference_pp": 0.0299,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "order_item_count_1_1000",
+      "category": "1",
+      "n": 1000,
+      "observed_count": 459,
+      "expected_share": 0.45,
+      "observed_share": 0.459,
+      "difference_pp": 0.9,
+      "tolerance_pp": 4.7196,
+      "status": "PASS"
+    },
+    {
+      "check": "order_item_count_1_1000",
+      "category": "2",
+      "n": 1000,
+      "observed_count": 324,
+      "expected_share": 0.3,
+      "observed_share": 0.324,
+      "difference_pp": 2.4,
+      "tolerance_pp": 4.3474,
+      "status": "PASS"
+    },
+    {
+      "check": "order_item_count_1_1000",
+      "category": "3",
+      "n": 1000,
+      "observed_count": 123,
+      "expected_share": 0.15,
+      "observed_share": 0.123,
+      "difference_pp": -2.7,
+      "tolerance_pp": 3.3875,
+      "status": "PASS"
+    },
+    {
+      "check": "order_item_count_1_1000",
+      "category": "4",
+      "n": 1000,
+      "observed_count": 74,
+      "expected_share": 0.07,
+      "observed_share": 0.074,
+      "difference_pp": 0.4,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "order_item_count_1_1000",
+      "category": "5",
+      "n": 1000,
+      "observed_count": 20,
+      "expected_share": 0.03,
+      "observed_share": 0.02,
+      "difference_pp": -1.0,
+      "tolerance_pp": 3.0,
+      "status": "PASS"
+    },
+    {
+      "check": "presence_completed_order",
+      "status": "PASS"
+    },
+    {
+      "check": "presence_cancelled_order",
+      "status": "PASS"
+    },
+    {
+      "check": "presence_zero_discount",
+      "status": "PASS"
+    },
+    {
+      "check": "presence_positive_discount",
+      "status": "PASS"
+    },
+    {
+      "check": "presence_repeat_customer",
+      "status": "PASS"
+    },
+    {
+      "check": "presence_multi_item_order",
+      "status": "PASS"
+    },
+    {
+      "check": "presence_all_channels",
+      "status": "PASS"
+    },
+    {
+      "check": "presence_all_product_categories",
+      "status": "PASS"
+    },
+    {
+      "check": "customer_selection_by_segment",
+      "status": "FAIL",
+      "deviations": {
+        "Consumer": 0.1227,
+        "Loyalty": -0.10355,
+        "Business": -0.01915
+      }
+    },
+    {
+      "check": "product_popularity",
+      "status": "PASS",
+      "max_absolute_deviation": 0.007811
+    },
+    {
+      "check": "order_calendar",
+      "status": "PASS",
+      "months_present": 12,
+      "scope": "coverage only; weighted temporal fit not yet established"
+    },
+    {
+      "check": "cross_profile_consistency",
+      "status": "PASS",
+      "mismatch_count": 0,
+      "first_mismatches": [],
+      "scope": "SMALL vs 350/100/1100 records"
+    },
+    {
+      "check": "independent_revenue_recalculation",
+      "status": "PASS",
+      "independent": "876967.42",
+      "generator_calculation": "876967.42"
+    }
+  ],
+  "acceptance_config_provenance": "reconstructed from previously stated criteria; original acceptance YAML not available",
+  "qualification": "Additional checks are diagnostic; calendar weighted fit and provenance of reconstructed sources/config remain unverified."
+}

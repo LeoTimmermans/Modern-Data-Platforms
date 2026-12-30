@@ -1,0 +1,98 @@
+# Modern Data Platforms - ontwerpconfiguratie v1.0
+# Status: voorgesteld; nog niet door een generator geimplementeerd.
+configuration_version: '1.1.0'
+contract_version: '1.0.0'
+dataset_family: mdp-retail
+scenario: baseline
+currency: EUR
+prices_include_vat: false
+timezone: UTC
+reference_date: '2026-01-01'
+period:
+  start_inclusive: '2023-01-01T00:00:00Z'
+  end_exclusive: '2026-01-01T00:00:00Z'
+financial:
+  decimal_precision: 12
+  decimal_scale: 2
+  discount_precision: 5
+  discount_scale: 2
+  rounding: ROUND_HALF_UP
+  rounding_stage: per_order_item_after_discount
+  recognized_status: Completed
+catalogs:
+  countries: [NL, BE, DE]
+  segments: [Consumer, Business, Loyalty]
+  categories: [Electronics, Home, Clothing, Sports, Books]
+  channels: [Webshop, Store, App, Partner]
+  order_statuses: [Completed, Cancelled]
+randomness:
+  master_seed: 20261229
+  bit_generator: null
+  algorithm: mdp-record-hash-v1
+  stream_derivation: sha256_canonical_record_key_v1
+  streams: [customers, products, orders, order_items, prices, discounts, statuses]
+  # De exacte stream-afleiding wordt pas bij generatorimplementatie vastgelegd.
+  # Een seed alleen garandeert geen identieke resultaten tussen algoritmeversies.
+ids:
+  customer: 'C{index:08d}'
+  product: 'P{index:06d}'
+  order: 'O{index:010d}'
+  line_number: starts_at_1_per_order
+profiles:
+  MICRO:
+    customers: 12
+    products: 15
+    orders: 20
+    min_items_per_order: 1
+    max_items_per_order: 4
+    selection: curated_from_canonical_world
+    required_cases: [repeat_customer, multi_item_order, cancelled_order, discount, zero_discount, multiple_channels]
+  SMALL:
+    customers: 300
+    products: 80
+    orders: 1000
+    min_items_per_order: 1
+    max_items_per_order: 5
+    selection: canonical_prefix
+  STANDARD:
+    customers: 12000
+    products: 500
+    orders: 50000
+    min_items_per_order: 1
+    max_items_per_order: 6
+    selection: canonical_prefix
+  LARGE:
+    customers: 250000
+    products: 3000
+    orders: 2000000
+    min_items_per_order: 1
+    max_items_per_order: 8
+    selection: canonical_prefix
+publication:
+  baseline_must_pass_contract: true
+  output_formats: [parquet]
+  portable_preview_format: csv
+  canonical_sort:
+    customers: [customer_id]
+    products: [product_id]
+    orders: [order_id]
+    order_items: [order_id, line_number]
+  require_manifest: true
+  require_checksums: true
+  require_expected_aggregates: true
+  never_overwrite_published_release: true
+scenarios:
+  baseline:
+    inject_errors: false
+  duplicate_order_key:
+    base_profile: SMALL
+    violation: orders_primary_key
+    expected_quality_gate: fail
+  missing_customer_reference:
+    base_profile: SMALL
+    violation: orders_customer_foreign_key
+    expected_quality_gate: fail
+  invalid_discount:
+    base_profile: SMALL
+    violation: discount_range
+    expected_quality_gate: fail

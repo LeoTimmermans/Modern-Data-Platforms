@@ -1,0 +1,51 @@
+{
+  "orders": 1000,
+  "channels": {
+    "Webshop": 506,
+    "Store": 205,
+    "App": 238,
+    "Partner": 51
+  },
+  "app_expected": 0.2,
+  "app_observed": 0.238,
+  "app_difference_pp": 3.799999999999998,
+  "tolerance_pp": 3.794733192202056,
+  "excess_pp": 0.00526680779794203,
+  "app_pass": false,
+  "statistical_failures": [
+    {
+      "check": "order_channel",
+      "category": "App",
+      "n": 1000,
+      "observed_count": 238,
+      "expected_share": 0.2,
+      "observed_share": 0.238,
+      "difference_pp": 3.8,
+      "tolerance_pp": 3.7947,
+      "status": "FAIL"
+    }
+  ],
+  "conditional_failures": [],
+  "not_implemented": [
+    {
+      "check": "customer_selection_by_segment",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "check": "product_popularity",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "check": "order_calendar",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "check": "cross_profile_consistency",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "check": "independent_revenue_recalculation",
+      "status": "NOT_IMPLEMENTED"
+    }
+  ]
+}

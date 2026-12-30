@@ -1,0 +1,20 @@
+{
+  "approval": {
+    "approver": "Leo Timmermans",
+    "approved_at_utc": "2026-12-30T14:00:17.293207+00:00",
+    "scope": "SMALL v2 only",
+    "decision": "APPROVED",
+    "historical_original_acceptance_yaml_verified": false,
+    "source": "Expliciete goedkeuring door projecteigenaar in gesprek"
+  },
+  "before_sha256": {
+    "RETAIL_DISTRIBUTION_CONTROL_v2.0.yaml": "5ad8fd5dd30d6f56665e04136ff05272e4fb3a4d5e5cd7daba19ff939a593706",
+    "RETAIL_STATISTICAL_ACCEPTANCE_v1.0.yaml": "e7125ed91f0838dac32710044b208b81d7a393877293ab0e770f6b19d519c3d7"
+  },
+  "after_sha256": {
+    "RETAIL_DISTRIBUTION_CONTROL_v2.0.yaml": "f1cc9fdf003a52765c08ebf69a3f135c69a5e7c7088c7eb3fa2742e199d4322d",
+    "RETAIL_STATISTICAL_ACCEPTANCE_v1.0.yaml": "6095790988879239d310592960e2f831d9362b21f25343324c35afa98bf3867e"
+  },
+  "release_decision": "NOT_READY",
+  "reason": "Laatste release-gate nog opnieuw uit te voeren"
+}

@@ -1,0 +1,25 @@
+{
+  "status": "TRIAL_ONLY",
+  "counts": {
+    "customers": 300,
+    "products": 80,
+    "orders": 1000,
+    "order_items": 1872
+  },
+  "channels": {
+    "Webshop": 550,
+    "Store": 200,
+    "App": 200,
+    "Partner": 50
+  },
+  "customer_selection_segments": {
+    "Consumer": 638,
+    "Loyalty": 234,
+    "Business": 128
+  },
+  "sha256_canonical_json": "5bf953712306c2689734852c55c42ea1d16066ba18081d2567af5aaabb14caf2",
+  "foreign_key_customer_valid": true,
+  "contract_validation": "NOT_RUN",
+  "statistical_acceptance": "NOT_RUN",
+  "release": "NOT_READY"
+}

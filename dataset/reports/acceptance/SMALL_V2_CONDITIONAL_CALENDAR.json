@@ -1,0 +1,200 @@
+{
+  "status": "PASS",
+  "orders": 1000,
+  "invalid_dates": [],
+  "checks": {
+    "month": {
+      "status": "PASS",
+      "rows": [
+        {
+          "category": "1",
+          "expected_pct": 3.9388,
+          "actual_pct": 4.5,
+          "difference_pp": 0.5612,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "2",
+          "expected_pct": 4.0479,
+          "actual_pct": 3.6,
+          "difference_pp": -0.4479,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "3",
+          "expected_pct": 5.2655,
+          "actual_pct": 4.2,
+          "difference_pp": -1.0655,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "4",
+          "expected_pct": 5.6289,
+          "actual_pct": 5.6,
+          "difference_pp": -0.0289,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "5",
+          "expected_pct": 6.5686,
+          "actual_pct": 7.0,
+          "difference_pp": 0.4314,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "6",
+          "expected_pct": 6.9048,
+          "actual_pct": 6.9,
+          "difference_pp": -0.0048,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "7",
+          "expected_pct": 6.7025,
+          "actual_pct": 5.7,
+          "difference_pp": -1.0025,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "8",
+          "expected_pct": 7.675,
+          "actual_pct": 8.6,
+          "difference_pp": 0.925,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "9",
+          "expected_pct": 8.6986,
+          "actual_pct": 8.1,
+          "difference_pp": -0.5986,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "10",
+          "expected_pct": 10.2443,
+          "actual_pct": 11.9,
+          "difference_pp": 1.6557,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "11",
+          "expected_pct": 13.1866,
+          "actual_pct": 12.8,
+          "difference_pp": -0.3866,
+          "tolerance_pp": 3.2098,
+          "passed": true
+        },
+        {
+          "category": "12",
+          "expected_pct": 21.1384,
+          "actual_pct": 21.1,
+          "difference_pp": -0.0384,
+          "tolerance_pp": 3.8734,
+          "passed": true
+        }
+      ]
+    },
+    "weekday": {
+      "status": "PASS",
+      "rows": [
+        {
+          "category": "0",
+          "expected_pct": 12.7444,
+          "actual_pct": 13.8,
+          "difference_pp": 1.0556,
+          "tolerance_pp": 3.1636,
+          "passed": true
+        },
+        {
+          "category": "1",
+          "expected_pct": 12.7559,
+          "actual_pct": 13.0,
+          "difference_pp": 0.2441,
+          "tolerance_pp": 3.1648,
+          "passed": true
+        },
+        {
+          "category": "2",
+          "expected_pct": 13.7092,
+          "actual_pct": 11.5,
+          "difference_pp": -2.2092,
+          "tolerance_pp": 3.2629,
+          "passed": true
+        },
+        {
+          "category": "3",
+          "expected_pct": 13.4677,
+          "actual_pct": 13.5,
+          "difference_pp": 0.0323,
+          "tolerance_pp": 3.2386,
+          "passed": true
+        },
+        {
+          "category": "4",
+          "expected_pct": 15.4349,
+          "actual_pct": 15.8,
+          "difference_pp": 0.3651,
+          "tolerance_pp": 3.4274,
+          "passed": true
+        },
+        {
+          "category": "5",
+          "expected_pct": 16.8374,
+          "actual_pct": 18.8,
+          "difference_pp": 1.9626,
+          "tolerance_pp": 3.55,
+          "passed": true
+        },
+        {
+          "category": "6",
+          "expected_pct": 15.0506,
+          "actual_pct": 13.6,
+          "difference_pp": -1.4506,
+          "tolerance_pp": 3.3922,
+          "passed": true
+        }
+      ]
+    },
+    "year": {
+      "status": "PASS",
+      "rows": [
+        {
+          "category": "2023",
+          "expected_pct": 11.7126,
+          "actual_pct": 11.9,
+          "difference_pp": 0.1874,
+          "tolerance_pp": 3.0507,
+          "passed": true
+        },
+        {
+          "category": "2024",
+          "expected_pct": 25.6192,
+          "actual_pct": 23.7,
+          "difference_pp": -1.9192,
+          "tolerance_pp": 4.1413,
+          "passed": true
+        },
+        {
+          "category": "2025",
+          "expected_pct": 62.6682,
+          "actual_pct": 64.4,
+          "difference_pp": 1.7318,
+          "tolerance_pp": 4.5886,
+          "passed": true
+        }
+      ]
+    }
+  },
+  "policy": "max(3 percentage points, 3 standard errors)",
+  "method": "Per order: calendar-day weights conditioned on selected customer registration date"
+}

@@ -1,0 +1,84 @@
+schema_version: '2.0'
+algorithm: mdp-quota-v2
+status: approved
+master_seed: 20261229
+hash: sha256
+canonical_encoding: utf-8
+rank_key_fields:
+- algorithm
+- master_seed
+- entity
+- field
+- block_index
+- record_id
+rank_serialization: length-prefixed UTF-8 fields, in listed order
+rank_order:
+- hash_bytes_ascending
+- record_id_ascending
+quota_rounding:
+  method: largest_remainder
+  tie_breaker: configured_category_order
+  arithmetic: exact_rational
+  zero_weight_categories: permitted
+population:
+  order_id_index_base: 1
+  blocks:
+    orders: 1000
+    customers: 300
+    products: 80
+  partial_block_policy: fixed_full_block_assignment_then_prefix
+  partial_block_guarantee: stable_ids_not_exact_proportions
+  profile_policy: canonical_prefix_except_micro
+  micro_policy: explicit_stable_id_selection_no_exact_quota_guarantee
+exact_fields:
+  orders.channel:
+    source: orders.channels
+    weights:
+      Webshop: 55
+      Store: 20
+      App: 20
+      Partner: 5
+    category_order:
+    - Webshop
+    - Store
+    - App
+    - Partner
+    block_entity: orders
+  orders.status:
+    source: orders.statuses
+    block_entity: orders
+  customers.country:
+    source: customers.countries
+    block_entity: customers
+  customers.segment:
+    source: customers.segments
+    block_entity: customers
+  products.category:
+    source: products.categories
+    block_entity: products
+probabilistic_fields:
+- order_items.quantity
+- order_items.discount_pct
+- order_items.product_id
+- orders.order_date
+- orders.customer_id
+validation:
+  full_block: exact_category_counts
+  partial_block: compare_to_precomputed_full_block_prefix
+  all_profiles:
+  - unique_keys
+  - foreign_keys
+  - contract_v1
+  - deterministic_replay
+  release_requires_no_failed_mandatory_checks: true
+versioning:
+  preserves_generator_v1: true
+  new_generator_version: '2.0'
+  baseline_v1_immutable: true
+  manifest_requires:
+  - algorithm
+  - config_sha256
+  - source_revision
+  - profile
+  - record_counts
+  - canonical_sha256

@@ -1,0 +1,872 @@
+{
+  "profile": "SMALL",
+  "checks": {
+    "product_popularity": {
+      "status": "PASS",
+      "rows": [
+        {
+          "category": "P000001",
+          "observed": 372,
+          "expected_pct": 20.1519,
+          "actual_pct": 19.8718,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000002",
+          "observed": 174,
+          "expected_pct": 10.076,
+          "actual_pct": 9.2949,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000003",
+          "observed": 126,
+          "expected_pct": 6.7166,
+          "actual_pct": 6.7308,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000004",
+          "observed": 80,
+          "expected_pct": 5.038,
+          "actual_pct": 4.2735,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000005",
+          "observed": 83,
+          "expected_pct": 4.0304,
+          "actual_pct": 4.4338,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000006",
+          "observed": 72,
+          "expected_pct": 3.3573,
+          "actual_pct": 3.8462,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000007",
+          "observed": 44,
+          "expected_pct": 2.8777,
+          "actual_pct": 2.3504,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000008",
+          "observed": 57,
+          "expected_pct": 2.519,
+          "actual_pct": 3.0449,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000009",
+          "observed": 42,
+          "expected_pct": 2.2389,
+          "actual_pct": 2.2436,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000010",
+          "observed": 33,
+          "expected_pct": 2.0152,
+          "actual_pct": 1.7628,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000011",
+          "observed": 27,
+          "expected_pct": 1.8318,
+          "actual_pct": 1.4423,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000012",
+          "observed": 41,
+          "expected_pct": 1.6787,
+          "actual_pct": 2.1902,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000013",
+          "observed": 37,
+          "expected_pct": 1.5497,
+          "actual_pct": 1.9765,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000014",
+          "observed": 21,
+          "expected_pct": 1.4388,
+          "actual_pct": 1.1218,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000015",
+          "observed": 24,
+          "expected_pct": 1.3421,
+          "actual_pct": 1.2821,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000016",
+          "observed": 30,
+          "expected_pct": 1.2595,
+          "actual_pct": 1.6026,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000017",
+          "observed": 23,
+          "expected_pct": 1.1849,
+          "actual_pct": 1.2286,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000018",
+          "observed": 18,
+          "expected_pct": 1.1184,
+          "actual_pct": 0.9615,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000019",
+          "observed": 21,
+          "expected_pct": 1.06,
+          "actual_pct": 1.1218,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000020",
+          "observed": 21,
+          "expected_pct": 1.0076,
+          "actual_pct": 1.1218,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000021",
+          "observed": 13,
+          "expected_pct": 0.9592,
+          "actual_pct": 0.6944,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000022",
+          "observed": 18,
+          "expected_pct": 0.9149,
+          "actual_pct": 0.9615,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000023",
+          "observed": 23,
+          "expected_pct": 0.8746,
+          "actual_pct": 1.2286,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000024",
+          "observed": 13,
+          "expected_pct": 0.8383,
+          "actual_pct": 0.6944,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000025",
+          "observed": 17,
+          "expected_pct": 0.8061,
+          "actual_pct": 0.9081,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000026",
+          "observed": 9,
+          "expected_pct": 0.7738,
+          "actual_pct": 0.4808,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000027",
+          "observed": 14,
+          "expected_pct": 0.7456,
+          "actual_pct": 0.7479,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000028",
+          "observed": 14,
+          "expected_pct": 0.7194,
+          "actual_pct": 0.7479,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000029",
+          "observed": 13,
+          "expected_pct": 0.6932,
+          "actual_pct": 0.6944,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000030",
+          "observed": 19,
+          "expected_pct": 0.6711,
+          "actual_pct": 1.015,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000031",
+          "observed": 11,
+          "expected_pct": 0.6489,
+          "actual_pct": 0.5876,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000032",
+          "observed": 11,
+          "expected_pct": 0.6287,
+          "actual_pct": 0.5876,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000033",
+          "observed": 18,
+          "expected_pct": 0.6106,
+          "actual_pct": 0.9615,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000034",
+          "observed": 9,
+          "expected_pct": 0.5925,
+          "actual_pct": 0.4808,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000035",
+          "observed": 12,
+          "expected_pct": 0.5743,
+          "actual_pct": 0.641,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000036",
+          "observed": 10,
+          "expected_pct": 0.5582,
+          "actual_pct": 0.5342,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000037",
+          "observed": 8,
+          "expected_pct": 0.5441,
+          "actual_pct": 0.4274,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000038",
+          "observed": 10,
+          "expected_pct": 0.53,
+          "actual_pct": 0.5342,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000039",
+          "observed": 5,
+          "expected_pct": 0.5159,
+          "actual_pct": 0.2671,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000040",
+          "observed": 15,
+          "expected_pct": 0.5038,
+          "actual_pct": 0.8013,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000041",
+          "observed": 7,
+          "expected_pct": 0.4897,
+          "actual_pct": 0.3739,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000042",
+          "observed": 13,
+          "expected_pct": 0.4796,
+          "actual_pct": 0.6944,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000043",
+          "observed": 7,
+          "expected_pct": 0.4675,
+          "actual_pct": 0.3739,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000044",
+          "observed": 6,
+          "expected_pct": 0.4574,
+          "actual_pct": 0.3205,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000045",
+          "observed": 10,
+          "expected_pct": 0.4474,
+          "actual_pct": 0.5342,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000046",
+          "observed": 6,
+          "expected_pct": 0.4373,
+          "actual_pct": 0.3205,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000047",
+          "observed": 8,
+          "expected_pct": 0.4272,
+          "actual_pct": 0.4274,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000048",
+          "observed": 6,
+          "expected_pct": 0.4192,
+          "actual_pct": 0.3205,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000049",
+          "observed": 7,
+          "expected_pct": 0.4111,
+          "actual_pct": 0.3739,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000050",
+          "observed": 7,
+          "expected_pct": 0.403,
+          "actual_pct": 0.3739,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000051",
+          "observed": 10,
+          "expected_pct": 0.395,
+          "actual_pct": 0.5342,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000052",
+          "observed": 10,
+          "expected_pct": 0.3869,
+          "actual_pct": 0.5342,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000053",
+          "observed": 10,
+          "expected_pct": 0.3789,
+          "actual_pct": 0.5342,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000054",
+          "observed": 10,
+          "expected_pct": 0.3728,
+          "actual_pct": 0.5342,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000055",
+          "observed": 3,
+          "expected_pct": 0.3648,
+          "actual_pct": 0.1603,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000056",
+          "observed": 7,
+          "expected_pct": 0.3587,
+          "actual_pct": 0.3739,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000057",
+          "observed": 7,
+          "expected_pct": 0.3527,
+          "actual_pct": 0.3739,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000058",
+          "observed": 8,
+          "expected_pct": 0.3466,
+          "actual_pct": 0.4274,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000059",
+          "observed": 9,
+          "expected_pct": 0.3406,
+          "actual_pct": 0.4808,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000060",
+          "observed": 16,
+          "expected_pct": 0.3345,
+          "actual_pct": 0.8547,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000061",
+          "observed": 5,
+          "expected_pct": 0.3285,
+          "actual_pct": 0.2671,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000062",
+          "observed": 4,
+          "expected_pct": 0.3244,
+          "actual_pct": 0.2137,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000063",
+          "observed": 4,
+          "expected_pct": 0.3184,
+          "actual_pct": 0.2137,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000064",
+          "observed": 4,
+          "expected_pct": 0.3144,
+          "actual_pct": 0.2137,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000065",
+          "observed": 6,
+          "expected_pct": 0.3083,
+          "actual_pct": 0.3205,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000066",
+          "observed": 2,
+          "expected_pct": 0.3043,
+          "actual_pct": 0.1068,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000067",
+          "observed": 8,
+          "expected_pct": 0.3003,
+          "actual_pct": 0.4274,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000068",
+          "observed": 7,
+          "expected_pct": 0.2962,
+          "actual_pct": 0.3739,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000069",
+          "observed": 7,
+          "expected_pct": 0.2902,
+          "actual_pct": 0.3739,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000070",
+          "observed": 6,
+          "expected_pct": 0.2862,
+          "actual_pct": 0.3205,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000071",
+          "observed": 5,
+          "expected_pct": 0.2821,
+          "actual_pct": 0.2671,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000072",
+          "observed": 3,
+          "expected_pct": 0.2781,
+          "actual_pct": 0.1603,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000073",
+          "observed": 4,
+          "expected_pct": 0.2741,
+          "actual_pct": 0.2137,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000074",
+          "observed": 4,
+          "expected_pct": 0.2721,
+          "actual_pct": 0.2137,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000075",
+          "observed": 2,
+          "expected_pct": 0.268,
+          "actual_pct": 0.1068,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000076",
+          "observed": 3,
+          "expected_pct": 0.264,
+          "actual_pct": 0.1603,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000077",
+          "observed": 10,
+          "expected_pct": 0.26,
+          "actual_pct": 0.5342,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000078",
+          "observed": 2,
+          "expected_pct": 0.2579,
+          "actual_pct": 0.1068,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000079",
+          "observed": 1,
+          "expected_pct": 0.2539,
+          "actual_pct": 0.0534,
+          "tolerance_pp": 3.0,
+          "passed": true
+        },
+        {
+          "category": "P000080",
+          "observed": 10,
+          "expected_pct": 0.2519,
+          "actual_pct": 0.5342,
+          "tolerance_pp": 3.0,
+          "passed": true
+        }
+      ],
+      "unknown_categories": [],
+      "model": "max(1, floor(10000/rank)), stabiele product-ID-volgorde"
+    },
+    "order_calendar": {
+      "status": "NOT_READY",
+      "reason": "Marginale afwijking; conditionele datumverwachting nog niet berekend",
+      "exploratory_marginal_checks": {
+        "month": {
+          "status": "FAIL",
+          "rows": [
+            {
+              "category": "1",
+              "observed": 45,
+              "expected_pct": 5.9761,
+              "actual_pct": 4.5,
+              "tolerance_pp": 3.0,
+              "passed": true
+            },
+            {
+              "category": "2",
+              "observed": 36,
+              "expected_pct": 6.3745,
+              "actual_pct": 3.6,
+              "tolerance_pp": 3.0,
+              "passed": true
+            },
+            {
+              "category": "3",
+              "observed": 42,
+              "expected_pct": 7.1713,
+              "actual_pct": 4.2,
+              "tolerance_pp": 3.0,
+              "passed": true
+            },
+            {
+              "category": "4",
+              "observed": 56,
+              "expected_pct": 7.5697,
+              "actual_pct": 5.6,
+              "tolerance_pp": 3.0,
+              "passed": true
+            },
+            {
+              "category": "5",
+              "observed": 70,
+              "expected_pct": 7.9681,
+              "actual_pct": 7.0,
+              "tolerance_pp": 3.0,
+              "passed": true
+            },
+            {
+              "category": "6",
+              "observed": 69,
+              "expected_pct": 8.3665,
+              "actual_pct": 6.9,
+              "tolerance_pp": 3.0,
+              "passed": true
+            },
+            {
+              "category": "7",
+              "observed": 57,
+              "expected_pct": 7.5697,
+              "actual_pct": 5.7,
+              "tolerance_pp": 3.0,
+              "passed": true
+            },
+            {
+              "category": "8",
+              "observed": 86,
+              "expected_pct": 7.9681,
+              "actual_pct": 8.6,
+              "tolerance_pp": 3.0,
+              "passed": true
+            },
+            {
+              "category": "9",
+              "observed": 81,
+              "expected_pct": 8.7649,
+              "actual_pct": 8.1,
+              "tolerance_pp": 3.0,
+              "passed": true
+            },
+            {
+              "category": "10",
+              "observed": 119,
+              "expected_pct": 9.1633,
+              "actual_pct": 11.9,
+              "tolerance_pp": 3.0,
+              "passed": true
+            },
+            {
+              "category": "11",
+              "observed": 128,
+              "expected_pct": 10.3586,
+              "actual_pct": 12.8,
+              "tolerance_pp": 3.0,
+              "passed": true
+            },
+            {
+              "category": "12",
+              "observed": 211,
+              "expected_pct": 12.749,
+              "actual_pct": 21.1,
+              "tolerance_pp": 3.1641,
+              "passed": false
+            }
+          ],
+          "unknown_categories": []
+        },
+        "weekday": {
+          "status": "PASS",
+          "rows": [
+            {
+              "category": "0",
+              "observed": 138,
+              "expected_pct": 12.5786,
+              "actual_pct": 13.8,
+              "tolerance_pp": 3.1459,
+              "passed": true
+            },
+            {
+              "category": "1",
+              "observed": 130,
+              "expected_pct": 12.5786,
+              "actual_pct": 13.0,
+              "tolerance_pp": 3.1459,
+              "passed": true
+            },
+            {
+              "category": "2",
+              "observed": 115,
+              "expected_pct": 13.2075,
+              "actual_pct": 11.5,
+              "tolerance_pp": 3.212,
+              "passed": true
+            },
+            {
+              "category": "3",
+              "observed": 135,
+              "expected_pct": 13.8365,
+              "actual_pct": 13.5,
+              "tolerance_pp": 3.2756,
+              "passed": true
+            },
+            {
+              "category": "4",
+              "observed": 158,
+              "expected_pct": 15.7233,
+              "actual_pct": 15.8,
+              "tolerance_pp": 3.4534,
+              "passed": true
+            },
+            {
+              "category": "5",
+              "observed": 188,
+              "expected_pct": 16.9811,
+              "actual_pct": 18.8,
+              "tolerance_pp": 3.562,
+              "passed": true
+            },
+            {
+              "category": "6",
+              "observed": 136,
+              "expected_pct": 15.0943,
+              "actual_pct": 13.6,
+              "tolerance_pp": 3.3962,
+              "passed": true
+            }
+          ],
+          "unknown_categories": []
+        },
+        "year": {
+          "status": "FAIL",
+          "rows": [
+            {
+              "category": "2023",
+              "observed": 119,
+              "expected_pct": 30.0,
+              "actual_pct": 11.9,
+              "tolerance_pp": 4.3474,
+              "passed": false
+            },
+            {
+              "category": "2024",
+              "observed": 237,
+              "expected_pct": 33.3333,
+              "actual_pct": 23.7,
+              "tolerance_pp": 4.4721,
+              "passed": false
+            },
+            {
+              "category": "2025",
+              "observed": 644,
+              "expected_pct": 36.6667,
+              "actual_pct": 64.4,
+              "tolerance_pp": 4.5717,
+              "passed": false
+            }
+          ],
+          "unknown_categories": []
+        }
+      }
+    },
+    "cross_profile_consistency": {
+      "status": "NOT_READY",
+      "reason": "STANDARD/LARGE-profielgroottes ontbreken in acceptatie-YAML"
+    },
+    "independent_process_reproducibility": {
+      "status": "PASS",
+      "first_sha256": "5bf953712306c2689734852c55c42ea1d16066ba18081d2567af5aaabb14caf2",
+      "second_sha256": "5bf953712306c2689734852c55c42ea1d16066ba18081d2567af5aaabb14caf2",
+      "distinct_processes": true,
+      "note": "Vergelijking met eerdere kandidaat-hash is een aparte controle"
+    },
+    "original_acceptance_yaml_provenance": {
+      "status": "NOT_READY",
+      "reason": "Herkomst moet worden bevestigd met oorspronkelijke bron/hash",
+      "file_sha256": "e7125ed91f0838dac32710044b208b81d7a393877293ab0e770f6b19d519c3d7",
+      "file_exists": true
+    }
+  },
+  "additional_checks_decision": "NOT_READY",
+  "release_decision": "NOT_READY",
+  "note": "Aanvullende toetsen alleen; centrale contract- en statistische resultaten apart behouden."
+}

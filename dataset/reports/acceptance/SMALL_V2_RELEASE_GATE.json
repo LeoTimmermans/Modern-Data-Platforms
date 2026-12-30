@@ -1,0 +1,79 @@
+{
+  "profile": "SMALL",
+  "generator_version": "v2",
+  "checks": {
+    "load_profiles": {
+      "status": "PASS",
+      "reason": "YAML leesbaar",
+      "sha256": "44920f0191531b5ae05e927a78f81b3a0c657c228e8c6fd7e2d76952592ebebc"
+    },
+    "load_distribution": {
+      "status": "PASS",
+      "reason": "YAML leesbaar",
+      "sha256": "f1cc9fdf003a52765c08ebf69a3f135c69a5e7c7088c7eb3fa2742e199d4322d"
+    },
+    "load_statistics": {
+      "status": "PASS",
+      "reason": "YAML leesbaar",
+      "sha256": "cdc2749fbfc5716731ffd27babf16702b3c42f256a0da3462070f52a749ccfca"
+    },
+    "load_acceptance": {
+      "status": "PASS",
+      "reason": "YAML leesbaar",
+      "sha256": "6095790988879239d310592960e2f831d9362b21f25343324c35afa98bf3867e"
+    },
+    "profile_configuration": {
+      "status": "PASS",
+      "reason": "Profielgroottes, prefixbeleid en interne versie gecontroleerd",
+      "discrepancies": []
+    },
+    "configuration_approval": {
+      "status": "PASS",
+      "reason": "Versies, algoritmen, seed en approvals",
+      "issues": []
+    },
+    "central_report": {
+      "status": "PASS",
+      "reason": "Rapport leesbaar",
+      "file": "H:\\Users\\Leo\\OneDrive\\Studie\\Modern Data Platforms\\dataset\\reports\\acceptance\\SMALL_V2_CENTRAL_ACCEPTANCE.json"
+    },
+    "additional_report": {
+      "status": "PASS",
+      "reason": "Rapport leesbaar",
+      "file": "H:\\Users\\Leo\\OneDrive\\Studie\\Modern Data Platforms\\dataset\\reports\\acceptance\\SMALL_V2_REMAINING_CHECKS.json"
+    },
+    "calendar_report": {
+      "status": "PASS",
+      "reason": "Rapport leesbaar",
+      "file": "H:\\Users\\Leo\\OneDrive\\Studie\\Modern Data Platforms\\dataset\\reports\\acceptance\\SMALL_V2_CONDITIONAL_CALENDAR.json"
+    },
+    "central_acceptance": {
+      "status": "PASS",
+      "reason": "Contract en basistoetsen"
+    },
+    "product_popularity": {
+      "status": "PASS",
+      "reason": "Resultaat uit aanvullend rapport"
+    },
+    "independent_process_reproducibility": {
+      "status": "PASS",
+      "reason": "Resultaat uit aanvullend rapport"
+    },
+    "conditional_calendar": {
+      "status": "PASS",
+      "reason": "Conditionele kalendercontrole"
+    },
+    "standard_large_prefix": {
+      "status": "PASS",
+      "reason": "STANDARD- en LARGE-grensrapporten consistent",
+      "standard_pass": true,
+      "large_pass": true,
+      "scope": "Gerichte grensproeven; geen volledige STANDARD/LARGE-acceptatie",
+      "provenance": "Bestaande lokale JSON-rapporten; geen onafhankelijke bronattestatie"
+    }
+  },
+  "failed_gates": [],
+  "pending_gates": [],
+  "release_decision": "READY",
+  "automatic_publication": false
+}

@@ -1,0 +1,23 @@
+{
+  "validator": "independent contract checks, not original retail_validation_v1.py",
+  "passed": true,
+  "record_counts": {
+    "customers": 300,
+    "products": 80,
+    "orders": 1000,
+    "order_items": 1872
+  },
+  "issue_count": 0,
+  "issues": [],
+  "revenue_eur": "876967.42",
+  "channels": {
+    "Webshop": 550,
+    "Store": 200,
+    "App": 200,
+    "Partner": 50
+  },
+  "limitations": [
+    "Original central validator not executable in current environment",
+    "Full field type and datetime checks not included"
+  ]
+}

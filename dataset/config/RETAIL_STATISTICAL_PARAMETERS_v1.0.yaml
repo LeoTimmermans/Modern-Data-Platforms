@@ -1,0 +1,102 @@
+# MDP Retail - synthetische statistische aannames; geen empirische retailcijfers.
+# Configuratievoorstel, nog geen generatorrelease.
+statistics_version: '1.0.0'
+contract_version: '1.0.0'
+profiles_config_version: '1.1.0'
+algorithm: mdp-record-hash-v1
+reference_date: '2026-01-01'
+period:
+  start_inclusive: '2023-01-01T00:00:00Z'
+  end_exclusive: '2026-01-01T00:00:00Z'
+# Alle gewichten zijn integer om platformspecifieke floatverschillen te beperken.
+# Een gewicht is relatief, geen empirisch geschatte kans.
+customers:
+  countries:
+    NL: 70
+    BE: 20
+    DE: 10
+  segments:
+    Consumer: 75
+    Business: 10
+    Loyalty: 15
+  active:
+    true_weight: 85
+    false_weight: 15
+  registration:
+    earliest: '2022-01-01'
+    latest: '2025-12-31'
+    rule: uniform_calendar_day_then_enforce_order_date_after_registration
+products:
+  categories:
+    Electronics: 20
+    Home: 25
+    Clothing: 25
+    Sports: 15
+    Books: 15
+  active:
+    true_weight: 90
+    false_weight: 10
+  price_bands_eur:
+    # Bedragen inclusief grenzen; exacte centen binnen een band uniform gekozen.
+    Electronics: ['25.00', '1500.00']
+    Home: ['5.00', '500.00']
+    Clothing: ['10.00', '250.00']
+    Sports: ['8.00', '600.00']
+    Books: ['5.00', '75.00']
+orders:
+  statuses:
+    Completed: 92
+    Cancelled: 8
+  channels:
+    Webshop: 55
+    Store: 20
+    App: 20
+    Partner: 5
+  time_model:
+    # Kalenderdag wordt gekozen met vaste gehele gewichten, daarna tijdstip in seconden.
+    monthly_weights: [75, 80, 90, 95, 100, 105, 95, 100, 110, 115, 130, 160]
+    weekday_weights_monday_to_sunday: [100, 100, 105, 110, 125, 135, 120]
+    year_weights:
+      '2023': 90
+      '2024': 100
+      '2025': 110
+    second_of_day: uniform_0_to_86399
+    date_selection: weighted_calendar_day_with_registration_constraint
+  customer_selection:
+    method: weighted_without_state
+    # De kans op selectie is afhankelijk van segment; klantkeuze blijft per order deterministisch.
+    segment_weights:
+      Consumer: 100
+      Business: 140
+      Loyalty: 190
+  item_count:
+    # Canonieke indexzones blijven normatief voor profielconsistentie.
+    zones:
+      - {order_index_from: 1, order_index_to: 1000, weights: [45, 30, 15, 7, 3]}
+      - {order_index_from: 1001, order_index_to: 50000, weights: [40, 27, 17, 9, 5, 2]}
+      - {order_index_from: 50001, order_index_to: 2000000, weights: [36, 25, 17, 10, 6, 3, 2, 1]}
+order_items:
+  product_popularity:
+    method: rank_weighted
+    # rank 1 is meest populair, aflopende integergewichten.
+    weight_formula: max_1_floor_10000_div_rank
+    rank_assignment: stable_product_id_order
+  quantity:
+    values: [1, 2, 3, 4, 5]
+    weights: [70, 18, 7, 3, 2]
+  discounts:
+    # Percentages als decimal strings; geen float.
+    values_pct: ['0.00', '5.00', '10.00', '15.00', '20.00', '30.00']
+    weights: [65, 10, 12, 6, 5, 2]
+  transaction_price:
+    # Prijs op orderregel gelijk aan catalogusprijs voor v1, korting apart.
+    method: product_catalog_price_snapshot
+    rounding: ROUND_HALF_UP
+quality_targets:
+  # Deterministische assertions op modeluitkomsten, geen garanties over empirische data.
+  required_statuses: [Completed, Cancelled]
+  required_channels: [Webshop, Store, App, Partner]
+  required_discount_cases: ['0.00', 'positive']
+  no_real_personal_data: true
+  no_unexplained_nulls: true
+  baseline_contract_must_pass: true
