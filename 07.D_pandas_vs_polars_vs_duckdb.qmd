@@ -1,762 +1,124 @@
 ---
 title: "Bijlage D – Pandas vs Polars vs DuckDB"
-subtitle: "Welke tool gebruik je wanneer?"
+subtitle: "Mogelijkheden, werkwijzen en gepubliceerde prestatiemetingen"
 ---
 
-## Inleiding
+> **Status:** redactioneel voorstel. Deze bijlage vergelijkt mogelijkheden en gemeten prestaties, maar wijst geen algemene winnaar aan. De oorspronkelijke boekbron blijft ongewijzigd.
 
-Een van de meest gestelde vragen binnen moderne data-projecten is:
+## D.1 In één oogopslag
 
-```text
-Moet ik Pandas gebruiken?
-
-Of Polars?
-
-Of DuckDB?
-```
-
-Het korte antwoord is:
-
-```text
-Dat hangt af van het probleem.
-```
-
-Er bestaat geen tool die in alle situaties de beste keuze is.
-
-Sterker nog:
-
-De kracht van moderne data-platformen zit vaak juist in het combineren van meerdere tools.
-
-Deze bijlage helpt bij het maken van de juiste keuze.
-
----
-
-## De Korte Samenvatting
-
-### Pandas
-
-Gebruik Pandas wanneer:
-
-- datasets relatief klein zijn;
-- eenvoud belangrijker is dan prestaties;
-- integratie met Python centraal staat;
-- veel bestaande code al Pandas gebruikt.
-
----
-
-### Polars
-
-Gebruik Polars wanneer:
-
-- datasets groter worden;
-- prestaties belangrijk zijn;
-- je veel transformaties uitvoert;
-- je moderne DataFrames wilt gebruiken.
-
----
-
-### DuckDB
-
-Gebruik DuckDB wanneer:
-
-- SQL centraal staat;
-- grote analytische queries nodig zijn;
-- Parquet-bestanden worden gebruikt;
-- aggregaties en joins dominant zijn.
-
----
-
-## De Filosofie Achter Elke Tool
-
-### Pandas
-
-Ontwerpdoel:
-
-```text
-Gebruiksgemak
-```
-
----
-
-Ontstaan in een periode waarin:
-
-- datasets kleiner waren;
-- notebooks populair werden;
-- Data Science sterk groeide.
-
----
-
-### Polars
-
-Ontwerpdoel:
-
-```text
-Performance
-```
-
----
-
-Gebouwd rond:
-
-- Apache Arrow;
-- multithreading;
-- lazy execution.
-
----
-
-### DuckDB
-
-Ontwerpdoel:
-
-```text
-Analytics
-```
-
----
-
-Gebouwd rond:
-
-- SQL;
-- columnar execution;
-- Data Lakes;
-- Parquet.
-
----
-
-## Vergelijking Op Hoofdlijnen
+Pandas, Polars en DuckDB kunnen veel van dezelfde analytische taken uitvoeren. Het onderscheid zit vooral in de interface, de uitvoering en de integratie met andere systemen. De tabel hieronder vergelijkt **rechtstreeks beschikbare werkwijzen**, niet de kwaliteit van een tool.
 
 | Eigenschap | Pandas | Polars | DuckDB |
-|------------|---------|---------|---------|
-| Primaire taal | Python | Python | SQL |
-| DataFrame API | ✅ | ✅ | ❌ |
-| SQL | ❌ | Beperkt | ✅ |
-| Lazy Execution | ❌ | ✅ | ✅ |
-| Multithreading | Beperkt | ✅ | ✅ |
-| Apache Arrow | Beperkt | ✅ | ✅ |
-| Analytics | Goed | Zeer goed | Uitstekend |
-| ETL | Goed | Uitstekend | Goed |
-| Machine Learning | Uitstekend | Uitstekend | Beperkt |
-| Dashboards | Goed | Goed | Uitstekend |
-| Grote datasets | Beperkt | Sterk | Sterk |
+|:--|:--:|:--:|:--:|
+| Python DataFrame-bewerkingen | ✓ | ✓ | ◐ |
+| SQL als primaire interface | ◐ | ◐ | ✓ |
+| Eager DataFrame-bewerkingen | ✓ | ✓ | ◐ |
+| Lazy DataFrame-queryplan | ◐ | ✓ | ◐ |
+| CSV lezen | ✓ | ✓ | ✓ |
+| Parquet lezen | ✓ | ✓ | ✓ |
+| Groeperen en aggregeren | ✓ | ✓ | ✓ |
+| Joins | ✓ | ✓ | ✓ |
 
----
+**Legenda bij de functionaliteitsmatrix**
 
-## Leercurve
+| Symbool | Betekenis |
+|:--:|:--|
+| ✓ | Rechtstreeks beschikbaar binnen de genoemde interface. |
+| ◐ | Beschikbaar via een andere interface, extra bibliotheek of aanvullende stappen. |
 
-### Pandas
+Een ◐ betekent **niet** dat de bewerking onmogelijk is. De matrix gaat over de genoemde interface, niet over de totale technische mogelijkheden van het ecosysteem. De categorieën zijn bewust grof en moeten per gekozen softwareversie worden geverifieerd.
 
-Makkelijkste instap.
+**Let op:** SQL-ondersteuning in Polars en SQL-integraties rond Pandas verdienen een expliciete versie- en interfacecontrole vóór publicatie. Deze matrix is een redactionele kandidaat, geen definitieve compatibiliteitscertificering.
 
----
+## D.2 Dezelfde bewerking, andere syntaxis
 
-Veel voorbeelden online.
+De voorbeelden hieronder veronderstellen een tabel met kolommen `country` en `sales`. Ze demonstreren syntaxis, zonder afhankelijkheid van de retaildataset.
 
----
-
-Groot ecosysteem.
-
----
-
-### Polars
-
-Lichte leercurve.
-
----
-
-Bekende DataFrame-concepten.
-
----
-
-Nieuwe manier van denken door:
-
-```text
-Expressions
-
-Lazy Execution
-```
-
----
-
-### DuckDB
-
-Gemakkelijk voor SQL-gebruikers.
-
----
-
-Minder natuurlijk voor mensen die uitsluitend Python gebruiken.
-
----
-
-## Dataset Grootte
-
-### Minder Dan 100 MB
-
-Vaak maakt het weinig verschil.
-
----
-
-Mogelijke keuze:
-
-```text
-Pandas
-```
-
----
-
-## 100 MB Tot 5 GB
-
-Mogelijke keuze:
-
-```text
-Polars
-```
-
----
-
-of:
-
-```text
-DuckDB
-```
-
----
-
-afhankelijk van de workload.
-
----
-
-## Meer Dan 5 GB
-
-Meestal:
-
-```text
-Polars
-
-of
-
-DuckDB
-```
-
----
-
-## Meer Dan 50 GB
-
-Vaak:
-
-```text
-DuckDB
-```
-
-en/of:
-
-```text
-Polars Lazy
-```
-
----
-
-## Wanneer Kies Je Pandas?
-
-### Ideale Situaties
-
-- Jupyter notebooks;
-- onderwijs;
-- prototypes;
-- kleine datasets;
-- bestaande codebases.
-
----
-
-## Voorbeeld
+**Pandas (DataFrame `df`):**
 
 ```python
-df = pd.read_csv(
-    "sales.csv"
-)
+result = df.groupby("country", as_index=False)["sales"].sum()
 ```
 
----
-
-Snel.
-
-Eenvoudig.
-
-Leesbaar.
-
----
-
-## Wanneer Kies Je Polars?
-
-### Ideale Situaties
-
-- feature engineering;
-- ETL;
-- data pipelines;
-- grote datasets;
-- performante Python-workloads.
-
----
-
-## Voorbeeld
+**Polars (DataFrame `df`):**
 
 ```python
-(
-    pl.scan_parquet(
-        "sales.parquet"
-    )
-    .filter(
-        pl.col("sales") > 1000
-    )
-)
+result = df.group_by("country").agg(pl.col("sales").sum())
 ```
 
----
-
-## Wanneer Kies Je DuckDB?
-
-### Ideale Situaties
-
-- SQL-gebruikers;
-- BI;
-- reporting;
-- aggregaties;
-- joins;
-- Parquet analytics.
-
----
-
-## Voorbeeld
+**DuckDB (tabel `sales_table`):**
 
 ```sql
-SELECT
-    country,
-    SUM(sales)
-FROM read_parquet(
-    'sales.parquet'
-)
+SELECT country, SUM(sales) AS sales
+FROM sales_table
 GROUP BY country;
 ```
 
----
+De lengte van code is geen objectieve maat voor gebruiksgemak. De voorbeelden illustreren vooral de verschillende interfaces.
 
-## SQL Of Python?
+## D.3 Lazy verwerking
 
-Een van de belangrijkste beslisfactoren.
+Polars biedt zowel eager als lazy verwerking. Met `scan_parquet()` wordt een `LazyFrame` opgebouwd; de uitvoering volgt bij `collect()`.
 
----
-
-### Team Denkt In SQL
-
-Kies meestal:
-
-```text
-DuckDB
+```python
+query = (
+    pl.scan_parquet("voorbeeld.parquet")
+    .filter(pl.col("sales") > 1000)
+    .group_by("country")
+    .agg(pl.col("sales").sum())
+)
+result = query.collect()
 ```
 
----
+Het pad is illustratief; het voorbeeld vereist een passend Parquet-bestand. DuckDB gebruikt een SQL-queryplanner en kan rechtstreeks Parquet bevragen. Dit zijn verschillende interfaces, geen bewijs dat de ene engine sneller is.
 
-### Team Denkt In Python
+## D.4 Performance: twee onafhankelijke externe publicaties
 
-Kies meestal:
+De onderstaande resultaten zijn **overgenomen als gerapporteerde metingen**, niet opnieuw uitgevoerd voor dit boek. De onderzoeken gebruiken verschillende data en testprotocollen. Hun tijden mogen daarom **niet onderling worden vergeleken of gemiddeld**.
 
-```text
-Polars
+### D.4.1 Gecombineerd overzicht, gescheiden meetgrondslagen
 
-of
+De twee publicaties staan hieronder **in één overzicht**, maar de bronsecties blijven expliciet gescheiden. De Plotly-rijen bevatten uitvoeringstijden; de NYC-rijen bevatten uitsluitend de gepubliceerde kwalitatieve conclusies. Een streepje betekent **niet van toepassing op deze rij**, niet een ontbrekende functionaliteit.
 
-Pandas
-```
+| Bron en meetaspect | Pandas | Polars | DuckDB |
+|:--|--:|--:|--:|
+| **PLOTLY · NOAA · 12 miljoen rijen · tijd (s)** | | | |
+| Aggregatie per weerstation | 1,65 | **0,18** | 0,20 |
+| Join + aggregatie per land/jaar | 14,58 | 0,62 | **0,52** |
+| Join + maximum per land | 11,01 | **0,29** | 0,48 |
+| Historie van één station | 0,03 | **0,01** | 0,06 |
+| **NYC TAXI · samengestelde pipeline · gepubliceerde conclusie** | | | |
+| Laagste uitvoeringstijd bij 100.000–1.000.000 rijen | — | **Gerapporteerd** | — |
+| Laagste uitvoeringstijd bij 2.964.624 rijen | — | — | **Gerapporteerd** |
+| Laagste piek-RSS bij alle vier volumes | — | — | **Gerapporteerd** |
 
----
+**Zo lees je de tabel:** bij Plotly betekent **vet** de laagste gemeten tijd binnen dezelfde bewerking. Bij NYC betekent **Gerapporteerd** uitsluitend dat de onderzoekssamenvatting deze uitkomst noemt; het is geen eigen verificatie en geen kwantitatieve score. De twee secties mogen niet worden samengevoegd tot één rangorde. Geen van de onderzoeken is in dit boek onafhankelijk herhaald.
 
-## Analytics Vs Machine Learning
+**Plotly:** de cijfers komen uit de herziene test van 3 november 2026 met pandas 3.1.0, Polars 2.1.0 en DuckDB 2.0.0. Dataset: NOAA-weergegevens, één jaar (circa 12 miljoen rijen). Elke tijd is de beste van drie uitvoeringen, inclusief lezen vanaf schijf. Hardware: cloud-VM met vier vCPU's en 16 GB RAM; processen boven 12 GB werden gestopt. Plotly is een commerciële softwarepartij. [Bron: Plotly-benchmark](https://plotly.com/blog/duckdb-vs-polars-vs-pandas/).
 
-### Analytics
+**NYC Yellow Taxi:** het onderzoek van María Isabel Maidana Salcedo gebruikt NYC Yellow Taxi-data van januari 2024, vier volumes (100.000, 500.000, 1.000.000 en 2.964.624 rijen), en 50 herhalingen per combinatie. De samengestelde taak omvat Parquet-inlezen, kwaliteitsregels en aggregatie. De genoemde omgeving is Windows 11, zes fysieke CPU-kernen, 31,31 GB RAM, Pandas 3.0.5, Polars 1.43.1 en DuckDB 1.5.5. De ruwe resultaten en statistische analyse zijn hier niet onafhankelijk nagerekend. [Bron: NYC Taxi-onderzoek](https://github.com/MIMS0309/evaluacion-pandas-polars-duckdb/tree/main).
 
-Belangrijkste activiteiten:
+**Redactionele keuze:** één tabel bevordert het overzicht, maar de bronlabels, verschillende eenheden en scheidingsregels voorkomen dat de lezer de resultaten als één benchmark interpreteert. Voor het definitieve boek kan een afzonderlijke tabel per onderzoek alsnog beter zijn als de PDF-paginabreedte te klein blijkt.
 
-- aggregaties;
-- joins;
-- reporting;
-- dashboards.
+## D.5 Wat bewijzen deze benchmarks niet?
 
----
+- Geen van beide onderzoeken bewijst dat één tool in alle situaties het snelst is.
+- De studies gebruiken andere datasets, hardware, softwareversies en meetmethoden.
+- Een uitkomst bij een grote analytische dataset voorspelt niet automatisch de uitkomst bij kleine tabellen, interactieve exploratie of andere datatypes.
+- Een geheugenlimiet of mislukte uitvoering is een resultaat **onder de opgegeven testcondities**, geen bewijs dat een tool de bewerking in het algemeen niet ondersteunt.
+- De eigen SMALL v2-retaildataset is geen benchmarkbasis voor deze vergelijking.
 
-Keuze:
+## D.6 Samenvatting
 
-```text
-DuckDB
-```
+Pandas biedt een vertrouwde Python DataFrame-interface; Polars combineert expressies met eager en lazy verwerking; DuckDB biedt een SQL-georiënteerde analytische engine die onder meer Parquet kan bevragen. Alle drie kunnen gangbare aggregaties en joins uitvoeren. De gemeten prestaties variëren per taak, schaal en testomgeving.
 
----
+Voor API-syntaxis: zie Bijlagen A, B en C. Voor selectie in een concrete projectsituatie: zie Bijlage E. Voor het genereren van de boekdatasets: zie de nog te schrijven datasetbijlage.
 
-### Machine Learning
+## D.7 Bronnen en redactionele verificatie
 
-Belangrijkste activiteiten:
-
-- feature engineering;
-- preprocessing;
-- modelvoorbereiding.
-
----
-
-Keuze:
-
-```text
-Polars
-```
-
----
-
-## CSV Workflows
-
-### Traditioneel
-
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B["Pandas"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-### Modern
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Polars"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-of:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Parquet Workflows
-
-### Beste Combinaties
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-of:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Polars"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Architectuurvergelijking
-
-### Pandas
-
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B["Pandas"]
-    B["Pandas"] --> C["Analyse"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-### Polars
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Polars"]
-    B["Polars"] --> C["Features"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-### DuckDB
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Analytics"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## De Modernste Combinatie
-
-Steeds vaker zien we:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D["Machine Learning"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Waarom?
-
-DuckDB doet waar SQL sterk in is:
-
-- joins;
-- aggregaties;
-- analytics.
-
----
-
-Polars doet waar DataFrames sterk in zijn:
-
-- feature engineering;
-- transformaties;
-- preprocessing.
-
----
-
-## Wat Gebruiken Organisaties In De Praktijk?
-
-### Kleine Teams
-
-Vaak:
-
-```text
-Pandas
-```
-
----
-
-### Groeiende Teams
-
-Vaak:
-
-```text
-Pandas
-
-+
-
-DuckDB
-```
-
----
-
-### Moderne Data Teams
-
-Vaak:
-
-```text
-DuckDB
-
-+
-
-Polars
-
-+
-
-Parquet
-```
-
----
-
-## Veelgemaakte Fouten
-
-### Alles In Pandas Blijven Doen
-
-Ook wanneer datasets sterk groeien.
-
----
-
-### DuckDB Gebruiken Als OLTP Database
-
-Niet het primaire doel.
-
----
-
-### Polars Eager Gebruiken
-
-Daardoor gaat een belangrijk voordeel verloren.
-
----
-
-### Technologie Kiezen Op Basis Van Hype
-
-In plaats van use cases.
-
----
-
-## Beslisschema
-
-```{mermaid}
-flowchart TD
-
-A(["Start"]) --> B{Werk je vooral met SQL?}
-
-B -->|Ja| C[DuckDB]
-
-B -->|Nee| D{Werk je met Python DataFrames?}
-
-D -->|Nee| E[Heranalyseer de use case]
-
-D -->|Ja| F{Dataset groter dan enkele GB?}
-
-F -->|Nee| G[Pandas]
-
-F -->|Ja| H[Polars]
-
-C --> I{Veel feature engineering?}
-
-I -->|Ja| J[DuckDB + Polars]
-
-I -->|Nee| K[DuckDB]
-classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
-class B,D,F,I decision
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,E,G,H,J,K proc
-classDef startend fill:#dcfce7,stroke:#22c55e,color:#14532d
-class A startend
-
-```
-
----
-
-## Algemene Richtlijn
-
-Gebruik:
-
-```text
-Pandas
-```
-
-voor:
-
-- eenvoud;
-- kleine datasets;
-- prototypes.
-
----
-
-Gebruik:
-
-```text
-Polars
-```
-
-voor:
-
-- moderne DataFrame-workloads;
-- ETL;
-- feature engineering.
-
----
-
-Gebruik:
-
-```text
-DuckDB
-```
-
-voor:
-
-- SQL analytics;
-- aggregaties;
-- reporting;
-- Parquet-analyse.
-
----
-
-Gebruik:
-
-```text
-DuckDB + Polars
-```
-
-voor de meeste moderne analytics-platformen.
-
-## Samenvatting
-
-Er bestaat geen universeel beste tool.
-
-De juiste keuze hangt af van:
-
-- datasetgrootte;
-- teamkennis;
-- architectuur;
-- workload;
-- prestaties;
-- toekomstplannen.
-
-Als vuistregel geldt:
-
-```{mermaid}
-flowchart TD
-    A["Klein + eenvoudig"] --> B["Pandas"]
-    A["Klein + eenvoudig"] --> C["Groot + Python"]
-    B["Pandas"] --> D["Polars"]
-    B["Pandas"] --> E["SQL + Analytics"]
-    C["Groot + Python"] --> D["Polars"]
-    C["Groot + Python"] --> E["SQL + Analytics"]
-    D["Polars"] --> F["DuckDB"]
-    D["Polars"] --> G["Modern Analytics Platform"]
-    E["SQL + Analytics"] --> F["DuckDB"]
-    E["SQL + Analytics"] --> G["Modern Analytics Platform"]
-    F["DuckDB"] --> H[("Parquet + DuckDB + Polars")]
-    G["Modern Analytics Platform"] --> H[("Parquet + DuckDB + Polars")]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E,F,G proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class H storage
-
-```
-
-Voor veel organisaties vormt deze laatste combinatie tegenwoordig de meest flexibele, schaalbare en toekomstbestendige keuze.
+- [Pandas-documentatie](https://pandas.pydata.org/docs/)
+- [Polars Lazy API](https://docs.pola.rs/user-guide/concepts/lazy-api/)
+- [DuckDB Parquet-documentatie](https://duckdb.org/docs/1.4/data/parquet/overview)
+- [Plotly-benchmark](https://plotly.com/blog/duckdb-vs-polars-vs-pandas/)
+- [NYC Taxi-onderzoek](https://github.com/MIMS0309/evaluacion-pandas-polars-duckdb/tree/main)

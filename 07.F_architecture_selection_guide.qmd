@@ -1,1036 +1,172 @@
 ---
 title: "Bijlage F – Architecture Selection Guide"
-subtitle: "Welke data-architectuur past bij jouw situatie?"
+subtitle: "Architecturen vergelijken en onderbouwd selecteren"
 ---
 
-## Inleiding
+## F.1 Doel en afbakening
 
-Een van de moeilijkste beslissingen binnen Data Engineering is niet:
+Een data-architectuur is meer dan een verzameling tools. Zij beschrijft hoe gegevens worden ontvangen, opgeslagen, beheerd, verwerkt en beschikbaar gesteld, inclusief verantwoordelijkheden voor kwaliteit, beveiliging en herstel.
 
-``` text
-Welke tool gebruiken we?
-```
+Deze bijlage vergelijkt **architectuurpatronen** en helpt een passende combinatie kiezen. Er is geen universeel beste architectuur. De keuze voor Pandas, Polars of DuckDB hoort bij de toolselectie in Bijlage E; de technische vergelijking staat in Bijlage D. Migratie en invoering worden in Bijlage G behandeld. Bijlage H geeft het bredere overzicht van de data-stack.
 
-maar:
+De patronen hieronder zijn **niet altijd wederzijds uitsluitend**. Een Data Warehouse kan bijvoorbeeld deel uitmaken van een groter platform en een open architectuur kan een lakehouse omvatten.
 
-``` text
-Welke architectuur gebruiken we?
-```
+## F.2 Architectuurprincipes
 
-Veel organisaties beginnen met een relatief eenvoudige omgeving:
+Leg eerst de zakelijke en technische eisen vast:
 
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B["Excel"]
-    B["Excel"] --> C[/"Rapportage"/]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
+- **Gegevensbetekenis:** definities, sleutels, kwaliteit en herkomst.
+- **Gebruik:** ad-hoc analyse, rapportage, gegevensproducten, machine learning of operationele verwerking.
+- **Beschikbaarheid:** actualiteit, gelijktijdige gebruikers, hersteldoelen en serviceniveaus.
+- **Beheer:** eigenaarschap, toegangscontrole, audit, monitoring en kosten.
+- **Verandering:** nieuwe bronnen, schemawijzigingen, groei en toekomstige migraties.
+- **Interoperabiliteit:** overdraagbaarheid van data én metadata, rechten, pipelines en beheerafspraken.
 
-```
+Een volumegrens in GB of TB is op zichzelf geen architectuurcriterium. Ook kleine omgevingen kunnen strenge governance-eisen hebben, terwijl grote analytische taken soms zonder complex platform kunnen worden uitgevoerd.
 
-Na verloop van tijd ontstaat meer data, meer gebruikers en meer complexiteit.
+## F.3 Architecturen in één oogopslag
 
-Nieuwe vragen volgen:
+| Patroon | Primair doel | Kenmerkende onderdelen | Belangrijkste aandachtspunt |
+|:--|:--|:--|:--|
+| Lokale analytics | Afgebakende analyse | Bestanden of database, lokale verwerking | Reproduceerbaarheid en overdraagbaarheid |
+| Data Warehouse | Beheerde analytische consumptie | Geïntegreerde modellen, query- en beheerlaag | Modellering, verversing, kosten en governance |
+| Data Lake | Veelsoortige data duurzaam bewaren en ontsluiten | Opslag, catalogus, toegang en verwerking | Metadata, kwaliteit en beheer |
+| Lakehouse | Beheerde analytische tabellen op gedeelde opslag | Bestanden, tabelmetadata, query-engines | Transacties, compatibiliteit en operationele complexiteit |
+| Open Data Platform | Portabiliteit tussen componenten | Open formaten/interfaces, uitwisselbare diensten | Portabiliteit van méér dan bestanden alleen |
 
--   Hebben we een database nodig?
--   Moeten we een Data Lake bouwen?
--   Is een Lakehouse zinvol?
--   Wanneer gebruiken we DuckDB?
--   Hebben we een datawarehouse nodig?
--   Hoe voorkomen we vendor lock-in?
+*Deze tabel vergelijkt ontwerpdoelen, geen prestatiescores. Een patroon is niet automatisch groter, moderner of beter dan een ander.*
 
-Deze bijlage helpt bij het beantwoorden van dergelijke vragen.
+## F.4 Van eisen naar architectuurkandidaten
 
-------------------------------------------------------------------------
-
-## De Eerste Vraag
-
-Voordat technologie wordt gekozen moet eerst worden vastgesteld:
-
-``` text
-Welk probleem lossen we op?
-```
-
-Veel architectuurproblemen ontstaan doordat direct naar tooling wordt gekeken.
-
-------------------------------------------------------------------------
-
-### Verkeerde Vraag
-
-``` text
-Moeten we Snowflake gebruiken?
-```
-
-------------------------------------------------------------------------
-
-### Betere Vraag
-
-``` text
-Wat voor soort data-
-en analyticsproblemen hebben we?
-```
-
-------------------------------------------------------------------------
-
-## Beslisboom 1
-
-## Heb Ik Een Database Nodig?
-
-``` {.mermaid preview="true"}
-flowchart TD
-
-A[Start] --> B{Veel transacties?}
-
-B -->|Ja| C[Relationele Database]
-
-B -->|Nee| D{Vooral Analytics?}
-
-D -->|Ja| E[DuckDB of Lakehouse]
-
-D -->|Nee| F[Eenvoudigere opslag mogelijk]
-```
-
-------------------------------------------------------------------------
-
-## Gebruik Een Database Wanneer
-
-Je veel:
-
--   inserts;
--   updates;
--   deletes;
--   transacties;
-
-hebt.
-
-------------------------------------------------------------------------
-
-#### Voorbeelden
-
--   webshop;
--   ERP;
--   CRM;
--   boekhouding.
-
-------------------------------------------------------------------------
-
-## Gebruik Geen Database Wanneer
-
-De workload vooral bestaat uit:
-
-``` text
-Lezen
-
-Analyseren
-
-Rapporteren
-```
-
-------------------------------------------------------------------------
-
-## Beslisboom 2
-
-## Data Lake Nodig?
-
-``` {.mermaid preview="true"}
-flowchart TD
-
-A[Start] --> B{Meer dan één databron?}
-
-B -->|Nee| C[Data Lake mogelijk niet nodig]
-
-B -->|Ja| D{Historische data bewaren?}
-
-D -->|Nee| E[Eenvoudigere architectuur]
-
-D -->|Ja| F[Data Lake aanbevolen]
-```
-
-------------------------------------------------------------------------
-
-## Typische Signalementen
-
-Een Data Lake wordt interessant wanneer:
-
--   data uit meerdere systemen komt;
--   historische data belangrijk is;
--   machine learning wordt gebruikt;
--   opslag moet worden gecentraliseerd.
-
-------------------------------------------------------------------------
-
-## Data Lake
-
-Typische architectuur:
+Begin met de gewenste gegevensproducten en verantwoordelijkheden. Onderzoek daarna welke patronen die eisen ondersteunen. Het onderstaande schema levert **kandidaten**, geen verplicht eindontwerp.
 
 ```{mermaid}
+%%| echo: false
+%%| label: fig-architectuurselectie
+%%| fig-cap: "Selectieroute voor architectuurkandidaten. De uitkomsten zijn onderzoekspaden, geen verplichte keuzes."
 flowchart TD
-    A["ERP"] --> E[("Data Lake")]
-    B["CRM"] --> E[("Data Lake")]
-    C[/"API's"/] --> E[("Data Lake")]
-    D["Excel"] --> E[("Data Lake")]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class E storage
-
+  A[/Gebruik, kwaliteit en beheer vastleggen/] --> B{Gedeelde beheerde voorziening nodig?}
+  B -->|Nee of beperkt| C[Lokale analytics onderzoeken]
+  B -->|Ja| D{Dominante behoefte?}
+  D -->|Analytische consumptie| E[Data Warehouse onderzoeken]
+  D -->|Diverse brondata| F[Data Lake onderzoeken]
+  D -->|Beheerde tabellen| G[Lakehouse onderzoeken]
+  C --> H{Eisen en risico's getoetst?}
+  E --> H
+  F --> H
+  G --> H
+  H -->|Nee| I[Alternatieven en maatregelen onderzoeken]
+  H -->|Ja| J[Keuze en afweging vastleggen]
+  I --> J
+  classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+  classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+  classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class A io
+  class B,D,H quality
+  class C,E,F,G,J proc
+  class I warning
 ```
 
-------------------------------------------------------------------------
+Openheid, soevereiniteit en AI zijn aanvullende eisen aan de kandidaatarchitecturen, geen verplichte volgende fase. Zie @fig-architectuurselectie.
 
-## Voordelen
+## F.5 Referentiearchitectuur 1: lokale analytics
 
--   lage opslagkosten;
--   flexibiliteit;
--   schaalbaarheid.
+**Doel.** Een afgebakende analytische taak uitvoeren met beperkte infrastructuur.
 
-------------------------------------------------------------------------
+**Logische opbouw.** Bronbestand of database → gevalideerde invoer → lokale verwerking → reproduceerbaar resultaat.
 
-## Nadelen
+**Voordelen.** Eenvoudig te begrijpen en relatief weinig platformbeheer.
 
--   governance vereist;
--   kwaliteitscontrole vereist.
+**Beperkingen.** Samenwerking, toegangsbeheer, geplande uitvoering en herstel moeten expliciet worden ingericht zodra meer mensen of processen afhankelijk worden van de uitkomst.
 
-------------------------------------------------------------------------
+**Randvoorwaarden.** Versies, invoer, resultaten en kwaliteitscontroles zijn vastgelegd.
 
-## Beslisboom 3
+**Alternatief.** Een centraal beheerde analytische voorziening wanneer gedeeld gebruik en operationele eisen zwaarder wegen.
 
-## Data Lake Of Lakehouse?
+## F.6 Referentiearchitectuur 2: Data Warehouse
 
-``` {.mermaid preview="true"}
-flowchart TD
+**Doel.** Geïntegreerde en beheerde gegevensproducten beschikbaar maken voor rapportage en analytische vragen.
 
-A[Start] --> B{Alleen opslag nodig?}
+**Logische opbouw.** Bronnen → gecontroleerde aanvoer → geïntegreerde modellen → query- en consumptielaag.
 
-B -->|Ja| C[Data Lake]
+**Voordelen.** Centrale definities en expliciete afspraken over analytische consumptie.
 
-B -->|Nee| D{Analytics en BI nodig?}
+**Beperkingen.** Modellering, verversing, kosten en veranderbeheer vereisen aandacht.
 
-D -->|Ja| E[Lakehouse]
+**Randvoorwaarden.** Eigenaarschap, semantiek, beveiliging en operationele afspraken.
 
-D -->|Nee| C
-```
+**Alternatief.** Een lakehouse of hybride inrichting wanneer gedeelde bestandsopslag en meerdere verwerkingstechnieken een belangrijk vereiste zijn.
 
-------------------------------------------------------------------------
+## F.7 Referentiearchitectuur 3: Data Lake
 
-## Data Lake
+**Doel.** Verschillende soorten bron- en historische gegevens duurzaam opslaan en gecontroleerd ontsluiten.
 
-Focus:
+**Logische opbouw.** Bronnen → ingestie → opslagzones → catalogus en toegangsbeheer → verwerkings- en consumptiediensten.
 
-``` text
-Opslag
-```
+**Voordelen.** Flexibiliteit in gegevenssoorten en verwerking.
 
-------------------------------------------------------------------------
+**Beperkingen.** Opslag alleen levert geen bruikbare gegevensproducten op; metadata, kwaliteit en toegang moeten worden ingericht.
 
-## Lakehouse
+**Randvoorwaarden.** Bronbehoud, classificatie, levenscyclus, governance en kostenbewaking.
 
-Focus:
+**Alternatief.** Een eenvoudiger bestandsoplossing of een Data Warehouse wanneer de eisen beperkt en sterk gestructureerd zijn.
 
-``` text
-Opslag
+## F.8 Referentiearchitectuur 4: Lakehouse
 
-+
+**Doel.** Analytische tabellen op gedeelde opslag beheren en vanuit verschillende engines gebruiken.
 
-Analytics
+**Logische opbouw.** Bronnen → opslag → beheerde tabelmetadata en publicatieafspraken → verwerking → gegevensproducten.
 
-+
+**Voordelen.** Scheiding tussen opslag en verwerking en mogelijkheden voor gedeeld tabelbeheer.
 
-Machine Learning
-```
+**Beperkingen.** Compatibiliteit, transacties, schema-evolutie, rechten en operationele inrichting zijn niet automatisch opgelost door Parquet-bestanden alleen.
 
-------------------------------------------------------------------------
+**Randvoorwaarden.** Gekozen tabelmechanisme, ondersteunde clients, beheer- en herstelprocedures.
 
-## Moderne Realiteit
+**Alternatief.** Een Data Warehouse of eenvoudiger analytische opslag wanneer de aanvullende complexiteit geen aantoonbare waarde levert.
 
-Voor de meeste nieuwe projecten is een:
+## F.9 Referentiearchitectuur 5: Open Data Platform
 
-``` text
-Lakehouse
-```
+**Doel.** Data en verwerking zo organiseren dat componenten vervangbaar blijven waar dit nodig is.
 
-de veiligste keuze.
+**Logische opbouw.** Bronnen → open of interoperabele opslag en metadata → contracten/interfaces → verwisselbare verwerkings- en consumptiediensten.
 
-------------------------------------------------------------------------
+**Voordelen.** Potentiële keuzevrijheid en herbruikbaarheid van gegevens.
 
-## Beslisboom 4
+**Beperkingen.** Een open bestandsformaat garandeert geen overdraagbaarheid van autorisaties, catalogi, orchestration, semantische modellen of beheerdiensten.
 
-## DuckDB Of Data Warehouse?
+**Randvoorwaarden.** Geteste interoperabiliteit, export- en herstelmogelijkheden, duidelijke contracten en eigenaarschap.
 
-``` {.mermaid preview="true"}
-flowchart TD
+**Alternatief.** Een geïntegreerde leveranciersoplossing kan passend zijn als beheer, functionaliteit en kosten zwaarder wegen, mits afhankelijkheden bewust worden geaccepteerd.
 
-A[Analytics] --> B{Datasets kleiner dan enkele tientallen TB?}
+## F.10 AI en machine learning als aanvullende eisen
 
-B -->|Ja| C[DuckDB overwegen]
+AI en machine learning zijn **gebruiksvormen**, geen verplicht eindstation in een architectuurvolwassenheidsmodel. Beoordeel onder meer de beschikbaarheid van trainings- en inferentiegegevens, lineage, reproduceerbaarheid, toegangsbeheer en operationele monitoring. Deze eisen kunnen worden ingevuld bovenop verschillende basisarchitecturen.
 
-B -->|Nee| D[Lakehouse of Warehouse]
+## F.11 Medallion als logisch kwaliteitsmodel
 
-C --> E{Voornamelijk SQL Analytics?}
+Bronze, Silver en Gold kunnen helpen om **bronbehoud**, **gevalideerde gegevens** en **afgesproken gegevensproducten** te onderscheiden. Het zijn logische verantwoordelijkheden, niet noodzakelijk drie fysieke systemen of een verplicht stappenplan. Ook andere indelingen zijn mogelijk als hun kwaliteit en eigenaarschap helder zijn.
 
-E -->|Ja| F[DuckDB sterke kandidaat]
+## F.12 Governance en digitale soevereiniteit
 
-E -->|Nee| G[DuckDB + Polars]
-```
+Beoordeel niet alleen waar de data staat, maar ook wie haar kan lezen, wijzigen, exporteren en herstellen. Digitale soevereiniteit en vendor lock-in raken contracten, beheer, identiteit, metadata, netwerktoegang en operationele kennis. Open formaten kunnen portabiliteit ondersteunen; zij bewijzen die niet op zichzelf.
 
-------------------------------------------------------------------------
+## F.13 Documenteer het architectuurbesluit
 
-## DuckDB Is Ideaal Voor
+| Vast te leggen | Vraag |
+|:--|:--|
+| Scope | Welk gegevensproduct of platformdeel wordt ontworpen? |
+| Eisen | Welke functies en serviceniveaus zijn verplicht? |
+| Kandidaten | Welke patronen of combinaties zijn onderzocht? |
+| Afweging | Welke voordelen, kosten en risico's zijn vastgesteld? |
+| Bewijs | Welke proef, referentie of ontwerpcontrole ondersteunt de keuze? |
+| Beheer | Wie is verantwoordelijk voor kwaliteit, beveiliging en herstel? |
+| Afhankelijkheden | Welke leveranciers, metadata en interfaces zijn kritisch? |
+| Herziening | Welke wijziging maakt een nieuwe beoordeling nodig? |
 
--   lokale analytics;
--   Parquet;
--   ETL;
--   dashboards;
--   ad-hoc analyses.
+## F.14 Samenvatting
 
-------------------------------------------------------------------------
+Een architectuurkeuze begint bij gegevensproducten, eisen en verantwoordelijkheden. Lokale analytics, Data Warehouse, Data Lake, Lakehouse en open platformprincipes zijn **alternatieven en bouwstenen**, geen verplichte opeenvolgende niveaus. Kies de eenvoudigste combinatie die de vastgelegde eisen aantoonbaar kan dragen, en documenteer ook de resterende risico's.
 
-## Data Warehouses Zijn Vaak Logisch Bij
-
--   zeer grote organisaties;
--   complexe governance;
--   honderden gebruikers;
--   enterprise BI.
-
-------------------------------------------------------------------------
-
-## Beslisboom 5
-
-## Moderne Analytics Architectuur
-
-``` {.mermaid preview="true"}
-flowchart TD
-
-A[Analytics Project] --> B{Parquet Beschikbaar?}
-
-B -->|Nee| C[Migreer eerst naar Parquet]
-
-B -->|Ja| D{SQL Analytics?}
-
-D -->|Ja| E[DuckDB]
-
-D -->|Nee| F[Polars]
-
-E --> G{Machine Learning?}
-
-G -->|Ja| H[DuckDB + Polars]
-
-G -->|Nee| I[DuckDB]
-```
-
-------------------------------------------------------------------------
-
-## Aanbevolen Architectuur
-
-Voor veel organisaties:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["DuckDB"]
-    B["DuckDB"] --> C["Polars"]
-    C["Polars"] --> D["Machine Learning"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
-------------------------------------------------------------------------
-
-## Beslisboom 6
-
-## Medallion Architecture Nodig?
-
-``` {.mermaid preview="true"}
-flowchart TD
-
-A[Data Platform] --> B{Meerdere bronnen?}
-
-B -->|Nee| C[Eenvoudige architectuur]
-
-B -->|Ja| D{Datakwaliteit belangrijk?}
-
-D -->|Nee| E[Eenvoudige lagen]
-
-D -->|Ja| F[Bronze Silver Gold]
-```
-
-------------------------------------------------------------------------
-
-## Gebruik Bronze/Silver/Gold Wanneer
-
--   meerdere teams samenwerken;
--   governance belangrijk is;
--   machine learning wordt gebruikt;
--   datasets herbruikbaar moeten zijn.
-
-------------------------------------------------------------------------
-
-## Beslisboom 7
-
-## Open Of Vendor-Specifieke Architectuur?
-
-``` {.mermaid preview="true"}
-flowchart TD
-
-A[Architectuur] --> B{Moet migratie later mogelijk blijven?}
-
-B -->|Ja| C[Open Architectuur]
-
-B -->|Nee| D[Vendor-specifieke Architectuur]
-
-C --> E[Parquet]
-
-C --> F[Arrow]
-
-C --> G[SQL]
-
-C --> H[Open APIs]
-```
-
-------------------------------------------------------------------------
-
-## Europese Digitale Soevereiniteit
-
-Een steeds belangrijkere architectuurvraag is:
-
-``` text
-Hoe houden we controle
-over onze data?
-```
-
-------------------------------------------------------------------------
-
-Steeds meer organisaties willen voorkomen dat:
-
-```{mermaid}
-flowchart TD
-    A["Data"] --> B["Storage"]
-    B["Storage"] --> C["Analytics"]
-    C["Analytics"] --> D["AI"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-
-```
-
-volledig afhankelijk wordt van één leverancier.
-
-------------------------------------------------------------------------
-
-## Data-Centric Architectuur
-
-Moderne architecturen plaatsen data centraal.
-
-------------------------------------------------------------------------
-
-```{mermaid}
-flowchart TD
-    A["Data"] --> B["Open Opslag"]
-    B["Open Opslag"] --> C["Open Formaten"]
-    C["Open Formaten"] --> D["Verwerkende Tools"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-
-```
-
-------------------------------------------------------------------------
-
-Niet:
-
-```{mermaid}
-flowchart TD
-    A["Platform"] --> B["Data"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B proc
-
-```
-
-------------------------------------------------------------------------
-
-## Waarom Is Dat Belangrijk?
-
-Wanneer data wordt opgeslagen in:
-
-``` text
-Parquet
-```
-
-kan dezelfde dataset worden gebruikt door:
-
--   DuckDB;
--   Polars;
--   Fabric;
--   Spark;
--   Databricks;
--   Snowflake;
--   toekomstige tools.
-
-------------------------------------------------------------------------
-
-## Open Architectuur Referentiemodel
-
-```{mermaid}
-flowchart TD
-    A[/"Brondata"/] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Data Lake")]
-    C[("Data Lake")] --> D[("Bronze")]
-    D[("Bronze")] --> E[("Silver")]
-    E[("Silver")] --> F[("Gold")]
-    F[("Gold")] --> G["DuckDB"]
-    G["DuckDB"] --> H["Polars"]
-    H["Polars"] --> I["Analytics"]
-    I["Analytics"] --> J["Machine Learning"]
-    J["Machine Learning"] --> K["AI"]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class G,H,I,J,K proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C,D,E,F storage
-
-```
-
-## Referentiearchitecturen
-
-De architectuur die het beste past hangt af van de schaal, complexiteit en volwassenheid van de organisatie.
-
-Onderstaande referentiearchitecturen laten zien hoe een typische omgeving zich ontwikkelt van eenvoudige analytics naar een volledig modern data-platform.
-
----
-
-## Architectuur 1
-## Lokale Analytics
-
-Geschikt voor:
-
-- individuele analisten;
-- kleine teams;
-- prototypes;
-- datasets tot enkele tientallen GB.
-
-```{mermaid}
-flowchart TD
-
-A[("CSV / Excel / API")] --> B[("Parquet")]
-B --> C[DuckDB]
-C --> D[Polars]
-D --> E[Analytics]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
-
-```
-
-#### Voordelen
-
-- eenvoudig;
-- lage kosten;
-- weinig beheer.
-
-#### Nadelen
-
-- beperkte samenwerking;
-- minimale governance.
-
----
-
-## Architectuur 2
-## Moderne Analytics Stack
-
-Geschikt voor:
-
-- data teams;
-- BI;
-- reporting;
-- machine learning.
-
-```{mermaid}
-flowchart TD
-
-A[ERP]
-B[CRM]
-C[/"API's"/]
-D[("Bestanden")]
-
-A --> E[("Parquet")]
-B --> E
-C --> E
-D --> E
-
-E --> F[DuckDB]
-
-F --> G[Polars]
-
-G --> H[Analytics]
-
-G --> I[Machine Learning]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,F,G,H,I proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class D,E storage
-
-```
-
-#### Voordelen
-
-- open standaarden;
-- eenvoudige architectuur;
-- uitstekende prestaties.
-
-#### Nadelen
-
-- beperkte governance;
-- minder geschikt voor zeer grote organisaties.
-
----
-
-## Architectuur 3
-## Lakehouse Architectuur
-
-Geschikt voor:
-
-- middelgrote organisaties;
-- meerdere teams;
-- governance;
-- schaalbare analytics.
-
-```{mermaid}
-flowchart TD
-
-A[ERP]
-B[CRM]
-C[E-commerce]
-D[/"API's"/]
-
-A --> E[("Data Lake")]
-B --> E
-C --> E
-D --> E
-
-E --> F[("Bronze")]
-
-F --> G[("Silver")]
-
-G --> H[("Gold")]
-
-H --> I[DuckDB]
-
-H --> J[Polars]
-
-I --> K[/"Dashboards"/]
-
-J --> L[Machine Learning]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class D,K io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,I,J,L proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class E,F,G,H storage
-
-```
-
-#### Voordelen
-
-- governance;
-- herbruikbaarheid;
-- schaalbaarheid;
-- duidelijke scheiding van verantwoordelijkheden.
-
-#### Nadelen
-
-- complexer beheer;
-- hogere initiële investering.
-
----
-
-## Architectuur 4
-## Open Data Platform
-
-Geschikt voor:
-
-- grote organisaties;
-- multi-cloud strategieën;
-- Europese digitale soevereiniteit;
-- lange termijn flexibiliteit.
-
-```{mermaid}
-flowchart TD
-
-A[/"Brondata"/]
-
-A --> B[("Open Parquet Storage")]
-
-B --> C[("Bronze")]
-
-C --> D[("Silver")]
-
-D --> E[("Gold")]
-
-E --> F[DuckDB]
-
-E --> G[Polars]
-
-E --> H[Spark]
-
-E --> I[Fabric]
-
-E --> J[Toekomstige Tools]
-
-F --> K[Analytics]
-G --> K
-H --> K
-I --> K
-J --> K
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class F,G,H,I,J,K proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C,D,E storage
-
-```
-
-#### Belangrijk Principe
-
-De data staat centraal.
-
-Niet het platform.
-
-#### Voordelen
-
-- maximale portabiliteit;
-- minimale vendor lock-in;
-- toekomstbestendig.
-
----
-
-## Architectuur 5
-## AI-Native Data Platform
-
-Verwachte ontwikkeling voor de komende jaren.
-
-```{mermaid}
-flowchart TD
-
-A[/"Brondata"/]
-
-A --> B[("Parquet")]
-
-B --> C[("Lakehouse")]
-
-C --> D[DuckDB]
-
-C --> E[Polars]
-
-D --> F[Analytics]
-
-E --> G("Feature Engineering")
-
-G --> H[Machine Learning]
-
-H --> I[AI Agents]
-
-I --> J[Copilots]
-
-I --> K[RAG Systems]
-
-I --> L[Decision Support]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class G actor
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class D,E,F,H,I,J,K,L proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C storage
-
-```
-
-#### Kenmerk
-
-Analytics, machine learning en AI vormen één geïntegreerd platform.
-
-#### Verwachte Trends
-
-- AI-assisted analytics;
-- agentic workflows;
-- semantische lagen;
-- geïntegreerde machine learning.
-
----
-
-## De Aanbevolen Referentiearchitectuur Uit Dit Boek
-
-Wanneer alle hoofdstukken van dit boek worden samengebracht ontstaat uiteindelijk onderstaande architectuur.
-
-```{mermaid}
-flowchart TD
-
-A[ERP]
-B[CRM]
-C[/"API's"/]
-D[("Bestanden")]
-E[IoT]
-
-A --> F[("Parquet")]
-B --> F
-C --> F
-D --> F
-E --> F
-
-F --> G[("Data Lake")]
-
-G --> H[("Bronze")]
-
-H --> I[("Silver")]
-
-I --> J[("Gold")]
-
-J --> K[DuckDB]
-
-J --> L[Polars]
-
-K --> M[/"Dashboards"/]
-
-L --> N[Machine Learning]
-
-M --> O[Business Users]
-
-N --> P[AI & Predictive Analytics]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C,M io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,E,K,L,N,O,P proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class D,F,G,H,I,J storage
-
-```
-
-### Waarom Deze Architectuur?
-
-Deze architectuur combineert:
-
-- open standaarden;
-- schaalbaarheid;
-- hoge prestaties;
-- analytische flexibiliteit;
-- machine learning ondersteuning;
-- toekomstige uitbreidbaarheid.
-
-Daarnaast sluit deze architectuur uitstekend aan op de principes die doorheen dit boek centraal stonden:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B["Apache Arrow"]
-    B["Apache Arrow"] --> C["DuckDB"]
-    C["DuckDB"] --> D["Polars"]
-    D["Polars"] --> E[("Lakehouse Architecturen")]
-    E[("Lakehouse Architecturen")] --> F["Analytics"]
-    F["Analytics"] --> G["Machine Learning"]
-    G["Machine Learning"] --> H["AI"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,F,G,H proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,E storage
-
-```
-
-Het resultaat is een data-platform dat performant, beheersbaar en toekomstbestendig is, terwijl de organisatie controle houdt over haar data en toekomstige technologiekeuzes.
-
-------------------------------------------------------------------------
-
-## Architectuur Maturiteitsmodel
-
-### Niveau 1
-
-``` text
-Excel
-```
-
-------------------------------------------------------------------------
-
-### Niveau 2
-
-``` text
-CSV + Scripts
-```
-
-------------------------------------------------------------------------
-
-### Niveau 3
-
-``` text
-Database + Rapportages
-```
-
-------------------------------------------------------------------------
-
-### Niveau 4
-
-``` text
-Data Lake
-```
-
-------------------------------------------------------------------------
-
-### Niveau 5
-
-``` text
-Lakehouse
-```
-
-------------------------------------------------------------------------
-
-### Niveau 6
-
-``` text
-Open Data Platform
-```
-
-met:
-
--   Parquet;
--   Arrow;
--   DuckDB;
--   Polars;
--   AI-integratie.
-
-------------------------------------------------------------------------
-
-## Algemene Richtlijnen
-
-### Kleine Organisaties
-
-Vaak voldoende:
-
-``` text
-Parquet
-
-+
-
-DuckDB
-```
-
-------------------------------------------------------------------------
-
-### Middelgrote Organisaties
-
-Vaak:
-
-``` text
-Parquet
-
-+
-
-Lakehouse
-
-+
-
-DuckDB
-
-+
-
-Polars
-```
-
-------------------------------------------------------------------------
-
-### Grote Organisaties
-
-Vaak:
-
-``` text
-Lakehouse
-
-+
-
-Governance
-
-+
-
-Medallion Architecture
-
-+
-
-Analytics Platform
-```
-
-------------------------------------------------------------------------
-
-## Samenvatting
-
-Gebruik deze vuistregels:
-
-### Operationele Systemen
-
-``` text
-Relationele Database
-```
-
-------------------------------------------------------------------------
-
-### Centrale Opslag
-
-``` text
-Data Lake
-```
-
-------------------------------------------------------------------------
-
-### Analytics Platform
-
-``` text
-Lakehouse
-```
-
-------------------------------------------------------------------------
-
-### SQL Analytics
-
-``` text
-DuckDB
-```
-
-------------------------------------------------------------------------
-
-### DataFrames & Feature Engineering
-
-``` text
-Polars
-```
-
-------------------------------------------------------------------------
-
-### Langetermijn Flexibiliteit
-
-``` text
-Parquet
-
-Arrow
-
-SQL
-
-Open Standaarden
-```
-
-------------------------------------------------------------------------
-
-De belangrijkste architectuurles uit dit boek is misschien wel:
-
-``` text
-Kies niet eerst een platform.
-
-Ontwerp eerst een architectuur.
-
-Kies daarna pas de tools.
-```
+**Verwijzingen:** Bijlage D voor toolmogelijkheden; E voor toolselectie; G voor migraties; H voor het referentieoverzicht van de data-stack. De nieuwe bijlage over datasetgeneratie documenteert de reproduceerbare oefendata, maar bepaalt geen algemene architectuurkeuze.

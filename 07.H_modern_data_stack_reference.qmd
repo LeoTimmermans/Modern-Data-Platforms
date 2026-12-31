@@ -1,760 +1,159 @@
 ---
 title: "Bijlage H – Modern Data Stack Reference"
-subtitle: "Het complete overzicht van de moderne data-stack"
+subtitle: "Bouwstenen, verantwoordelijkheden en interoperabiliteit in samenhang"
 ---
 
-## Inleiding
+## H.1 Waarom een referentieoverzicht?
 
-In de voorgaande delen van dit boek hebben we kennisgemaakt met een groot aantal concepten, technologieën en architecturen.
+Een data-analist ziet een tabel, een data engineer ziet de route waarlangs die tabel betrouwbaar beschikbaar komt en een architect ziet de afspraken tussen de componenten. Zij kijken naar dezelfde gegevensvoorziening, maar vanuit verschillende verantwoordelijkheden. Deze bijlage verbindt de concepten uit het boek zonder één technologie of architectuur als verplichte eindtoestand voor te schrijven.
 
-Onderwerpen zoals:
+De **moderne data-stack** is hier de verzameling logische functies, gegevensrepresentaties, verwerkingstechnieken en beheerafspraken waarmee gegevens tot bruikbare gegevensproducten worden gemaakt. Een implementatie kan klein of omvangrijk zijn. Niet iedere gegevensstroom gebruikt alle onderdelen.
 
-- DataFrames;
-- Apache Arrow;
-- Pandas;
-- Polars;
-- DuckDB;
-- Parquet;
-- Data Lakes;
-- Lakehouses;
-- Machine Learning;
-- AI.
-
-zijn uitgebreid behandeld.
-
-Wanneer al deze concepten samenkomen ontstaat een samenhangend beeld van een modern data-platform.
-
-Deze bijlage brengt alle onderdelen samen in één geïntegreerd overzicht.
-
----
-
-## Het Grote Plaatje
-
-Een modern data-platform bestaat doorgaans uit meerdere lagen.
-
-Iedere laag heeft een eigen verantwoordelijkheid.
+## H.2 De stack in één oogopslag
 
 ```{mermaid}
-flowchart TD
-
-A[/"Brondata"/] --> B[Opslag]
-
-B --> C[Data Platform]
-
-C --> D[Data Processing]
-
-D --> E[Analytics]
-
-E --> F[Machine Learning]
-
-F --> G[AI & Besluitvorming]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E,F,G proc
-
-```
-
----
-
-## Referentiearchitectuur
-
-De architectuur die in dit boek als rode draad werd gebruikt ziet er als volgt uit:
-
-```{mermaid}
-flowchart TD
-
-A[ERP]
-B[CRM]
-C[/"API's"/]
-D[("Files")]
-E[IoT]
-
-A --> F[("Parquet")]
-B --> F
-C --> F
-D --> F
-E --> F
-
-F --> G[("Data Lake")]
-
-G --> H[("Bronze")]
-
-H --> I[("Silver")]
-
-I --> J[("Gold")]
-
-J --> K[DuckDB]
-
-J --> L[Polars]
-
-K --> M[Analytics]
-
-L --> N("Feature Engineering")
-
-M --> O[/"Dashboards"/]
-
-N --> P[Machine Learning]
-
-P --> Q[AI Solutions]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class N actor
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class C,O io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,E,K,L,M,P,Q proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class D,F,G,H,I,J storage
-
-```
-
----
-
-## Laag 1
-## Data Sources
-
-Dit is het startpunt van iedere data-architectuur.
-
-Voorbeelden:
-
-- ERP-systemen;
-- CRM-systemen;
-- webapplicaties;
-- API's;
-- IoT-devices;
-- spreadsheets;
-- databases.
-
----
-
-### Doel
-
-Gegevens genereren.
-
----
-
-### Typische Problemen
-
-- verschillende formaten;
-- verschillende definities;
-- datakwaliteit;
-- ontbrekende metadata.
-
----
-
-## Laag 2
-## Storage Layer
-
-Moderne architecturen slaan data steeds vaker op in:
-
-```text
-Parquet
-```
-
----
-
-### Waarom Parquet?
-
-- compressie;
-- columnar storage;
-- performant;
-- open standaard;
-- breed ondersteund.
-
----
-
-### Vermijd
-
-Wanneer mogelijk:
-
-```text
-CSV als primair opslagformaat
-```
-
----
-
-## Laag 3
-## Data Lake
-
-Het Data Lake vormt de centrale opslaglaag.
-
-```{mermaid}
-flowchart TD
-
-A[/"Bronnen"/]
-
-A --> B[("Data Lake")]
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B storage
-
-```
-
----
-
-### Verantwoordelijkheid
-
-- opslag;
-- historisering;
-- centralisatie.
-
----
-
-### Niet Verantwoordelijk Voor
-
-- dashboards;
-- rapportages;
-- machine learning.
-
-Dat gebeurt in hogere lagen.
-
----
-
-## Laag 4
-## Medallion Architecture
-
-De meest gebruikte structuur binnen moderne Lakehouses.
-
-```{mermaid}
+%%| echo: false
+%%| label: fig-modern-data-stack
+%%| fig-cap: "Logische bouwstenen van een gegevensvoorziening. De pijlen tonen mogelijke gegevensstromen, geen verplichte verwerkingsvolgorde."
 flowchart LR
-
-A[("Bronze")] --> B[("Silver")]
-
-B --> C[("Gold")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C storage
-
+  A[/Gegevensbronnen/] --> B[Ingestie en validatie]
+  B --> C[(Opslag en tabellen)]
+  C --> D[Verwerking en query's]
+  D --> E[(Gegevensproducten)]
+  E --> F[/BI en rapportage/]
+  E --> G[/Analytics en modellen/]
+  E --> H[/AI-toepassingen/]
+  C -.-> I[Metadata en lineage]
+  D -.-> I
+  E -.-> I
+  B -.-> J{Kwaliteitscontrole}
+  E -.-> J
+  classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+  classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+  classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+  classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class A,F,G,H io
+  class B,D,I proc
+  class C,E storage
+  class J quality
 ```
 
----
+In @fig-modern-data-stack zijn metadata en kwaliteit bewust als dwarsverbanden weergegeven. Beveiliging, eigenaarschap, orchestration, monitoring, kosten en herstel gelden eveneens over meerdere componenten heen; zij zijn geen verplichte extra stap in een lineaire pipeline.
 
-## Bronze
+## H.3 Gegevensbronnen en ingestie
 
-Ruwe data.
+Gegevens kunnen afkomstig zijn uit operationele databases, ERP- en CRM-systemen, bestanden, API's, gebeurtenissen en sensoren. **Ingestie** is het gecontroleerd ontvangen of ophalen van die gegevens. De bronafspraken omvatten onder meer identificatie, schema, actualiteit, herkomst en foutafhandeling. Een aanlevering is niet automatisch een geaccepteerd gegevensproduct.
 
----
+## H.4 Opslag en bestandsformaten
 
-#### Doel
+Opslag beschrijft waar gegevens duurzaam beschikbaar zijn; een **bestandsformaat** beschrijft hoe waarden in een bestand worden vastgelegd. CSV kan passend zijn voor eenvoudige uitwisseling. Apache Parquet is een open, kolomgeoriënteerd bestandsformaat voor opslag en analytische verwerking. Het formaat bevat schema- en bestandsmetadata, maar organiseert op zichzelf niet welke verzameling bestanden de geldige tabelversie vormt.
 
-Opslaan.
+Een Data Lake is een architectuur voor het opslaan en ontsluiten van uiteenlopende gegevens, met aanvullende afspraken over catalogus, kwaliteit, toegang en beheer. Een Data Warehouse en een Lakehouse zijn andere architectuurpatronen met eigen afwegingen. Zie Bijlage F voor de selectie daarvan.
 
-Niet aanpassen.
+## H.5 Tabelbeheer en metadata
 
----
+Een verzameling Parquet-bestanden is niet automatisch een beheerde tabel. Voor versiebeheer, transacties, schema-evolutie, verwijderingen en consistente publicatie kunnen aanvullende tabelmechanismen nodig zijn. Apache Iceberg is een voorbeeld van een open tabelspecificatie die dergelijke afspraken definieert. Welke functies werkelijk beschikbaar zijn, hangt ook af van de gebruikte implementatie en engine.
 
-## Silver
+**Metadata** beschrijft onder andere schema, betekenis, herkomst, eigenaarschap, classificatie en geldige versies. **Lineage** maakt zichtbaar welke bronnen en bewerkingen aan een gegevensproduct hebben bijgedragen.
 
-Gevalideerde data.
+## H.6 Verwerking en query-engines
 
----
+Verwerking omvat filteren, combineren, transformeren, aggregeren en valideren. De uitvoering kan via SQL, DataFrame-expressies of andere interfaces plaatsvinden.
 
-#### Doel
+| Technologie | Categorie | Voorbeeld van gebruik |
+|:--|:--|:--|
+| Pandas | Python DataFrame-bibliotheek | Verkenning en gegevensbewerking |
+| Polars | DataFrame-bibliotheek | Expressies en eager/lazy verwerking |
+| DuckDB | Analytische database-engine | SQL-queries en bestandsanalyse |
+| Spark | Gedistribueerde verwerkingsengine | Verwerking over een cluster |
 
-Opschonen.
+Dit zijn **voorbeelden**, geen vaste toewijzingen van verantwoordelijkheden. Een engine kan meerdere rollen vervullen. Bijlage D vergelijkt Pandas, Polars en DuckDB; Bijlage E behandelt toolselectie.
 
-Standaardiseren.
+## H.7 Gegevensproducten en semantiek
 
-Valideren.
+Een **gegevensproduct** is een afgesproken, bruikbare publicatie met duidelijke betekenis, eigenaar en kwaliteitsverwachtingen. Een tabelnaam of bestandslocatie is daarvoor niet voldoende. Leg minimaal de grain, sleutels, definities, actualiteit, toegangsrechten, kwaliteitscontroles en herstelafspraken vast.
 
----
+Brongetrouwe gegevens, gecontroleerde gegevens en zakelijke gegevensproducten kunnen logisch worden gescheiden. De termen **Bronze, Silver en Gold** zijn één mogelijke indeling (Medallion), geen verplichte fysieke structuur.
 
-## Gold
+## H.8 Analytics, BI, machine learning en AI
 
-Business-klare data.
+Gegevensproducten kunnen door dashboards, rapportages, exploratieve analyses, statistische modellen, machine learning en AI-toepassingen worden gebruikt. Deze toepassingen zijn **alternatieve of gecombineerde afnemers**, geen opeenvolgende verplichte lagen. Ook zonder machine learning of AI kan een gegevensvoorziening volledig aan haar doelen voldoen.
 
----
+Voor modellen en AI zijn aanvullende eisen relevant, zoals herleidbare trainingsdata, versiebeheer, evaluatie, privacy en monitoring. Die eisen komen boven op de bestaande afspraken over gegevensbetekenis en kwaliteit.
 
-#### Doel
+## H.9 Apache Arrow en interoperabiliteit
 
-Analytics.
-
-Reporting.
-
-Machine Learning.
-
----
-
-## Laag 5
-## Data Processing
-
-Hier komen de technologieën uit dit boek samen.
-
----
-
-## DuckDB
-
-Gebruik voor:
-
-- SQL;
-- joins;
-- aggregaties;
-- analytics.
-
----
-
-DuckDB is typisch de:
-
-```text
-Analytics Engine
-```
-
----
-
-## Polars
-
-Gebruik voor:
-
-- feature engineering;
-- transformaties;
-- ETL;
-- preprocessing.
-
----
-
-Polars is typisch de:
-
-```text
-DataFrame Engine
-```
-
----
-
-## Samen
+Apache Arrow definieert onder meer een gestandaardiseerde kolomgeoriënteerde **in-memory representatie** en interfaces voor gegevensuitwisseling. Parquet is daarentegen primair een **bestandsformaat voor duurzame opslag**. Beide kunnen elkaar aanvullen, maar zijn geen opeenvolgende verplichte stappen.
 
 ```{mermaid}
+%%| echo: false
+%%| label: fig-uitwisseling-data
+%%| fig-cap: "Opslagformaat en gegevensuitwisseling vervullen verschillende rollen; compatibiliteit moet per implementatie worden getest."
 flowchart LR
-
-A[("Parquet")]
-
-A --> B[DuckDB]
-
-A --> C[Polars]
-
-B --> D[Analytics]
-
-C --> E[Machine Learning]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
+  A[(Parquet-bestand)] --> B[Reader of engine A]
+  B <-->|Arrow-interface indien ondersteund| C[Engine of bibliotheek B]
+  C --> D[/Gegevensproduct/]
+  classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+  classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
+  classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+  class A storage
+  class B,C proc
+  class D io
 ```
 
----
+De pijl in @fig-uitwisseling-data geeft een mogelijke interface aan. Zij garandeert geen zero-copy-uitwisseling, volledige datatypecompatibiliteit of afwezigheid van conversiekosten.
 
-## Laag 6
-## Analytics Layer
+## H.10 Governance en operationeel beheer
 
-Hier ontstaan inzichten.
+| Verantwoordelijkheid | Kernvraag |
+|:--|:--|
+| Eigenaarschap en definities | Wie bepaalt wat gegevens betekenen? |
+| Kwaliteit | Welke controles blokkeren ongeldige publicatie? |
+| Beveiliging en privacy | Wie mag welke gegevens gebruiken? |
+| Metadata en lineage | Waar komen gegevens vandaan en welke versie is geldig? |
+| Orchestration | Wanneer en onder welke voorwaarden draaien processen? |
+| Monitoring en kosten | Worden afgesproken prestaties en middelen bewaakt? |
+| Continuïteit en herstel | Hoe wordt de laatst geldige toestand behouden of hersteld? |
 
-Voorbeelden:
+Deze verantwoordelijkheden kunnen met verschillende tools worden ingevuld. Een diagram dat ze niet als afzonderlijke blokken toont, betekent niet dat ze ontbreken mogen.
 
-- dashboards;
-- KPI's;
-- rapportages;
-- visualisaties.
+## H.11 Open standaarden en digitale soevereiniteit
 
----
+Open formaten en uitwisselbare interfaces kunnen interoperabiliteit en keuzevrijheid ondersteunen. Toch kan een platform afhankelijk blijven van catalogi, identiteit, rechten, orchestration, applicatielogica en contracten. Beoordeel daarom **controle, verplaatsbaarheid en continuïteit** voor de gehele gegevensvoorziening, niet alleen voor de bestanden.
 
-Vaak gebruikt:
+Een geïntegreerd leveranciersplatform kan passend zijn wanneer de voordelen en afhankelijkheden bewust worden afgewogen. Vendor-neutraliteit is een ontwerpdoel waar relevant, geen claim dat alle implementaties gelijkwaardig zijn.
 
-- Power BI;
-- Tableau;
-- Superset;
-- andere BI-oplossingen.
+## H.12 Bouwstenenmatrix
 
----
+| Onderdeel | Soort bouwsteen | Voorbeelden | Niet verwarren met |
+|:--|:--|:--|:--|
+| Bestandsrepresentatie | Formaat | CSV, Apache Parquet | Tabelbeheer of governance |
+| In-memory uitwisseling | Formaat/interface | Apache Arrow | Duurzame opslag |
+| Querytaal | Taal | SQL | Een specifieke query-engine |
+| Verwerking | Bibliotheek of engine | Pandas, Polars, DuckDB, Spark | Architectuurpatroon |
+| Tabelbeheer | Tabelspecificatie/mechanisme | Apache Iceberg | Alleen Parquet-bestanden |
+| Architectuur | Patroon | Data Lake, Data Warehouse, Lakehouse | Productnaam of standaard |
+| Logische kwaliteitslagen | Patroon | Bronze, Silver, Gold | Verplichte fysieke systemen |
+| Consumptie | Toepassing | BI, analytics, ML, AI | Verplichte volgende fase |
 
-## Laag 7
-## Machine Learning Layer
+Deze matrix is een **begrippenkader**, geen aanbeveling om alle voorbeelden in één stack op te nemen.
 
-Hier wordt data gebruikt voor:
+## H.13 Relatie met de andere bijlagen
 
-- voorspellingen;
-- classificatie;
-- forecasting;
-- aanbevelingen;
-- anomaliedetectie.
+- **Bijlagen A–C:** syntaxis en officiële documentatie van Pandas, Polars en DuckDB.
+- **Bijlage D:** functionele vergelijking en afgebakende gepubliceerde benchmarks.
+- **Bijlage E:** selectie van verwerkingstools op basis van eisen.
+- **Bijlage F:** selectie van architectuurpatronen.
+- **Bijlage G:** gecontroleerde modernisering, migratieacceptatie en herstel.
+- **Bijlage I:** R binnen de moderne data-stack.
+- **Nieuwe datasetbijlage:** reproduceerbaar genereren en valideren van de oefendatasets.
 
----
+## H.14 Samenvatting
 
-Typische Workflow
+Een moderne data-stack is geen voorgeschreven keten van Parquet, DuckDB, Polars en AI. Het is een samenhang van **gegevensrepresentaties, verwerking, gegevensproducten en beheerafspraken**. De waarde ontstaat wanneer die onderdelen gezamenlijk correcte, herleidbare en bruikbare gegevens leveren, terwijl toekomstige veranderingen beheersbaar blijven.
 
-```{mermaid}
-flowchart LR
+### Bronnen en technische toelichting
 
-A[("Gold Data")]
-
-A --> B("Feature Engineering")
-
-B --> C[Training]
-
-C --> D[Model]
-
-D --> E[Voorspellingen]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class B actor
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class C,D,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## Laag 8
-## AI Layer
-
-De nieuwste laag binnen moderne data-platformen.
-
----
-
-Voorbeelden:
-
-- AI-agents;
-- copilots;
-- RAG-systemen;
-- semantische zoekfuncties.
-
----
-
-```{mermaid}
-flowchart TD
-
-A[("Gold Data")]
-
-A --> B[Features]
-
-B --> C[Machine Learning]
-
-C --> D[AI Agents]
-
-D --> E[Copilots]
-
-D --> F[Decision Support]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class B,C,D,E,F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A storage
-
-```
-
----
-
-## De Rol Van Apache Arrow
-
-Doorheen vrijwel alle moderne componenten loopt één gemeenschappelijk fundament:
-
-```text
-Apache Arrow
-```
-
----
-
-Arrow wordt gebruikt door:
-
-- Polars;
-- DuckDB;
-- Pandas;
-- DataFusion;
-- Spark;
-- vele andere systemen.
-
----
-
-### Waarom Belangrijk?
-
-Arrow maakt snelle uitwisseling van data mogelijk tussen verschillende tools.
-
----
-
-## Open Data Architectuur
-
-De moderne trend verschuift van:
-
-```text
-Platform-Centric
-```
-
-naar:
-
-```text
-Data-Centric
-```
-
----
-
-### Traditioneel
-
-```{mermaid}
-flowchart TD
-    A["Platform"] --> B["Opslag"]
-    B["Opslag"] --> C["Data"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
----
-
-### Modern
-
-```{mermaid}
-flowchart TD
-    A["Data"] --> B["Open Opslag"]
-    B["Open Opslag"] --> C["Verwerkende Tools"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C proc
-
-```
-
----
-
-## Open Standaarden
-
-Aanbevolen standaarden:
-
-| Onderdeel | Standaard |
-|------------|------------|
-| Bestandsformaat | Parquet |
-| Data-uitwisseling | Apache Arrow |
-| Querytaal | SQL |
-| API's | OpenAPI |
-| Data Platform | Lakehouse |
-| Analytics Engine | DuckDB |
-| DataFrame Engine | Polars |
-
----
-
-## Europese Digitale Soevereiniteit
-
-Een steeds belangrijkere ontwerpdoelstelling.
-
----
-
-### Traditionele Benadering
-
-```{mermaid}
-flowchart TD
-    A["Data"] --> B["Vendor"]
-    B["Vendor"] --> C["Analytics"]
-    C["Analytics"] --> D["AI"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-
-```
-
----
-
-### Moderne Benadering
-
-```{mermaid}
-flowchart TD
-    A["Data"] --> B["Open Formaten"]
-    B["Open Formaten"] --> C["Open Ecosysteem"]
-    C["Open Ecosysteem"] --> D["Verwerkende Tools"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D proc
-
-```
-
----
-
-## Waarom?
-
-Hierdoor blijven organisaties vrij om:
-
-- cloudproviders te wijzigen;
-- analytics-platformen te wijzigen;
-- AI-oplossingen te wijzigen.
-
----
-
-Terwijl de data behouden blijft.
-
----
-
-## Moderne Referentie Stack
-
-Wanneer alle aanbevelingen uit dit boek worden gecombineerd ontstaat uiteindelijk:
-
-```{mermaid}
-flowchart TD
-    A[("Parquet")] --> B[("Data Lake")]
-    B[("Data Lake")] --> C[("Bronze")]
-    C[("Bronze")] --> D[("Silver")]
-    D[("Silver")] --> E[("Gold")]
-    E[("Gold")] --> F["DuckDB"]
-    F["DuckDB"] --> G["Polars"]
-    G["Polars"] --> H["Analytics"]
-    H["Analytics"] --> I["Machine Learning"]
-    I["Machine Learning"] --> J["AI"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class F,G,H,I,J proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C,D,E storage
-
-```
-
----
-
-## Technologiekaart
-
-| Vraag | Technologie |
-|---------|---------|
-| Opslag | Parquet |
-| Historie bewaren | Data Lake |
-| Governance | Medallion Architecture |
-| SQL Analytics | DuckDB |
-| DataFrames | Polars |
-| Dashboards | Power BI |
-| Machine Learning | Python Ecosysteem |
-| Open Data Architectuur | Parquet + Arrow + SQL |
-
----
-
-## Architectuurprincipes
-
-Gedurende dit boek zijn steeds dezelfde principes teruggekomen.
-
-### Principe 1
-
-```text
-Data Eerst
-```
-
-Niet de tool.
-
----
-
-### Principe 2
-
-```text
-Open Standaarden
-```
-
-Wanneer mogelijk.
-
----
-
-### Principe 3
-
-```text
-Opslag Loskoppelen
-Van Compute
-```
-
----
-
-### Principe 4
-
-```text
-Lakehouse Boven Silo's
-```
-
----
-
-### Principe 5
-
-```text
-Data Kwaliteit
-Vanaf Het Begin
-```
-
----
-
-### Principe 6
-
-```text
-Meten Voorafgaand
-Aan Optimaliseren
-```
-
----
-
-### Principe 7
-
-```text
-Architectuur
-Boven Technologie
-```
-
----
-
-## Het Volledige Overzicht
-
-```{mermaid}
-flowchart TD
-
-A[/"Brondata"/]
-
-A --> B[("Parquet")]
-
-B --> C[("Data Lake")]
-
-C --> D[("Bronze")]
-
-D --> E[("Silver")]
-
-E --> F[("Gold")]
-
-F --> G[DuckDB]
-
-F --> H[Polars]
-
-G --> I[Analytics]
-
-H --> J("Feature Engineering")
-
-J --> K[Machine Learning]
-
-I --> L[Business Users]
-
-K --> M[AI Solutions]
-classDef actor fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-class J actor
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class A io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class G,H,I,K,L,M proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C,D,E,F storage
-
-```
-
----
-
-## Samenvatting
-
-Deze bijlage vormt het complete referentieoverzicht van de moderne data-stack.
-
-Wanneer je twijfelt over de plaats van een technologie binnen het geheel, kun je terugvallen op dit model.
-
-De kernboodschap van het volledige boek kan uiteindelijk worden samengevat als:
-
-```{mermaid}
-flowchart TD
-    A["Open Data"] --> B[("Parquet")]
-    B[("Parquet")] --> C[("Lakehouse")]
-    C[("Lakehouse")] --> D["DuckDB"]
-    D["DuckDB"] --> E["Polars"]
-    E["Polars"] --> F["Analytics"]
-    F["Analytics"] --> G["Machine Learning"]
-    G["Machine Learning"] --> H["AI"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,D,E,F,G,H proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class B,C storage
-
-```
-
-Met daaronder één overkoepelend principe:
-
-```text
-Ontwerp voor flexibiliteit,
-niet voor afhankelijkheid.
-```
-
-Dat principe maakt data-platformen niet alleen sneller en schaalbaarder, maar ook toekomstbestendig.
+- [Apache Parquet: overzicht](https://parquet.apache.org/docs/overview/)
+- [Apache Arrow: overzicht](https://arrow.apache.org/overview/)
+- [Apache Iceberg: tabelspecificatie](https://iceberg.apache.org/spec/)

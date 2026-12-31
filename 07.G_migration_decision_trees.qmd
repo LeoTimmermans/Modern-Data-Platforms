@@ -1,584 +1,139 @@
 ---
-title: "Bijlage G – Migration Decision Trees"
-subtitle: "Beslisbomen voor modernisering van data-platformen"
+title: "Bijlage G – Migration Decision Guide"
+subtitle: "Van veranderreden naar gecontroleerde acceptatie en herstel"
 ---
 
-## Inleiding
+## G.1 Waarom veranderen?
 
-Migraties behoren tot de meest uitdagende activiteiten binnen Data Engineering.
+Een gegevensvoorziening die vandaag waarde levert, kan morgen andere eisen krijgen. Deel VI van *Modern Data Platforms* maakt daarom onderscheid tussen **modernisering** (brede verbetering van techniek, processen of beheer) en **migratie** (gegevens, workloads of functionaliteit naar een andere technische omgeving verplaatsen). Een modernisering hoeft geen migratie te zijn.
 
-Niet omdat technologie moeilijk is.
+Deel VI noemt technische, zakelijke, strategische én juridische aanleidingen. De afweging begint bij het aantoonbare probleem en de bestaande afhankelijkheden, niet bij een nieuw product. De uitkomst kan **behouden, gericht verbeteren, gedeeltelijk moderniseren of migreren** zijn.
 
-Maar omdat organisaties moeten omgaan met:
+## G.2 Aanleidingen volgens Deel VI
 
-- bestaande systemen;
-- bestaande gebruikers;
-- bestaande processen;
-- bestaande afhankelijkheden.
+| Categorie | Potentiële aanleiding | Wat eerst vaststellen? |
+|:--|:--|:--|
+| Technisch | Meetbare bottlenecks, schaalbaarheid, verouderde afhankelijkheden, ongeschikt opslagformaat | Is de oorzaak aantoonbaar en lokaal oplosbaar? |
+| Kwaliteit en betrouwbaarheid | Onvoldoende datakwaliteit, foutafhandeling, herstelbaarheid of reproduceerbaarheid | Kan het contract binnen de huidige keten worden hersteld? |
+| Zakelijk en operationeel | Nieuwe afnemerseisen, veranderende gegevensproducten, beheerlast, beschikbaarheid of onaanvaardbare kosten | Welke bedrijfswaarde en serviceniveaus staan op het spel? |
+| Strategisch | Afhankelijkheid van een beperkt of juist een te groot aantal leveranciers, behoefte aan interoperabiliteit of toekomstige keuzevrijheid | Welke afhankelijkheden moeten daadwerkelijk verminderen? |
+| Juridisch en governance | Eisen aan gegevensverwerking, zeggenschap, locatie, toegang of naleving | Welke concrete verplichting of risico vereist verandering? |
 
-Het doel van deze bijlage is om migratiebeslissingen eenvoudiger te maken.
+De categorieën kunnen overlappen. Een leverancierwissel kan bijvoorbeeld tegelijk een strategische, contractuele en operationele aanleiding hebben. **Geen enkele aanleiding betekent automatisch dat volledige migratie noodzakelijk is.**
 
-In plaats van direct naar technologie te kijken, helpen de onderstaande beslisbomen om eerst de juiste vragen te stellen.
+## G.3 Behouden, verbeteren, gedeeltelijk moderniseren of migreren
 
----
+| Uitkomst | Wanneer verdedigbaar? |
+|:--|:--|
+| Behouden | De bestaande oplossing voldoet aan het contract en de veranderkosten wegen niet op tegen de baten. |
+| Gericht verbeteren | Een afgebakende bottleneck, kwaliteitsfout of beheerlast is zonder platformvervanging op te lossen. |
+| Gedeeltelijk moderniseren | Een onderdeel kan worden vervangen of verbeterd terwijl de overige gegevensvoorziening blijft bestaan. |
+| Migreren | Bestaande beperkingen kunnen niet verantwoord lokaal worden opgelost, **of strategische/juridische randvoorwaarden vereisen** een andere omgeving. |
 
-## Het Belangrijkste Uitgangspunt
+Dit is de afweging uit de inleiding en conclusie van Deel VI. Bijlage E behandelt toolselectie; F behandelt architectuurselectie. Deze bijlage behandelt het gecontroleerde veranderbesluit.
 
-Een succesvolle migratie begint niet met:
-
-```text
-Welke tool kiezen we?
-```
-
----
-
-Maar met:
-
-```text
-Welk probleem lossen we op?
-```
-
----
-
-Veel mislukte migraties ontstaan doordat organisaties technologie als doel zien.
-
-Succesvolle migraties gebruiken technologie als middel.
-
----
-
-## Beslisboom 1
-## Moeten We Migreren?
+## G.4 Centrale beslisboom
 
 ```{mermaid}
+%%| echo: false
+%%| label: fig-migratiebesluit
+%%| fig-cap: "Beslisroute voor behouden, verbeteren, gedeeltelijk moderniseren of migreren, met acceptatie en herstel."
 flowchart TD
-
-A[Huidige Oplossing] --> B{Werkt de oplossing?}
-
-B -->|Nee| C[Migratie onderzoeken]
-
-B -->|Ja| D{Performanceproblemen?}
-
-D -->|Nee| E{Kostenproblemen?}
-
-E -->|Nee| F{Schaalbaarheidsproblemen?}
-
-F -->|Nee| G[Migratie mogelijk niet nodig]
-
-F -->|Ja| C
-
-E -->|Ja| C
-
-D -->|Ja| C
-classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
-class B,D,E,F decision
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,G proc
-
+  A[/Technische, zakelijke, strategische of juridische aanleiding/] --> B{Verandering aantoonbaar nodig?}
+  B -->|Nee| C[Behouden en bewaken]
+  B -->|Ja| D{Gerichte verbetering voldoet?}
+  D -->|Ja| E[Gericht verbeteren en toetsen]
+  D -->|Nee| F{Afgebakend onderdeel voldoende?}
+  F -->|Ja| G[Gedeeltelijk moderniseren]
+  F -->|Nee| H[Migratiekandidaat onderzoeken]
+  G --> I[Baseline en acceptatiecontract]
+  H --> I
+  I --> J[Proef en gecontroleerde vergelijking]
+  J --> K{Acceptatie akkoord?}
+  K -->|Nee| L[Afkeuren en herstellen]
+  K -->|Ja| M[Omschakeling voorbereiden]
+  M --> N{Omschakeling geslaagd?}
+  N -->|Nee| O[Terugval of herstel]
+  N -->|Ja| P[Vrijgeven en monitoren]
+  L --> I
+  O --> I
+  classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
+  classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
+  classDef quality fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef warning fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class A io
+  class B,D,F,K,N quality
+  class C,E,G,H,I,J,M,P proc
+  class L,O warning
 ```
 
----
+De beslisroute in @fig-migratiebesluit is een hulpmiddel, geen verplicht projectplan. Een juridische verplichting kan een verandering noodzakelijk maken, ook wanneer de bestaande oplossing technisch goed functioneert.
 
-## Belangrijke Les
+## G.5 Baseline en migratiecontract
 
-Niet iedere omgeving hoeft gemigreerd te worden.
+Beschrijf vooraf welke bestaande bedrijfslogica en gegevensbetekenis behouden moeten blijven. Leg bronversie, grain, sleutels, datatypes, nullconventies, zakelijke totalen, rechten, beschikbaarheid, prestaties en herstelafspraken vast. Een technisch correct resultaat is niet automatisch zakelijk geaccepteerd.
 
-Soms geldt:
+## G.6 Veelvoorkomende migratiepatronen
 
-```text
-If it works,
+| Patroon uit Deel VI | Onderzoeksvraag | Belangrijkste controle |
+|:--|:--|:--|
+| Pandas naar Polars | Levert de wijziging aantoonbare waarde? | Semantiek, API en onderhoud |
+| SQL naar DuckDB | Kan de analytische workload verantwoord worden verplaatst? | SQL-dialect, resultaten en operationele eisen |
+| CSV naar Parquet | Is getypeerde analytische opslag nuttig? | Sleutels, nullwaarden, schema en compatibiliteit |
+| Pipeline-modernisering | Kunnen kwaliteit, uitvoering en beheer worden verbeterd? | Afhankelijkheden, foutafhandeling en herstel |
+| Migratiepatronen | Welke overgangsstrategie past bij de risico's? | Parallelle vergelijking, cutover en rollback |
 
-don't fix it.
-```
+De voorbeelden zijn geen aanbeveling om iedere bestaande oplossing te vervangen. Een CSV-aanlevering kan bijvoorbeeld behouden blijven naast een Parquet-analysekopie.
 
----
+## G.7 Overgangsstrategieën
 
-## Beslisboom 2
-## CSV Naar Parquet?
+**Gefaseerd** migreren beperkt de scope per stap. **Parallel draaien** maakt vergelijking mogelijk. Een **gecontroleerde eenmalige omschakeling** kan nodig zijn wanneer langdurige parallelle uitvoering onmogelijk is. Een **hybride route** behoudt bepaalde bestaande interfaces. Kies op basis van afhankelijkheden, beschikbaarheid, kosten en herstelbaarheid, niet op basis van een universele voorkeursstrategie.
 
-```{mermaid}
-flowchart TD
+## G.8 Acceptatie en vrijgave
 
-A[("CSV Dataset")] --> B{Wordt deze regelmatig geanalyseerd?}
+| Gebied | Vereiste controle |
+|:--|:--|
+| Functioneel | Zakelijke definities en resultaten kloppen |
+| Datakwaliteit | Sleutels, schema, nullwaarden en totalen zijn geldig |
+| Technisch | Heruitvoering, compatibiliteit en resourcegrenzen zijn gecontroleerd |
+| Operationeel | Monitoring, incidenten, beschikbaarheid en herstel zijn ingericht |
+| Beveiliging en governance | Toegang, classificatie en relevante verplichtingen zijn beoordeeld |
+| Zakelijk | Bevoegde afnemers hebben de afgesproken uitkomst geaccepteerd |
 
-B -->|Nee| C[("CSV behouden")]
+Publiceer alleen een goedgekeurde kandidaat. Een `PASS` van een technische test is geen automatisch vrijgavebesluit.
 
-B -->|Ja| D{Groter dan enkele honderden MB?}
+## G.9 Rollback en herstel
 
-D -->|Nee| E[("Parquet overwegen")]
+Een herstelplan identificeert de laatst geldige publicatie, detectie van mislukking, bevoegde verantwoordelijken, herstel van data én metadata, rechten en afnemers, en de controle na herstel. Wanneer een wijziging niet eenvoudig omkeerbaar is, moeten snapshots, replay of compensatie vooraf worden ontworpen en getest.
 
-D -->|Ja| F[Migratie sterk aanbevolen]
-classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
-class B,D decision
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class F proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,C,E storage
+::: {.callout-warning}
+Een bronbestand bewaren is onvoldoende als tijdens de omschakeling ook catalogi, rechten, koppelingen of publicatiepointers zijn veranderd.
+:::
 
-```
+## G.10 Monitoring en portabiliteit
 
----
+Controleer na vrijgave kwaliteit, beschikbaarheid, prestaties, kosten en incidenten. Open formaten kunnen portabiliteit ondersteunen, maar ook metadata, toegangsregels, orchestration, verwerkingslogica en operationele afspraken moeten overdraagbaar zijn. Dit sluit aan op de drie vragen uit Deel VI: **controle, verplaatsbaarheid en continuïteit**.
 
-## Richtlijn
+## G.11 Migratiechecklist
 
-Vrijwel iedere analytics-workload profiteert van:
+| Moment | Controle |
+|:--|:--|
+| Vooraf | Aanleiding en categorie aantoonbaar; alternatieven onderzocht |
+| Vooraf | Brownfield-afhankelijkheden en bedrijfslogica geïnventariseerd |
+| Vooraf | Baseline, contract, acceptatie en herstel vastgesteld |
+| Proef | Functionele en technische gelijkwaardigheid aangetoond |
+| Omschakeling | Vrijgavebesluit en terugvalprocedure beschikbaar |
+| Nazorg | Monitoring, beheer en zakelijke acceptatie afgerond |
 
-```{mermaid}
-flowchart TD
-    A[("CSV")] --> B[("Parquet")]
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B storage
+## G.12 Veelgemaakte fouten
 
-```
+- Modernisering verwarren met volledige migratie.
+- Alleen technische problemen als aanleiding erkennen en strategische of juridische randvoorwaarden vergeten.
+- Een nieuwe tool kiezen voordat de bestaande afhankelijkheden bekend zijn.
+- Prestaties beloven zonder vergelijkbare meting.
+- Een geslaagde proef verwarren met productieacceptatie.
+- Alleen de bestanden herstellen en metadata of rechten vergeten.
 
----
+## G.13 Samenvatting
 
-Dit is vaak de migratie met:
-
-- de laagste risico's;
-- de hoogste opbrengst.
-
----
-
-## Beslisboom 3
-## Pandas Naar Polars?
-
-```{mermaid}
-flowchart TD
-
-A[Pandas Project] --> B{Performanceproblemen?}
-
-B -->|Nee| C[Pandas behouden]
-
-B -->|Ja| D{Datasets groter dan ~1GB?}
-
-D -->|Nee| E[Eerst benchmarken]
-
-D -->|Ja| F[Polars onderzoeken]
-
-F --> G{Veel transformaties?}
-
-G -->|Ja| H[Migratie aanbevolen]
-
-G -->|Nee| I[Business case beoordelen]
-classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
-class B,D,G decision
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,E,F,H,I proc
-
-```
-
----
-
-## Belangrijke Observatie
-
-Migreer niet omdat:
-
-```text
-Polars moderner is
-```
-
----
-
-Migreer wanneer:
-
-```text
-Polars een probleem oplost
-```
-
----
-
-## Beslisboom 4
-## SQL Analytics Naar DuckDB?
-
-```{mermaid}
-flowchart TD
-
-A[Analytics Queries] --> B{Voornamelijk SQL?}
-
-B -->|Nee| C[Polars onderzoeken]
-
-B -->|Ja| D{Veel aggregaties?}
-
-D -->|Nee| E[Huidige oplossing evalueren]
-
-D -->|Ja| F{Parquet beschikbaar?}
-
-F -->|Nee| G[("Eerst Parquet")]
-
-F -->|Ja| H[DuckDB sterke kandidaat]
-classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
-class B,D,F decision
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,E,H proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class G storage
-
-```
-
----
-
-## Typische Signalementen
-
-DuckDB wordt interessant wanneer:
-
-- dashboards traag worden;
-- veel aggregaties voorkomen;
-- veel joins voorkomen;
-- Parquet wordt gebruikt.
-
----
-
-## Beslisboom 5
-## ETL Naar Lakehouse?
-
-```{mermaid}
-flowchart TD
-
-A[ETL Omgeving] --> B{Meerdere databronnen?}
-
-B -->|Nee| C[Eenvoudige architectuur]
-
-B -->|Ja| D{Veel analytics workloads?}
-
-D -->|Nee| E[Traditionele ETL mogelijk voldoende]
-
-D -->|Ja| F[("Lakehouse overwegen")]
-classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
-class B,D decision
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class F storage
-
-```
-
----
-
-## Richtlijn
-
-Lakehouse-architecturen worden interessant wanneer:
-
-- BI;
-- Analytics;
-- Machine Learning;
-
-binnen dezelfde omgeving moeten samenwerken.
-
----
-
-## Beslisboom 6
-## Data Lake Nodig?
-
-```{mermaid}
-flowchart TD
-
-A[Dataplatform] --> B{Historische data bewaren?}
-
-B -->|Nee| C[Mogelijk niet nodig]
-
-B -->|Ja| D{Meerdere bronnen?}
-
-D -->|Nee| E[Kleinere oplossing mogelijk]
-
-D -->|Ja| F[("Data Lake aanbevolen")]
-classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
-class B,D decision
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class F storage
-
-```
-
----
-
-## Beslisboom 7
-## Medallion Architecture Nodig?
-
-```{mermaid}
-flowchart TD
-
-A[Platform] --> B{Meer dan één team?}
-
-B -->|Nee| C[Eenvoudige lagen mogelijk]
-
-B -->|Ja| D{Datakwaliteit belangrijk?}
-
-D -->|Nee| E[Eenvoudige structuur]
-
-D -->|Ja| F[("Bronze Silver Gold")]
-classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
-class B,D decision
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,E proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class F storage
-
-```
-
----
-
-## Wanneer Bronze, Silver En Gold?
-
-Gebruik een Medallion Architecture wanneer:
-
-- governance belangrijk is;
-- meerdere teams samenwerken;
-- machine learning wordt ingezet;
-- herbruikbaarheid belangrijk is.
-
----
-
-## Beslisboom 8
-## Big Bang Of Gefaseerde Migratie?
-
-```{mermaid}
-flowchart TD
-
-A[Migratietraject] --> B{Kritische businessprocessen?}
-
-B -->|Nee| C[Gefaseerd migreren]
-
-B -->|Ja| D[Gefaseerd migreren]
-
-C --> E[Strangler Pattern]
-
-D --> E
-classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
-class B decision
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,D,E proc
-
-```
-
----
-
-## Opvallend Resultaat
-
-Bijna altijd eindigt de beslisboom hier:
-
-```text
-Gefaseerd migreren
-```
-
----
-
-Niet:
-
-```text
-Alles tegelijk vervangen
-```
-
----
-
-## Beslisboom 9
-## Open Architectuur Of Vendor Lock-In?
-
-```{mermaid}
-flowchart TD
-
-A[Architectuurkeuze] --> B{Moet toekomstige migratie mogelijk blijven?}
-
-B -->|Ja| C[Open Architectuur]
-
-B -->|Nee| D[Vendor-specifieke architectuur mogelijk]
-
-C --> E[("Parquet")]
-
-C --> F[Apache Arrow]
-
-C --> G[SQL]
-
-C --> H[/"Open APIs"/]
-classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
-class B decision
-classDef io fill:#ffedd5,stroke:#f97316,color:#7c2d12
-class H io
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,D,F,G proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class E storage
-
-```
-
----
-
-## Europese Digitale Soevereiniteit
-
-Voor veel organisaties wordt deze vraag steeds belangrijker.
-
-Niet:
-
-```text
-Welke leverancier kiezen we?
-```
-
----
-
-Maar:
-
-```text
-Kunnen we later nog kiezen?
-```
-
----
-
-Dat verschil lijkt subtiel.
-
-Maar heeft grote gevolgen voor architectuurbeslissingen.
-
----
-
-## Beslisboom 10
-## Data-Centric Of Platform-Centric?
-
-```{mermaid}
-flowchart TD
-
-A[Architectuur] --> B{Staat data centraal?}
-
-B -->|Ja| C[Open Data Platform]
-
-B -->|Nee| D[Herzie Architectuur]
-
-C --> E[("Parquet")]
-
-E --> F[DuckDB]
-
-E --> G[Polars]
-
-E --> H[Toekomstige Tools]
-classDef decision fill:#fef9c3,stroke:#eab308,color:#713f12
-class B decision
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,C,D,F,G,H proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class E storage
-
-```
-
----
-
-## Modern Migratiepad
-
-De meeste succesvolle organisaties volgen uiteindelijk een route zoals:
-
-```{mermaid}
-flowchart LR
-
-A[("CSV")] --> B[("Parquet")]
-
-B --> C[("Data Lake")]
-
-C --> D[("Bronze")]
-
-D --> E[("Silver")]
-
-E --> F[("Gold")]
-
-F --> G[DuckDB]
-
-F --> H[Polars]
-
-G --> I[Analytics]
-
-H --> J[Machine Learning]
-
-I --> K[AI]
-
-J --> K
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class G,H,I,J,K proc
-classDef storage fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a
-class A,B,C,D,E,F storage
-
-```
-
----
-
-## Het Universele Migratieproces
-
-Ongeacht de gebruikte technologie volgen succesvolle migraties meestal hetzelfde patroon.
-
-```{mermaid}
-flowchart TD
-
-A[Inventarisatie]
-
-A --> B[Baseline]
-
-B --> C[Pilot]
-
-C --> D[Parallel Run]
-
-D --> E[Validatie]
-
-E --> F[Gefaseerde Uitrol]
-
-F --> G[Optimalisatie]
-
-G --> H[Monitoring]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E,F,G,H proc
-
-```
-
----
-
-## Migratie Checklist
-
-Controleer altijd:
-
-### Vooraf
-
-- zijn afhankelijkheden bekend?
-- bestaat een baseline?
-- zijn stakeholders betrokken?
-- bestaat een rollback-plan?
-
----
-
-### Tijdens Migratie
-
-- worden resultaten gevalideerd?
-- draaien oude en nieuwe systemen parallel?
-- worden prestaties gemeten?
-
----
-
-### Na Migratie
-
-- zijn gebruikers getraind?
-- is documentatie bijgewerkt?
-- wordt monitoring uitgevoerd?
-
----
-
-## Samenvatting
-
-Deze bijlage bevat de belangrijkste beslisbomen voor moderniseringstrajecten.
-
-De centrale boodschap komt steeds terug:
-
-```text
-Migraties draaien niet om tools.
-
-Migraties draaien om risico's,
-doelstellingen en architectuur.
-```
-
-Succesvolle organisaties migreren meestal volgens hetzelfde patroon:
-
-```{mermaid}
-flowchart TD
-    A["Inventariseren"] --> B["Meten"]
-    B["Meten"] --> C["Pilot"]
-    C["Pilot"] --> D["Valideren"]
-    D["Valideren"] --> E["Gefaseerd uitrollen"]
-    E["Gefaseerd uitrollen"] --> F["Optimaliseren"]
-classDef proc fill:#f1f5f9,stroke:#64748b,color:#1e293b
-class A,B,C,D,E,F proc
-
-```
-
-Door deze aanpak te combineren met open standaarden zoals Parquet, Apache Arrow en SQL ontstaat een migratiestrategie die niet alleen technisch succesvol is, maar ook toekomstbestendig blijft.
+Deel VI behandelt modernisering als **beheerste verandering in een bestaande omgeving die al waarde levert**. Bijlage G vertaalt die gedachte naar een besliskader: onderzoek technische, zakelijke, strategische en juridische aanleidingen; behoud wat voldoet; verbeter waar mogelijk; migreer alleen waar gerechtvaardigd; en borg acceptatie, continuïteit en herstel.
