@@ -1,0 +1,209 @@
+---
+title: "Bijlage K: Versiebeheer en reproduceerbaarheid"
+subtitle: "Code, configuratie, datasets en boekreleases beheersen"
+jupyter: modern-data-platforms
+lang: nl
+format:
+  html:
+    toc: true
+    number-sections: false
+  pdf:
+    toc: true
+execute:
+  eval: false
+---
+
+# K.1 Doel en afbakening
+
+Versiebeheer maakt wijzigingen herleidbaar: welke versie is gebruikt, waarom is iets veranderd en welke resultaten horen daarbij? Deze bijlage behandelt het principe, met Git als concreet voorbeeld. Git is geen verplichte architectuurkeuze en de bijlage is geen volledige Git-cursus. De koppeling met Bijlage J, de oefendatasets en het Quarto-boek staat centraal.
+
+# K.2 Versiebeheer is geen back-up
+
+Een versiegeschiedenis ondersteunt vergelijking en herstel van vastgelegde wijzigingen. Een back-up beschermt tegen verlies van de repository, opslag of infrastructuur. Beide zijn nodig wanneer continuïteit belangrijk is. Ook een extern gehoste repository verdient een afzonderlijk herstelplan en periodieke hersteltest.
+
+# K.3 Wat moet een project kunnen reconstrueren?
+
+Minimaal: broncode, configuratie, specificatie, tests, softwareafhankelijkheden, datasetrelease, manifest, resultaten en acceptatiebesluit. Een commit-ID alleen is onvoldoende als de gebruikte data of uitvoeringsomgeving ontbreken. Leg de relatie vast tussen de verschillende artefacten.
+
+# K.4 Git als praktisch voorbeeld
+
+Een **repository** bevat de projectgeschiedenis. Een **commit** legt een geselecteerde toestand vast. Een **branch** maakt afzonderlijk werk mogelijk. Een **tag** markeert een herkenbaar punt, bijvoorbeeld een release. Een **remote** is een gekoppelde repositorylocatie. GitHub en GitLab zijn mogelijke hostingdiensten; Git zelf is niet aan één dienst gebonden.
+
+## K.5 Een eerdere projectstatus bekijken en herstellen
+
+Een belangrijk voordeel van versiebeheer is dat een eerdere vastgelegde toestand opnieuw kan worden bekeken. Dat is iets anders dan het ongedaan maken van een wijziging. Dit voorbeeld onderscheidt daarom **bekijken**, **een bestand herstellen** en **een wijziging terugdraaien met behoud van de geschiedenis**.
+
+Voer de oefening uitsluitend uit in een nieuwe, tijdelijke oefenmap. De opdrachten veranderen niets aan de bestaande boekbestanden of de goedgekeurde SMALL v2.
+
+### K.5.1 Twee versies vastleggen
+
+```bash
+mkdir git-tijdreis
+cd git-tijdreis
+git init
+git config user.name "Oefengebruiker"
+git config user.email "oefening@example.invalid"
+printf 'Versie 1\n' > README.md
+git add README.md
+git commit -m "Leg eerste versie vast"
+printf 'Versie 2\n' > README.md
+git add README.md
+git commit -m "Voeg tweede versie toe"
+git log --oneline
+```
+
+De log toont twee commits met eigen identifiers. Noteer de identifier van de **eerste** commit als `<eerste-commit>`. Die identifier is bij iedere uitvoering anders. Controleer eerst met `git status` of de werkmap schoon is.
+
+### K.5.2 De toestand van een vroeger moment bekijken
+
+```bash
+git switch --detach <eerste-commit>
+cat README.md
+git switch -
+cat README.md
+```
+
+Bij de eerste `cat` staat **Versie 1**; na het terugschakelen staat **Versie 2**. Met `--detach` wordt een oudere commit tijdelijk bekeken zonder de bestaande branch te verplaatsen. Maak in deze toestand geen nieuwe commits tenzij je bewust een nieuwe branch wilt starten.
+### K.5.3 Eén bestand herstellen uit de eerdere versie
+
+Wil je de huidige branch behouden, maar de oude inhoud van één bestand terughalen? Gebruik dan:
+
+```bash
+git restore --source=<eerste-commit> -- README.md
+git diff -- README.md
+```
+
+Dit wijzigt de inhoud in de werkmap. De geschiedenis blijft intact en de wijziging is nog niet gecommit. Als de oude inhoud de gewenste nieuwe toestand is, kun je die na controle vastleggen:
+
+```bash
+git add README.md
+git commit -m "Herstel README naar eerdere inhoud"
+```
+
+**Let op:** `git restore` kan niet-gecommitte wijzigingen in het gekozen bestand overschrijven. Controleer dus eerst `git status` en bewaar werk dat je wilt behouden.
+
+### K.5.4 Een foutieve commit ongedaan maken
+
+Wanneer een wijziging al is gedeeld, verdient het vaak de voorkeur een **nieuwe commit** te maken die het effect van een eerdere commit terugdraait, in plaats van gedeelde geschiedenis te herschrijven:
+
+```bash
+git revert <commit-die-moet-worden-teruggedraaid>
+```
+
+Gebruik dit op een schone werkmap en controleer eerst welke commit je terugdraait. Bij conflicten is handmatige beoordeling nodig. `git revert` brengt niet automatisch een heel project terug naar een willekeurige historische toestand; het draait de wijzigingen van de gekozen commit terug.
+
+### K.5.5 Welke handeling kies je?
+
+| Doel | Aanpak | Gevolg |
+|---|---|---|
+| Oude toestand inspecteren | `git switch --detach` | Branchgeschiedenis blijft staan |
+| Eén bestand uit eerdere commit halen | `git restore --source` | Werkmap wijzigt; nog geen commit |
+| Effect van eerdere commit terugdraaien | `git revert` | Nieuwe commit met tegenwijziging |
+| Hele projectrelease reconstrueren | Exacte code-tag/commit plus datarelease en omgeving | Vereist meer dan Git alleen |
+
+Vermijd in deze beginnersoefening `git reset --hard` en force-push. Die opdrachten zijn niet nodig om het principe van herstel uit te leggen en kunnen werk of gedeelde geschiedenis onbedoeld aantasten.
+
+### K.5.6 Relatie met de oefendatasets
+
+Bij *Modern Data Platforms* betekent 'terug naar een eerder moment' niet alleen een oudere commit openen. De lezer moet ook de **bijbehorende datasetrelease, configuratie, dependencies en validatiecriteria** kunnen vinden. Een Git-tag van het boek en de checksum van SMALL v2 zijn verschillende identificaties. Het publicatieregister uit Bijlage J verbindt ze.
+
+# K.6 Wat hoort wel en niet in Git?
+
+| Artefact | Voorgestelde aanpak | Reden |
+|---|---|---|
+| `.qmd`, scripts, SQL | Git | Tekstwijzigingen vergelijken |
+| YAML-configuratie, schema's, tests | Git | Herleidbaarheid |
+| Lockfiles en omgevingsbeschrijving | Git | Afhankelijkheden vastleggen |
+| Manifesten en checksumlijsten | Git | Releasekoppeling |
+| Kleine, geschikte voorbeelddata | Eventueel Git | Eenvoudige distributie |
+| Grote datasetarchieven | Afzonderlijke release/opslag | Repository beheersbaar houden |
+| Tokens, wachtwoorden, sleutels | Nooit committen | Geheimen beschermen |
+| Tijdelijke output en caches | Doorgaans uitsluiten | Geen bronartefact |
+
+Een `.gitignore` voorkomt dat bepaalde *nog niet gevolgde* bestanden automatisch worden toegevoegd. Het verwijdert geen geheim dat al in de geschiedenis is opgenomen. Controleer daarom vóór de eerste commit ook bestaande bestanden en eventuele eerdere versies.
+
+# K.7 Datasetversies zijn niet hetzelfde als codeversies
+
+Een generator kan ongewijzigd blijven terwijl een configuratie of datasetrelease verandert. Omgekeerd kan een codewijziging dezelfde logische records produceren. Registreer daarom afzonderlijke identifiers voor generatorversie, configuratie, datasetversie en bestandschecksums. Een datasetrelease is pas goedgekeurd na de controles uit Bijlage J.
+
+# K.8 Git LFS en DVC als opties
+
+**Git LFS** bewaart in Git verwijzingen naar grote bestanden, terwijl de bestandsinhoud via afzonderlijke LFS-opslag wordt beheerd. **DVC** koppelt dataversies en desgewenst pipelines via metadata aan een softwareproject. Geen van beide is noodzakelijk voor de eerste oefendataset. Kies pas na toetsing van opslagkosten, overdraagbaarheid, beschikbaarheid en beheercomplexiteit.
+
+# K.9 Reproduceerbaarheid van de omgeving
+
+Leg Python- en R-versies, pakketten, afhankelijkheden en relevante systeeminstellingen vast. Een Python-lockfile of een `renv.lock` voor R kan hierbij helpen, maar de uitvoeromgeving en brondata blijven afzonderlijke voorwaarden. Gebruik geen impliciete afhankelijkheid van de meest recente pakketversies.
+
+# K.10 Samenwerken en wijzigingen beoordelen
+
+Werk bij grotere wijzigingen bij voorkeur op een afzonderlijke branch. Beschrijf doel en gevolgen van de wijziging; voer relevante tests uit; laat kritieke wijzigingen beoordelen voordat ze onderdeel van een release worden. Bij een eenpersoonsproject kan dezelfde discipline met een eenvoudige checklist worden toegepast. Complexe branchingmodellen zijn geen doel op zich.
+
+# K.11 Versiebeheer van pipelines
+
+Bij een pipelinewijziging horen zowel de implementatie als de validatieregels en de verwachte outputs. Bewaar runmetadata: codeversie, parameters, invoerrelease, uitvoerrelease en testresultaat. Een geslaagde technische uitvoering is niet automatisch een geaccepteerde datasetrelease.
+
+# K.12 Van commit naar datasetrelease
+
+```{mermaid}
+%%| echo: false
+%%| eval: true
+%%| label: fig-versiebeheer-releaseketen
+%%| fig-cap: "Samenhang tussen versiebeheer, datasetvalidatie en publicatie."
+flowchart TD
+  A[/Code en configuratie/] --> B[Versie vastleggen]
+  B --> C[Dataset genereren]
+  C --> D[(Kandidaatdataset)]
+  D --> E{Validatie akkoord?}
+  E -- Nee --> F[Wijziging onderzoeken]
+  E -- Ja --> G[Manifest en checksums]
+  G --> H{Vrijgave akkoord?}
+  H -- Nee --> I[Release uitstellen]
+  H -- Ja --> J[/Vastgelegde release/]
+  classDef io fill:#ffedd5,stroke:#c2410c,color:#111827;
+  classDef process fill:#f1f5f9,stroke:#64748b,color:#111827;
+  classDef storage fill:#dbeafe,stroke:#2563eb,color:#111827;
+  classDef quality fill:#dcfce7,stroke:#15803d,color:#111827;
+  classDef warning fill:#fee2e2,stroke:#b91c1c,color:#111827;
+  class A,J io;
+  class B,C,G process;
+  class D storage;
+  class E,H quality;
+  class F,I warning;
+```
+
+Voor de bestaande SMALL v2 blijft de goedgekeurde, gearchiveerde referentie ongewijzigd. Een nieuwe generatie is een kandidaat, geen stilzwijgende vervanging. STANDARD en LARGE vragen eigen acceptatie.
+
+# K.13 Releases van het Quarto-boek
+
+Leg bij iedere boekpublicatie de bronversie, Quarto-configuratie, gebruikte extensies, relevante afhankelijkheden en datasetcompatibiliteit vast. Test de HTML- en PDF-uitvoer afzonderlijk. Publicatie via bijvoorbeeld GitHub Pages kan handmatig of geautomatiseerd plaatsvinden, maar de publicatievorm staat los van de inhoudelijke acceptatie. Een tag is een identificatie, geen bewijs van geslaagde tests.
+
+# K.14 Publicatiecontract
+
+Een boekrelease verwijst naar een concrete datasetrelease en naar een generatorversie. Een manifest beschrijft de onderlinge koppeling. Vermeld downloadlocatie, licentie, schema, checksum en eventuele bekende beperkingen. Een later gewijzigde dataset krijgt een nieuwe versie; bestaande boekvoorbeelden mogen niet ongemerkt een andere invoer ontvangen.
+
+# K.15 Herstel en beveiliging
+
+Voorkom dat secrets, persoonsgegevens of niet-publiceerbare brondata in commits terechtkomen. Gebruik toegangscontrole en controleer publicatiebestanden vóór vrijgave. Maak herstelbare back-ups van de repository en de externe datasetopslag. Test herstel naar een eerdere goedgekeurde combinatie van code, configuratie en data.
+
+# K.16 Praktische checklist
+
+- [ ] Code, configuratie en tests zijn onder versiebeheer.
+- [ ] Geheimen en tijdelijke bestanden zijn uitgesloten en gecontroleerd.
+- [ ] De relevante omgeving en afhankelijkheden zijn vastgelegd.
+- [ ] De datasetrelease is exact geïdentificeerd.
+- [ ] Manifest en checksums horen bij de werkelijk gepubliceerde bestanden.
+- [ ] Wijzigingen zijn beoordeeld en relevante tests geslaagd.
+- [ ] De boekversie verwijst naar compatibele datasetversies.
+- [ ] Back-up en herstelprocedure zijn beschikbaar.
+
+# K.17 Samenvatting
+
+Versiebeheer maakt veranderingen controleerbaar, maar garandeert niet zelfstandig reproduceerbaarheid. Daarvoor moeten code, configuratie, omgeving, data, validatie en acceptatie samen worden beheerst. Git is een bruikbaar startpunt; grote data en formele releases vragen aanvullende afspraken. Bijlage J beschrijft het genereren en vrijgeven van de oefendatasets, deze bijlage borgt de herleidbaarheid van hun levenscyclus.
+
+# K.18 Bronnen en verdere verdieping
+
+- [Git: officiële documentatie en Pro Git](https://git-scm.com/book/en/v2)
+- [Git: officiële introductie](https://git-scm.com/docs/gittutorial)
+- [Git LFS: specificatie](https://github.com/git-lfs/git-lfs/blob/main/docs/spec.md)
+- [DVC: gebruikershandleiding](https://doc.dvc.org/user-guide)
+- [Quarto: publiceren via GitHub Pages](https://quarto.org/docs/publishing/github-pages.html)

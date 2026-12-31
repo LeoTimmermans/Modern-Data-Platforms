@@ -1,6 +1,16 @@
 ---
 title: "Bijlage B – Polars Cheatsheet"
 subtitle: "Officiële Posit & Polars-snelreferentie met Nederlandstalige toelichting"
+jupyter: modern-data-platforms
+lang: nl
+format:
+  html:
+    toc: true
+    number-sections: false
+  pdf:
+    toc: true
+execute:
+  eval: false
 ---
 
 ## Snelle referentie

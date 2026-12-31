@@ -1,6 +1,16 @@
 ---
 title: "Bijlage D – Pandas vs Polars vs DuckDB"
 subtitle: "Mogelijkheden, werkwijzen en gepubliceerde prestatiemetingen"
+jupyter: modern-data-platforms
+lang: nl
+format:
+  html:
+    toc: true
+    number-sections: false
+  pdf:
+    toc: true
+execute:
+  eval: false
 ---
 
 > **Status:** redactioneel voorstel. Deze bijlage vergelijkt mogelijkheden en gemeten prestaties, maar wijst geen algemene winnaar aan. De oorspronkelijke boekbron blijft ongewijzigd.

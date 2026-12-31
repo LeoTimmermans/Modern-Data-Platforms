@@ -1,6 +1,16 @@
 ---
 title: "Bijlage H – Modern Data Stack Reference"
 subtitle: "Bouwstenen, verantwoordelijkheden en interoperabiliteit in samenhang"
+jupyter: modern-data-platforms
+lang: nl
+format:
+  html:
+    toc: true
+    number-sections: false
+  pdf:
+    toc: true
+execute:
+  eval: false
 ---
 
 ## H.1 Waarom een referentieoverzicht?

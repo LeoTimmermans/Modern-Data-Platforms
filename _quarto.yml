@@ -113,6 +113,8 @@ book:
       - 07.G_migration_decision_trees.qmd
       - 07.H_modern_data_stack_reference.qmd
       - 07.I_r_en_de_moderne_data_stack.qmd
+      - 07.J_ Reproducible Dataset Generation.qmd
+      - 07.K_ Versiebeheer en reproduceerbaarheid.qmd
       - 08_begrippenlijst.qmd
       - 09_afkortingenlijst.qmd
       - 10_literatuurlijst_en_bronnen.qmd

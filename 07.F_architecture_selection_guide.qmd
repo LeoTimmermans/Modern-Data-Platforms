@@ -1,6 +1,16 @@
 ---
 title: "Bijlage F – Architecture Selection Guide"
 subtitle: "Architecturen vergelijken en onderbouwd selecteren"
+jupyter: modern-data-platforms
+lang: nl
+format:
+  html:
+    toc: true
+    number-sections: false
+  pdf:
+    toc: true
+execute:
+  eval: false
 ---
 
 ## F.1 Doel en afbakening

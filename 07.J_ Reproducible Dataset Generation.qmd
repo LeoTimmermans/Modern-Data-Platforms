@@ -1,0 +1,241 @@
+---
+title: "Bijlage J: Reproduceerbare generatie van oefendatasets"
+subtitle: "Van specificatie tot gecontroleerde datasetrelease"
+jupyter: modern-data-platforms
+lang: nl
+format:
+  html:
+    toc: true
+    number-sections: false
+  pdf:
+    toc: true
+execute:
+  eval: false
+---
+
+# J.1 Doel en afbakening
+
+Deze bijlage beschrijft hoe oefendatasets voor *Modern Data Platforms* reproduceerbaar worden ontworpen, gegenereerd, gecontroleerd en vrijgegeven. Het doel is een controleerbaar proces, niet een impliciete belofte dat een willekeurige seed overal identieke bestanden oplevert. De feitelijke generator, configuratie en acceptatietests blijven leidend. Deze bijlage introduceert geen nieuwe, ongemerkt gewijzigde versie van een reeds goedgekeurde dataset.
+
+# J.2 Referentie: SMALL v2
+
+De goedgekeurde en gearchiveerde referentie **SMALL v2** bevat de volgende aantallen:
+
+| Entiteit    | Aantal |
+|-------------|-------:|
+| Klanten     |    300 |
+| Producten   |     80 |
+| Orders      |  1.000 |
+| Orderregels |  1.872 |
+
+Voor het goedgekeurde ZIP-archief is de SHA-256-waarde:
+
+`1755ecb06b2108779d79a1c1fb81e1428882bcd93da6485ca4e1f86475a5d195`
+
+Deze waarde identificeert **dat specifieke archief**, niet automatisch de afzonderlijke bestanden of een nieuw gegenereerd archief. SMALL v2 is goedgekeurd en gearchiveerd; dit is niet hetzelfde als een externe publicatie. De bestaande referentie blijft ongewijzigd.
+
+# J.3 Datasetprofielen en vrijgavestatus
+
+De namen **SMALL**, **STANDARD** en **LARGE** duiden beoogde profielen aan. Alleen SMALL v2 geldt hier als goedgekeurde referentie. Voor STANDARD en LARGE moeten specificaties, aantallen, verdelingen, validatieresultaten en vrijgavebesluiten afzonderlijk worden vastgesteld. Grootte alleen is geen kwaliteitscriterium.
+
+# J.4 Specificatie vóór generatie
+
+Leg vooraf vast: entiteiten en kolommen, sleutels en relaties, datatypes, toegestane waarden, nullbeleid, tijdsbereik, zakelijke regels, verdelingen, uitzonderingen en verwachte aantallen. Onderscheid **harde invarianten** (moeten altijd gelden) van **statistische verwachtingen** (met tolerantie en steekproefrisico). De specificatie is een versioneerbaar contract, geen beschrijving achteraf.
+
+# J.5 Configuratie en random seeds
+
+Een generatieconfiguratie bevat minimaal: profiel-ID, specificatieversie, seed of seeds, parameters, outputformaten, tijdzone en relevante versie-identificaties. Gebruik geen verborgen afhankelijkheid van de huidige datum of een willekeurige systeemtoestand. Een vaste seed helpt, maar is zonder vastgelegde generator- en bibliotheekversies onvoldoende voor gegarandeerde identieke output.
+
+Een **illustratief configuratieschema**, niet de geverifieerde SMALL v2-configuratie:
+
+``` yaml
+profile: SMALL
+specification_version: "<vaststellen>"
+generator_version: "<vaststellen>"
+seed: "<vaststellen>"
+output_format: "<vaststellen>"
+timezone: "UTC"
+```
+
+# J.6 Generatieketen
+
+```{mermaid}
+%%| echo: false
+%%| eval: true
+%%| label: fig-dataset-generatieketen
+%%| fig-cap: "Logische generatie- en vrijgaveketen voor oefendatasets."
+flowchart TD
+  A[/Specificatie en configuratie/] --> B[Generator uitvoeren]
+  B --> C[(Kandidaatdataset)]
+  C --> D{Validatie geslaagd?}
+  D -- Nee --> E[Afkeuren en oorzaak onderzoeken]
+  D -- Ja --> F[Manifest en controles vastleggen]
+  F --> G{Vrijgave goedgekeurd?}
+  G -- Nee --> H[Als kandidaat bewaren]
+  G -- Ja --> I[/Datasetrelease/]
+  classDef io fill:#ffedd5,stroke:#c2410c,color:#111827;
+  classDef process fill:#f1f5f9,stroke:#64748b,color:#111827;
+  classDef storage fill:#dbeafe,stroke:#2563eb,color:#111827;
+  classDef quality fill:#dcfce7,stroke:#15803d,color:#111827;
+  classDef warning fill:#fee2e2,stroke:#b91c1c,color:#111827;
+  class A,I io;
+  class B,F process;
+  class C storage;
+  class D,G quality;
+  class E,H warning;
+```
+
+De figuur toont verantwoordelijkheden, geen verplicht softwareproduct of uitvoerbare opdracht.
+
+# J.7 Sleutels, relaties en datatypes
+
+Controleer uniciteit van primaire sleutels, referentiële integriteit, toegestane nullwaarden, numerieke precisie en betekenis van datum/tijdvelden. Leg ook vast of IDs deterministisch worden toegekend en welke sortering als canoniek geldt. Een rijtelling alleen bewijst geen correcte dataset.
+
+# J.8 Realistische maar toetsbare verdelingen
+
+Oefendata mag variatie bevatten in aantallen, seizoenspatronen, productmix en klantgedrag, mits deze variatie doelbewust is gespecificeerd. Definieer statistische bandbreedtes vooraf. Vermijd het achteraf aanpassen van grenzen totdat een toevallige generatie slaagt. Documenteer bewust ingebouwde afwijkingen afzonderlijk van onbedoelde fouten.
+
+# J.9 Validatie op meerdere niveaus
+
+| Niveau | Voorbeeld van toets | Bewijs |
+|------------------------|------------------------|------------------------|
+| Structuur | Kolommen, typen, bestanden | Schemarapport |
+| Integriteit | Unieke sleutels, geldige verwijzingen | Testresultaten |
+| Zakelijke regels | Toegestane waarden, consistente totalen | Regelrapport |
+| Statistisch | Verdelingen binnen vooraf bepaalde marges | Profielrapport |
+| Reproduceerbaarheid | Herhaalde run met vastgelegde invoer | Vergelijkingsrapport |
+| Release | Formele acceptatie en herleidbaarheid | Manifest en besluit |
+
+Voor SMALL v2 moeten de feitelijke, eerder goedgekeurde tests en uitkomsten worden gekoppeld; deze tabel vervangt ze niet.
+
+# J.10 Bestandsformaten en directorystructuur
+
+Kies het formaat op basis van het leerdoel: bijvoorbeeld CSV voor inspecteerbaarheid of Parquet voor kolomgerichte verwerking. Leg delimiter, encoding, nullrepresentatie, datumnotatie, compressie en sorteervolgorde vast. Een mogelijke structuur is:
+
+``` text
+project/
+  specifications/
+  config/
+  generator/
+  validation/
+  releases/
+    SMALL-v2/
+      manifest.json
+      checksums.sha256
+      data/
+```
+
+Dit is een **voorstel**, niet een bewering over de huidige mappenstructuur.
+
+# J.11 Generatiescript uitvoeren
+
+Een uitvoerbare handleiding moet pas worden gepubliceerd nadat de daadwerkelijke generator en CLI zijn gecontroleerd. De definitieve instructie vermeldt: repositoryversie, omgeving, configuratiepad, opdracht, verwachte uitvoerlocatie en validatieopdracht. **Hier is bewust geen fictief commando opgenomen.** De concrete opdrachten worden ingevuld vanuit de bestaande, geverifieerde code.
+
+# J.12 Manifest en SHA-256
+
+Een releasemanifest legt minimaal vast: dataset-ID, profiel, releaseversie, specificatie- en generatorversie, configuratie-identificatie, seed, softwareomgeving, entiteitsaantallen, schemaversie, bestandsnamen, SHA-256 per bestand, validatiestatus en acceptatiedatum. Het manifest mag geen geheimen bevatten. Bewaar de checksum van het distributiearchief apart van checksums van de inhoud.
+
+# J.13 Twee niveaus van reproduceerbaarheid
+
+**Logische reproduceerbaarheid:** dezelfde betekenisvolle records en waarden na normalisatie volgens vooraf vastgelegde regels, zoals stabiele sortering en expliciete behandeling van datatypes.
+
+**Byte-identieke reproduceerbaarheid:** exact dezelfde bytes, aangetoond met dezelfde cryptografische hash. Dit vereist ook beheersing van serialisatie, metadata, bestandsvolgorde, compressie en relevante softwareversies. Een ZIP-hash kan veranderen zonder dat de tabellen inhoudelijk veranderen. Rapporteer daarom beide controles afzonderlijk.
+
+# J.14 Acceptatie en vrijgave
+
+Een kandidaat wordt pas een release na: succesvolle verplichte tests, beoordeling van afwijkingen, controle van manifest en checksums, vastlegging van gebruikte code en configuratie, en expliciete goedkeuring. Een nieuwe run mag SMALL v2 niet stilzwijgend overschrijven. Publicatie is een apart besluit na acceptatie.
+
+# J.15 Problemen oplossen
+
+| Symptoom | Onderzoek eerst |
+|------------------------------------|------------------------------------|
+| Andere aantallen | Configuratie, filters, generatorversie |
+| Ontbrekende relaties | Sleutelgeneratie en joinregels |
+| Andere waarden bij dezelfde seed | Random-generator, uitvoeringsvolgorde, versies |
+| Zelfde records maar andere hashes | Sortering, encoding, compressie, metadata |
+| Statistische test faalt | Specificatie, tolerantie, seed en implementatie |
+| Onbekende herkomst | Ontbrekend manifest of releasebesluit |
+
+# J.16 Relatie met Bijlage K
+
+Bijlage K behandelt het versiebeheer van code, configuratie, specificaties, tests en manifesten. De datasetrelease verwijst naar die versies, maar grote data hoeven niet noodzakelijk rechtstreeks in Git te worden opgeslagen. De traceerbare keten is: **specificatie → code/configuratie → generatie → validatie → acceptatie → release**.
+
+# J.17 Checklist
+
+- [ ] Specificatie en profiel zijn vastgesteld.
+- [ ] Generator, configuratie, seed en omgeving zijn identificeerbaar.
+- [ ] Harde integriteitsregels zijn getest.
+- [ ] Statistische verwachtingen zijn vooraf gedefinieerd.
+- [ ] Logische reproduceerbaarheid is gecontroleerd.
+- [ ] Byte-identiteit is afzonderlijk beoordeeld indien vereist.
+- [ ] Manifest en hashes zijn vastgelegd.
+- [ ] Afwijkingen en acceptatiebesluit zijn gedocumenteerd.
+- [ ] De goedgekeurde referentie is niet overschreven.
+
+# J.18 Samenvatting en resterende invulpunten
+
+Deze bijlage biedt het **procescontract** voor reproduceerbare oefendata. Voor publicatie moeten de exacte SMALL v2-generator, configuratie, schemadefinities, validatiescripts en uitvoercommando's uit de bestaande projectbestanden worden overgenomen en opnieuw getest. Ook STANDARD en LARGE krijgen pas na afzonderlijke validatie een releasestatus. Tot dat moment blijven voorbeeldconfiguraties en paden uitdrukkelijk illustratief.
+
+## J.19 Publicatie en distributie van oefendatasets
+
+De oefendatasets bij *Modern Data Platforms* worden via twee complementaire routes aangeboden. De **standaardroute** is het downloaden van een gevalideerde, vastgelegde datasetrelease. De **verdiepingsroute** is het zelfstandig genereren en valideren van dezelfde logische dataset met de gepubliceerde broncode en configuratie. Een lezer hoeft dus geen generator uit te voeren om met de oefeningen te beginnen, maar kan de herkomst en reproduceerbaarheid wel onderzoeken.
+
+### J.19.1 Wat wordt beschikbaar gesteld?
+
+| Publicatieonderdeel | Doel | Voorwaarde |
+|---|---|---|
+| Goedgekeurde datasetrelease | Direct aan de slag met oefeningen | Acceptatie en manifest afgerond |
+| Generatorcode | Zelf gegevens produceren | Code en uitvoerinstructies gecontroleerd |
+| Configuratie en specificatie | Exacte generatieparameters vastleggen | Geen geheimen of lokale paden |
+| Validatiescripts en acceptatiecriteria | Uitkomst toetsen | Tests uitvoerbaar en gedocumenteerd |
+| Manifest en checksums | Herkomst en bestandsintegriteit controleren | Checksums op releasebestanden bepaald |
+| Voorbeelden en documentatie | Inlezen en gebruiken | Getest tegen de gepubliceerde release |
+
+**SMALL v2** is de reeds goedgekeurde, gearchiveerde referentie. Publicatie daarvan is een afzonderlijke stap en mag niet worden verward met eerdere interne acceptatie. **STANDARD** en **LARGE** worden pas als officiële datasetrelease aangeboden na eigen specificatie, validatie en goedkeuring. Voor LARGE kan zelf genereren een alternatief zijn als distributie onpraktisch is; dit wordt pas na beoordeling van omvang, kosten en gebruiksgemak besloten.
+
+### J.19.2 De twee gebruikersroutes
+
+**Route A: downloaden (aanbevolen voor de oefeningen).** De lezer selecteert de in het boek genoemde release, downloadt het archief, controleert desgewenst de gepubliceerde SHA-256-waarde en gebruikt de bestanden zonder aanvullende generatie. Het boek verwijst naar een **specifieke release**, niet naar een veranderlijke map met 'de nieuwste data'.
+
+**Route B: zelf genereren (voor verdieping en verificatie).** De lezer haalt de vastgelegde generatorversie, configuratie en afhankelijkheden op, voert de gedocumenteerde generatie- en validatieopdrachten uit en vergelijkt het resultaat met het releasecontract. Een identieke seed bewijst op zichzelf geen byte-identieke bestanden. De vergelijking rapporteert afzonderlijk logische gelijkwaardigheid en, indien geëist, byte-identiteit.
+
+### J.19.3 Koppeling tussen boek- en datasetversies
+
+Iedere gepubliceerde boekversie krijgt een expliciete compatibiliteitslijst. Voor elk oefenhoofdstuk wordt vastgelegd welke datasetrelease en welk schema verwacht worden. Wijzigingen aan data of schema's leiden niet stilzwijgend tot vervanging van een bestaande release.
+
+| Veld in publicatieregister | Betekenis |
+|---|---|
+| Boekeditie / boekrelease | Versie waarop de oefening is gebaseerd |
+| Hoofdstuk / oefening | Waar de data worden gebruikt |
+| Dataset-ID en release | Exacte, onveranderlijke datasetversie |
+| Schema- en generatorversie | Benodigde interpretatie en herkomst |
+| Manifest en SHA-256 | Controle van de distributiebestanden |
+| Downloadlocatie en licentie | Toegang en toegestane hergebruiksvormen |
+
+De bestaande SMALL v2-archiefhash is `1755ecb06b2108779d79a1c1fb81e1428882bcd93da6485ca4e1f86475a5d195`. Deze controlewaarde geldt voor het eerder goedgekeurde **specifieke ZIP-archief**. Bij een nieuwe verpakking of distributie wordt de daadwerkelijk gepubliceerde bestandschecksum opnieuw vastgesteld; de oude hash mag niet automatisch worden overgenomen.
+
+### J.19.4 Publicatiekanalen
+
+Een mogelijke verdeling is **een Git-repository voor generatorcode, configuratie, tests en documentatie** en **een afzonderlijke releasevoorziening voor de datasetarchieven**. GitHub Releases kan bestanden aan een software-release koppelen. Zenodo kan datasets met versiegebonden DOI's publiceren. Dit zijn voorbeelden, geen verplichte leverancierskeuzes. De uiteindelijke keuze wordt beoordeeld op toegankelijkheid, duurzame vindbaarheid, versiebehoud, bestandsgrootte, beheerlast en kosten.
+
+De boekwebsite krijgt één herkenbare pagina **Oefendatasets downloaden**. Deze toont per profiel de vrijgavestatus, exacte versie, omvang, downloadlocatie, licentie, manifest, checksum en een link naar de generatie-instructies. In een PDF- of e-bookeditie blijven de verwijzingen naar die pagina leesbaar en duurzaam.
+
+### J.19.5 Nieuwe releases en correcties
+
+Een nieuwe datasetversie doorloopt opnieuw specificatie, generatie, validatie, manifestcontrole en acceptatie. De vorige release blijft identificeerbaar en, waar mogelijk, beschikbaar. Een correctie in een dataset wordt gedocumenteerd met de gevolgen voor boekvoorbeelden, analyses en oefeningen. Een nieuwe datasetrelease betekent niet automatisch dat bestaande boekvoorbeelden zonder wijziging blijven werken; compatibiliteit moet worden getest.
+
+### J.19.6 Licenties, privacy en toegankelijkheid
+
+Voor publicatie worden de gebruiksvoorwaarden voor **boektekst, generatorcode en gegenereerde data afzonderlijk** vastgelegd. Een licentie voor code is niet automatisch een licentie voor de data. Controleer vóór vrijgave of er geen persoonsgegevens, geheimen, onbedoeld overgenomen brondata of andere publicatiebeperkingen in de artefacten zitten. Vermeld tevens het synthetische karakter en de beperkingen van de oefendata. Bied waar praktisch een eenvoudig te openen formaat en een duidelijke schemabeschrijving aan.
+
+### J.19.7 Publicatiechecklist
+
+- [ ] De dataset heeft een formeel acceptatiebesluit.
+- [ ] De release is onveranderlijk identificeerbaar en heeft een manifest.
+- [ ] De checksums zijn op de daadwerkelijk te downloaden bestanden berekend.
+- [ ] Het boek verwijst naar een specifieke compatibele release.
+- [ ] Generatorcode, configuratie, omgeving en tests zijn beschikbaar en gecontroleerd.
+- [ ] De download- en zelfgeneratieroute zijn afzonderlijk beschreven.
+- [ ] Licenties, privacy en gebruiksbeperkingen zijn beoordeeld.
+- [ ] Een downloadtest en een onafhankelijke validatietest zijn uitgevoerd.
+- [ ] Een wijzigingsprocedure en verantwoordelijke voor nieuwe releases zijn aangewezen.

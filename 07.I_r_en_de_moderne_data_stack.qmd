@@ -1,7 +1,16 @@
 ---
 title: "Bijlage I – R en de Moderne Data Stack"
 subtitle: "Vijf R-ecosystemen voor verwerking, analytics, modellering en reproduceerbaarheid"
----
+jupyter: modern-data-platforms
+lang: nl
+format:
+  html:
+    toc: true
+    number-sections: false
+  pdf:
+    toc: true
+execute:
+  eval: false
 
 ## I.1 Doel en afbakening
 
